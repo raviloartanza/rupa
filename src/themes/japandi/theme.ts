@@ -98,6 +98,7 @@ const sizes = { "japandi-font-accent": mincho, "leading-display": "1.15", "leadi
 
 export const theme: Theme = {
   slug: "japandi",
+  order: 6,
   name: "Japandi",
   otherNames: ["Japanese Scandinavian", "Wabi-sabi", "Scandi-Japanese", "Zen minimal", "Warm minimalism"],
   mood: "calm",

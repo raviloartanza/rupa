@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { themes } from "../themes";
 import { fallbackFaces, standIns } from "./fallbacks";
 
-/** Families drawn in one width, which the browser's own monospace stands in for. */
-const MONOSPACED = ["B612 Mono", "IBM Plex Mono", "JetBrains Mono", "Overpass Mono", "Share Tech Mono", "VT323"];
+/** Families drawn in one width, which the browser's own monospace stands in for, as next/font measures them. */
+const METRICS = JSON.parse(readFileSync(new URL("../../node_modules/next/dist/server/capsize-font-metrics.json", import.meta.url), "utf8")) as Record<string, { familyName: string; category?: string }>;
+const MONOSPACED = Object.values(METRICS).filter(({ category }) => category === "monospace").map(({ familyName }) => familyName);
 
 describe.each(themes)("$name", (theme) => {
   const stacks = [theme.tokens, ...theme.types.map((type) => type.tokens)].flatMap((tokens) =>

@@ -87,6 +87,7 @@ const sizes = { "leading-display": "1.08", "leading-body": "1.6", "weight-body":
 
 export const theme: Theme = {
   slug: "blueprint",
+  order: 7,
   name: "Blueprint",
   otherNames: ["Cyanotype", "Technical drawing", "Engineering drawing", "Drafting"],
   mood: "technical",

@@ -34,6 +34,8 @@ export type Theme = {
   name: string;
   otherNames: string[];
   mood: Mood;
+  /** Its place among the themes of the gallery: the lowest hangs first. No two share one. */
+  order: number;
   /** Words search finds it by. */
   traits: string[];
   goodFor: Use[];

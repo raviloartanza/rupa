@@ -16,8 +16,14 @@
     "icons": "node --import ./scripts/source.mts scripts/icons.mts",
     "stills": "node --import ./scripts/source.mts scripts/stills.mts",
     "prompt": "node --import ./scripts/source.mts scripts/prompt.mts",
-    "predev": "node --import ./scripts/source.mts scripts/patterns.mts",
-    "prebuild": "node --import ./scripts/source.mts scripts/patterns.mts"
+    "prepare": "node src/themes/register.mts",
+    "predev": "node src/themes/register.mts && node --import ./scripts/source.mts scripts/patterns.mts",
+    "prebuild": "node src/themes/register.mts && node --import ./scripts/source.mts scripts/patterns.mts",
+    "pretypecheck": "node src/themes/register.mts",
+    "pretest": "node src/themes/register.mts",
+    "pretest:e2e": "node src/themes/register.mts",
+    "prestills": "node src/themes/register.mts",
+    "preprompt": "node src/themes/register.mts"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -99,6 +99,7 @@ const sizes = {
 
 export const theme: Theme = {
   slug: "art-deco",
+  order: 8,
   name: "Art Deco",
   otherNames: ["Deco", "Style Moderne", "Jazz Age", "Streamline Moderne"],
   mood: "refined",

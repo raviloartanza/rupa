@@ -8,13 +8,15 @@ import { contrast, type Oklch } from "../engine/colour";
 import { COMPONENTS } from "../engine/components";
 import { resolve } from "../engine/resolve";
 import { defaultSettings } from "../engine/settings";
-import { TYPEFACES } from "../engine/typefaces";
 import { TOKEN_NAMES, type Theme } from "../engine/types";
 import { themes } from ".";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 const lists = ["baseTones", "types", "corners", "densities", "motions"] as const;
+
+/** Google Fonts' families, all under an open licence (FR-23), as the list next/font loads from. */
+const GOOGLE_FONTS = Object.keys(JSON.parse(read("node_modules/next/dist/compiled/@next/font/dist/google/font-data.json")) as object);
 
 it("has themes to check", () => {
   expect(themes.length).toBeGreaterThan(0);
@@ -147,12 +149,12 @@ describe.each(themes)("$name", (theme: Theme) => {
     }
   });
 
-  it("sets its type in typefaces on the list, each one loaded", () => {
+  it("sets its type in typefaces of Google Fonts, each one loaded", () => {
     const fonts = file("fonts.ts");
     for (const option of theme.types) {
       expect(option.families.length).toBeGreaterThan(0);
       for (const family of option.families) {
-        expect(TYPEFACES).toContain(family);
+        expect(GOOGLE_FONTS).toContain(family);
         expect(fonts, family).toContain(`${family.replace(/ /g, "_")}({`);
         expect(`${option.tokens["font-display"]} ${option.tokens["font-body"]}`).toContain(`"${family}"`);
       }
@@ -165,12 +167,5 @@ describe.each(themes)("$name", (theme: Theme) => {
     const at = ["export function shape(THREE)", "export function finish(THREE, tokens)", "export function mount(container, tokens)"].map((part) => object.indexOf(part));
     expect(at.every((position) => position >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-  });
-
-  it("is listed where its page and its frame look for it", () => {
-    const views = read("src/themes/views.ts");
-    for (const path of ["fonts", "landing", "slots"]) expect(views).toContain(`"./${theme.slug}/${path}"`);
-    const modules = read("src/themes/modules.ts");
-    for (const path of ["motion.js", "object.js"]) expect(modules).toContain(`import("./${theme.slug}/${path}")`);
   });
 });

@@ -90,6 +90,7 @@ const sizes = { "leading-display": "0.96", "weight-body": "400", "weight-strong"
 
 export const theme: Theme = {
   slug: "hardware",
+  order: 5,
   name: "Hardware",
   otherNames: ["Skeuomorphic", "Control panel", "Rack", "Instrument", "Machined"],
   mood: "technical",

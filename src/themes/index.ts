@@ -1,15 +1,9 @@
-// The themes of the gallery. A theme is added with its folder here, its views in
-// views.ts, its modules in modules.ts, and its typefaces in fonts.ts.
+// The themes of the gallery, in the order each one's data gives. A theme is added by its
+// folder here and its prose in content/themes/: register.mts writes the lists from the
+// folders, for this file, views.ts, and modules.ts.
 import type { Theme } from "../engine/types";
-import { theme as artDeco } from "./art-deco/theme";
-import { theme as blueprint } from "./blueprint/theme";
-import { theme as claymorphism } from "./claymorphism/theme";
-import { theme as hardware } from "./hardware/theme";
-import { theme as japandi } from "./japandi/theme";
-import { theme as retroOs } from "./retro-os/theme";
-import { theme as swiss } from "./swiss/theme";
-import { theme as terminal } from "./terminal/theme";
+import { found } from "./list.gen";
 
-export const themes: Theme[] = [claymorphism, retroOs, terminal, swiss, hardware, japandi, blueprint, artDeco];
+export const themes: Theme[] = [...found].sort((a, b) => a.order - b.order);
 
 export const themeBySlug = (slug: string) => themes.find((theme) => theme.slug === slug);

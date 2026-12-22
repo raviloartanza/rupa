@@ -69,6 +69,7 @@ const fallback = '"Fredoka Fallback", ui-rounded, system-ui, sans-serif';
 
 export const theme: Theme = {
   slug: "claymorphism",
+  order: 1,
   name: "Claymorphism",
   otherNames: ["Clay", "Clay UI", "Soft 3D", "Puffy"],
   mood: "playful",

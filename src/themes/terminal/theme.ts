@@ -77,6 +77,7 @@ const mark = "inset 0 0 0 1px var(--color-ink)";
 
 export const theme: Theme = {
   slug: "terminal",
+  order: 3,
   name: "Terminal",
   otherNames: ["CLI", "TUI", "Console", "Command line", "Hacker"],
   mood: "technical",

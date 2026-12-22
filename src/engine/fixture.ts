@@ -30,6 +30,7 @@ const rest = Object.fromEntries(
 
 export const fixture: Theme = {
   slug: "fixture",
+  order: 1,
   name: "Fixture",
   otherNames: [],
   mood: "calm",
