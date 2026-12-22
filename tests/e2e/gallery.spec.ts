@@ -231,14 +231,20 @@ test.describe("the wall", () => {
 /** What is done to the panels while the gallery is rearranged, watched at every change. */
 async function rearranging(page: Page, act: () => Promise<unknown>) {
   await page.evaluate(() => {
-    const seen = { stretch: 0, rise: 0, slide: 0, taken: 0, carried: 0, outOfTurn: 0, sidelong: 0, widened: 0 };
+    const seen = { stretch: 0, rise: 0, slide: 0, taken: 0, carried: 0, outOfTurn: 0, sidelong: 0, widened: 0, early: 0, swung: 0 };
     Object.assign(window, { seen });
+    // The panels that were carried, and those that swung without having been.
+    const borneOnce = new Set<Element>();
+    const swung = new Set<Element>();
     // By what is written to them, not by frames: a busy machine drops those.
     const watch = () => {
       const carried: DOMRect[] = [];
       for (const item of document.querySelectorAll<HTMLElement>(".track > .hung")) {
         const borne = item.dataset.carried !== undefined;
-        if (borne) carried.push(item.querySelector(".cloth")!.getBoundingClientRect());
+        if (borne) {
+          carried.push(item.querySelector(".cloth")!.getBoundingClientRect());
+          borneOnce.add(item);
+        }
         // A panel slides and is rearranged as a whole; what is lifted is all but its rail.
         for (const part of [item, item.querySelector<HTMLElement>(":scope > .breath")!]) {
           const { transform } = getComputedStyle(part);
@@ -249,6 +255,13 @@ async function rearranging(page: Page, act: () => Promise<unknown>) {
           seen.rise = Math.max(seen.rise, Math.abs(at.f));
           seen.sidelong = Math.max(seen.sidelong, Math.abs(at.e));
         }
+        if (borneOnce.has(item)) continue;
+        // How far its hanger has swung, and whether it did so while it was still on its way down.
+        const tilt = Math.abs(Number(/rotate\((-?[\d.]+)deg\)/.exec(item.querySelector<HTMLElement>(".sway")!.style.transform)?.[1] ?? 0));
+        if (tilt > 0.5) swung.add(item);
+        const lifted = new DOMMatrix(getComputedStyle(item.querySelector(":scope > .breath")!).transform.replace("none", "")).f;
+        if (Math.abs(lifted) > 20) seen.early = Math.max(seen.early, tilt);
+        seen.swung = swung.size;
       }
       seen.carried = Math.max(seen.carried, carried.length);
       // Carried in their order, side by side: none passes behind or in front of another.
@@ -268,7 +281,7 @@ async function rearranging(page: Page, act: () => Promise<unknown>) {
   await page.waitForTimeout(1600);
   return page.evaluate(
     () =>
-      (window as unknown as { seen: Record<"stretch" | "rise" | "slide" | "taken" | "carried" | "outOfTurn" | "sidelong" | "widened", number> })
+      (window as unknown as { seen: Record<"stretch" | "rise" | "slide" | "taken" | "carried" | "outOfTurn" | "sidelong" | "widened" | "early" | "swung", number> })
         .seen,
   );
 }
@@ -290,6 +303,16 @@ test.describe("rearranging", () => {
       await expect(page.locator(".hung[data-carried]")).toHaveCount(0);
       await expect(page.locator(".ghosts > .hung")).toHaveCount(0);
     }
+  });
+
+  test("lands the rows below with the swing the carried row has", async ({ page }) => {
+    await open(page);
+    // Whatever swung as the page came up has come to rest.
+    await page.waitForTimeout(1500);
+    const seen = await rearranging(page, () => page.getByRole("button", { name: "Wall" }).click());
+    expect(seen.swung, "rows below that swung").toBeGreaterThan(0);
+    // Its hanger takes the weight when it is hung, not while it is still in the air.
+    expect(seen.early, "degrees of swing before landing").toBeLessThan(0.5);
   });
 
   test("flies no panel from one row of the wall to another", async ({ page }) => {

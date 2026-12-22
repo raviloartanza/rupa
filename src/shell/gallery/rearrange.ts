@@ -1,11 +1,12 @@
 // Rearranging (DESIGN.md, Effects), as clothes are moved: what stays on its rail slides
 // along it, what goes to another rail is lifted off and hung there, what leaves drops off
 // its clips, and what returns is hung up. Between rail and wall the row in sight is carried
-// whole, in its order, and the rows below come off or go up row by row. No panel is
-// stretched, and none is flown across the others. The panels are in their new places at
+// whole, in its order, and the rows below come off or go up row by row, each landing with
+// the same swing as the carried row. No panel is stretched, and none is flown across the others. The panels are in their new places at
 // once; a copy plays the taking off, so nothing waits for it.
 import { CARRY, DURATION, gsap, LIFT, REARRANGE_EACH, STAGGER } from "../../motion";
 import type { Arrangement } from "../storage";
+import { fallsAt } from "./beats";
 
 type Place = { left: number; top: number; width: number };
 type Was = Place & { copy?: HTMLElement };
@@ -77,6 +78,20 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
     gsap.fromTo(bodyOf(item), { y: -LIFT }, { ...timing, y: 0, clearProps: "transform" });
   }
 
+  /** A carried panel's weight comes onto its hook, and its hanger takes it. */
+  const land = (item: HTMLElement, turn: number) => push(item, turn % 2 ? 30 : -30);
+
+  /** A row below the carried one: let fall from just above, and landing as the carried one lands. */
+  function fall(item: HTMLElement, turn: number, delay: number) {
+    const body = bodyOf(item);
+    gsap.fromTo(item, { opacity: 0 }, { opacity: 1, delay, duration: CARRY.hang - CARRY.hook, ease: "none", clearProps: "opacity" });
+    gsap.fromTo(
+      body,
+      { y: -LIFT },
+      { y: 0, delay, duration: CARRY.hang, ease: "gather", clearProps: "transform", onComplete: () => land(item, turn) },
+    );
+  }
+
   /** One panel from one rail to the other: unhooked, carried as it is, and hooked on. */
   function bear(item: HTMLElement, old: Place, now: Place, delay: number, turn: number) {
     // By its hook, which it also grows or shrinks around, as a whole.
@@ -93,7 +108,7 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
         onComplete: () => {
           delete item.dataset.carried;
           gsap.set(body, { clearProps: "transform" });
-          push(item, turn % 2 ? 30 : -30);
+          land(item, turn);
         },
       })
       .to(body, { y: y - LIFT, duration: unhook, ease: "settle" }, 0)
@@ -130,14 +145,16 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
       takeAway(old, { delay, duration: CARRY.off, fall: staying.has(item) ? undefined : i });
     });
 
-    let turn = 0;
-    items.forEach((item, i) => {
-      if (carried.includes(item) || !now[i].seen) return;
-      const below = toWall ? Math.max(rowOf(now[i].top) - 1, 0) : 0;
-      const along = toWall ? i % Math.max(now.filter((place) => Math.round(place.top) === wall[0]).length, 1) : turn;
+    // What goes up now, row under row beneath the one carried to the wall.
+    const columns = Math.max(now.filter((place) => Math.round(place.top) === wall[0]).length, 1);
+    const hung = items
+      .map((item, i) => ({ item, i, below: toWall ? Math.max(rowOf(now[i].top) - 1, 0) : 0 }))
+      .filter(({ item, i }) => !carried.includes(item) && now[i].seen);
+    const deepest = Math.max(...hung.map((one) => one.below), 0);
+    hung.forEach(({ item, i, below }, turn) => {
+      const along = toWall ? i % columns : turn;
       // Never so late that it is still on its way when the scene's time is up.
-      const delay = Math.min(CARRY.up + below * CARRY.rowUp + along * CARRY.each, DURATION.scene - CARRY.hang);
-      hangUp(item, turn++, delay, CARRY.hang);
+      fall(item, turn, Math.min(fallsAt(below, along, deepest, columns), DURATION.scene - CARRY.hang));
     });
   }
 
