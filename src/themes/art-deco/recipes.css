@@ -19,7 +19,10 @@ input, select, textarea, button { font: inherit; color: inherit; }
 :focus-visible, .switch-input:focus-visible + .switch-track { outline: 2px solid var(--color-accent-text); outline-offset: 3px; }
 [tabindex="-1"]:focus { outline: none; }
 
-/* The display face is for titles and large figures only. */
+/* Everything stacks on the one centre line. */
+.entrance, .evening, .places, .reserve, .place, .ticket, .total, .coda, .app-brand, .card, .figure, .panel-bar, .empty, .app-footer, .dialog-head { display: grid; justify-items: center; text-align: center; }
+
+/* Titles and large figures only. */
 h1, h2, .app-title, .brand, .app-brand, .figure-value { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-display); text-wrap: balance; }
 .display { font-size: var(--text-display); letter-spacing: var(--tracking-display); text-transform: uppercase; }
 .title, .app-title { font-size: var(--text-title); font-weight: var(--weight-heading); letter-spacing: var(--tracking-display); text-transform: uppercase; }
@@ -31,7 +34,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .legend, .chart-axis, .chart-label, .figure-note, .app-date, .app-footer, .field-error { font-size: var(--text-small); }
 .figure-note, .chart-axis, .chart-label, .app-date, .app-footer { color: var(--color-ink-soft); }
 
-/* Keys. Pointed at, a fan of lacquer opens behind the word. */
+/* A key pointed at opens a fan behind its word. */
 .button { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg); border: var(--border-width) solid var(--color-accent-text); border-radius: var(--radius-control); background: transparent; color: var(--color-ink); font-weight: var(--weight-strong); letter-spacing: 0.14em; text-decoration: none; text-transform: uppercase; cursor: pointer; transition: translate var(--duration-press) var(--ease-out), background-color var(--duration-quick) var(--ease-out); }
 .button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--art-deco-jade); clip-path: polygon(50% 100%, 50% 100%, 50% 100%, 50% 100%, 50% 100%); transition: clip-path var(--duration-move) var(--ease-out); }
 .button:hover::before, .button:focus-visible::before { clip-path: polygon(50% 100%, -75% 100%, -10% -150%, 110% -150%, 175% 100%); }
@@ -43,7 +46,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-accent-text); text-underline-offset: 0.4em; }
 .link:hover { color: var(--color-accent-text); }
 
-/* A stepped corner: the outline, one taller frame about it, and one wider. */
+/* Stepped corners: a taller frame and a wider one. */
 .frame { position: relative; border: var(--line); }
 .frame::before, .frame::after { content: ""; position: absolute; border: var(--faint); border-radius: inherit; pointer-events: none; }
 .frame::before { inset: calc(var(--notch) * -1) var(--notch); }
@@ -51,12 +54,12 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 
 /* The sun: two lacquers, a gold rim, hub, and ring. --open is how far it is unfolded. */
 @property --open { syntax: "<angle>"; inherits: false; initial-value: 180deg; }
-.sunburst { --blade: 20deg; --one: var(--art-deco-step); --two: var(--art-deco-jade); --ring: var(--color-accent-text); --hub: var(--color-accent); display: block; aspect-ratio: 2; border: var(--border-width) solid var(--color-accent-text); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: radial-gradient(50% 100% at 50% 100%, var(--hub) 0 16%, transparent 16% 66%, var(--ring) 66% 66.7%, transparent 66.7%), repeating-conic-gradient(from 270deg at 50% 100%, var(--one) 0 var(--blade), var(--two) 0 calc(var(--blade) * 2)); mask: conic-gradient(from calc(var(--open) / -2) at 50% 100%, var(--color-ink) var(--open), transparent 0); transition: --open var(--duration-scene) var(--ease-out); }
+.sunburst { --blade: 20deg; --one: var(--art-deco-step); --two: var(--art-deco-jade); --ring: transparent; --hub: var(--color-accent); display: block; aspect-ratio: 2; border: var(--border-width) solid var(--color-accent-text); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: radial-gradient(50% 100% at 50% 100%, var(--hub) 0 16%, transparent 16% 66%, var(--ring) 66% 66.7%, transparent 66.7%), repeating-conic-gradient(from 270deg at 50% 100%, var(--one) 0 var(--blade), var(--two) 0 calc(var(--blade) * 2)); mask: conic-gradient(from calc(var(--open) / -2) at 50% 100%, var(--color-ink) var(--open), transparent 0); transition: --open var(--duration-scene) var(--ease-out); }
 [data-shut] .sunburst { --open: 0deg; }
 
 .landing main, .coda { max-width: var(--layout-width); margin-inline: auto; padding-inline: var(--space-md); }
 
-/* The crest stays; its lift's needle climbs as the page is read. */
+/* The lift's needle climbs as the page is read. */
 .crest { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); padding: var(--space-xs) var(--space-md); border-bottom: var(--faint); background: var(--color-ground); }
 .floors { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 1fr); align-items: center; width: 100%; max-width: var(--layout-width); margin-inline: auto; }
 .floors ul { display: flex; justify-content: space-evenly; }
@@ -72,9 +75,9 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .brand { font-size: var(--text-heading); letter-spacing: 0.12em; text-transform: uppercase; }
 
 /* The sun rises over the portal; the doors part on the tower. */
-.entrance { display: grid; justify-items: center; gap: var(--space-sm); padding-block: var(--space-xl) var(--space-section); text-align: center; }
+.entrance { gap: var(--space-sm); padding-block: var(--space-xl) var(--space-section); }
 .entrance > :not(.hall) { position: relative; z-index: 1; }
-.burst { --blade: 12deg; --ring: transparent; --hub: transparent; position: absolute; bottom: 100%; left: 50%; width: min(40rem, 100%); translate: -50% 0; opacity: 0.6; animation: unfold var(--duration-scene) var(--ease-out) backwards; }
+.burst { --blade: 12deg; --hub: transparent; position: absolute; bottom: 100%; left: 50%; width: min(40rem, 100%); translate: -50% 0; opacity: 0.6; animation: unfold var(--duration-scene) var(--ease-out) backwards; }
 @keyframes unfold { from { --open: 0deg; } }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); }
 .actions .button:not(.button-primary) { background: var(--color-ground); }
@@ -83,9 +86,10 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .plaque b { display: block; margin-bottom: var(--space-xs); }
 .portal { aspect-ratio: 4 / 5; width: 100%; padding: var(--space-xs); border-radius: var(--radius-large) var(--radius-large) 0 0; }
 .opening { position: relative; height: 100%; overflow: hidden; border: var(--faint); border-radius: inherit; background: linear-gradient(to top, var(--art-deco-step), var(--color-sunken) 70%); }
-.stage { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.stage, .stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage { padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 .stage:focus-visible { outline-offset: -0.5rem; }
-.stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage-still, .stage canvas { object-fit: cover; }
 .stage[data-live] .stage-still { visibility: hidden; }
 
 /* Lift doors. At rest they stand open. */
@@ -95,58 +99,57 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .opening .leaf { animation: part var(--duration-scene) var(--ease-out) var(--duration-quick) backwards; }
 @keyframes part { from { translate: 0 0; } }
 .doors { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 9rem; overflow: hidden; border-bottom: var(--line); }
+.medallion, .coda-fan { --ring: var(--color-accent-text); }
 .medallion { width: min(15rem, 70%); }
 [data-shut] .leaf { translate: 0 0; }
 
-/* The evening as a fan: each blade an hour, as long as the floor is full. */
-.evening, .places, .reserve { display: grid; justify-items: center; gap: var(--space-lg); padding-block: var(--space-section); text-align: center; }
+/* A blade an hour, as long as the floor is full. */
+.evening, .places, .reserve { gap: var(--space-lg); padding-block: var(--space-section); }
 .evening-fan { width: min(46rem, 100%); }
 .hour-fan { display: block; width: 100%; height: auto; overflow: visible; }
 .hour-blade { fill: var(--art-deco-jade); cursor: pointer; transition: fill var(--duration-quick) var(--ease-out); }
-.hour-blade:hover { fill: color-mix(in oklch, var(--color-accent) 45%, var(--art-deco-jade)); }
 .hour-blade[data-on], .hour-fan .hub { fill: var(--color-accent); }
 .hour-fan .rim { fill: none; stroke: var(--color-edge); }
 .hour-mark { fill: var(--color-ink); font: 7px var(--art-deco-font-table); text-anchor: middle; dominant-baseline: middle; }
 .hours { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); }
 .chip { min-height: var(--control-height); min-width: 4.25rem; padding: 0 var(--space-sm); border: var(--line); border-radius: var(--radius-control); background: transparent; cursor: pointer; }
-.chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 .hour-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(56rem, 100%); padding: var(--space-lg) var(--space-md); background: var(--color-surface); }
 .hour-card div { display: grid; align-content: start; gap: var(--space-xs); padding-inline: var(--space-md); }
 .hour-card div + div { border-left: var(--faint); }
 .hour-card dd { font-size: var(--text-lead); }
 
-/* Three places, the middle one tallest. Taking one opens its fan. */
+/* Taking a place opens its fan. */
 .triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-xl); width: 100%; margin-top: var(--space-md); }
-.place { display: grid; justify-items: center; align-content: start; gap: var(--space-md); padding: var(--space-xl) var(--space-lg); border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-surface); }
+.place { align-content: start; gap: var(--space-md); padding: var(--space-xl) var(--space-lg); border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-surface); }
 .place:nth-child(2) { padding-block: var(--space-2xl); }
 .place[data-chosen] { background: var(--art-deco-step); }
-.place-fan { --ring: transparent; --open: 58deg; --blade: 25.7143deg; width: min(10rem, 80%); transition: --open var(--duration-move) var(--ease-spring); }
+.place-fan { --open: 58deg; --blade: 25.7143deg; width: min(10rem, 80%); transition: --open var(--duration-move) var(--ease-spring); }
 .place[data-chosen] .place-fan { --open: 180deg; --one: var(--color-accent); }
 .price { margin-top: auto; color: var(--color-accent-text); font-family: var(--font-display); font-size: var(--text-title); line-height: var(--leading-display); }
 .price span { display: block; font-size: var(--text-small); color: var(--color-ink-soft); }
 
 /* The ticket. */
-.ticket { display: grid; justify-items: center; gap: var(--space-lg); width: min(34rem, 100%); padding: var(--space-xl) var(--space-lg); background: var(--color-surface); }
+.ticket { gap: var(--space-lg); width: min(34rem, 100%); padding: var(--space-xl) var(--space-lg); background: var(--color-surface); }
 .ticket .field { width: 100%; }
 .ticket .input, .ticket .select { text-align: center; text-align-last: center; }
 .guests { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-xs) var(--space-lg); }
 .guests legend { float: left; width: 100%; }
 .guests .chip { min-width: var(--control-height); font-size: var(--text-lead); }
 .guests output { min-width: 3rem; font-size: var(--text-title); }
-.total { display: grid; justify-items: center; width: 100%; padding-block: var(--space-md); border-block: var(--line); }
+.total { width: 100%; padding-block: var(--space-md); border-block: var(--line); }
 .total b { color: var(--color-accent-text); font-family: var(--font-display); font-size: var(--text-title); font-weight: var(--weight-display); }
 .answer { min-height: 3.25em; }
 
-.coda { display: grid; justify-items: center; gap: var(--space-sm); padding-block: var(--space-2xl) var(--space-xl); text-align: center; }
+.coda { gap: var(--space-sm); padding-block: var(--space-2xl) var(--space-xl); }
 .coda-fan { --blade: 16.3636deg; width: min(26rem, 80%); margin-bottom: var(--space-md); }
 .coda .link { display: inline-flex; align-items: center; min-height: var(--control-height); }
 
-/* The application screen is a lobby: everything on the centre line. */
+/* The application is a lobby: all on the centre line. */
 .app { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 100svh; }
 .app-backdrop { position: absolute; }
 .app-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "floor name user" "ways ways ways"; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-lg) 0; border-bottom: var(--line); background: var(--color-surface); }
-.app-brand { grid-area: name; display: grid; justify-items: center; gap: var(--space-xs); letter-spacing: 0.16em; text-transform: uppercase; }
-.brand-fan { --ring: transparent; --blade: 25.7143deg; width: 5rem; }
+.app-brand { grid-area: name; gap: var(--space-xs); letter-spacing: 0.16em; text-transform: uppercase; }
+.brand-fan { --blade: 25.7143deg; width: 5rem; }
 .slot-nav { grid-area: floor; justify-self: start; }
 .floor-mark { display: grid; place-content: center; min-width: 3rem; height: 3rem; border: var(--line); border-radius: var(--radius-card) var(--radius-card) 0 0; color: var(--color-accent-text); font-family: var(--font-display); }
 .app-user { grid-area: user; justify-self: end; display: flex; align-items: center; gap: var(--space-sm); }
@@ -165,7 +168,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .search .input { width: 20rem; max-width: 100%; text-align: center; }
 .app-main { gap: var(--space-2xl); width: 100%; max-width: var(--layout-width); margin-inline: auto; padding: var(--space-md) var(--space-lg) var(--space-2xl); }
 .panel { gap: var(--space-lg); min-width: 0; scroll-margin-top: var(--space-md); }
-.panel-bar { display: grid; justify-items: center; gap: var(--space-md); text-align: center; }
+.panel-bar { gap: var(--space-md); }
 .panel-title { display: flex; align-items: center; gap: var(--space-md); }
 .panel-title::before, .panel-title::after { content: ""; width: 3.5rem; height: 0.5625rem; border-block: var(--line); background: linear-gradient(var(--color-edge) 0 0) 0 50% / 100% var(--border-width) no-repeat; }
 .panel-title::before { clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%); }
@@ -173,12 +176,12 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 
 /* A figure, and under it a fan gauge as open as its share. */
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
-.card, .figure { position: relative; display: grid; justify-items: center; align-content: start; gap: var(--space-xs); padding: var(--space-lg) var(--space-sm) var(--space-md); border: var(--line); border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--color-surface); text-align: center; }
+.card, .figure { position: relative; align-content: start; gap: var(--space-xs); padding: var(--space-lg) var(--space-sm) var(--space-md); border: var(--line); border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--color-surface); }
 .card::before, .figure::before { content: ""; position: absolute; inset: var(--space-xs); border: var(--faint); border-radius: inherit; pointer-events: none; }
 .figure-value { font-size: var(--text-title); }
 .figure::after { content: ""; order: 1; width: 7rem; height: 3.5rem; margin-top: var(--space-xs); background: repeating-conic-gradient(from 270deg at 50% 100%, transparent 0 12.5deg, var(--color-surface) 12.5deg 15deg), conic-gradient(from 270deg at 50% 100%, var(--color-accent-text) calc(var(--share) * 180deg), var(--color-line) 0 180deg, transparent 0); mask: radial-gradient(circle at 50% 100%, transparent 0 1.25rem, var(--color-ink) 1.25rem 3.5rem, transparent 3.5rem); }
 
-/* The chart is a fan: each step a pair of blades, as long as its count. */
+/* The chart is a fan: a pair of blades to each step. */
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-lg); }
 .legend li { display: flex; align-items: center; gap: var(--space-sm); }
 .legend li::before { content: ""; width: 0.75rem; height: 1rem; clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -206,13 +209,14 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); }
 .tab { min-height: var(--control-height); padding: 0 var(--space-lg); border: var(--line); border-radius: var(--radius-control); background: var(--color-ground); font-size: var(--text-small); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
 .tab:hover { background: var(--art-deco-step); }
-.tab[aria-selected="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--weight-strong); }
+.chip[aria-pressed="true"], .tab[aria-selected="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.tab[aria-selected="true"] { font-weight: var(--weight-strong); }
 .selection { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-sm) var(--space-md); padding: var(--space-sm) var(--space-md); border: var(--line); background: var(--art-deco-step); }
 
 /* Tables are plain and straight, in the plain face. */
 .tabpanel { gap: var(--space-md); min-width: 0; }
 .table-wrap { overflow-x: auto; border: var(--line); background: var(--color-surface); }
-.table { width: 100%; border-collapse: collapse; font-family: var(--art-deco-font-table); font-size: var(--text-small); }
+.table { width: 100%; border-collapse: collapse; font-size: var(--text-small); }
 .table th, .table td { padding: var(--space-xs) var(--space-sm); border-bottom: var(--faint); text-align: left; }
 .table thead th { padding: 0; border-bottom: var(--line); letter-spacing: 0.1em; text-transform: uppercase; }
 .table .cell-figure { text-align: right; }
@@ -226,7 +230,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 [aria-sort] .sort-mark { width: 0.625rem; height: 0.5rem; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 [aria-sort="ascending"] .sort-mark { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 
-/* A status is a cut stone and its word: open, filled, stepped, or a half disc. */
+/* A status: an open, filled, stepped, or half stone. */
 .status { display: inline-flex; align-items: center; gap: var(--space-sm); padding: 0 var(--space-md); border-radius: var(--radius-pill); white-space: nowrap; color: var(--color-info); background: var(--color-info-soft); }
 .status-dot { width: 0.5rem; height: 0.5rem; border: 2px solid currentColor; rotate: 45deg; }
 [data-status="active"] { color: var(--color-caution); background: var(--color-caution-soft); }
@@ -237,9 +241,9 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 [data-status="done"] .status-dot { width: 0.875rem; height: 0.4375rem; border: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: currentColor; rotate: 0deg; }
 
 /* Nothing to show: a folded fan. */
-.empty { display: grid; justify-items: center; gap: var(--space-md); padding: var(--space-2xl) var(--space-md); border: var(--line); background: var(--color-surface); text-align: center; }
-.shut-fan { --open: 80deg; --ring: transparent; width: 13rem; }
-.app-footer { display: grid; justify-items: center; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--line); text-align: center; }
+.empty { gap: var(--space-md); padding: var(--space-2xl) var(--space-md); border: var(--line); background: var(--color-surface); }
+.shut-fan { --open: 80deg; width: 13rem; }
+.app-footer { gap: var(--space-sm); padding: var(--space-lg); border-top: var(--line); }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-lg); }
 
 .field { gap: var(--space-xs); }
@@ -256,7 +260,7 @@ textarea.input { padding-block: var(--space-sm); border-radius: var(--radius-car
 .check-box:checked { border-color: var(--color-accent-text); background: var(--color-accent-text); box-shadow: inset 0 0 0 2px var(--color-sunken); }
 .check-box:indeterminate { border-color: var(--color-accent-text); background: radial-gradient(var(--color-accent-text) 0 40%, var(--color-sunken) 40%); }
 .switch { position: relative; }
-/* The input lies over its whole row, unseen, and the track after it is what shows. */
+/* The unseen input lies over its row; the track shows. */
 .switch-input { position: absolute; z-index: 1; left: 0; width: 100%; height: 2.75rem; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track { position: relative; flex: none; width: 3.25rem; height: 1.625rem; border: var(--border-width) solid var(--color-ink); border-radius: var(--radius-pill); }
 .switch-track::after { content: ""; position: absolute; top: 0.375rem; left: 0.5rem; width: 0.75rem; height: 0.75rem; background: var(--color-ink); rotate: 45deg; transition: translate var(--duration-move) var(--ease-spring), background-color var(--duration-quick) var(--ease-out); }
@@ -268,9 +272,9 @@ textarea.input { padding-block: var(--space-sm); border-radius: var(--radius-car
 .dialog[open] { animation: draw-apart var(--duration-move) var(--ease-out); }
 @keyframes draw-apart { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
 .dialog::backdrop { background: var(--color-scrim); }
-.crown-fan { --ring: transparent; width: 8rem; margin: 0 auto var(--space-sm); }
+.crown-fan { width: 8rem; margin: 0 auto var(--space-sm); }
 .dialog-form { gap: var(--space-md); }
-.dialog-head { display: grid; justify-items: center; gap: var(--space-sm); padding-bottom: var(--space-md); border-bottom: var(--line); text-align: center; }
+.dialog-head { gap: var(--space-sm); padding-bottom: var(--space-md); border-bottom: var(--line); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); }
 .toasts { position: fixed; left: 50%; bottom: var(--space-md); z-index: 30; width: max-content; max-width: calc(100% - var(--space-md) * 2); translate: -50% 0; }
 .toast { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-md); border: var(--line); background: var(--color-surface); box-shadow: var(--shadow-floating); animation: draw-apart var(--duration-move) var(--ease-out); }
