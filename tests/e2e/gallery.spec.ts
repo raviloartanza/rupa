@@ -215,40 +215,63 @@ test.describe("the wall", () => {
 /** What is done to the panels while the gallery is rearranged, watched at every change. */
 async function rearranging(page: Page, act: () => Promise<unknown>) {
   await page.evaluate(() => {
-    const seen = { stretch: 0, rise: 0, slide: 0, taken: 0 };
+    const seen = { stretch: 0, rise: 0, slide: 0, taken: 0, carried: 0, outOfTurn: 0, sidelong: 0, widened: 0 };
     Object.assign(window, { seen });
     // By what is written to them, not by frames: a busy machine drops those.
     const watch = () => {
+      const carried: DOMRect[] = [];
       for (const item of document.querySelectorAll<HTMLElement>(".track > .hung")) {
-        const { transform } = getComputedStyle(item);
-        const at = new DOMMatrix(transform === "none" ? undefined : transform);
-        seen.stretch = Math.max(seen.stretch, Math.abs(Math.hypot(at.a, at.b) - 1), Math.abs(Math.hypot(at.c, at.d) - 1));
-        seen.rise = Math.max(seen.rise, Math.abs(at.f));
-        seen.slide = Math.max(seen.slide, Math.abs(at.e));
+        const borne = item.dataset.carried !== undefined;
+        if (borne) carried.push(item.querySelector(".cloth")!.getBoundingClientRect());
+        // A panel slides and is rearranged as a whole; what is lifted is all but its rail.
+        for (const part of [item, item.querySelector<HTMLElement>(":scope > .breath")!]) {
+          const { transform } = getComputedStyle(part);
+          const at = new DOMMatrix(transform === "none" ? undefined : transform);
+          seen.stretch = Math.max(seen.stretch, Math.abs(Math.hypot(at.a, at.b) - Math.hypot(at.c, at.d)));
+          seen.slide = Math.max(seen.slide, Math.abs(at.e));
+          if (borne) continue;
+          seen.rise = Math.max(seen.rise, Math.abs(at.f));
+          seen.sidelong = Math.max(seen.sidelong, Math.abs(at.e));
+        }
+      }
+      seen.carried = Math.max(seen.carried, carried.length);
+      // Carried in their order, side by side: none passes behind or in front of another.
+      for (let i = 1; i < carried.length; i++) {
+        seen.outOfTurn = Math.max(seen.outOfTurn, carried[i - 1].right - carried[i].left);
       }
       seen.taken = Math.max(seen.taken, document.querySelectorAll(".ghosts > .hung").length);
+      seen.widened = Math.max(seen.widened, document.documentElement.scrollWidth - window.innerWidth);
     };
     new MutationObserver(watch).observe(document.querySelector(".gallery")!, {
       subtree: true,
       childList: true,
-      attributeFilter: ["style"],
+      attributeFilter: ["style", "data-carried"],
     });
   });
   await act();
   await page.waitForTimeout(1600);
-  return page.evaluate(() => (window as unknown as { seen: { stretch: number; rise: number; slide: number; taken: number } }).seen);
+  return page.evaluate(
+    () =>
+      (window as unknown as { seen: Record<"stretch" | "rise" | "slide" | "taken" | "carried" | "outOfTurn" | "sidelong" | "widened", number> })
+        .seen,
+  );
 }
 
 test.describe("rearranging", () => {
-  test("takes the clothes off one rail and hangs them on another, stretching none", async ({ page }) => {
+  test("carries the row in sight between rail and wall, and hangs the rest", async ({ page }, { project }) => {
     await open(page);
+    const columns = { laptop: 5, tablet: 3, phone: 2 }[project.name]!;
     for (const name of ["Wall", "Rail"]) {
       const seen = await rearranging(page, () => page.getByRole("button", { name }).click());
-      expect(seen.taken, `taken off for the ${name}`).toBeGreaterThan(0);
-      expect(seen.stretch, `stretched for the ${name}`).toBeLessThan(0.02);
-      // Hung from just above its new place, not flown there from the old one.
+      expect(seen.carried, `carried to the ${name}`).toBe(columns);
+      // Nearer or further, never out of shape, never across one another.
+      expect(seen.stretch, `stretched for the ${name}`).toBeLessThan(0.01);
+      expect(seen.outOfTurn, `crossing on the way to the ${name}`).toBeLessThan(8);
+      // Everything else is hung from just above its own place.
       expect(seen.rise, `flown to the ${name}`).toBeLessThanOrEqual(48);
-      expect(seen.slide, `flown to the ${name}`).toBeLessThan(2);
+      expect(seen.sidelong, `flown to the ${name}`).toBeLessThan(2);
+      expect(seen.widened, `the page widened for the ${name}`).toBeLessThanOrEqual(0);
+      await expect(page.locator(".hung[data-carried]")).toHaveCount(0);
       await expect(page.locator(".ghosts > .hung")).toHaveCount(0);
     }
   });
@@ -271,6 +294,7 @@ test.describe("rearranging", () => {
     // Narrowed to the last theme made, the ones before it leave and it moves up.
     const last = themes[themes.length - 1];
     const seen = await rearranging(page, () => search(page).fill(last.name));
+    expect(seen.carried).toBe(0);
     expect(seen.taken).toBeGreaterThan(0);
     expect(seen.slide).toBeGreaterThan(40);
     expect(seen.rise).toBeLessThan(2);

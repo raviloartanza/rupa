@@ -22,7 +22,7 @@ import {
   WebGLRenderer,
   type WebGLRenderTarget,
 } from "three";
-import { DURATION, gsap, LIGHT_REACH, PANEL_LAG } from "../motion";
+import { DURATION, gsap, LIFT, LIGHT_REACH, PANEL_LAG } from "../motion";
 import { resting, step, SWING, type Spring } from "../motion/spring";
 import { drawAfter, halt } from "../motion/swing";
 import { bendFor } from "./cloth";
@@ -293,11 +293,14 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
     return found;
   }
 
-  /** The canvas: the band the rail hangs in, or for a wall the window and a little more. */
+  /**
+   * The canvas: the band the rail hangs in, or for a wall the window and a little more. A
+   * panel carried from the wall may start above the rail's band, so a carry has the wall's.
+   */
   const view = { top: 0, width: 0, height: 0 };
   const railView = () => gallery.querySelector<HTMLElement>(".rail-view")!;
   function layout() {
-    const wall = gallery.dataset.arrangement === "wall";
+    const wall = gallery.dataset.arrangement === "wall" || !!gallery.querySelector("[data-carried]");
     const around = railView();
     const all = gallery.offsetHeight;
     const width = gallery.clientWidth;
@@ -311,10 +314,11 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
       const holds = view.height === height && from >= view.top && from + seen <= view.top + view.height;
       top = holds ? view.top : Math.round(Math.min(Math.max(from - seen * OVERSCAN, 0), all - height));
     } else {
-      top = Math.max(around.offsetTop - 16, 0);
+      // With room above for a panel lifted off the rail or let down onto it.
+      top = Math.max(around.offsetTop - 16 - LIFT, 0);
       const panel = gallery.querySelector<HTMLElement>(".hung:not([data-off]) .cloth, .empty-hanger");
       const reach = Math.max(around.offsetHeight + 72, (panel?.offsetWidth ?? 240) * 1.9);
-      height = Math.min(reach, all - top);
+      height = Math.min(reach + LIFT, all - top);
     }
     if (top !== view.top || width !== view.width || height !== view.height) {
       const sized = width !== view.width || height !== view.height;
@@ -438,10 +442,11 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
    * A hanger on the rail, hung about the point of a box that its hook rests on, and
    * turned about it by the degrees it swings on its own.
    */
-  function hang(box: HTMLElement, fade: number, swung = 0) {
+  function hang(box: HTMLElement, fade: number, swung = 0, forward = 0) {
     if (hangers.count >= HANGERS) return;
     const unit = box.offsetWidth / 100;
     hanger.copy(inScene(placeOf(box))).multiply(offset.makeTranslation(50 * unit, -6 * unit, 0));
+    hanger.elements[14] += forward;
     if (swung) hanger.multiply(offset.makeRotationZ((-swung * Math.PI) / 180));
     hanger.multiply(scaled.makeScale(unit, unit, unit));
     hangers.setMatrixAt(hangers.count, hanger);
@@ -626,13 +631,15 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
       const placed = panel.mesh.matrix.elements;
       placed[12] = Math.round(placed[12] * ratio) / ratio;
       placed[13] = Math.round(placed[13] * ratio) / ratio;
-      placed[14] -= width * 0.012;
+      // Carried between rail and wall, it is off its rail, and in front of every rail.
+      const forward = element.dataset.carried === undefined ? 0 : width * 0.05;
+      placed[14] += forward - width * 0.012;
       panel.mesh.matrixWorldNeedsUpdate = true;
       panel.under.matrix.copy(inScene(panel.shadow ? placeOf(panel.shadow) : panel.placed));
       panel.under.matrix.elements[14] -= width * 0.05;
       panel.under.matrixWorldNeedsUpdate = true;
 
-      hang(sway, fade, Number(element.dataset.swing) || 0);
+      hang(sway, fade, Number(element.dataset.swing) || 0, forward);
       moving += top.x * 7 + top.y * 13 + bend + panel.held.value * 100 + fade * 1000 + panel.uniforms.uZoom.value * 500;
       const turned = placeOf(sway).elements;
       moving += turned[0] * 3100 + turned[1] * 1700 + turned[2] * 900;
@@ -734,7 +741,7 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
   changed.observe(gallery, {
     subtree: true,
     childList: true,
-    attributeFilter: ["data-off", "data-picked", "data-arrangement", "data-touched", "data-lifted", "data-swing"],
+    attributeFilter: ["data-off", "data-picked", "data-arrangement", "data-touched", "data-lifted", "data-swing", "data-carried"],
   });
   for (const type of ["transitionrun", "animationstart", "load", "focusin", "focusout"]) {
     gallery.addEventListener(type, wake, { ...listen, capture: true });

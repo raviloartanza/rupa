@@ -20,6 +20,25 @@ export const stagger = (count: number) => Math.min(STAGGER.each, STAGGER.most / 
 export const REARRANGE_EACH = 0.025;
 /** How far a panel is lifted off a rail, or let down onto one, in pixels. */
 export const LIFT = 40;
+/**
+ * The carry between rail and wall, in seconds; all of it fits in the scene's time. The row
+ * in sight is unhooked, carried and hung again; one after the next it sets off. The rows
+ * below come off from the bottom up, or go up from the top down, a row at a time.
+ */
+export const CARRY = {
+  unhook: 0.16,
+  travel: 0.5,
+  hook: 0.18,
+  each: 0.015,
+  /** Before the carried row sets off for the wall's one rail, the rows below are coming off. */
+  after: 0.06,
+  off: 0.24,
+  rowOff: 0.1,
+  /** When the first row below starts to go up. */
+  up: 0.28,
+  rowUp: 0.14,
+  hang: 0.38,
+} as const;
 /** How far behind its neighbour a panel swings. */
 export const PANEL_LAG = 0.03;
 /** How long "Pick for me" runs. */

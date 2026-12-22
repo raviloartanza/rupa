@@ -1,12 +1,19 @@
 // Rearranging (DESIGN.md, Effects), as clothes are moved: what stays on its rail slides
 // along it, what goes to another rail is lifted off and hung there, what leaves drops off
-// its clips, and what returns is hung up. No panel is stretched, and none is flown across
-// the others. The panels are in their new places at once; a copy plays the taking off, so
-// nothing waits for it.
-import { DURATION, gsap, LIFT, REARRANGE_EACH, STAGGER } from "../../motion";
+// its clips, and what returns is hung up. Between rail and wall the row in sight is carried
+// whole, in its order, and the rows below come off or go up row by row. No panel is
+// stretched, and none is flown across the others. The panels are in their new places at
+// once; a copy plays the taking off, so nothing waits for it.
+import { CARRY, DURATION, gsap, LIFT, REARRANGE_EACH, STAGGER } from "../../motion";
 import type { Arrangement } from "../storage";
 
-type Was = { left: number; top: number; width: number; copy?: HTMLElement };
+type Place = { left: number; top: number; width: number };
+type Was = Place & { copy?: HTMLElement };
+
+/** What moves of a panel: all but its stretch of the wall's rail, which stays where it is. */
+const bodyOf = (item: HTMLElement) => item.querySelector<HTMLElement>(":scope > .breath")!;
+/** How far under its top edge a panel hangs by its hook, as a share of its width (gallery.css). */
+const HOOK = 0.06;
 
 export function rearranger(gallery: HTMLElement, { push }: { push(item: Element, velocity: number): void }) {
   const layer = document.createElement("div");
@@ -45,6 +52,95 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
     return copy;
   }
 
+  /** Puts a copy where its panel was, to be taken away; none if the panel was out of sight. */
+  function left(old: Was) {
+    const copy = old.copy;
+    if (!copy) return;
+    Object.assign(copy.style, { left: `${old.left}px`, top: `${old.top}px`, width: `${old.width}px` });
+    layer.append(copy);
+    return copy;
+  }
+
+  /** Lifted off, or dropped off its clips: gone from sight evenly, while it moves as things do. */
+  function takeAway(old: Was, { delay, duration, fall }: { delay: number; duration: number; fall?: number }) {
+    const copy = left(old);
+    if (!copy) return;
+    gsap.to(copy, { opacity: 0, duration, delay, ease: "none", onComplete: () => copy.remove() });
+    if (fall === undefined) gsap.to(copy, { y: -LIFT, duration, delay, ease: "gather" });
+    else gsap.to(copy.querySelector(".hem"), { y: 140, rotation: fall % 2 ? 9 : -7, duration, delay, ease: "gather" });
+  }
+
+  /** Let down onto its rail from above; its hanger swings as it takes the weight. */
+  function hangUp(item: HTMLElement, turn: number, delay: number, duration: number) {
+    const timing = { delay, duration, ease: "settle" };
+    gsap.fromTo(item, { opacity: 0 }, { ...timing, opacity: 1, clearProps: "opacity", onStart: () => push(item, turn % 2 ? 36 : -36) });
+    gsap.fromTo(bodyOf(item), { y: -LIFT }, { ...timing, y: 0, clearProps: "transform" });
+  }
+
+  /** One panel from one rail to the other: unhooked, carried as it is, and hooked on. */
+  function bear(item: HTMLElement, old: Place, now: Place, delay: number, turn: number) {
+    // By its hook, which it also grows or shrinks around, as a whole.
+    const x = old.left + old.width / 2 - (now.left + now.width / 2);
+    const y = old.top + old.width * HOOK - (now.top + now.width * HOOK);
+    const body = bodyOf(item);
+    const { unhook, travel, hook } = CARRY;
+    // Until its turn comes it hangs where it was; off its rail, it passes in front of the metal.
+    gsap.set(body, { x, y, scale: old.width / now.width });
+    item.dataset.carried = "";
+    gsap
+      .timeline({
+        delay,
+        onComplete: () => {
+          delete item.dataset.carried;
+          gsap.set(body, { clearProps: "transform" });
+          push(item, turn % 2 ? 30 : -30);
+        },
+      })
+      .to(body, { y: y - LIFT, duration: unhook, ease: "settle" }, 0)
+      .to(body, { x: 0, scale: 1, duration: travel, ease: "shears" }, unhook / 2)
+      .to(body, { y: -LIFT, duration: travel, ease: "shears" }, unhook)
+      .to(body, { y: 0, duration: hook, ease: "gather" }, unhook / 2 + travel);
+  }
+
+  /** Between rail and wall. */
+  function carry(places: Map<HTMLElement, Was>, items: HTMLElement[], arrangement: Arrangement) {
+    const toWall = arrangement === "wall";
+    const now = items.map((item) => ({ ...placeOf(item), seen: inWindow(item) }));
+    // The wall's rows, of the wall that is being hung or of the one being taken down.
+    const rows = (tops: number[]) => [...new Set(tops.map(Math.round))].sort((a, b) => a - b);
+    const wall = rows(toWall ? now.map((place) => place.top) : [...places.values()].map((place) => place.top));
+    const rowOf = (top: number) => wall.indexOf(Math.round(top));
+
+    // The row in sight goes whole, in its order, so that nothing crosses anything.
+    const carried = items.filter((item, i) => {
+      const old = places.get(item);
+      return old?.copy && now[i].seen && rowOf(toWall ? now[i].top : old.top) === 0;
+    });
+    carried.forEach((item, turn) => {
+      // Gathering in, the leftmost sets off first; spreading out, the rightmost.
+      const order = toWall ? turn : carried.length - 1 - turn;
+      bear(item, places.get(item)!, now[items.indexOf(item)], (toWall ? 0 : CARRY.after) + order * CARRY.each, turn);
+    });
+
+    const taken = [...places].filter(([item, old]) => old.copy && !carried.includes(item));
+    const staying = new Set(items);
+    const lowest = toWall ? 0 : Math.max(...taken.map(([, old]) => rowOf(old.top)), 0);
+    taken.forEach(([item, old], i) => {
+      const delay = toWall ? i * CARRY.each : Math.max(lowest - rowOf(old.top), 0) * CARRY.rowOff;
+      takeAway(old, { delay, duration: CARRY.off, fall: staying.has(item) ? undefined : i });
+    });
+
+    let turn = 0;
+    items.forEach((item, i) => {
+      if (carried.includes(item) || !now[i].seen) return;
+      const below = toWall ? Math.max(rowOf(now[i].top) - 1, 0) : 0;
+      const along = toWall ? i % Math.max(now.filter((place) => Math.round(place.top) === wall[0]).length, 1) : turn;
+      // Never so late that it is still on its way when the scene's time is up.
+      const delay = Math.min(CARRY.up + below * CARRY.rowUp + along * CARRY.each, DURATION.scene - CARRY.hang);
+      hangUp(item, turn++, delay, CARRY.hang);
+    });
+  }
+
   return {
     /** Before the list changes: where every panel is, and what those in sight look like. */
     capture(items: HTMLElement[], arrangement: Arrangement) {
@@ -74,58 +170,38 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
       if (!before) return;
       // Whatever was still on its way is put where it belongs first.
       for (const item of gallery.querySelectorAll<HTMLElement>(".track > .hung")) {
-        gsap.killTweensOf(item);
-        gsap.set(item, { clearProps: "transform,opacity" });
+        const body = bodyOf(item);
+        gsap.killTweensOf([item, body]);
+        gsap.set([item, body], { clearProps: "transform,opacity" });
+        delete item.dataset.carried;
       }
-      const each = Math.min(REARRANGE_EACH, STAGGER.most / Math.max(items.length - 1, 1));
-      const takeAway = (old: Was, i: number, fall: boolean) => {
-        const copy = old.copy;
-        if (!copy) return;
-        Object.assign(copy.style, { left: `${old.left}px`, top: `${old.top}px` });
-        layer.append(copy);
-        const delay = i * each;
-        const duration = fall ? DURATION.sheet * 0.6 : DURATION.sheet * 0.4;
-        // Gone from sight evenly, while it moves as things do: slowly, then fast.
-        gsap.to(copy, { opacity: 0, duration, delay, ease: "none", onComplete: () => copy.remove() });
-        // What leaves the gallery drops off its clips; what only changes rails is lifted, hanger and all.
-        if (fall) gsap.to(copy.querySelector(".hem"), { y: 140, rotation: i % 2 ? 9 : -7, duration, delay, ease: "gather" });
-        else gsap.to(copy, { y: -LIFT, duration, delay, ease: "gather" });
-      };
+      if (before.arrangement !== arrangement) return carry(before.places, items, arrangement);
 
+      const each = Math.min(REARRANGE_EACH, STAGGER.most / Math.max(items.length - 1, 1));
       // Every panel is measured before any is moved, so that the page is laid out once.
       const places = items.map((item) => ({ ...placeOf(item), seen: inWindow(item) }));
       let hung = 0;
       items.forEach((item, i) => {
         const old = before.places.get(item);
         const now = places[i];
-        // The same rail: the same arrangement, and the same row of it.
-        if (old && before.arrangement === arrangement && Math.abs(old.top - now.top) < 8) {
+        // The same rail: the same row.
+        if (old && Math.abs(old.top - now.top) < 8) {
           const by = Math.min(Math.max(old.left - now.left, -window.innerWidth), window.innerWidth);
           if (Math.abs(by) < 1) return;
           gsap.fromTo(item, { x: by }, { x: 0, duration: DURATION.sheet, ease: "settle", delay: i * each, clearProps: "transform" });
           push(item, Math.sign(by) * 30);
           return;
         }
-        if (old) takeAway(old, i, false);
+        // Off one rail and onto another: taken off first, then hung, both inside the sheet's time.
+        if (old) takeAway(old, { delay: i * each, duration: DURATION.sheet * 0.4 });
         if (!now.seen) return;
         const turn = hung++;
-        gsap.fromTo(
-          item,
-          { opacity: 0, y: -LIFT },
-          {
-            opacity: 1,
-            y: 0,
-            // Taken off first, then hung: both inside the sheet's time.
-            delay: DURATION.sheet * 0.35 + turn * each,
-            duration: DURATION.sheet * 0.65,
-            ease: "settle",
-            clearProps: "opacity,transform",
-            onStart: () => push(item, turn % 2 ? 36 : -36),
-          },
-        );
+        hangUp(item, turn, DURATION.sheet * 0.35 + turn * each, DURATION.sheet * 0.65);
       });
       const staying = new Set(items);
-      [...before.places].filter(([item]) => !staying.has(item)).forEach(([, old], i) => takeAway(old, i, true));
+      [...before.places]
+        .filter(([item]) => !staying.has(item))
+        .forEach(([, old], i) => takeAway(old, { delay: i * each, duration: DURATION.sheet * 0.6, fall: i }));
     },
 
     destroy() {

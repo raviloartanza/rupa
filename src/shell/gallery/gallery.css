@@ -487,13 +487,18 @@
   outline-offset: 2px;
 }
 
+/* Carried between rail and wall, a panel is in front of the rails it passes (rearrange.ts). */
+.hung[data-carried] {
+  z-index: 1;
+}
 /* The wall: every theme at once, each row hung on a rail of its own. */
 .rail-segment {
   display: none;
 }
 .gallery[data-arrangement="wall"] .rail-view {
   position: static;
-  overflow: visible;
+  /* A panel carried from far along the rail starts past the edge, and widens nothing. */
+  overflow: clip visible;
   margin-top: 1rem;
 }
 .gallery[data-arrangement="wall"] .rail-line {
