@@ -138,8 +138,13 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .sheet[data-pulled]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--color-ink) 0.625rem, transparent 0); opacity: 0; animation: roll var(--duration-move) var(--ease-out) 2; }
 @keyframes roll { from, to { opacity: 0.75; } to { translate: 100% 0; } }
 
-.come { display: grid; gap: var(--space-xl); padding-block: var(--space-section); }
-.rsvp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; gap: var(--space-md); }
+.come { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); align-items: center; gap: var(--space-xl) var(--space-2xl); padding-block: var(--space-section); }
+.come .title { align-self: end; }
+.rsvp { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: end; gap: var(--space-md); }
+.rsvp .button { justify-self: start; }
+/* The ticket, printed as it is asked for: the night's number under its own shape, the name struck. */
+.stub { grid-area: 1 / 2 / 3 / 3; display: grid; justify-items: center; gap: var(--space-md); padding: var(--space-xl) var(--space-md); border: var(--border-width) dashed var(--color-ink); border-radius: var(--radius-card); background: var(--color-surface); text-align: center; rotate: 3deg; }
+.holder { max-width: 100%; font-family: var(--font-display); font-size: min(var(--text-title), 2.25rem); line-height: var(--leading-display); text-transform: uppercase; overflow-wrap: anywhere; }
 .answer { grid-column: 1 / -1; min-height: 1.6em; font-size: var(--text-lead); }
 .colophon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); padding-block: var(--space-xl); border-top: calc(var(--border-width) * 3) solid var(--two); }
 .colophon p { margin-right: auto; }
@@ -286,8 +291,9 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "words" "art" "bar"; min-height: 0; row-gap: var(--space-xl); }
   .art { width: min(36rem, 100%); justify-self: center; }
   .press { grid-template-columns: minmax(0, 1fr); }
+  .come { grid-template-columns: minmax(0, 1fr); }
   .rsvp { grid-template-columns: minmax(0, 1fr); }
-  .rsvp .button { justify-self: start; }
+  .stub { grid-area: auto; justify-self: center; width: min(20rem, 92%); }
 }
 @media (max-width: 767px) {
   .landing { padding: 0 var(--space-md); }

@@ -121,3 +121,15 @@ test("prints everything at once and keeps still under reduced motion", async ({ 
   expect(await page.evaluate(() => document.body.style.getPropertyValue("--reg-x"))).toBe("");
   expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === "running").length)).toBe(0);
 });
+
+test("prints a ticket as the chair is asked for", async ({ page }) => {
+  await open(page);
+  const ticket = page.locator(".stub");
+  await ticket.scrollIntoViewIfNeeded();
+  await expect(ticket.locator(".date")).toHaveText("09");
+  await page.getByLabel("Your name").fill("Sam");
+  await page.getByLabel("Which Saturday").selectOption("16");
+  await expect(ticket.locator(".holder")).toHaveAttribute("data-ink", "Sam");
+  await expect(ticket.locator(".date")).toHaveText("16");
+  await expect(ticket).toHaveAttribute("data-shape", "half");
+});

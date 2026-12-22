@@ -3,7 +3,7 @@
 // The landing page of an invented club that watches the sky from the top of a car park, Level Six.
 // The page is one printed job: a headline struck by both drums, a planet printed over a sun and a
 // sea of stripes, the winter's nights as big numbers with a shape run over each, a press where the
-// visitor pulls a poster drum by drum, and a two-ink colophon. The drums are moved by motion.js;
+// visitor pulls a poster drum by drum, a ticket that prints as it is asked for, and a two-ink colophon. The drums are moved by motion.js;
 // what a press means is here.
 
 import { useState, type CSSProperties } from "react";
@@ -170,7 +170,7 @@ export function Landing() {
               <label className="field-label" htmlFor="name">
                 Your name
               </label>
-              <input className="input" id="name" name="name" autoComplete="off" value={name} onChange={(event) => (setName(event.target.value), setAnswer(""))} />
+              <input className="input" id="name" name="name" autoComplete="off" maxLength={24} value={name} onChange={(event) => (setName(event.target.value), setAnswer(""))} />
             </div>
             <div className="field field-select">
               <label className="field-label" htmlFor="night">
@@ -191,6 +191,18 @@ export function Landing() {
               {answer}
             </p>
           </form>
+          {/* The ticket prints as the form is filled in. It says nothing the form does not. */}
+          <div className="stub" data-shape={chosen.shape} aria-hidden="true">
+            <b className="date">
+              {chosen.day}
+            </b>
+            <p className="holder struck" data-ink={name.trim() || "Stargazer"}>
+              {name.trim() || "Stargazer"}
+            </p>
+            <p className="when">
+              {chosen.title}, {chosen.time}
+            </p>
+          </div>
         </section>
       </main>
 

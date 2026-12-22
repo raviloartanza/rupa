@@ -23,10 +23,10 @@ One printed job on a sheet `--layout-width` wide, with a printer's target at its
 1. **The poster.** Left, a headline of three lines that fills half the screen, one paragraph, two keys, and one line of practical facts, with a colour bar under them. Right, the object, printed over a solid circle of the first ink at its upper right and a half-disc of stripes in the second ink rising from below, so that the three cross.
 2. **The programme.** Dates as huge numerals in the second ink, each with a shape of the first run over it: a slash, a ring, a half disc, an arch. Two columns, the right one set lower by `--space-2xl`, the title and a sentence beside each numeral.
 3. **The press.** Left, the choices: what the poster shows, which drums run, how far they slip, and a key that pulls a print. Right, the sheet itself, three by four, each drum's shapes and word on a layer of its own.
-4. **The request.** A large heading, then one line of fields and a key.
+4. **The request.** A large heading and two fields with a key under them; beside them a ticket with a dashed cutting line, set a little askew, that prints as the form is filled in: the chosen night's number under its own shape, the name struck by both drums, and the event and its time. It adds nothing the form does not say, so it is hidden from a screen reader.
 5. **The colophon.** A heavy rule of the second ink, the two overlapping circles, two lines of text, and a link back.
 
-Held upright, the poster takes only the height it needs, so the programme shows below it. Below 1100 the programme is one column and every other date steps in from the left. Below 900 the poster stacks, words over art, and the press stacks. On a phone each key takes a whole line and nothing is offset sideways.
+Held upright, the poster takes only the height it needs, so the programme shows below it. Below 1100 the programme is one column and every other date steps in from the left. Below 900 the poster stacks, words over art, the press stacks, and the ticket goes under the form. On a phone each key takes a whole line and nothing is offset sideways.
 
 ### The application screen
 
