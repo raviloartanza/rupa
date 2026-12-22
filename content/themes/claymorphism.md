@@ -5,7 +5,7 @@ Inflated clay: thick soft pieces lit from the top left on wide shadows, a pastel
 ## Colors
 
 - `ground` under the page, `surface` for pieces, `sunken` for hollows. `ink` for text, `ink-soft` for support.
-- `accent` with `on-accent`: the one main action, the current link, levels that fill. `accent-text`: accent as text or filled control. `accent-soft`: tinted slab.
+- `accent` with `on-accent`: the one main action, the current link, levels that fill. `accent-text`: accent as text or filled control, and the rim of whatever else says "chosen" or "this much". `accent-soft`: tinted slab.
 - Status colours have `-soft` fills and always sit beside a word.
 - Big blocks take one soft fill each, like a set of toys.
 - Chart series: `accent-text`, `series-2`. `highlight`, `shade`, `shadow` only build the clay.
@@ -16,16 +16,16 @@ Headings, names, and key numbers in the display face, all else in the body face.
 
 ## Layout
 
-Loose and chunky: wide air (`space-section`), pieces staggered or tipped, never a grid of identical boxes. At most `layout-width` wide.
+Loose and chunky: wide air (`space-section`), pieces staggered or tipped, never a grid of identical boxes. The landing's navigation, sections, and footer are at most `layout-width` wide and centred; the application screen has no such cap and fills the window.
 
 ### The landing page
 
-1. A floating navigation pill that stays on top (on a phone it scrolls away).
+1. A floating navigation pill that stays on top (on a phone it scrolls away). Its button is plain, as is the one on the slab of beads, so no screen ever shows two accent actions.
 2. Split hero (1.05 to 1) a screen tall: headline, lead, two buttons; the object's stage on an `info-soft` blob with two speech bubbles. Below 1024 one column, stage under, at most 32rem.
 3. Three cards with a hollow jar each, the middle dropped, the outer tipped 2.5 degrees. Phone: stacked, level, jar left.
-4. A running total with a meter beside pressable chips in two staggered columns.
-5. A huge `caution-soft` slab: twenty beads filling toward a goal. Phone: two rows of ten.
-6. An `accent-soft` slab, two great clay balls over its corners, a display headline, one button. A quiet footer.
+4. A running total with a meter beside pressable chips in two staggered columns. A chip is a toggle (`aria-pressed`): pressed, its value joins the total and the meter widens.
+5. A huge `caution-soft` slab: twenty beads filling toward a goal, and a button that adds to it, filling more beads until it is reached and the button is disabled. Phone: two rows of ten.
+6. An `accent-soft` slab, two great clay balls over its corners (smaller on a phone, clear of the words), a display headline, one button. A quiet footer.
 
 Keep the split hero; give every further section its own shape.
 
@@ -53,7 +53,7 @@ Movement answers the person or happens once.
 - **Kept dent**, the signature: on release it springs back (`duration-quick`, `ease-spring`) while the dent heals over `duration-hold`.
 - **Hover** (mouse): buttons and chips rise `claymorphism-lift` and grow 1.02 (`duration-quick`, `ease-spring`); underlines thicken.
 - **Landing**: pieces drop 2.5rem stretched and settle once (`duration-scene`, `ease-spring`), the hero on load, others a fifth into view, neighbours `duration-press` apart.
-- **Levels**: jar fills pour up (`duration-scene`), the meter widens (`duration-move`, `ease-spring`), beads pop in turn, a sixth of `duration-press` apart.
+- **Levels**: jar fills pour up (`duration-scene`), the meter widens (`duration-move`, `ease-spring`), beads pop in turn, a sixth of `duration-press` apart, once their row is in view.
 - **Controls**: changed totals squash their box, ticks pop, knobs slide (`duration-quick`), bars grow (`duration-scene`), dialog and toast drop in (`duration-move`), bubbles bob twice.
 - **Reduced motion**: nothing travels or scales over time; states change at once, the dent still shows, the object is still.
 
@@ -64,7 +64,7 @@ Warm, plain, short: press, fill, pour, keep. Buttons say what happens. No exclam
 ## Components
 
 ### navigation
-Clay rail; the current link a filled `accent` piece.
+Clay rail; the current link a filled `accent` piece with an `accent-text` rim.
 
 ### button
 Pill: plain, `accent`, or quiet; rises, dents, ringed on focus, hollow when disabled.
@@ -85,7 +85,7 @@ Squircle hollow; checked, filled with a popping tick; partly checked, a bar.
 Trough and clay knob; on, it fills.
 
 ### tabs
-Trough with the chosen tab raised in it; arrow keys move.
+Trough with the chosen tab raised in it and rimmed in `accent-text`; arrow keys move.
 
 ### figure
 A tinted clay block each: label, large number, note.
@@ -97,10 +97,10 @@ Raised `surface` slab, `space-lg` inside.
 Two clay capsules a week, quiet axis, beaded legend.
 
 ### table
-Flat rows in one hollow tray, numbers right, chosen rows `accent-soft`.
+Flat rows in one hollow tray, numbers right, chosen rows `accent-soft`. `data-label` on a cell holds its column's name, which a phone prints over the value.
 
 ### status
-Small raised pill in a soft fill, a bead of the full colour, and the word.
+Small raised pill in a soft fill, a bead of the full colour, and the word. `data-status` names the stage: `new`, `active`, `ready`, `done`.
 
 ### dialog
 Great floating slab over `scrim`, dropping in.
@@ -135,3 +135,5 @@ A matte clay cloud in the accent lifted toward white. It drops and settles, turn
 - [ ] On a phone, is the menu a bottom dock and each table row a card?
 - [ ] Do chart bars have round ends and grow from the base?
 - [ ] Is each landing section composed unlike the last?
+- [ ] Do the chosen tab, the current link, and every filled level show an `accent-text` or full-colour rim?
+- [ ] Does the application screen fill the window while the landing keeps to `layout-width`?

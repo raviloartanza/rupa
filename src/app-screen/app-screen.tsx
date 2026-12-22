@@ -7,8 +7,11 @@
 import { useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CHART_TOP, FIGURES, ORDERS, priceOf, ROASTS, STATUSES, WEEKS, type Order, type Status } from "./content";
 
-/** Places for decoration, each empty and hidden from assistive technology when unfilled. */
-export type Slots = Partial<Record<"backdrop" | "brand" | "navFoot" | "header" | "panelBar" | "empty" | "dialog", ReactNode>>;
+/**
+ * Places for decoration, each empty and hidden from assistive technology when unfilled.
+ * `chart` asks for the two series as lines in place of bars, for a theme that draws them so.
+ */
+export type Slots = Partial<Record<"backdrop" | "brand" | "navFoot" | "header" | "panelBar" | "empty" | "dialog", ReactNode>> & { chart?: "lines" };
 
 const NAV = [
   ["overview", "Overview"],
@@ -32,8 +35,8 @@ const COLUMNS = [
   ["number", "Order"],
   ["customer", "Customer"],
   ["roast", "Roast"],
-  ["bags", "Bags"],
-  ["total", "Total"],
+  ["bags", "Bags", "cell-figure"],
+  ["total", "Total", "cell-figure"],
   ["status", "Status"],
   ["day", "Placed"],
 ] as const;
@@ -70,10 +73,11 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
 
   const wanted = query.trim().toLowerCase();
   const rows = orders
-    .filter((order) => tab !== "open" || order.status !== "shipped")
+    .filter((order) => tab !== "open" || order.status !== "done")
     .filter((order) => `tw-${order.number} ${order.customer} ${order.roast} ${STATUSES[order.status]}`.toLowerCase().includes(wanted))
     .sort((a, b) => (sort.rising ? 1 : -1) * compare(a, b, sort.key));
   const chosen = rows.filter((order) => selected.has(order.number)).length;
+  const lines = slots.chart === "lines";
 
   const go = (section: Section) => (event: MouseEvent) => {
     event.preventDefault();
@@ -160,7 +164,7 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
         <ul className="app-menu">
           {NAV.map(([id, label]) => (
             <li key={id}>
-              <a className="app-link" href={`#${id}`} data-link={id} aria-current={current === id ? "page" : undefined} onClick={go(id)}>
+              <a className="app-link" href={`#${id}`} aria-current={current === id ? "page" : undefined} onClick={go(id)}>
                 <span className="app-link-mark" aria-hidden="true" />
                 {label}
               </a>
@@ -202,8 +206,8 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
           <section className="panel panel-figures" data-section="overview" aria-labelledby="title-overview">
             {panelBar("title-overview", "This week")}
             <dl className="figures">
-              {FIGURES.map((figure) => (
-                <div className="card figure" key={figure.id} data-figure={figure.id} style={share("--share", figure.share)}>
+              {FIGURES.map((figure, at) => (
+                <div className="card figure" key={figure.label} data-tone={at + 1} style={share("--share", figure.share)}>
                   <dt className="figure-label">{figure.label}</dt>
                   <dd className="figure-value">{figure.value}</dd>
                   <dd className="figure-note">{figure.note}</dd>
@@ -228,11 +232,11 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
                 ))}
               </ul>
               <div className="chart-plot">
-                <ol className="chart-weeks">
+                <ol className="chart-groups">
                   {WEEKS.map(({ week, shop, wholesale }) => (
-                    <li className="chart-week" key={week}>
-                      <span className="chart-bar" data-series="1" style={share("--value", shop / CHART_TOP)} aria-hidden="true" />
-                      <span className="chart-bar" data-series="2" style={share("--value", wholesale / CHART_TOP)} aria-hidden="true" />
+                    <li className="chart-group" key={week}>
+                      {!lines && <span className="chart-bar" data-series="1" style={share("--value", shop / CHART_TOP)} aria-hidden="true" />}
+                      {!lines && <span className="chart-bar" data-series="2" style={share("--value", wholesale / CHART_TOP)} aria-hidden="true" />}
                       <span className="chart-label" aria-hidden="true">
                         {week}
                       </span>
@@ -242,16 +246,17 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
                     </li>
                   ))}
                 </ol>
-                {/* The same two series as lines, for a theme that draws rather than stacks. */}
-                <svg className="chart-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  <path className="chart-line" data-series="1" d={linePath(WEEKS.map((week) => week.shop))} />
-                  <path className="chart-line" data-series="2" d={linePath(WEEKS.map((week) => week.wholesale))} />
-                </svg>
+                {lines && (
+                  <svg className="chart-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path className="chart-line" data-series="1" d={linePath(WEEKS.map((week) => week.shop))} />
+                    <path className="chart-line" data-series="2" d={linePath(WEEKS.map((week) => week.wholesale))} />
+                  </svg>
+                )}
               </div>
             </figure>
           </section>
 
-          <section className="panel panel-orders" data-section="orders" aria-labelledby="title-orders">
+          <section className="panel panel-table" data-section="orders" aria-labelledby="title-orders">
             {panelBar(
               "title-orders",
               "Orders",
@@ -283,7 +288,7 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
                   className="button button-quiet"
                   type="button"
                   onClick={() => {
-                    setOrders(orders.map((order) => (selected.has(order.number) ? { ...order, status: "shipped" } : order)));
+                    setOrders(orders.map((order) => (selected.has(order.number) ? { ...order, status: "done" } : order)));
                     setSelected(new Set());
                     announce(`${chosen} ${chosen === 1 ? "order" : "orders"} marked as shipped.`);
                   }}
@@ -311,8 +316,8 @@ export function AppScreen({ slots = {} }: { slots?: Slots }) {
                           onChange={(event) => choose(rows.map((order) => order.number), event.target.checked)}
                         />
                       </th>
-                      {COLUMNS.map(([key, label]) => (
-                        <th key={key} scope="col" data-column={key} aria-sort={sort.key === key ? (sort.rising ? "ascending" : "descending") : undefined}>
+                      {COLUMNS.map(([key, label, kind]) => (
+                        <th key={key} className={kind} scope="col" aria-sort={sort.key === key ? (sort.rising ? "ascending" : "descending") : undefined}>
                           <button className="sort" type="button" onClick={() => setSort({ key, rising: sort.key === key ? !sort.rising : true })}>
                             {label}
                             <span className="sort-mark" aria-hidden="true" />

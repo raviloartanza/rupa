@@ -7,6 +7,7 @@ import { AppScreen } from "../app-screen/app-screen";
 import { COMPONENTS } from "../engine/components";
 import { checklist, sections } from "../engine/prose";
 import { skeleton } from "../engine/skeleton";
+import { unreadTokens } from "../engine/unused";
 import type { Pattern, Theme } from "../engine/types";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -17,7 +18,9 @@ const markup = (view: ReactElement) => renderToStaticMarkup(view).replace(/<link
 export async function buildPattern(theme: Theme): Promise<Pattern> {
   const { Landing } = await import(`../themes/${theme.slug}/landing.tsx`);
   const { slots } = await import(`../themes/${theme.slug}/slots.tsx`);
-  const app = skeleton(markup(createElement(AppScreen, { slots })), Object.fromEntries(COMPONENTS));
+  const [recipes, motion, object] = ["recipes.css", "motion.js", "object.js"].map((name) => read(`src/themes/${theme.slug}/${name}`));
+  const files = [recipes, motion, object].join("\n");
+  const app = skeleton(markup(createElement(AppScreen, { slots })), Object.fromEntries(COMPONENTS), files);
   const { Components: notes, Checks: checks, ...prose } = sections(read(`content/themes/${theme.slug}.md`));
   const shared = (name: string) => read(`content/prompt/${name}.md`).trim();
 
@@ -36,9 +39,10 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       build: shared("build"),
       checks: checklist(shared("checks")),
     },
-    skeletons: { landing: skeleton(markup(createElement(Landing))).frame, app: app.frame, parts: app.parts },
-    recipes: read(`src/themes/${theme.slug}/recipes.css`),
-    motion: read(`src/themes/${theme.slug}/motion.js`),
-    object: read(`src/themes/${theme.slug}/object.js`),
+    unused: unreadTokens(theme, files),
+    skeletons: { landing: skeleton(markup(createElement(Landing)), {}, files).frame, app: app.frame, parts: app.parts },
+    recipes,
+    motion,
+    object,
   };
 }

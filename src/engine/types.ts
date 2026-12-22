@@ -90,6 +90,8 @@ export type Pattern = {
   notes: Record<string, string>;
   /** Its own yes-or-no checks. */
   checks: string[];
+  /** Tokens nothing in the theme reads, which its prompt leaves out. */
+  unused?: string[];
   /** content/prompt/, the parts every prompt shares. */
   shared: { task: string; outline: string; components: string; object: string; build: string; checks: string[] };
   /** Both views and each interface part, as outlines of their markup. */

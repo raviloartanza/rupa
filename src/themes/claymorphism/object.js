@@ -134,7 +134,8 @@ export function mount(container, tokens) {
   function release() {
     if (!dent.target) return;
     clearTimeout(healing);
-    healing = setTimeout(() => dentTo(0), parseFloat(current["duration-hold"]));
+    const hold = current["duration-hold"].trim(); // "700ms", or ".7s" once a build tool has been at it
+    healing = setTimeout(() => dentTo(0), parseFloat(hold) * (hold.endsWith("ms") ? 1 : 1000));
   }
 
   const resize = () => {

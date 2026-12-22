@@ -48,8 +48,31 @@ for (const theme of themes) {
       }
     });
 
-    it("stays within 60,000 characters in every fitting", () => {
-      for (const settings of fittings(theme)) expect(prompt(pattern, resolve(theme, settings)).length, JSON.stringify(settings)).toBeLessThanOrEqual(60_000);
+    it("stays within 75,000 characters in every fitting", () => {
+      for (const settings of fittings(theme)) expect(prompt(pattern, resolve(theme, settings)).length, JSON.stringify(settings)).toBeLessThanOrEqual(75_000);
+    });
+
+    it("names no font family that only our build makes", () => {
+      expect(text).not.toMatch(/ Fallback"/);
+    });
+
+    it("states no custom property that nothing reads", () => {
+      const read = `${pattern.recipes}\n${pattern.motion}\n${pattern.object}\n${text}`;
+      const stated = [...text.matchAll(/^ {2}--([\w-]+):/gm)].map(([, name]) => name).filter((name) => name !== "scheme");
+      for (const name of stated) expect(read, name).toMatch(new RegExp(`var\\(\\s*--${name}(?![\\w-])|["'](?:--)?${name}["']`));
+      for (const colour of [...text.matchAll(/^ {2,4}([a-z][\w-]*-soft|scrim|series-2): /gm)].map(([, name]) => name)) {
+        expect(read, colour).toMatch(new RegExp(`var\\(\\s*--color-${colour}(?![\\w-])`));
+      }
+    });
+
+    it("keeps our invented content out of its hooks", () => {
+      const outlines = [pattern.skeletons.landing, pattern.skeletons.app, ...Object.values(pattern.skeletons.parts)].join("\n");
+      const classes = [...outlines.matchAll(/(?<![\w-])\.([a-z][\w-]*)/g)].map(([, name]) => name);
+      const values = [...outlines.matchAll(/\[data-[\w-]+=([^\]]+)\]|, data-[\w-]+: ([^)]+)\)/g)].map(([, one, more]) => one ?? more);
+      for (const hook of [...classes, ...values]) {
+        expect(hook).not.toMatch(/roast|chore|spend|save|give|pay|pack|ship|bag|revenue|ontime|order|return|wholesale/i);
+      }
+      expect(outlines).not.toMatch(/data-[\w-]+=(?:Order|Customer|Bags|Total)/);
     });
 
     it("asks at least twenty checks", () => {

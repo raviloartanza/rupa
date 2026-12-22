@@ -1,6 +1,9 @@
 // What every theme in the list has to hold (docs/ARCHITECTURE.md, Testing Strategy).
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AppScreen } from "../app-screen/app-screen";
 import { contrast, type Oklch } from "../engine/colour";
 import { COMPONENTS } from "../engine/components";
 import { resolve } from "../engine/resolve";
@@ -90,6 +93,22 @@ describe.each(themes)("$name", (theme: Theme) => {
   it("has a recipe for every interface part", () => {
     for (const [component, className] of COMPONENTS) {
       expect(css, component).toMatch(new RegExp(`\\.${className}(?![\\w-])`));
+    }
+  });
+
+  it("hides no part of the shared application screen", () => {
+    // What a theme never shows would still stand in its prompt.
+    const drawn = new Set([...renderToStaticMarkup(createElement(AppScreen)).matchAll(/class="([^"]*)"/g)].flatMap(([, names]) => names.split(" ")));
+    const always = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+    for (const [, selector] of always.matchAll(/^([^{}\n]+)\{[^{}]*display:\s*none/gm)) {
+      for (const [, name] of selector.matchAll(/^\.([\w-]+)\s*$/g)) expect(drawn.has(name), selector).toBe(false);
+    }
+  });
+
+  it("reads a time written in milliseconds or in seconds", () => {
+    // A bundler may write 700ms as .7s, so a bare parseFloat would make it 0.7 ms.
+    for (const name of ["motion.js", "object.js"]) {
+      expect(file(name), name).not.toMatch(/(?:parseFloat|parseInt|Number)\(\s*(?:\w+\(\s*["'`]--duration-|[\w.]+\[\s*["'`]duration-)/);
     }
   });
 

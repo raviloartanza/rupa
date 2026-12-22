@@ -17,12 +17,22 @@ describe("the app screen", () => {
     expect(count(/class="app-link"/g)).toBe(5);
     expect(count(/class="card figure"/g)).toBe(4);
     expect(count(/<tr class="row"/g)).toBe(10);
-    for (const status of ["new", "roasting", "packed", "shipped"]) expect(html).toContain(`data-status="${status}"`);
+    for (const status of ["new", "active", "ready", "done"]) expect(html).toContain(`data-status="${status}"`);
   });
 
-  it("charts two series", () => {
+  it("charts two series, as bars or, where a theme asks, as lines", () => {
     expect(count(/class="chart-bar" data-series="1"/g)).toBe(8);
     expect(count(/class="chart-bar" data-series="2"/g)).toBe(8);
+    expect(html).not.toContain("<svg");
+    const lines = renderToStaticMarkup(<AppScreen slots={{ chart: "lines" }} />);
+    expect(lines.match(/<path class="chart-line"/g)).toHaveLength(2);
+    expect(lines).not.toContain("chart-bar");
+  });
+
+  it("marks its parts by kind, tone, and place, never by what they hold", () => {
+    expect(html).not.toMatch(/data-[\w-]+="(?:roasting|packed|shipped|bags|revenue|ontime|number|customer|roast|total)"/);
+    expect(count(/class="card figure" data-tone="[1-4]"/g)).toBe(4);
+    expect(count(/<th class="cell-figure"/g)).toBe(2);
   });
 
   it("carries the slots a theme fills, and no style of its own", () => {

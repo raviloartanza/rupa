@@ -7,6 +7,8 @@ export function start(root) {
   const stop = new AbortController();
   const on = (target, type, listener) => target.addEventListener(type, listener, { signal: stop.signal });
   const token = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  // A time in milliseconds: a build tool may write 700ms as .7s.
+  const time = (name) => parseFloat(token(name)) * (token(name).endsWith("ms") ? 1 : 1000);
 
   // A pressed control keeps its dent for a moment.
   const healing = new WeakMap();
@@ -26,7 +28,7 @@ export function start(root) {
     held = null;
     delete control.dataset.pressed;
     control.dataset.dent = "";
-    healing.set(control, setTimeout(() => delete control.dataset.dent, parseFloat(token("--duration-hold"))));
+    healing.set(control, setTimeout(() => delete control.dataset.dent, time("--duration-hold")));
   };
   on(root, "pointerdown", (event) => {
     const control = event.target.closest(CONTROLS);
@@ -56,7 +58,7 @@ export function start(root) {
     const landed = new Set(changes.map(({ target }) => (target.nodeType === 3 ? target.parentElement : target).closest("output")));
     for (const output of landed) {
       output?.parentElement.animate([{ transform: "none" }, { transform: `scale(${1 + give}, ${1 - give})` }, { transform: "none" }], {
-        duration: parseFloat(token("--duration-move")),
+        duration: time("--duration-move"),
         easing: token("--ease-spring"),
       });
     }

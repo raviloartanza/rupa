@@ -1,7 +1,9 @@
 // Tidewater, an invented coffee roaster: the same content in every theme, so themes
 // can be compared (FR-07).
 
-export const STATUSES = { new: "New", roasting: "Roasting", packed: "Packed", shipped: "Shipped" } as const;
+// The keys say where an order stands, in words any product can keep: they are the hooks a
+// theme colours. The labels are Tidewater's own.
+export const STATUSES = { new: "New", active: "Roasting", ready: "Packed", done: "Shipped" } as const;
 
 export type Status = keyof typeof STATUSES;
 
@@ -29,14 +31,14 @@ const order = (number: number, customer: string, roast: number, bags: number, st
 export const ORDERS: Order[] = [
   order(1052, "Harbor Books", 0, 12, "new", 22),
   order(1051, "Saltmarsh Café", 2, 40, "new", 22),
-  order(1050, "Ines Duarte", 1, 2, "roasting", 21),
-  order(1049, "North Pier Bakery", 0, 24, "roasting", 21),
-  order(1048, "Oyster Yard", 2, 18, "packed", 20),
-  order(1047, "Theo Lindqvist", 3, 3, "packed", 20),
-  order(1046, "Lantern Hotel", 4, 30, "shipped", 19),
-  order(1045, "Gull & Anchor", 1, 16, "shipped", 18),
-  order(1044, "Priya Raman", 4, 4, "shipped", 18),
-  order(1043, "Ferry Street Deli", 0, 20, "shipped", 17),
+  order(1050, "Ines Duarte", 1, 2, "active", 21),
+  order(1049, "North Pier Bakery", 0, 24, "active", 21),
+  order(1048, "Oyster Yard", 2, 18, "ready", 20),
+  order(1047, "Theo Lindqvist", 3, 3, "ready", 20),
+  order(1046, "Lantern Hotel", 4, 30, "done", 19),
+  order(1045, "Gull & Anchor", 1, 16, "done", 18),
+  order(1044, "Priya Raman", 4, 4, "done", 18),
+  order(1043, "Ferry Street Deli", 0, 20, "done", 17),
 ];
 
 /** Bags a week, by channel, for the last eight weeks. */
@@ -55,8 +57,8 @@ export const CHART_TOP = 150;
 
 /** The four figures; `share` is how full a theme may draw one, from 0 to 1. */
 export const FIGURES = [
-  { id: "orders", label: "Orders this week", value: 128, note: "12 more than last week", share: 0.72 },
-  { id: "bags", label: "Bags to roast", value: 342, note: "Roast day is Wednesday", share: 0.57 },
-  { id: "revenue", label: "Revenue this week", value: "$9,860", note: "Up 8% on last week", share: 0.66 },
-  { id: "ontime", label: "Delivered on time", value: "96%", note: "2 parcels ran late", share: 0.96 },
+  { label: "Orders this week", value: 128, note: "12 more than last week", share: 0.72 },
+  { label: "Bags to roast", value: 342, note: "Roast day is Wednesday", share: 0.57 },
+  { label: "Revenue this week", value: "$9,860", note: "Up 8% on last week", share: 0.66 },
+  { label: "Delivered on time", value: "96%", note: "2 parcels ran late", share: 0.96 },
 ];

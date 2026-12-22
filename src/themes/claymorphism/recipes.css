@@ -16,6 +16,8 @@ input, select, textarea, button { font: inherit; color: inherit; caret-color: va
 .card, .site-nav, .chip, .bubble, .app-nav, .panel, .hero-stage::before { background: var(--color-surface); box-shadow: var(--shadow-raised); }
 .input, .select, .check-box, .switch-track, .meter, .jar-glass, .bead, .tabs, .chip-check, .table-wrap, .empty { background-color: var(--color-sunken); box-shadow: var(--shadow-sunken); }
 .jar-fill, .meter-fill, .bead[data-filled], .app-link[aria-current] { background: var(--color-accent); box-shadow: var(--shadow-control); }
+/* A level and the current link keep a rim at 3:1 or more, which the accent alone does not promise. */
+.jar-fill, .meter-fill, .bead[data-filled], .app-link[aria-current], .tab[aria-selected="true"] { border: var(--border-width) solid var(--color-accent-text); }
 .button, .app-link, .tab, .sort, .site-nav, .bubble, .switch-track, .meter, .meter-fill, .bead, .tabs, .status, .toast, .chart-bar, .brand-mark, .app-mark, .search .input { border-radius: var(--radius-pill); }
 .stage, .switch-track::after, .chip-check, .avatar, .app-link-mark, .status-dot, .legend li::before, .toast::before, .empty-pebbles i, .close-card::before, .close-card::after { border-radius: 50%; }
 
@@ -25,7 +27,7 @@ h1, h2, h3, .site-brand, .app-brand, .amount, .figure-value { font-family: var(-
 .display, .amount, .figure-value { font-weight: var(--weight-display); }
 .display { font-size: var(--text-display); }
 .lead { max-width: 34ch; font-size: var(--text-lead); color: var(--color-ink-soft); text-wrap: pretty; }
-.small, .field-label, .field-error, .bubble, .chip-pay, .figure-label, .figure-note, .legend, .app-date, .app-user, .chart-axis, .chart-label, .sort, .status, .app-footer, .site-footer, .table td::before { font-size: var(--text-small); }
+.small, .field-label, .field-error, .bubble, .chip-value, .figure-label, .figure-note, .legend, .app-date, .app-user, .chart-axis, .chart-label, .sort, .status, .app-footer, .site-footer, .table td::before { font-size: var(--text-small); }
 strong, .button, .link, .app-link, .tab, .sort, .field-label, .field-error, .chip-name, .figure-label, .legend, .avatar, .selection-count, .cell-number, .cell-name, .status, .toast { font-weight: var(--weight-strong); }
 .small, .app-date, .chart-axis, .chart-label, .app-footer, .site-footer { color: var(--color-ink-soft); }
 
@@ -64,10 +66,11 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 /* Checkbox and switch */
 .check, .switch { position: relative; min-height: var(--control-height); cursor: pointer; }
 .check-box { display: grid; place-content: center; flex: none; appearance: none; width: 1.625rem; height: 1.625rem; margin: 0; border: var(--border-width) solid var(--color-edge); border-radius: 35%; cursor: pointer; transition: transform var(--duration-quick) var(--ease-spring); }
-.check-box::before, .chip-check::before { content: ""; width: 0.75rem; height: 0.4rem; border: solid var(--color-ground); border-width: 0 0 3px 3px; transform: rotate(-45deg) scale(0); transition: transform var(--duration-quick) var(--ease-spring); }
+/* Both ends of the pop list the same functions: from a bare scale(0) a browser cannot animate. */
+.check-box::before, .chip-check::before { content: ""; width: 0.75rem; height: 0.4rem; border: solid var(--color-ground); border-width: 0 0 3px 3px; transform: translateY(-1px) rotate(-45deg) scale(0); transition: transform var(--duration-quick) var(--ease-spring); }
 .check-box:is(:checked, :indeterminate) { border-color: var(--color-accent-text); background-color: var(--color-accent-text); }
 .check-box:checked::before, [aria-pressed="true"] .chip-check::before { transform: translateY(-1px) rotate(-45deg) scale(1); }
-.check-box:indeterminate::before { height: 0; border-width: 0 0 3px; transform: scale(1); }
+.check-box:indeterminate::before { height: 0; border-width: 0 0 3px; transform: translateY(0) rotate(0deg) scale(1); }
 .check-box:active { transform: scale(0.82); }
 .switch-input, .switch-track { flex: none; width: 3.75rem; height: 2.125rem; margin: 0; }
 .switch-input { position: absolute; left: 0; z-index: 1; opacity: 0; cursor: pointer; }
@@ -110,10 +113,10 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 .jar:nth-child(3) { rotate: 2.5deg; }
 .jar-glass { position: relative; width: 9rem; height: 11.5rem; margin-bottom: var(--space-sm); border-radius: var(--radius-card) var(--radius-card) var(--radius-large) var(--radius-large); }
 .jar-fill { position: absolute; inset: auto var(--space-xs) var(--space-xs); height: calc((100% - var(--space-xs) * 2) * var(--value)); border-radius: var(--radius-card); transform-origin: bottom; }
-[data-jar="save"] .jar-fill { background: var(--color-series-2); }
-[data-jar="give"] .jar-fill { background: var(--color-positive); }
+[data-tone="2"] .jar-fill { border-color: var(--color-series-2); background: var(--color-series-2); }
+[data-tone="3"] .jar-fill { border-color: var(--color-positive); background: var(--color-positive); }
 
-.chores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-2xl); align-items: center; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-2xl); align-items: center; }
 .tally { display: grid; gap: var(--space-sm); width: min(100%, 24rem); margin-top: var(--space-md); }
 .meter { position: relative; height: 1.875rem; }
 .meter-fill { position: absolute; top: 0.3rem; bottom: 0.3rem; left: 0.3rem; width: calc((100% - 0.6rem) * var(--value)); transition: width var(--duration-move) var(--ease-spring); }
@@ -127,7 +130,8 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 .goal-card { display: grid; gap: var(--space-xl); padding: var(--space-2xl); border-radius: var(--radius-large); background: var(--color-caution-soft); }
 .beads { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: var(--space-xs); }
 .bead { aspect-ratio: 0.8; }
-.bead[data-filled] { animation: clay-pop var(--duration-move) var(--ease-spring) calc(var(--i) * var(--duration-press) / 6) backwards; }
+.beads[data-risen] { animation: none; }
+[data-risen] .bead[data-filled] { animation: clay-pop var(--duration-move) var(--ease-spring) calc(var(--i) * var(--duration-press) / 6) backwards; }
 .goal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .goal-card .lead, .close-card .lead { color: var(--color-ink); }
 .close-card { position: relative; display: grid; justify-items: center; gap: var(--space-lg); overflow: hidden; padding-block: var(--space-section); border-radius: var(--radius-large); background: var(--color-accent-soft); text-align: center; }
@@ -155,15 +159,15 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 .app-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--space-lg); }
 .panel { display: grid; align-content: start; gap: var(--space-md); min-width: 0; padding: var(--space-lg); border-radius: var(--radius-card); scroll-margin-top: var(--space-md); }
 .panel-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
-.panel-orders { grid-column: 1 / -1; }
+.panel-table { grid-column: 1 / -1; }
 
 /* Figures: tinted blocks with no tray under them */
 .panel-figures { grid-template-rows: auto 1fr; padding: 0; background: none; box-shadow: none; }
 .figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
 .figure { display: grid; align-content: start; gap: var(--space-xs); background: var(--color-accent-soft); }
-[data-figure="bags"] { background: var(--color-caution-soft); }
-[data-figure="revenue"] { background: var(--color-positive-soft); }
-[data-figure="ontime"] { background: var(--color-info-soft); }
+.figure[data-tone="2"] { background: var(--color-caution-soft); }
+.figure[data-tone="3"] { background: var(--color-positive-soft); }
+.figure[data-tone="4"] { background: var(--color-info-soft); }
 
 /* Chart: two capsules of clay a week */
 .legend { display: flex; gap: var(--space-md); }
@@ -172,11 +176,10 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 .legend li[data-series="2"]::before, .chart-bar[data-series="2"] { background: var(--color-series-2); }
 .chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); height: 17rem; }
 .chart-axis { display: grid; grid-template-rows: repeat(3, 1fr) auto; margin-bottom: var(--space-lg); line-height: 0; text-align: right; }
-.chart-weeks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-xs); height: 100%; }
-.chart-week { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) var(--space-lg); align-items: end; column-gap: 2px; }
+.chart-groups { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-xs); height: 100%; }
+.chart-group { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) var(--space-lg); align-items: end; column-gap: 2px; }
 .chart-bar { height: calc(var(--value) * 100%); background: var(--color-accent-text); box-shadow: var(--shadow-control); transform-origin: bottom; animation: clay-pour var(--duration-scene) var(--ease-spring) backwards; }
 .chart-label { grid-column: 1 / -1; align-self: end; line-height: 1; text-align: center; }
-.chart-lines { display: none; }
 
 /* Tabs */
 .tabs { display: flex; gap: var(--space-xs); padding: var(--space-xs); }
@@ -194,7 +197,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
   tbody td, thead .cell-select { padding-inline: var(--space-xs); }
   tbody tr + tr td { border-top: var(--border-width) solid var(--color-line); }
   tbody tr[data-selected] { background: var(--color-accent-soft); }
-  :is([data-column="bags"], [data-column="total"], .cell-figure) { font-variant-numeric: tabular-nums; text-align: right; }
+  .cell-figure { font-variant-numeric: tabular-nums; text-align: right; }
 }
 .sort { min-height: 2.25rem; padding: 0 var(--space-xs); border: 0; background: transparent; color: var(--color-ink-soft); cursor: pointer; }
 [aria-sort] .sort { gap: var(--space-xs); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-ink); }
@@ -206,9 +209,9 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 /* Status */
 .status { display: inline-flex; gap: var(--space-xs); padding: 0 var(--space-sm); background: var(--tint, var(--color-info-soft)); box-shadow: var(--shadow-control); line-height: 2; white-space: nowrap; }
 .status-dot { width: 0.625rem; height: 0.625rem; background: var(--bead, var(--color-info)); }
-[data-status="roasting"] { --tint: var(--color-caution-soft); --bead: var(--color-caution); }
-[data-status="packed"] { --tint: var(--color-accent-soft); --bead: var(--color-accent-text); }
-[data-status="shipped"] { --tint: var(--color-positive-soft); --bead: var(--color-positive); }
+[data-status="active"] { --tint: var(--color-caution-soft); --bead: var(--color-caution); }
+[data-status="ready"] { --tint: var(--color-accent-soft); --bead: var(--color-accent-text); }
+[data-status="done"] { --tint: var(--color-positive-soft); --bead: var(--color-positive); }
 
 /* Empty state, footer, dialog, toast */
 .empty { display: grid; justify-items: center; gap: var(--space-md); padding: var(--space-2xl) var(--space-lg); border-radius: var(--radius-card); text-align: center; }
@@ -240,7 +243,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 
 /* Tablet */
 @media (max-width: 1023px) {
-  .hero, .chores, .app, .app-main { grid-template-columns: minmax(0, 1fr); }
+  .hero, .split, .app, .app-main { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 0; }
   .hero-stage { width: min(100%, 32rem); }
   .chip-pile > :nth-child(even) { translate: none; }
@@ -264,6 +267,9 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
   .jar-amount { align-self: end; }
   .goal-card { padding: var(--space-lg); }
   .beads { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  /* The balls stay in their corners, clear of the words. */
+  .close-card::before { top: -4rem; left: -3rem; width: 8rem; }
+  .close-card::after { right: -4rem; bottom: -5rem; width: 9rem; }
 
   /* The menu becomes a dock under the thumb. */
   .app { gap: var(--space-md); padding: var(--space-sm) var(--space-sm) calc(var(--control-height) + var(--space-2xl)); }
@@ -284,7 +290,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
     thead .cell-select { padding-left: var(--space-md); }
     tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
     tbody tr + tr { margin-top: var(--space-sm); }
-    tbody tr td, .cell-figure { width: auto; padding: 0; text-align: left; line-height: 1.3; }
+    tbody tr td, tbody .cell-figure { width: auto; padding: 0; text-align: left; line-height: 1.3; }
     tbody tr + tr td { border: 0; }
     td[data-label]::before { content: attr(data-label); display: block; font-weight: var(--weight-body); color: var(--color-ink-soft); }
     tbody .cell-select { grid-column: 2; grid-row: 1; justify-self: end; }

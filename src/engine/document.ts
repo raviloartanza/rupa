@@ -34,16 +34,22 @@ const family = (stack: string) => stack.split('"')[1] ?? stack;
 const largest = (size: string) => (size.startsWith("clamp(") ? size.slice(size.lastIndexOf(",") + 1, -1).trim() : size);
 
 
-function frontMatter(pattern: Pattern, tokens: Tokens): string {
+/** Whether something in the theme reads a token; the other tone's are read by the same names. */
+type Read = (name: string) => boolean;
+
+function frontMatter(pattern: Pattern, tokens: Tokens, read: Read): string {
   // A tone's own colours, under the prefix resolve() gave them.
   const tone = (prefix: string, pad: string) =>
-    ["accent-text", "accent-soft", ...COLOUR_NAMES].map((name) => `${pad}${name}: ${tokens[`${prefix}color-${name}`]}`);
+    ["accent-text", "accent-soft", ...COLOUR_NAMES]
+      .filter((name) => read(`color-${name}`))
+      .map((name) => `${pad}${name}: ${tokens[`${prefix}color-${name}`]}`);
   const tones = tokens["alt-scheme"]
     ? ["light", "dark"].flatMap((scheme) => [`  ${scheme}:`, ...tone(tokens.scheme === scheme ? "" : "alt-", "    ")])
     : tone("", "  ");
   const level = (name: string, face: "display" | "body", weight: string, leading: string, tracking = "") =>
     `  ${name}: { fontFamily: ${quoted(family(tokens[`font-${face}`]))}, fontSize: ${largest(tokens[`text-${name}`])}, fontWeight: ${tokens[`weight-${weight}`]}, lineHeight: ${tokens[`leading-${leading}`]}${tracking ? `, letterSpacing: ${tracking}` : ""} }`;
-  const scale = (prefix: string, names: string[]) => names.map((name) => `  ${name}: ${largest(tokens[`${prefix}-${name}`])}`);
+  const scale = (prefix: string, names: string[]) =>
+    names.filter((name) => read(`${prefix}-${name}`)).map((name) => `  ${name}: ${largest(tokens[`${prefix}-${name}`])}`);
 
   return [
     "---",
@@ -66,9 +72,10 @@ function frontMatter(pattern: Pattern, tokens: Tokens): string {
     "spacing:",
     ...scale("space", SPACES),
     "motion:",
-    ...DURATIONS.map((name) => `  ${name}: { duration: ${tokens[`duration-${name}`]} }`),
-    `  ease-out: { timingFunction: ${quoted(tokens["ease-out"])} }`,
-    `  spring: { timingFunction: ${quoted(tokens["ease-spring"])} }`,
+    ...DURATIONS.filter((name) => read(`duration-${name}`)).map((name) => `  ${name}: { duration: ${tokens[`duration-${name}`]} }`),
+    ...[["ease-out", "ease-out"], ["ease-spring", "spring"]]
+      .filter(([name]) => read(name))
+      .map(([name, key]) => `  ${key}: { timingFunction: ${quoted(tokens[name])} }`),
     "---",
   ].join("\n");
 }
@@ -78,14 +85,19 @@ const code = (language: string, text: string) => `\`\`\`${language}\n${text.trim
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts.filter(Boolean)].join("\n\n");
 
 /** The typefaces, then the custom properties the front matter cannot state: the chosen tone's, and the other one's beside it. */
-function customProperties(tokens: Tokens): string {
+function customProperties(tokens: Tokens, read: Read): string {
   // A fluid size is stated only by its largest, so it stays here whole.
-  const entries = Object.entries(tokens).filter(([name, value]) => !STATED.has(name.replace(/^alt-/, "")) || value.startsWith("clamp("));
+  const entries = Object.entries(tokens).filter(
+    ([name, value]) => read(name.replace(/^alt-/, "")) && (!STATED.has(name.replace(/^alt-/, "")) || value.startsWith("clamp(")),
+  );
   const chosen = Object.fromEntries(entries.filter(([name]) => !name.startsWith("alt-")));
   const other = Object.fromEntries(entries.filter(([name]) => name.startsWith("alt-")).map(([name, value]) => [name.slice(4), value]));
   const faces = [...new Set([family(tokens["font-display"]), family(tokens["font-body"])])];
   const css = [rule(":root", chosen), ...(other.scheme ? [rule(`:root[data-scheme="${other.scheme}"]`, other)] : [])];
-  return `The typefaces, from Google Fonts: ${faces.join(", ")}.\n\n${NAMING}\n\n${code("css", css.join("\n"))}`;
+  const tones = other.scheme
+    ? " The second block is the other tone: set `data-scheme` on the root to its `--scheme` to show it, from the visitor's choice or `prefers-color-scheme`; without the attribute the first block holds."
+    : "";
+  return `The typefaces, from Google Fonts: ${faces.join(", ")}.\n\n${NAMING}${tones}\n\n${code("css", css.join("\n"))}`;
 }
 
 function layout(pattern: Pattern): string {
@@ -112,12 +124,19 @@ function components(pattern: Pattern): string {
   return section("Components", pattern.shared.components, ...parts, "### The stylesheet", code("css", pattern.recipes));
 }
 
-export function designDocument(pattern: Pattern, tokens: Tokens): string {
+/** A build tool may add a fallback family of its own to a stack, which no other project has. */
+const portable = (tokens: Tokens): Tokens =>
+  Object.fromEntries(Object.entries(tokens).map(([name, value]) => [name, name.includes("font-") ? value.replace(/"[^"]+ Fallback",\s*/g, "") : value]));
+
+export function designDocument(pattern: Pattern, resolved: Tokens): string {
   const { prose, shared } = pattern;
+  const tokens = portable(resolved);
+  const unused = new Set(pattern.unused);
+  const read: Read = (name) => !unused.has(name);
   return `${[
-    frontMatter(pattern, tokens),
+    frontMatter(pattern, tokens, read),
     `# ${pattern.name}`,
-    section("Tokens", customProperties(tokens)),
+    section("Tokens", customProperties(tokens, read)),
     section("Overview", prose.Overview),
     section("Colors", prose.Colors),
     section("Typography", prose.Typography),

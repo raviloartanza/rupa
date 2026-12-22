@@ -32,21 +32,47 @@ function parse(html: string): (Element | string)[] {
 
 const attribute = (element: Element, name: string) => element.attributes.find(([key]) => key === name)?.[1];
 
-/** An element as a selector: a div with a class is written by its classes alone. */
-function selector(element: Element): string {
+/**
+ * Which hooks a theme's files read, so the outline carries no other. Without the files,
+ * every hook is read.
+ */
+function reader(files?: string) {
+  const mentions = (pattern: string) => files === undefined || new RegExp(pattern).test(files);
+  const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+  return {
+    property: (name: string) => mentions(`(?:var\\(\\s*|["'])${name}(?![\\w-])`),
+    // data-object marks where the object goes, which every build has to know.
+    data: (name: string) => name === "data-object" || mentions(`${name}(?![\\w-])|dataset\\.${camel(name.slice(5))}(?!\\w)`),
+    // A value is a hook only where a selector names one; else it is our own content.
+    value: (name: string) => mentions(`\\[${name}[~|^$*]?=`),
+  };
+}
+
+type Reader = ReturnType<typeof reader>;
+
+/** The tag and the classes: a div with a class is written by its classes alone. */
+function named(element: Element): string {
   const classes = attribute(element, "class")?.split(" ").filter(Boolean).map((name) => `.${name}`).join("") ?? "";
-  const tag = element.tag === "div" && classes ? "" : element.tag;
+  return (element.tag === "div" && classes ? "" : element.tag) + classes;
+}
+
+/** An element as a selector, with its hooks. */
+function selector(element: Element, reads: Reader): string {
   const hooks = element.attributes.map(([name, value]) => {
     if (name === "style") {
-      const own = value.split(";").filter((declaration) => declaration.trim().startsWith("--"));
+      const own = value.split(";").filter((declaration) => declaration.trim().startsWith("--") && reads.property(declaration.split(":")[0].trim()));
       return own.length ? `{${own.join(";")}}` : "";
     }
     // A link's target and a button's type go without saying.
     if (name === "class" || name === "href" || (name === "type" && value === "button")) return "";
-    if (!KEPT.has(name) && !name.startsWith("data-")) return "";
-    return value === "" || (value === "true" && name.startsWith("data-")) ? `[${name}]` : `[${name}=${value}]`;
+    if (name.startsWith("data-")) {
+      if (!reads.data(name)) return "";
+      return value === "" || value === "true" || !reads.value(name) ? `[${name}]` : `[${name}=${value}]`;
+    }
+    if (!KEPT.has(name)) return "";
+    return value === "" ? `[${name}]` : `[${name}=${value}]`;
   });
-  return tag + classes + hooks.join("");
+  return named(element) + hooks.join("");
 }
 
 /** How long the words are, without the words. */
@@ -63,9 +89,9 @@ const isEmptySlot = (node: Element | string) => typeof node !== "string" && attr
 const inside = (element: Element) => element.children.filter((child) => (typeof child === "string" ? child.trim() : !isEmptySlot(child)));
 
 /** The values in which the later siblings differ from the first, by attribute. */
-function differences(first: Element, others: Element[]): string {
+function differences(first: Element, others: Element[], reads: Reader): string {
   return first.attributes
-    .filter(([name, value]) => name.startsWith("data-") && others.some((other) => attribute(other, name) !== value))
+    .filter(([name, value]) => name.startsWith("data-") && reads.data(name) && reads.value(name) && others.some((other) => attribute(other, name) !== value))
     .map(([name]) => `, ${name}: ${others.map((other) => attribute(other, name)).join(", ")}`)
     .join("");
 }
@@ -73,10 +99,12 @@ function differences(first: Element, others: Element[]): string {
 /**
  * The view as an outline, one element a line, children indented, an only child after ">".
  * Each part named in `lift` (name to class) is taken out once into `parts`, and its name
- * in angle brackets marks its place.
+ * in angle brackets marks its place. With the theme's `files`, only the hooks they read
+ * are written.
  */
-export function skeleton(html: string, lift: Record<string, string> = {}) {
+export function skeleton(html: string, lift: Record<string, string> = {}, files?: string) {
   const parts: Record<string, string> = {};
+  const reads = reader(files);
 
   const isPart = (node: Element) => attribute(node, "class")?.split(" ").find((name) => Object.values(lift).includes(name));
 
@@ -112,7 +140,7 @@ export function skeleton(html: string, lift: Record<string, string> = {}) {
 
   function element(node: Element, depth: number): string[] {
     const pad = " ".repeat(depth);
-    const start = pad + selector(node);
+    const start = pad + selector(node, reads);
     const [only, ...rest] = inside(node);
     if (only === undefined || VOID.has(node.tag)) return [start];
     if (rest.length === 0) {
@@ -133,9 +161,13 @@ export function skeleton(html: string, lift: Record<string, string> = {}) {
       if (typeof node !== "string") {
         while (next < nodes.length && shape(nodes[next]) === shape(node)) next++;
       }
-      lines.push(...print(node, depth));
+      const printed = print(node, depth);
+      lines.push(...printed);
       if (next - at > 1) {
-        lines.push(`${" ".repeat(depth)}(+${next - at - 1}${differences(node as Element, nodes.slice(at + 1, next) as Element[])})`);
+        // What is repeated is named: the part by its mark, any other element by its tag and classes.
+        const first = node as Element;
+        const what = printed[0].trim().startsWith("<") ? printed[0].trim() : named(first);
+        lines.push(`${" ".repeat(depth)}(+${next - at - 1} more ${what}${differences(first, nodes.slice(at + 1, next) as Element[], reads)})`);
       }
       at = next;
     }

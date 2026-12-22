@@ -27,21 +27,21 @@ describe("skeleton of a rendered view", () => {
     const jar = (id: string, value: number) => `<li class="jar" data-jar="${id}"><span style="--value:${value};color:red">x</span></li>`;
     const html = `<ul class="jars">${jar("spend", 0.3)}${jar("save", 0.7)}${jar("give", 0.5)}<li class="jar last">e</li></ul>`;
     expect(skeleton(html).frame).toBe(
-      ["ul.jars", ' li.jar[data-jar=spend] > span{--value:0.3} "1w"', " (+2, data-jar: save, give)", ' li.jar.last "1w"'].join("\n"),
+      ["ul.jars", ' li.jar[data-jar=spend] > span{--value:0.3} "1w"', " (+2 more li.jar, data-jar: save, give)", ' li.jar.last "1w"'].join("\n"),
     );
   });
 
   it("counts siblings alike when only their spoken names differ, and apart when their state does", () => {
     const chip = (label: string, pressed: boolean) => `<button class="chip" type="button" aria-label="${label}" aria-pressed="${pressed}">x</button>`;
     expect(skeleton(`<div class="pile">${chip("a", true)}${chip("b", true)}${chip("c", false)}</div>`).frame).toBe(
-      [".pile", ' button.chip[aria-pressed=true] "1w"', " (+1)", ' button.chip[aria-pressed=false] "1w"'].join("\n"),
+      [".pile", ' button.chip[aria-pressed=true] "1w"', " (+1 more button.chip)", ' button.chip[aria-pressed=false] "1w"'].join("\n"),
     );
   });
 
   it("counts rows alike when they differ only inside a lifted part", () => {
     const row = (status: string) => `<tr class="row"><td><span class="status status-${status}">x</span></td></tr>`;
     const { frame } = skeleton(`<tbody>${row("new")}${row("packed")}</tbody>`, { status: "status" });
-    expect(frame).toBe(["tbody", " tr.row > td", "  <status>", " (+1)"].join("\n"));
+    expect(frame).toBe(["tbody", " tr.row > td", "  <status>", " (+1 more tr.row)"].join("\n"));
   });
 
   it("leaves out an empty slot, which holds only one theme's decoration", () => {
@@ -64,5 +64,24 @@ describe("skeleton of a rendered view", () => {
   it("keeps symbols, and no path data", () => {
     const html = '<span class="coin">$</span><svg class="line" viewBox="0 0 10 10"><path d="M0 0L10 10" class="p"></path></svg>';
     expect(skeleton(html).frame).toBe(['span.coin "$"', "svg.line > path.p"].join("\n"));
+  });
+
+  it("names a repeated part by the marks of its place", () => {
+    const html = '<div class="row"><button type="button" class="button">a</button><button type="button" class="button">b</button></div>';
+    expect(skeleton(html, { button: "button" }).frame).toBe([".row", " <button>", " (+1 more <button>)"].join("\n"));
+  });
+
+  it("keeps only the hooks the theme's files read, and a value only where a selector names one", () => {
+    const html =
+      '<ul class="jars"><li class="jar" data-jar="one" data-note="x" data-label="Customer" data-filled="true" data-object="true" style="--value:0.3;--spare:1"><i>x</i></li></ul>';
+    const reads = '.jar[data-jar="two"] { height: var(--value); } .jar::before { content: attr(data-label); } root.dataset.filled = "";';
+    expect(skeleton(html, {}, reads).frame).toBe('ul.jars > li.jar[data-jar=one][data-label][data-filled][data-object]{--value:0.3} > i "1w"');
+  });
+
+  it("says how siblings differ only by the values it prints", () => {
+    const item = (at: string) => `<li data-at="${at}" data-tone="${at}">x</li>`;
+    expect(skeleton(`<ul>${item("1")}${item("2")}</ul>`, {}, '[data-tone="2"] {}').frame).toBe(
+      ["ul", ' li[data-tone=1] "1w"', " (+1 more li, data-tone: 2)"].join("\n"),
+    );
   });
 });

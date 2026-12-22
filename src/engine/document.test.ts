@@ -76,4 +76,24 @@ describe("the design document", () => {
       for (const line of lines) expect(line).toMatch(/^\s*(--|[\w-]+:|:root)|Google Fonts/);
     }
   });
+
+  it("leaves out the fallback families a build tool made, which no other project has", () => {
+    const tokens = { ...resolve(fixture, defaultSettings(fixture)), "font-display": '"Inter", "Inter Fallback", sans-serif', "alt-font-body": '"Lora", "Lora Fallback", serif' };
+    const text = designDocument(fixturePattern, tokens);
+    expect(text).not.toContain("Fallback");
+    expect(text).toContain('--font-display: "Inter", sans-serif;');
+  });
+
+  it("leaves out the tokens nothing in the theme reads", () => {
+    const unused = ["color-scrim", "space-2xl", "fixture-own"];
+    const text = designDocument({ ...fixturePattern, unused }, resolve(fixture, defaultSettings(fixture)));
+    for (const name of ["scrim:", "2xl:", "--fixture-own"]) expect(text).not.toContain(name);
+    expect(standard).toContain("--fixture-own");
+    expect(text).toContain("shade:");
+  });
+
+  it("says who shows the other tone", () => {
+    expect(standard).toContain("set `data-scheme` on the root");
+    expect(standard).toContain("prefers-color-scheme");
+  });
 });

@@ -11,9 +11,9 @@ const value = (name: string, amount: number) => ({ [name]: amount }) as CSSPrope
 const still = (width: number) => `/stills/claymorphism/object-${width}.avif`;
 
 const jars = [
-  { id: "spend", name: "Spend", amount: "$8.50", level: 0.34, text: "For the corner shop and the school fair." },
-  { id: "save", name: "Save", amount: "$36.00", level: 0.72, text: "Bead by bead, toward the scooter." },
-  { id: "give", name: "Give", amount: "$5.25", level: 0.48, text: "For the animal shelter, or a friend." },
+  { name: "Spend", amount: "$8.50", level: 0.34, text: "For the corner shop and the school fair." },
+  { name: "Save", amount: "$36.00", level: 0.72, text: "Bead by bead, toward the scooter." },
+  { name: "Give", amount: "$5.25", level: 0.48, text: "For the animal shelter, or a friend." },
 ];
 
 const chores = [
@@ -60,7 +60,7 @@ export function Landing() {
             </li>
           </ul>
         </nav>
-        <a className="button button-primary" href="#start">
+        <a className="button" href="#start">
           Start a jar
         </a>
       </header>
@@ -106,7 +106,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="jars" id="jars" aria-labelledby="title-jars">
+        <section className="trio" id="jars" aria-labelledby="title-jars">
           <div className="section-head" data-rise>
             <h2 className="title" id="title-jars">
               Three jars, one for each job
@@ -114,8 +114,8 @@ export function Landing() {
             <p className="lead">Every payment splits itself the way your family decides.</p>
           </div>
           <ul className="jar-row">
-            {jars.map((jar) => (
-              <li className="card jar" key={jar.id} data-jar={jar.id} data-rise>
+            {jars.map((jar, at) => (
+              <li className="card jar" key={jar.name} data-tone={at + 1} data-rise>
                 <div className="jar-glass" aria-hidden="true">
                   <span className="jar-fill" style={value("--value", jar.level)} />
                 </div>
@@ -127,7 +127,7 @@ export function Landing() {
           </ul>
         </section>
 
-        <section className="chores" id="chores" aria-labelledby="title-chores">
+        <section className="split" id="chores" aria-labelledby="title-chores">
           <div className="section-head" data-rise>
             <h2 className="title" id="title-chores">
               Chores that pay when you press them
@@ -149,7 +149,7 @@ export function Landing() {
                 <button className="chip" type="button" aria-pressed={done.has(chore.name)} onClick={() => toggle(chore.name)}>
                   <span className="chip-check" aria-hidden="true" />
                   <span className="chip-name">{chore.name}</span>
-                  <span className="chip-pay">+${chore.pay.toFixed(2)}</span>
+                  <span className="chip-value">+${chore.pay.toFixed(2)}</span>
                 </button>
               </li>
             ))}
@@ -164,7 +164,7 @@ export function Landing() {
               </h2>
               <p className="lead">Each bead is $3. Your child sees how far there is to go without doing any sums.</p>
             </div>
-            <ol className="beads" aria-hidden="true">
+            <ol className="beads" aria-hidden="true" data-rise>
               {Array.from({ length: beads }, (_, i) => (
                 <li className="bead" key={i} data-filled={i < saved / bead || undefined} style={value("--i", i)} />
               ))}
@@ -173,7 +173,7 @@ export function Landing() {
               <p className="amount goal-amount">
                 $<output>{saved}</output> of ${bead * beads}
               </p>
-              <button className="button button-primary" type="button" disabled={saved >= bead * beads} onClick={() => setSaved(Math.min(bead * beads, saved + 6))}>
+              <button className="button" type="button" disabled={saved >= bead * beads} onClick={() => setSaved(Math.min(bead * beads, saved + 6))}>
                 Add $6 from this week
               </button>
             </div>
