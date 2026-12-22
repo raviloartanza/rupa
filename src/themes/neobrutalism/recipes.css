@@ -140,7 +140,8 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .button:active::after, .brick:active::after { content: ""; position: absolute; inset: calc(var(--drop) * -1); }
 
 /* The application screen. */
-.app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); min-height: 100svh; }
+/* A block that lands starts larger than its place, so the edge is cut here too. */
+.app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); min-height: 100svh; overflow-x: clip; }
 .app-backdrop { position: fixed; inset: 0; pointer-events: none; }
 .app-nav { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; gap: var(--space-lg); height: 100svh; padding: var(--space-md); border-right: var(--line); background: var(--color-sunken); }
 .app-brand { display: flex; align-items: center; gap: var(--space-sm); }
