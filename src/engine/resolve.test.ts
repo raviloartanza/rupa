@@ -37,6 +37,14 @@ describe("resolve", () => {
     expect(resolve(theme, { ...settings, base: "night" })["fixture-desk"]).toBe("oklch(0.2 0.04 250)");
   });
 
+  it("writes a tone's own value that is not a colour as it stands", () => {
+    const theme = { ...fixture, baseTones: [{ ...paper, own: { "fixture-blend": "multiply" } }, { ...night, own: { "fixture-blend": "screen" } }] };
+    const tokens = resolve(theme, settings);
+    expect(tokens["fixture-blend"]).toBe("multiply");
+    expect(tokens["alt-fixture-blend"]).toBe("screen");
+    expect(resolve(theme, { ...settings, base: "night" })["fixture-blend"]).toBe("screen");
+  });
+
   it("takes each option's tokens, and the default cut's for an unknown id", () => {
     expect(resolve(fixture, { ...settings, density: "snug" })["space-md"]).toBe("snug-value");
     expect(resolve(fixture, { ...settings, density: "none" })["space-md"]).toBe("roomy-value");
