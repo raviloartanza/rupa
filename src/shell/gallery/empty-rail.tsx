@@ -6,7 +6,7 @@ import { EmptyHanger } from "./empty-hanger";
 
 export function EmptyRail({ onClear }: { onClear: () => void }) {
   return (
-    <div className="empty-rail">
+    <div className="empty-rail" data-rail>
       <EmptyHanger />
       <p className="type-heading">Nothing on the rail fits that.</p>
       <button type="button" className="button" onClick={onClear}>

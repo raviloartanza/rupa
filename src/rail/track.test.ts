@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bounds, centres, clamp, nearest } from "./track";
+import { bounds, centres, clamp, nearest, nudge } from "./track";
 
 // Three panels of 300, 28 apart, with a margin of 48, seen through 1000.
 const items = [
@@ -29,5 +29,15 @@ describe("positions along the rail", () => {
     expect(nearest([], 10)).toBe(-1);
     expect(clamp(10, 0, 5)).toBe(5);
     expect(clamp(-1, 0, 5)).toBe(0);
+  });
+});
+
+describe("a passing pointer", () => {
+  it("pushes a hanger's foot the way it goes, no harder than 40 and no softer than 12", () => {
+    // A positive angle takes the foot to the left.
+    expect(nudge(500)).toBe(-20);
+    expect(nudge(-500)).toBe(20);
+    expect(nudge(10)).toBe(-12);
+    expect(nudge(-9000)).toBe(40);
   });
 });

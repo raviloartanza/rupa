@@ -12,11 +12,9 @@ export function NotFoundPage() {
     <div className="missing">
       <TopBar />
       <main className="missing-main">
-        <div className="missing-rail">
+        <div className="missing-rail" data-rail>
           <RailLine />
-          <div className="missing-hanger">
-            <EmptyHanger />
-          </div>
+          <EmptyHanger />
         </div>
         <h1 className="type-title">This page does not exist.</h1>
         <p className="text-ink-soft">Nothing hangs at this address.</p>

@@ -5,6 +5,9 @@ export type Box = { left: number; width: number };
 
 export const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
+/** The blow a passing pointer gives a hanger, in degrees a second, by its pace in pixels a second. */
+export const nudge = (pace: number) => -Math.sign(pace || 1) * clamp(Math.abs(pace) * 0.04, 12, 40);
+
 /** For each panel, the position that puts it in the middle of the view. */
 export const centres = (items: readonly Box[], view: number) => items.map(({ left, width }) => left + width / 2 - view / 2);
 

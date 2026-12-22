@@ -652,7 +652,7 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
     if (bare) {
       hang(bare, 1);
       const turned = placeOf(bare).elements;
-      moving += turned[0] * 3100 + turned[1] * 1700;
+      moving += turned[0] * 3100 + turned[1] * 1700 + turned[12] * 7;
     }
 
     // The rail runs past both edges; a wall has a rail to each row.

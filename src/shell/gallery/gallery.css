@@ -550,6 +550,15 @@
 .empty-rail button {
   pointer-events: auto;
 }
+/* The hanger on its own: taken hold of and flicked along the rail. */
+.loose {
+  position: relative;
+  width: var(--panel-width);
+  pointer-events: auto;
+}
+.loose-breath {
+  transform-origin: 50% calc(var(--panel-width) * 0.06);
+}
 .empty-hanger {
   position: relative;
   width: var(--panel-width);

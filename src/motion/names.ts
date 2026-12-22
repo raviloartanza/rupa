@@ -39,6 +39,9 @@ export const CARRY = {
   rowUp: 0.14,
   hang: 0.38,
 } as const;
+/** The rail's physics: degrees a hanger swings and turns for each pixel a second it travels. */
+export const LEAN = 0.006;
+export const TWIST = 0.004;
 /** How far behind its neighbour a panel swings. */
 export const PANEL_LAG = 0.03;
 /** How long "Pick for me" runs. */

@@ -1,11 +1,11 @@
 // What makes the hung list a rail (DESIGN.md, Swinging rail): drag, throw, wheel, keys,
 // the swing of every hanger, "Pick for me", and the travel of panels as they are
 // rearranged. It moves transforms only, and publishes where the rail is (rail/state.ts).
-import { DURATION, Draggable, gsap, PANEL_LAG, PICK_RUN } from "../../motion";
+import { DURATION, Draggable, gsap, LEAN, PANEL_LAG, PICK_RUN, TWIST } from "../../motion";
 import { resting, step, SWING, TURN, type Spring } from "../../motion/spring";
 import { halt, run } from "../../motion/swing";
 import { publish } from "../../rail/state";
-import { bounds, centres, clamp, nearest } from "../../rail/track";
+import { bounds, centres, clamp, nearest, nudge } from "../../rail/track";
 import type { Arrangement } from "../storage";
 import { rearranger } from "./rearrange";
 
@@ -24,9 +24,6 @@ export type RailControl = {
 
 type Hanger = { sway: HTMLElement; hem: HTMLElement; swing: Spring; cloth: Spring; turn: Spring; moved: boolean };
 
-/** Degrees of swing and of turn for each pixel a second of the rail. */
-const LEAN = 0.006;
-const TWIST = 0.004;
 /** The cloth never strays further than this from its hanger. */
 const SLACK = 6;
 
@@ -264,7 +261,7 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
       const item = (event.target as Element).closest(".hung");
       if (item && item !== over) {
         view.dataset.touched = "";
-        push(item, -Math.sign(pace || 1) * clamp(Math.abs(pace) * 0.04, 12, 40));
+        push(item, nudge(pace));
       }
       over = item;
     },

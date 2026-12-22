@@ -3,6 +3,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { defaultSettings } from "../../src/engine/settings";
 import { matches, NO_QUERY, panelOf, type Query } from "../../src/shell/gallery/query";
+import { draw } from "./draw";
 import { themes } from "../../src/themes";
 
 const [first] = themes;
@@ -376,6 +377,24 @@ test.describe("search and filters", () => {
     await expect(items(page)).toHaveCount(themes.length);
     await expect(search(page)).toHaveValue("");
     await expect(page).toHaveURL("/");
+  });
+
+  test("leaves the bare hanger to be flicked, on the wall too", async ({ page, hasTouch }) => {
+    await open(page, "/?q=no+such+theme");
+    const hanger = page.locator(".empty-rail .loose");
+    const swung = () => page.locator(".empty-rail .empty-hanger").evaluate((element) => (element as HTMLElement).style.transform);
+    // Flicked one way on the rail, and back again on the wall.
+    for (const [arrangement, way] of [["Rail", 1], ["Wall", -1]] as const) {
+      await page.getByRole("button", { name: arrangement }).click();
+      await expect.poll(swung, { timeout: 10_000 }).toBe("");
+      const start = (await hanger.boundingBox())!;
+      const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+      await draw(page, from, { x: from.x + way * 60, y: from.y }, hasTouch);
+      await expect.poll(async () => way * ((await hanger.boundingBox())!.x - start.x), { message: arrangement }).toBeGreaterThan(30);
+    }
+    // The way back is still there to be pressed.
+    await page.getByRole("button", { name: "Clear search and filters" }).click();
+    await expect(items(page)).toHaveCount(themes.length);
   });
 
   test("narrow by mood, tone, and use, show the counts, and stand in the address", async ({ page }) => {

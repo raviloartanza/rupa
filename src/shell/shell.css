@@ -315,13 +315,9 @@ html.mode-fade::view-transition-new(root) {
 .missing-main .button {
   margin-top: 0.75rem;
 }
-.missing-hanger {
-  position: relative;
-  transform-origin: 50% calc(var(--panel-width) * 0.06);
-}
 /* It never quite comes to rest. */
 @media (prefers-reduced-motion: no-preference) {
-  .missing-hanger {
+  .missing .loose-breath {
     animation: breathe 3.2s ease-in-out infinite alternate;
   }
 }
