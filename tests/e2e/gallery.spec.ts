@@ -525,6 +525,27 @@ test.describe("search and filters", () => {
   });
 });
 
+test.describe("at twice the text size", () => {
+  test("lets the Filters button take the labels' place, and nothing runs off sideways", async ({ page }) => {
+    await open(page);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    const bar = page.getByRole("region", { name: "Filters and arrangement" });
+    await expect(bar.getByRole("button", { name: /^Filters/ })).toBeVisible();
+    await expect(bar.getByRole("group", { name: "Mood" })).toBeHidden();
+    const past = () =>
+      page.evaluate(() => {
+        const controls = [...document.querySelectorAll<HTMLElement>(".bar button, .bar input")];
+        const outside = controls.filter((el) => el.offsetWidth && !el.closest("dialog") && el.getBoundingClientRect().right > innerWidth + 1);
+        return { sideways: document.documentElement.scrollWidth - innerWidth, outside: outside.length };
+      });
+    await expect.poll(past).toEqual({ sideways: 0, outside: 0 });
+    // And the filters still work from the sheet.
+    const sheet = await filters(page);
+    await sheet.getByRole("group", { name: "Mood" }).getByRole("button", { name: titled(first.mood) }).click();
+    await expect(items(page)).toHaveCount(found({ mood: first.mood }).length);
+  });
+});
+
 test.describe("pick for me", () => {
   for (const motion of ["no-preference", "reduce"] as const) {
     test(`stops on a theme that matches, motion ${motion}`, async ({ page }) => {
