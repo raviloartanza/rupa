@@ -40,6 +40,8 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 /* The page, and the line laid over it. */
 .landing { position: relative; overflow: clip; }
 .vine { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; fill: none; pointer-events: none; }
+.curl { stroke: var(--stem); stroke-width: var(--art-nouveau-line); stroke-linecap: round; scale: 0; transition: scale var(--duration-scene) var(--ease-out); }
+[data-open] .curl { scale: 1; }
 .stem { stroke: var(--stem); stroke-width: var(--art-nouveau-line); stroke-linecap: round; transition: stroke-dashoffset var(--duration-scene) var(--ease-out); }
 .leaf { fill: color-mix(in oklch, var(--stem) 30%, var(--color-ground)); stroke: var(--stem); stroke-width: 1.5; scale: 0; transition: scale var(--duration-move) var(--ease-spring); }
 .petal { fill: var(--art-nouveau-petal); stroke: var(--color-ink); stroke-width: 1; scale: 0.24; rotate: -50deg; transition: scale var(--duration-move) var(--ease-spring), rotate var(--duration-scene) var(--ease-out); }
@@ -55,6 +57,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .vine g:last-of-type[data-open] .petal { scale: 2.2; } /* where the line ends */
 /* Where the line goes. */
 .vine-at { position: absolute; width: 1px; height: 1px; }
+.vine-curl { top: calc(var(--space-section) * 0.4); }
 
 .masthead, .hero, .garden, .blend, .year, .sample, .roots { width: min(var(--layout-width), 100% - var(--space-md) * 2); margin-inline: auto; }
 .masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); padding-block: var(--space-md); }
@@ -76,7 +79,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .stage[data-live] .stage-still { visibility: hidden; }
 .tag { color: var(--color-ink-soft); font-size: var(--text-small); }
 
-.garden, .year { display: grid; gap: var(--space-xl); padding-block: var(--space-section); }
+.garden, .year { position: relative; display: grid; gap: var(--space-xl); padding-block: var(--space-section); }
 /* Four arches, each a step higher than the one before. */
 .beds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: var(--space-md); }
 .bed { position: relative; display: grid; justify-items: center; gap: var(--space-sm); padding: calc(var(--control-height) * 2.5) var(--space-md) var(--space-lg); border: var(--rim); border-radius: 50% 50% var(--radius-control) var(--radius-control) / 30% 30% var(--radius-control) var(--radius-control); text-align: center; }
@@ -163,9 +166,6 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 /* A figure's share is a stem grown that far, with a bud at the tip. */
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
 .card, .figure { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; align-content: start; gap: var(--space-xs); padding: var(--space-xl) var(--space-md) var(--space-md); border: var(--rim); border-radius: 50% 50% var(--radius-control) var(--radius-control) / 30% 30% var(--radius-control) var(--radius-control); background: var(--color-surface); text-align: center; animation: unfurl var(--duration-scene) var(--ease-out) backwards; }
-.figure:nth-child(2) { animation-delay: var(--duration-quick); }
-.figure:nth-child(3) { animation-delay: calc(var(--duration-quick) * 2); }
-.figure:nth-child(4) { animation-delay: calc(var(--duration-quick) * 3); }
 .figure-label, .figure-note { font-size: var(--text-small); }
 .figure-note { color: var(--color-ink-soft); }
 .figure-value { font-size: var(--text-title); }
@@ -293,7 +293,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
   .vine-end { top: var(--space-xl); }
   .bed, .bed:nth-child(n) { width: 100%; }
   .bed .vine-at, .bed:nth-child(even) .vine-at, .season .vine-at, .season:nth-child(even) .vine-at { top: 50%; right: auto; left: calc(var(--space-xl) * -0.6); }
-  [data-open] .leaf { scale: 0.7; }
+  [data-open] .leaf, [data-open] .curl { scale: 0.7; }
   [data-open] .petal, .vine g:last-of-type[data-open] .petal { scale: 0.65; }
   [data-here] .petal { scale: 0.85; }
   .paths { gap: 0 var(--space-md); }

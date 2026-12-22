@@ -38,10 +38,11 @@ test("opens each flower the line reaches, the one in the middle of the screen wi
   await expect(page.locator(".vine .flower[data-open]")).toHaveCount(10);
 });
 
-test("lays the line over no word, and adds no scroll with it", async ({ page }) => {
+test("lays the line and its curls over no word, and adds no scroll with them", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await expect(page.locator(".stem")).toHaveCount(1);
+  await expect(page.locator(".curl")).toHaveCount(2);
   const covered = () =>
     page.evaluate(() => {
       const stem = document.querySelector<SVGPathElement>(".stem")!;
@@ -54,8 +55,11 @@ test("lays the line over no word, and adds no scroll with it", async ({ page }) 
         if (!node.textContent?.trim() || node.parentElement?.closest(".visually-hidden, svg")) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        const under = [...range.getClientRects()].some((box) =>
-          points.some(({ x, y }) => x + origin.left > box.left && x + origin.left < box.right && y + origin.top > box.top + 3 && y + origin.top < box.bottom - 3),
+        const curls = [...document.querySelectorAll(".curl")].map((curl) => curl.getBoundingClientRect());
+        const under = [...range.getClientRects()].some(
+          (box) =>
+            points.some(({ x, y }) => x + origin.left > box.left && x + origin.left < box.right && y + origin.top > box.top + 3 && y + origin.top < box.bottom - 3) ||
+            curls.some((curl) => curl.right > box.left && curl.left < box.right && curl.bottom > box.top + 3 && curl.top < box.bottom - 3),
         );
         if (under) hit.push(node.textContent.trim());
       }
@@ -79,7 +83,7 @@ test("fills the flask drop by drop, and takes a name for the label", async ({ pa
   await expect(page.locator(".pour")).toHaveCount(4);
   await page.getByLabel("Name for the label").fill("Noor");
   await page.getByRole("button", { name: "Send a vial" }).click();
-  await expect(page.getByRole("status")).toHaveText("Noted, Noor. A vial of your blend leaves on Monday.");
+  await expect(page.locator(".answer")).toHaveText("Noted, Noor. A vial of your blend leaves on Monday.");
 });
 
 test("shows the whole plant at once under reduced motion", async ({ page }) => {

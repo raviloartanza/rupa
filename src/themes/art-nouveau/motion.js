@@ -1,9 +1,9 @@
 // One line grows down the page. It is drawn in an SVG laid over the page, through every element
 // marked [data-vine]; the stylesheet places those, so each width of screen has its own route.
-// The line is drawn as far as the visitor has come and never draws back, leaves open along it,
-// and a flower opens at every [data-vine="flower"] it reaches. The flower nearest the middle of
-// the screen opens widest. The SVG takes no pointer and adds no scroll. On a screen of work, the
-// two series of a chart are grown round, as stems are.
+// The line is drawn as far as the visitor has come and never draws back. Leaves open along it, a
+// flower opens at every [data-vine="flower"] it reaches, the one nearest the middle of the screen
+// widest, and at every [data-vine="curl"] it throws a curl to the side. The SVG takes no pointer
+// and adds no scroll. On a screen of work, the two series of a chart are grown round, as stems are.
 // Call start(document.body) once the page is drawn; it returns stop().
 
 // Each flower: how many petals it has, and one petal, drawn upwards from the heart.
@@ -14,6 +14,8 @@ const FLOWERS = {
   honeysuckle: [7, "M0 0C-1 -12 -11 -27 -2 -33C5 -37 11 -27 6 -21C3 -26 -3 -21 1 -12Z"],
 };
 const LEAF = "M0 0C9 -15 31 -16 46 0C31 11 12 12 0 0ZM3 0Q20 -4 38 -1";
+// A side shoot that curls into the empty room above a heading.
+const CURL = "M0 0C24 12 52 -18 92 -15C124 -12 128 17 106 22C90 25 80 10 90 3C98 -2 108 6 102 12";
 
 export function start(root) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -52,15 +54,18 @@ export function start(root) {
   function draw() {
     svg.replaceChildren();
     const box = page.getBoundingClientRect();
-    const marks = [...page.querySelectorAll("[data-vine]")]
-      .filter((mark) => mark.getClientRects().length) // a width may leave a mark out
-      .map((mark) => {
-        const at = mark.getBoundingClientRect();
-        return [at.left - box.left + at.width / 2, at.top - box.top + at.height / 2, mark];
-      })
-      .sort((a, b) => a[1] - b[1]);
-    if (marks.length < 2) return;
-    stem = make("path", { class: "stem", d: route(marks, box.width) }, svg);
+    // Where the marks stand, from the top down: those the line goes through, or those of its curls.
+    const placed = (curl) =>
+      [...page.querySelectorAll("[data-vine]")]
+        .filter((mark) => (mark.dataset.vine === "curl") === curl && mark.getClientRects().length)
+        .map((mark) => {
+          const at = mark.getBoundingClientRect();
+          return [at.left - box.left + at.width / 2, at.top - box.top + at.height / 2, mark];
+        })
+        .sort((a, b) => a[1] - b[1]);
+    const points = placed(false);
+    if (points.length < 2) return;
+    stem = make("path", { class: "stem", d: route(points, box.width) }, svg);
     total = stem.getTotalLength();
     samples = Array.from({ length: 241 }, (_, i) => stem.getPointAtLength((total * i) / 240).y);
     const along = (y) => Math.max(0, samples.findIndex((sample) => sample >= y - 1)) / 240;
@@ -73,7 +78,14 @@ export function start(root) {
       make("path", { class: "leaf", d: LEAF }, leaf);
       parts.push({ node: leaf, at: at / total });
     }
-    blooms = marks
+    for (const [, y] of placed(true)) {
+      const from = stem.getPointAtLength(total * along(y));
+      const turn = from.x < box.width / 2 ? "" : " scale(-1 1)"; // towards the wider side
+      const shoot = make("g", { transform: `translate(${from.x} ${from.y})${turn}` }, svg);
+      make("path", { class: "curl", d: CURL }, shoot);
+      parts.push({ node: shoot, at: along(y) });
+    }
+    blooms = points
       .filter(([, , mark]) => mark.dataset.vine === "flower")
       .map(([x, y, mark]) => {
         const flower = make("g", { class: "flower", "data-flower": mark.dataset.flower, transform: `translate(${x} ${y})` }, svg);

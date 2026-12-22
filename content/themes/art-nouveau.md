@@ -48,7 +48,7 @@ Leaf corners: two diagonal corners round, the other two nearly sharp, so that a 
 
 Growth, and nothing sudden.
 
-- **The line grows** down the page as far as the visitor has come, over `duration-scene`, and never draws back. Leaves and flowers open as it reaches them, unfurling with a turn.
+- **The line grows** down the page as far as the visitor has come, over `duration-scene`, and never draws back. Leaves and flowers open as it reaches them, unfurling with a turn, and above two headings it throws a curl into the empty room.
 - **The flower nearest the middle** of the screen opens widest and turns a little.
 - **Keys and places turn their leaf over** under the pointer: the round corners change sides.
 - **Words and windows unfurl** from one corner at the first paint, and so does the dialog.

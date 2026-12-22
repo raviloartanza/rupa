@@ -28,6 +28,9 @@ const MOST = 5;
 /** The place the line goes through; a flower opens there when it is named. */
 const Vine = ({ flower, at }: { flower?: string; at?: string }) => <span className={at ? `vine-at ${at}` : "vine-at"} data-vine={flower ? "flower" : "turn"} data-flower={flower} aria-hidden="true" />;
 
+/** Where the line throws a curl into the room above a heading. */
+const Curl = () => <span className="vine-at vine-curl" data-vine="curl" aria-hidden="true" />;
+
 export function Landing() {
   const [drops, setDrops] = useState<Record<string, number>>({ lilac: 1, iris: 2, tuberose: 0, honeysuckle: 1 });
   const [name, setName] = useState("");
@@ -100,6 +103,7 @@ export function Landing() {
         </section>
 
         <section className="garden" id="garden" aria-labelledby="title-garden">
+          <Curl />
           <h2 className="title" id="title-garden">
             Four flowers
           </h2>
@@ -147,6 +151,7 @@ export function Landing() {
         </section>
 
         <section className="year" id="year" aria-labelledby="title-year">
+          <Curl />
           <h2 className="title" id="title-year">
             The year in the garden
           </h2>
