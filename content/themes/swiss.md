@@ -22,10 +22,10 @@ A grid of sixteen columns on a laptop, eight on a tablet, and four on a phone, w
 ### The landing page
 
 1. A masthead stays on top, its facts set on four equal spans: brand, what it is, when, and three links, with a heavy rule below. A tablet keeps brand and links.
-2. First screen, a poster: the headline high left over eleven columns; the object high right over five, its square divided by thin rules into nine fields; along the foot four equal blocks: the dates as a red field with a big numeral, the place, the price, and one large action. On a phone the headline and the object stack, and the dates, then on an `ink` field, share the first screen with the action; place and price follow.
-3. Programme: the title and a column of filters hang at the left; nine equal modules in three columns, each headed by a heavy rule, a big day numeral, the month, title, players, kind, and an `Add` button. Choosing a filter brings what matches to the first fields and greys the rest behind it.
+2. First screen, a poster: the headline high left over eleven columns; the object high right over five, its square divided by thin rules into nine fields, and under it three keys, one to a family of the content, each a shape and its name; along the foot four equal blocks: the dates as a red field with a big numeral, the place, the price, and one large action. On a phone the headline and the object stack, and the dates, then on an `ink` field, share the first screen with the action; place and price follow.
+3. Programme: the title and a column of filters hang at the left and stay while the modules pass, with the chosen family's shape large under them, or all three; nine equal modules in three columns, each headed by a heavy rule, a big day numeral, the month, title, players, the family's shape and name, and an `Add` button. Choosing a filter or a key brings what matches to the first fields, greys the rest behind it, and sends that family's shape to the middle field of the object.
 4. The hall: the whole section inverts. Price bands as a ruled list at the left; a bar marked for the players, then eight lettered rows of six square seats. The size of the square in a seat says its price; a chosen seat fills red.
-5. Tickets: one very large total, a line that says how it came about, the action that holds the seats, and its answer beneath.
+5. The visitor's own poster: a sheet of `accent`, three wide to four high, over seven columns, that lays out what has been added as rows of equal height in date order, each a family's shape, a date numeral, and a title; one row is huge and nine are still clear. Beside its foot the total, a line that says how it came about, the action, and its answer. Empty, the sheet shows the three shapes and says what to do.
 6. A closing screen: a numeral as tall as the view in the accent, the last sentence and three links beside its foot.
 
 ### The application screen
@@ -49,8 +49,9 @@ Square: every `radius-` token stays at nothing. The exceptions are real geometry
 Short, linear, and along the grid's two axes. Nothing fades, scales, turns, or springs.
 
 - **The grid shows itself:** while the visitor moves the pointer, presses, types, or scrolls, its column lines and every eighth-unit row appear, then vanish after `duration-hold` of stillness. A modifier key held alone is not acting.
-- **From field to field:** re-ordered modules, figures, and rows travel over `duration-move`, across first and then down.
-- **Arrival:** the headline, the blocks, and the closing numeral slide in along x over `duration-scene`, once.
+- **From field to field:** re-ordered modules, figures, rows, and the rows of the poster travel over `duration-move`, across first and then down.
+- **One shape at a time:** choosing a family moves its shape to the middle field of the object, after whatever stood there has gone home.
+- **Arrival:** the headline, the blocks, and the closing numeral slide in along x over `duration-scene`, once; a new row of the poster and the large shape of a newly chosen family slide in the same way when they appear.
 - **Links:** the page scrolls to a section at one even speed over `duration-scene`.
 - **Hover:** ink is drawn across a control from the left over `duration-quick`.
 - **Dialog and message:** the dialog slides in from the right edge, the message from the left.
@@ -115,7 +116,7 @@ A heavy rule, a sentence, and links in a row.
 
 ## The object
 
-A sphere, a cube, and a cone on nine fields, seen straight on and printed flat: one tone where lit, a thinner one where not, in `accent`, `ink`, and `ink-soft`. A press on a field brings a shape there, across and then down; pressing a shape's own field moves it to the next free one. Enter moves all three on by one. Nothing turns, and nothing moves until asked.
+A sphere, a cube, and a cone on nine fields, seen straight on and printed flat: one tone where lit, a thinner one where not, in `accent`, `ink`, and `ink-soft`. A press on a field brings a shape there, across and then down; pressing a shape's own field moves it to the next free one. Enter moves all three on by one. Set `data-lead` on the container to `0`, `1`, or `2` and that shape takes the middle field and the `accent`, one move at a time. Nothing turns, and nothing moves until asked.
 
 To swap the shape, tell your agent: "Replace the body of shape() with (your shape): three BufferGeometry objects with normals, each at most one unit across. Keep finish() and mount()."
 
@@ -135,6 +136,8 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 - [ ] Is the text flush left, with one thing very large on each screen?
 - [ ] Is every corner square, with no shadow and no gradient?
 - [ ] Do filtered modules and sorted rows travel across and then down?
+- [ ] Does choosing a family bring its shape to the middle of the object, one move at a time?
+- [ ] Does what the visitor adds set itself as a poster, its rows as large as their number allows?
 - [ ] Does the hall invert, and does the square in a seat tell its price?
 - [ ] Are the object's shapes flat, and do they move only when asked?
 - [ ] Is each status a different shape as well as a word?

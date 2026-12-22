@@ -1,6 +1,6 @@
 // The grid shows itself while the visitor acts, what is re-ordered travels to its new field
-// along one axis and then the other, the landing page's links scroll at one speed, and what
-// carries data-slide comes in along x. Call start(document.body) once the page is drawn; it
+// along one axis and then the other, the landing page's links scroll at one speed, what
+// carries data-slide comes in along x once, and what carries data-arrive when it is added. Call start(document.body) once the page is drawn; it
 // returns stop().
 
 // What may change fields: a module of the programme, a figure, a row of a table.
@@ -34,7 +34,9 @@ export function start(root) {
     before = new Map(calm.matches ? [] : [...root.querySelectorAll(MOVERS)].map((element) => [element, element.getBoundingClientRect()]));
   };
   for (const type of ["click", "input", "change"]) on(root, type, note, true);
-  const moved = new MutationObserver(() => {
+  const slide = (element) => element.animate([{ translate: "-4rem 0" }, { translate: "0 0" }], { duration: ms("--duration-scene"), easing: token("--ease-out") });
+  const moved = new MutationObserver((changes) => {
+    for (const added of calm.matches ? [] : changes.flatMap((change) => [...change.addedNodes])) if (added.matches?.("[data-arrive]")) slide(added);
     for (const [element, from] of before) {
       if (!element.isConnected) continue;
       const to = element.getBoundingClientRect();
@@ -81,7 +83,7 @@ export function start(root) {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
         seen.unobserve(target);
-        target.animate([{ translate: "-4rem 0" }, { translate: "0 0" }], { duration: ms("--duration-scene"), easing: token("--ease-out") });
+        slide(target);
       }
     },
     { threshold: 0.2 },

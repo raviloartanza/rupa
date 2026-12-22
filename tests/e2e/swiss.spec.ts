@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { toldApart } from "./pixels";
 
 // What Swiss does: its grid shows itself while the visitor acts, things move from field to
-// field, along one axis and then the other, and its own parts work.
+// field, along one axis and then the other, a family brings its shape to the middle of the
+// object, and the chosen evenings set themselves as a poster.
 const open = async (page: Page, view = "landing") => {
   await page.goto(`/frame/swiss/${view}`);
   await page.waitForLoadState("networkidle");
@@ -115,10 +117,92 @@ test("moves a shape when a field is pressed, and all of them at Enter", async ({
   expect((await stage.screenshot()).equals(second)).toBe(false);
 });
 
+/** The object live and at rest, with nothing of the stage drawn under its canvas. */
+async function bare(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.keyboard.press("Shift");
+  await expect(page.locator("[data-object]")).toHaveAttribute("data-live", "");
+  await page.addStyleTag({ content: "[data-object] { background: none !important; border-color: transparent !important }" });
+}
+
+/** The pixels of a part of the stage that are not the page's white ground, and how many are the accent's red. */
+async function inked(page: Page, part: { x: number; y: number; width: number; height: number }) {
+  await page.locator("[data-object]").scrollIntoViewIfNeeded();
+  const box = (await page.locator("[data-object]").boundingBox())!;
+  const clip = { x: box.x + box.width * part.x, y: box.y + box.height * part.y, width: box.width * part.width, height: box.height * part.height };
+  const { data, info } = await sharp(await page.screenshot({ clip, scale: "css" })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let [all, red] = [0, 0];
+  for (let i = 0; i < info.width * info.height * 3; i += 3) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (r < 240 || g < 240 || b < 240) all++;
+    if (r > 150 && g < 140 && b < 140 && r - g > 70) red++;
+  }
+  return { all, red };
+}
+
+test("stands every shape whole in its field", async ({ page }) => {
+  await bare(page);
+  // The bottom edge of the canvas, under the field where the cone starts, and the two lines inside it.
+  for (const y of [1 / 3, 2 / 3, 0.985]) {
+    expect((await inked(page, { x: 0.02, y: y - 0.004, width: 0.96, height: 0.012 })).all, `the line at ${y}`).toBe(0);
+  }
+});
+
+test("brings the shape of the chosen family to the middle, in the accent", async ({ page }) => {
+  await bare(page);
+  const middle = { x: 0.34, y: 0.34, width: 0.32, height: 0.32 };
+  expect((await inked(page, middle)).all).toBe(0);
+  const key = page.getByRole("button", { name: "Strings, triangle" });
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await inked(page, middle)).red).toBeGreaterThan(200);
+  // The programme follows, and the other way round.
+  await expect(page.getByRole("button", { name: "Strings", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(async () => (await inked(page, middle)).all).toBe(0);
+});
+
+test("sets the chosen evenings as a poster, in the order of their dates", async ({ page }) => {
+  await open(page);
+  const rows = page.locator(".sheet-dates li");
+  await expect(rows).toHaveCount(0);
+  await page.getByRole("button", { name: "Add 4 February, Skin and wood" }).click();
+  await page.getByRole("button", { name: "Add 14 January, Glass harmonics" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("14.01");
+  await expect(rows.nth(1)).toContainText("04.02");
+  // Nothing of a row is cut off.
+  for (const row of await rows.all()) {
+    const whole = await row.evaluate((li) => {
+      const room = li.getBoundingClientRect();
+      return [...li.children].every((child) => {
+        const box = child.getBoundingClientRect();
+        return box.top >= room.top - 1 && box.bottom <= room.bottom + 1 && box.right <= room.right + 1;
+      });
+    });
+    expect(whole).toBe(true);
+  }
+});
+
+test("keeps nine evenings on the poster", async ({ page }) => {
+  await open(page);
+  for (const button of await page.locator(".add").all()) await button.click();
+  await expect(page.locator(".sheet-dates li")).toHaveCount(9);
+  const sheet = (await page.locator(".sheet").boundingBox())!;
+  for (const row of await page.locator(".sheet-dates li").all()) {
+    const box = (await row.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
+    const inside = await row.evaluate((li) => [...li.children].every((child) => child.getBoundingClientRect().right <= li.getBoundingClientRect().right + 1 && child.getBoundingClientRect().top >= li.getBoundingClientRect().top - 2));
+    expect(inside).toBe(true);
+  }
+});
+
 test("tells the chosen filter, the added evening, and the chosen seat at 3:1 or more", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  const tab = page.locator(".tab").nth(2);
+  const tab = page.locator(".programme .tab").nth(2);
   expect(await toldApart(tab, () => tab.evaluate((element) => element.setAttribute("aria-pressed", "true"))), "the chosen filter").toBeGreaterThan(60);
   const add = page.locator(".add").first();
   expect(await toldApart(add, () => add.evaluate((element) => element.setAttribute("aria-pressed", "true"))), "the added evening").toBeGreaterThan(60);
