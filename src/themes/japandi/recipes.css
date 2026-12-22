@@ -1,12 +1,10 @@
-/* A quiet house of wood, clay, and paper. Places are told apart by the tone of their ground and
-   by space, never by a line. Things rest on a surface with a soft, near shadow, and the light of
-   one window lies across the page and crosses it as the page is read. */
+/* Wood, clay, and paper. Places are told apart by tone and space, never by a line, and the light
+   of one window crosses the page as it is read. */
 :root {
   color-scheme: var(--scheme);
-  --day: 0.22; /* how far the day has got, 0 to 1; motion.js moves it as the page is read */
-  /* The grain of a board, seen close. */
+  --day: 0.22; /* 0 at the top of the page, 1 at its end; set by motion.js */
   --grain: repeating-linear-gradient(90deg, color-mix(in oklch, var(--color-shade) 35%, transparent) 0 1px, transparent 1px 11px, color-mix(in oklch, var(--color-shade) 20%, transparent) 11px 13px, transparent 13px 29px);
-  /* The weave of a paper screen. */
+  --form: linear-gradient(calc(100deg + var(--day) * 160deg), color-mix(in oklch, var(--color-highlight) 70%, transparent), transparent 46%, var(--color-shade));
   --weave: repeating-linear-gradient(0deg, color-mix(in oklch, var(--color-shade) 14%, transparent) 0 1px, transparent 1px 5px);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -27,11 +25,9 @@ input, select, textarea, button { font: inherit; color: inherit; }
 .seal, .mat-word, .time, .room-facts, .motto span, .app-brand, .avatar, .panel-title { font-family: var(--japandi-font-accent); }
 .thing::before, .thing::after, .stones::before, .stones::after { content: ""; position: absolute; }
 
-/* The light of one window: the shadow of its frame and bars, leaning with the hour. It lies over
-   everything, takes no touch, and is faint enough to read through. */
+/* The shadow of the window's frame, over everything, faint, leaning with the hour. */
 .window-light { position: fixed; inset: -10vh -100vw; z-index: 20; pointer-events: none; opacity: 0.45; background: linear-gradient(90deg, var(--japandi-shadow) 34%, transparent 39% 43%, var(--japandi-shadow) 45.5% 46%, transparent 48% 52%, var(--japandi-shadow) 54% 54.5%, transparent 57% 61%, var(--japandi-shadow) 66%), linear-gradient(transparent 45%, var(--japandi-shadow) 53.5% 54.5%, transparent 63%); transform: translateX(calc((var(--day) - 0.5) * 36vw)) skewX(calc(28deg - var(--day) * 56deg)); transition: transform var(--duration-move) var(--ease-out); }
 
-/* Type: large, light, and open. */
 .display, .title, .app-title, .dialog-title, .empty-title, .motto, .total output, .figure-value { font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); }
 .display { font-size: var(--text-display); line-height: var(--leading-display); text-wrap: balance; }
 .title, .motto, .total output { font-size: var(--text-title); line-height: var(--leading-display); }
@@ -89,7 +85,6 @@ textarea.input { resize: vertical; }
 .brand { font-size: var(--text-lead); }
 .seal { display: grid; place-items: center; width: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-control); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--text-heading); line-height: 1; }
 .headline { display: grid; justify-items: start; gap: var(--space-lg); }
-/* The object stands on a board, in the warmest tone of the room. */
 .mat-view { grid-area: view; display: grid; align-content: center; justify-items: center; padding: var(--space-lg); background: linear-gradient(118deg, var(--japandi-light), transparent 55%), var(--grain), var(--japandi-wood); }
 .stage { position: relative; isolation: isolate; width: min(100%, 34rem); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
 .stage::after { content: ""; position: absolute; z-index: -1; inset: auto 5% 7.5%; height: var(--space-md); border-radius: var(--radius-pill); background: var(--japandi-clay); box-shadow: var(--shadow-raised); }
@@ -113,12 +108,12 @@ textarea.input { resize: vertical; }
 .hour:is([data-hour="morning"], [data-hour="night"]) .thing { scale: 1.5; transform-origin: bottom; margin-bottom: var(--space-lg); }
 /* The things of the house, drawn in plain shapes. Their shadows turn with the sun. */
 .thing { position: relative; display: block; filter: drop-shadow(calc((0.5 - var(--day)) * 2.5rem) 0.75rem 0.625rem var(--japandi-shadow)); }
-.thing[data-thing="bowl"] { width: 10rem; height: 4.5rem; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: var(--japandi-clay); }
+.thing[data-thing="bowl"] { width: 10rem; height: 4.5rem; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: var(--form), var(--japandi-clay); }
 .thing[data-thing="bowl"]::before { inset: -0.625rem 0 auto; height: 1.25rem; border-radius: 50%; background: var(--japandi-stone); box-shadow: inset 0 0 0 3px var(--japandi-clay); }
 .thing[data-thing="bowl"]::after { inset: auto 3.25rem -0.375rem; height: 0.5rem; border-radius: var(--radius-pill); background: var(--japandi-clay); }
 .thing[data-thing="window"] { width: 11rem; height: 12rem; border: var(--space-xs) solid var(--japandi-clay); background: repeating-linear-gradient(90deg, transparent 0 31%, var(--japandi-clay) 31% 33.3%), repeating-linear-gradient(transparent 0 23%, var(--japandi-clay) 23% 25%), var(--weave), var(--color-surface); }
 .thing[data-thing="window"]::after { inset: auto -1rem -1.25rem; height: 0.75rem; border-radius: var(--radius-pill); background: var(--japandi-stone); }
-.thing[data-thing="bath"] { width: 12rem; height: 6.5rem; border-radius: var(--radius-control) var(--radius-control) 25% 25%; background: var(--grain), var(--japandi-wood); box-shadow: inset 0 1.5rem 0 var(--japandi-wood), inset 0 -0.75rem 0 var(--japandi-clay); }
+.thing[data-thing="bath"] { width: 12rem; height: 6.5rem; border-radius: var(--radius-control) var(--radius-control) 25% 25%; background: var(--form), var(--grain), var(--japandi-wood); box-shadow: inset 0 -0.75rem 0 var(--japandi-clay); }
 .thing[data-thing="bath"]::before { inset: -0.75rem 0 auto; height: 1.5rem; border-radius: 50%; background: var(--color-info-soft); box-shadow: 0 0 0 4px var(--japandi-wood); }
 .thing[data-thing="lamp"] { width: 7rem; height: 10rem; border-radius: 45%; background: repeating-linear-gradient(transparent 0 19%, var(--japandi-shadow) 19% 20%), radial-gradient(circle at 50% 55%, var(--color-highlight), var(--japandi-wood) 75%); box-shadow: 0 0 5rem var(--japandi-wood); }
 .thing[data-thing="lamp"]::before, .thing[data-thing="lamp"]::after { left: 30%; right: 30%; height: 0.625rem; border-radius: var(--radius-pill); background: var(--japandi-clay); }
@@ -130,9 +125,9 @@ textarea.input { resize: vertical; }
 .room { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); align-items: center; gap: var(--space-lg); padding: var(--space-lg); }
 .room[data-chosen] { order: -1; grid-row: span 2; grid-template-columns: minmax(0, 1fr); align-content: space-between; padding: var(--space-xl); background: color-mix(in oklch, var(--japandi-wood) 50%, var(--color-surface)); }
 .room-text { display: grid; justify-items: start; gap: var(--space-sm); }
-/* A room seen from above: a bed, its pillow, a low table, and the window on one side. The other
-   rooms are the same plan, mirrored. */
+/* A room from above: bed, pillow, low table, window. The others are the same plan, mirrored. */
 .plan { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-card); background: var(--grain), var(--japandi-wood); box-shadow: var(--shadow-sunken); }
+.plan::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(calc(200deg + var(--day) * 80deg), var(--japandi-light), transparent 58%); }
 .plan i { position: absolute; border-radius: var(--radius-control); box-shadow: var(--shadow-raised); }
 .plan i:nth-child(1) { inset: 14% 46% 16% 10%; background: var(--color-surface); }
 .plan i:nth-child(2) { inset: 19% 50% 66% 14%; background: var(--japandi-clay); }
@@ -146,8 +141,8 @@ textarea.input { resize: vertical; }
 .nights-count { display: grid; justify-items: start; gap: var(--space-md); }
 .nights .title { margin-bottom: 0; }
 .total { display: grid; }
-.cairn { display: flex; flex-direction: column-reverse; justify-content: flex-start; align-items: center; min-height: 23rem; }
-.pebble { width: calc(14rem - var(--at) * 1.3rem); height: calc(3.75rem - var(--at) * 0.2rem); border-radius: 46% 54% 50% 50% / 60% 56% 44% 40%; transform: translateX(calc(var(--lean) * 1px)); background: radial-gradient(color-mix(in oklch, var(--color-shade) 80%, transparent) 0.5px, transparent 1.5px) 0 0 / 7px 5px, radial-gradient(circle at 34% 26%, color-mix(in oklch, var(--japandi-stone) 55%, var(--color-highlight)), var(--japandi-stone) 62%, color-mix(in oklch, var(--japandi-stone) 70%, var(--color-shade))); box-shadow: 0 0.5rem 0.75rem -0.5rem var(--color-shadow); animation: set var(--duration-scene) var(--ease-spring); }
+.cairn { display: flex; flex-direction: column-reverse; align-items: center; min-height: 26rem; }
+.pebble { width: calc(12.5rem - var(--at) * 1.1rem); height: calc(4.25rem - var(--at) * 0.25rem); border-radius: 46% 54% 50% 50% / 60% 56% 44% 40%; transform: translateX(calc(var(--lean) * 1px)); background: radial-gradient(color-mix(in oklch, var(--color-shade) 80%, transparent) 0.5px, transparent 1.5px) 0 0 / 7px 5px, var(--form), var(--japandi-stone); box-shadow: 0 0.5rem 0.75rem -0.5rem var(--color-shadow); animation: set var(--duration-scene) var(--ease-spring); }
 .pebble:nth-child(even) { border-radius: 55% 45% 48% 52% / 52% 60% 40% 48%; }
 @keyframes set { from { opacity: 0; translate: 0 -2.5rem; } }
 .stay { display: grid; gap: var(--space-md); }
@@ -296,8 +291,7 @@ th[aria-sort="descending"] .sort-mark { rotate: 180deg; }
   .dialog { padding: var(--space-lg); }
   .dialog-actions .button { flex: 1; }
 }
-/* On the narrowest screens the table folds each order into a small card of its own: who and
-   what at the left, the figures at the right. */
+/* The narrowest screens fold each order into a card: words at the left, figures at the right. */
 @media (max-width: 599px) {
   .table-wrap { padding: var(--space-xs); }
   .table, .table thead, .table tbody, .table tr, .table td { display: block; }
@@ -317,7 +311,6 @@ th[aria-sort="descending"] .sort-mark { rotate: 180deg; }
   .table :is(td:nth-child(5), td:nth-child(8))::before { content: attr(data-label) " "; }
   .table .row-none td { grid-column: 1 / -1; }
 }
-/* A finger gets a larger place to land than the box it sees. */
 @media (pointer: coarse) {
   .check-box { position: relative; z-index: 1; width: 1.5rem; height: 1.5rem; }
   .check-box::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.75rem; height: 2.75rem; translate: -50% -50%; }
