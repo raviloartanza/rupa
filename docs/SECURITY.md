@@ -4,38 +4,64 @@
 
 ## Assets and Threats
 
-<!-- What is valuable (data, accounts, services), who might attack, and what they are after. -->
+Rupa holds no data about anyone. What is worth protecting is **the prompt**: people paste it into an agent that writes and runs code on their computer, so whoever can change its text can reach that computer.
+
+| Threat | Who and how | Answer |
+| --- | --- | --- |
+| Foreign text in a prompt | Someone shares a link whose settings carry instructions for the agent | A setting is an id from the theme's own list or a colour made of numbers. No text from an address, a message, or storage ever reaches a prompt (Input Validation) |
+| Script in the page | The same link, aimed at the page | The same rule; text is rendered as text; Content Security Policy |
+| A changed dependency or theme source | A compromised package, or a careless change to a file the prompt carries | The baseline's lockfile, audit, and scan; the theme contract tests (`docs/ARCHITECTURE.md`, Testing Strategy) |
+| The page inside someone else's | A foreign site frames Rupa to steal a click or pass off its own prompt | `frame-ancestors 'self'` |
 
 ## Trust Boundaries
 
-<!-- The points where data moves from an untrusted party to a trusted one, and the check at each point. -->
+| Boundary | Check |
+| --- | --- |
+| Address to shell, address to frame | `parseSettings`, and the gallery's own parser |
+| `localStorage` to shell | The same parser: storage is as untrusted as an address |
+| Shell to frame, frame to shell | `postMessage` names the shell's own origin as target; the receiver checks `event.origin` and `event.source`, then the shape; the frame parses the settings again |
+| Shell to clipboard and file | Only the text `prompt()` and `designDocument()` made |
 
 ## Authentication and Authorization
 
-<!-- How users are identified, how sessions are kept safe, and who may do what. -->
+None: every page is public and there is nothing to sign in to. Staging is closed by the host's password.
 
 ## Data Protection
 
-<!-- Data classification, encryption at rest and in transit, retention, and deletion. -->
+No personal data is collected, sent, or kept on a server, and no cookie is set. The mode, the arrangement, and the fittings stay in the visitor's own `localStorage`. Typefaces are self-hosted, so no visit is reported to another party.
 
 ## Secrets Management
 
-<!-- Where keys and passwords are stored, who can reach them, and how they are rotated. Secrets never enter the repository. -->
+None: the application has no key and no environment variable. A need for one is a change of architecture.
 
 ## Input Validation
 
-<!-- The validation rules for every external input, and the injection defense for each kind of output. -->
+| Input | Rule |
+| --- | --- |
+| `accent` | Exactly 6 hexadecimal digits, turned into numbers at once; only numbers go on, and the engine writes them out again |
+| `base`, `type`, `corners`, `density`, `motion` | One of the ids the theme lists for that setting; a locked setting is ignored |
+| `mood`, `tone`, `for` | One of the known values |
+| `q` | Cut at 60 characters; compared with the themes' words; shown in its field as text and nowhere else |
+| `<slug>` | One of the known themes, else the not-found page |
+
+A value that fails becomes the default. It is not repeated in a message, and it is never evaluated.
 
 ## Dependencies
 
-<!-- Only what this application adds to the baseline: a dependency that needs special care, and why. -->
+- `three` and `gsap` run on every gallery visit: a major version is taken only as a change of its own.
+- A theme may import nothing but `three`, and a prompt tells the user's agent to install nothing else.
+
+**Content Security Policy**, set in the Next.js configuration: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. Inline scripts are allowed because the pages are static, so there is no server to give each one a fresh nonce; what makes that acceptable is that no visitor's text is ever written into a page as markup. `Permissions-Policy` turns off camera, microphone, geolocation, and payment.
 
 ## Logging and Audit
 
-<!-- Which events are logged, which data must never be logged, and who can read the logs. -->
+The application logs nothing about visitors. The host's own request log is outside it.
 
 ## Review Checklist
 
-<!-- What the Engineer checks on every change to this application, beyond the baseline. Each item has a yes or no answer. -->
-
-- [ ] 
+- [ ] No text from an address, storage, or a message can reach a prompt, a style, or the markup.
+- [ ] Every new setting or parameter passes through its parser and has a test with hostile values.
+- [ ] Every `message` listener checks origin, source, and shape.
+- [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the one inline script that sets the mode before the first paint, which has no input but the stored mode, compared with the known values.
+- [ ] A theme's files import only `three` and make no request.
+- [ ] The Content Security Policy is as written above, no looser.

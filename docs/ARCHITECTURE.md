@@ -2,38 +2,140 @@
 
 <!-- ARCHITECTURE owns the "how". Every decision is written with its reason; when a decision changes, its section is overwritten. Security controls live in SECURITY.md. -->
 
-## Technology Stack
+Requirements (FR, NFR) are those of [PRD.md](PRD.md); terms follow [GLOSSARY.md](../GLOSSARY.md).
 
-<!-- Start from the workspace's STACK.md. One row per choice this application uses. For a standard choice the reason is "workspace standard". For a choice beyond the standard: the PRD requirement that needs it, why it won over the alternatives, and the free-tier limits that could stop the application. For a tool that builds an effect: the effects in DESIGN.md that bring it, as the workspace's TOOLKIT.md names them. For a deviation: why the standard could not meet the requirement. -->
+The one idea everything rests on: **a theme is written once, and both the frame and the prompt are made from that one source.** The styles, the motion, and the object that a visitor sees in the frame are the very text the prompt carries. Nothing about a theme is described twice, so the two cannot drift apart.
+
+## Technology Stack
 
 | Layer | Technology | Reason |
 | --- | --- | --- |
-|  |  |  |
+| Language, framework, tests, checks, hosting | TypeScript, Next.js App Router, Vitest, Playwright, Lighthouse CI, ESLint, Semgrep, this machine behind Cloudflare | Workspace standard |
+| Shell styling | Tailwind CSS v4, with the tokens of [DESIGN.md](../DESIGN.md) | Workspace standard |
+| Theme styling | Plain CSS with custom properties, one stylesheet per theme, no Tailwind | Deviation inside a frame only (FR-17, FR-23): the prompt carries this stylesheet as it is, and it has to work in a project that has no Tailwind |
+| Theme motion | CSS and plain JavaScript, no library | The same reason: a user's agent needs to install nothing for it |
+| 3D | `three`, used directly without React | FR-21, and the swinging rail. An object is a plain module, so its source runs in any stack. One WebGL library serves both. Curtains.js draws planes only and its repository has rested since April 2025 |
+| Shell animation | `gsap` with Draggable, Inertia, Flip, DrawSVG, SplitText, and ScrollTrigger | The effects of DESIGN.md are long sequences over many elements, a rail thrown with inertia, and panels that travel between arrangements. Motion would need its paid extras or hand-written parts for the drawn lines and the split text. [Its licence](https://gsap.com/community/standard-license/) forbids use in tools that let users build animations visually in competition with Webflow. Rupa is not one: GSAP moves the shell only, no theme and no prompt contains it, and the motion setting picks between ready-made options. A feature that lets visitors author animation would need another engine |
+| Page transition | The browser's View Transitions API | The browser alone is enough; a browser without it changes pages without the travel |
+| Icons | `lucide-react` | Interface icons of the shell |
+| Accessibility test | `@axe-core/playwright`, development only | NFR-04 asks for a measured result |
+
+There is no database, no server route that takes input, no outside service, and no environment variable. Every page is static. A visitor's fitting lives in their browser and in the link they copy (FR-14, FR-15), so nothing has to be stored for them.
 
 ## Components
 
-<!-- The parts of the system, what each is responsible for, and the boundaries between them. Add a diagram where it helps. -->
+```text
+content/themes/<slug>.md ─┐
+content/prompt/*.md ──────┤
+src/themes/<slug>/ ───────┼─► engine ─► design document, prompt ─► pattern sheet
+  theme.ts                │     │
+  recipes.css             │     └─► tokens ─► frame (landing, app screen)
+  motion.js               │                    ▲
+  object.js               │                    │ settings, by message
+  landing.tsx ────────────┘                  shell (gallery, fitting room)
+```
+
+| Part | Responsible for | Knows nothing of |
+| --- | --- | --- |
+| **Theme** (`src/themes/<slug>/`, `content/themes/<slug>.md`) | Its data, landing, styles, motion, object, and prose | Other themes, the shell |
+| **Engine** (`src/engine/`) | Pure functions: settings to tokens, contrast, settings to and from an address, the design document, the prompt, the changed lines | React, the DOM |
+| **Frame** (`src/frame/`) | One view of one theme on a page of its own, live tokens, starting and resting the object | The shell's styles, the gallery |
+| **App screen** (`src/app-screen/`) | The one application every theme dresses: its markup and content | Any theme |
+| **Shell** (`src/shell/`) | Gallery, fitting room, alterations, pattern sheet, mode | How a theme is drawn |
+| **Motion engine** (`src/motion/`) | The one `gsap.matchMedia()` context, the durations and curves of DESIGN.md, the swing | What it moves |
+| **Rail scene** (`src/rail/`) | The WebGL cloth that takes the place of the stills on the rail | Themes; it is given pictures and positions |
+
+- **A frame is an `iframe` of the same origin.** A theme's styles, typefaces, and width-dependent layout stay inside it, and the phone view is a real 390 px page. It is also the page FR-08 opens at full size.
+- **The app screen is one component without styles.** Each theme dresses the same markup through its `recipes.css`, as CSS Zen Garden did. This keeps the themes comparable (FR-07) and makes sure the recipes cover every interface part. A theme may place decoration in the slots the component offers; it does not change the markup.
+- **A theme uses no library but `three`,** and that only in `object.js`.
+
+### An object
+
+`object.js` is one plain module, at most 220 lines, with its parts in this order: `shape(THREE)` returns the geometry; `finish(THREE, tokens)` returns materials and lights; `mount(container, tokens)` starts it and returns `{ update(tokens), start(), stop(), dispose() }`. Swapping the shape touches the first function only (FR-21).
+
+- A still stands in its place first. The live object is fetched when the page is idle and starts at the visitor's first movement, touch, scroll, or key press. It compiles with `renderer.compileAsync()`, so the first interaction is not blocked.
+- It stops when it is out of view or the page is hidden. Under reduced motion it draws one frame and stops.
+- On a phone the pixel ratio is at most 1.5 and the geometry is lighter; the theme names the lighter values.
+- Without WebGL the still stays.
+
+### The rail scene
+
+The panels are links in the DOM with their stills, on hangers, and that is what loads and what a keyboard or a screen reader uses. At the first interaction with the rail a canvas takes over the drawing: one plane per visible panel, bent in the vertex shader by a damped spring that follows the rail's speed. The canvas is hidden from assistive technology. It measures its own frame time in the first second; under 45 frames per second it steps back to the DOM panels, which swing by rotation alone (NFR-03).
 
 ## Data Model
 
-<!-- Entities, their important attributes, and how they relate. Terms follow GLOSSARY.md. -->
+```ts
+type Theme = {
+  slug: string; name: string; otherNames: string[]
+  mood: 'calm' | 'refined' | 'bold' | 'playful' | 'retro' | 'futuristic' | 'technical'
+  traits: string[]                                  // words search finds it by
+  goodFor: ('marketing' | 'product' | 'portfolio' | 'commerce' | 'events')[]
+  summary: string                                   // one line under the name
+  accent: Oklch                                     // the default cut's accent
+  baseTones: BaseTone[]                             // 3 or 4, each 'light' or 'dark', with its colour tokens
+  types: TypeOption[]                               // 3 or 4 pairs, each with its scale
+  corners: Option[]; densities: Option[]; motions: Option[]
+  locks: Partial<Record<SettingName, string>>       // the reason, shown to the visitor; at most two
+}
+type Settings = { accent: Oklch; base: Id; type: Id; corners: Id; density: Id; motion: Id }
+type Tokens = Record<TokenName, string>             // the same names in every theme
+type Fitting = { slug: string; settings: Settings } // only what differs from the default cut is stored
+```
+
+- **Tokens** carry the same names in every theme, so the app screen and the prompt can rely on them. A theme adds names of its own under its slug.
+- **Accent.** The visitor's colour is brought into sRGB by lowering its chroma, then the engine derives `accent`, `on-accent` (the darker or lighter text colour, whichever contrasts more), `accent-text` (the accent moved in lightness until it reaches 4.5:1 on the ground), and `accent-soft`. Contrast is computed, never guessed (FR-12).
+- **A fitting is stored** under `rupa.fitting.<slug>` in `localStorage`, the mode under `rupa.mode`, the arrangement under `rupa.arrangement`.
 
 ## Data Flow
 
-<!-- The path data takes through the main flows, from user input to storage and back to the screen. -->
+1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes.
+2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched when the page is idle, so copying is instant.
+3. **Change a setting.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root; styles follow without a reload, and `update()` tells the object.
+4. **Prompt.** The engine puts the tokens into the document. Only token lines depend on settings, so the changed lines are those that differ from the default cut's document.
+5. **Take away.** Copy writes the prompt to the clipboard; download makes a file in the browser; the link is the fitting room's own address.
 
 ## API Contracts
 
-<!-- Interfaces between components and to the outside: address or function, input, output, and errors. -->
+| Contract | Shape |
+| --- | --- |
+| Pages | `/` gallery, `/themes/<slug>` fitting room, `/frame/<slug>/landing` and `/frame/<slug>/app` frame |
+| Gallery address | `?q=&mood=&tone=&for=`; unknown values are ignored |
+| Fitting address | `?accent=<6 hex digits>&base=&type=&corners=&density=&motion=`; ids of the theme's own options, only what differs from the default cut |
+| `resolve(theme, settings): Tokens` | Pure; the only way a token value is made |
+| `parseSettings(theme, params): Settings` | Never throws; a value that is missing, unknown, or locked becomes the default cut's |
+| `designDocument(pattern, tokens)`, `prompt(pattern, tokens): string` | Pure; the same input gives the same text |
+| Shell to frame | `{ type: 'rupa:settings', settings }` by `postMessage` to the shell's own origin |
+| Frame to shell | `{ type: 'rupa:ready' }` once its first paint is done; the curtain opens on it, or after 2 s |
 
 ## Environments and Deployment
 
-<!-- The staging and production addresses, the variable names each environment needs (never values), and anything this application does differently from the Hosting and Deployment sections of STACK.md. -->
+As the Hosting and Deployment sections of the workspace's `STACK.md`, with no variable and no secret in either environment. Staging: `https://staging-rupa.piloo.site`. Production: `https://rupa.piloo.site`.
+
+- The frame pages, and the staging address, tell search engines to stay out; the gallery and the fitting rooms are in the sitemap.
+- The Lighthouse runs are split over parallel jobs, because 16 pages in two presets and three runs would take too long in one.
+
+**Stills** are pictures of the frames and the objects, made by `npm run stills` with Playwright from the built application, in AVIF at the widths the gallery uses, and committed under `public/stills/`. Whoever changes a theme's look runs it for that theme in the same commit.
 
 ## Testing Strategy
 
-<!-- What each kind of test covers in this application. The tools are in STACK.md. -->
+| Kind | Covers |
+| --- | --- |
+| Unit | The engine in full: every option of every theme resolves; no accent out of a wide sample breaks the contrast of FR-12; settings survive the way to an address and back; hostile values fall back; the prompt has every section, stays under NFR-06, and names no value that is not a token |
+| Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length |
+| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off |
+| Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
+| Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). It runs on the first three themes before the others are built, because what it teaches changes the standard for all of them |
 
 ## Directory Structure
 
-<!-- A map of the top-level folders and what lives in each. -->
+| Folder | Holds |
+| --- | --- |
+| `content/themes/` | The prose of each theme's design document |
+| `content/prompt/` | The parts every prompt shares: the task, the build order, the common checks |
+| `src/app/` | Routes only |
+| `src/themes/` | One folder per theme, and the list of them |
+| `src/engine/`, `src/frame/`, `src/app-screen/`, `src/shell/`, `src/motion/`, `src/rail/` | The parts above |
+| `scripts/` | Icons from the logo, stills from the frames |
+| `public/stills/` | The stills |
+| `tests/` | End-to-end and performance tests; unit tests sit beside their code |
+| `docs/` | Project documents and research |

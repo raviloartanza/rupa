@@ -194,7 +194,7 @@ The PO's decision: every theme carries one 3D object, generic enough to be swapp
 
 - **Defines it.** White lines on Prussian blue (2nd); blue on white is a different process. Line widths in the proportion 4:2:1 (x), a title block with set data fields (x).
 - **Done well.** Lines of 4, 2, and 1 px, the title block as header or footer, hatching as chart fill (own). White on `#003153` reaches 13.43:1. The background grid is faint or absent behind tables (own).
-- **Typefaces.** Routed Gothic (open licence, self-hosted), B612 Mono for figures.
+- **Typefaces.** B612 for text and B612 Mono for figures and labels. Routed Gothic is closer to a drafting letter but is not on Google Fonts (`docs/PRD.md`, FR-23).
 - **Risk.** No claim of ISO compliance: the standard's text was not read in full.
 - **Sources.** https://en.wikipedia.org/wiki/Blueprint (2nd) and https://cdn.standards.iteh.ai/samples/1408/f62555427b87436eafe1e6abc5271860/ISO-128-20-1996.pdf and https://github.com/dse/routed-gothic
 

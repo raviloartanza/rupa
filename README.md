@@ -4,15 +4,21 @@
 
 ## About
 
-<!-- One paragraph: what this application is, who it is for, and which problem it solves. -->
+Rupa is a gallery of complete application themes for people who build with a coding agent. Try a theme on, as a landing page and as an app screen; alter its accent, tone, type, corners, density, and motion; then copy one prompt from which Claude Code, Cursor, or Codex rebuilds that look almost 1:1. It takes the guesswork out of describing how an application should look. It is free, needs no account, and tracks nobody.
 
 ## Install
 
-<!-- Prerequisites only (the Node.js version). The commands are in the Commands table of [CLAUDE.md](CLAUDE.md) and are not repeated here. -->
+Node.js, in the major version `engines.node` of `package.json` names. The commands are in the Commands table of [CLAUDE.md](CLAUDE.md).
 
 ## Usage
 
-<!-- The production address, and how to use the main features. -->
+Open https://rupa.piloo.site.
+
+1. **Try it on.** Drag the rail, search, or filter, and open a theme. Switch between its landing and its app screen, and between laptop and phone.
+2. **Alter it.** Change any of the six settings; the theme follows at once. A stitched setting is locked, because changing it would undo the theme, and it says so.
+3. **Take the pattern.** Press "Copy prompt" and paste it into your coding agent, in an empty project or in one you have. "Download DESIGN.md" gives the specification alone, and "Copy link" shares your version.
+
+Every theme has a 3D object on its landing. To turn it into something of your own, tell your agent what it should be; the prompt says how to swap the shape and keep the look.
 
 ## Documentation
 
