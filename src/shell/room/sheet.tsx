@@ -100,11 +100,17 @@ export function PatternSheet({ ref, open, lines, failed, onRetry, live, byHand, 
       // Opened again before it had rolled up.
       gsap.to([roll.current, paper.current], { [axis]: 0, opacity: 1, duration: DURATION.sheet, ease: "settle", overwrite: "auto" });
       gsap.to(sheet, { opacity: 1, duration: DURATION.press, overwrite: "auto" });
-    } else if (reduced) gsap.to(sheet, { opacity: 0, duration: DURATION.press, onComplete: closed, overwrite: "auto" });
+      return;
+    }
+    let closing: gsap.core.Tween;
+    if (reduced) closing = gsap.to(sheet, { opacity: 0, duration: DURATION.press, onComplete: closed, overwrite: "auto" });
     else {
       gsap.to(roll.current, { [axis]: 100, duration: DURATION.small, ease: "gather", overwrite: "auto" });
-      gsap.to(paper.current, { [axis]: -100, duration: DURATION.small, ease: "gather", overwrite: "auto", onComplete: closed });
+      closing = gsap.to(paper.current, { [axis]: -100, duration: DURATION.small, ease: "gather", overwrite: "auto", onComplete: closed });
     }
+    // A closing that is taken back must not close. Overwriting alone leaves it to finish: it
+    // takes hold only when the new movement is first drawn, after one that ends in that frame.
+    return () => void closing.kill();
   }, [open]);
 
   useEffect(() => {

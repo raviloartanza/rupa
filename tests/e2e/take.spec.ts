@@ -86,6 +86,28 @@ test("the sheet closes by its button and by Escape, and gives focus back", async
   await expect(sheet(page)).toBeHidden();
 });
 
+test("a sheet opened again while it is still rolling up stays open", async ({ page }, { project }) => {
+  test.skip(project.name !== "laptop", "below the laptop the sheet is modal until it is gone");
+  await openRoom(page, `/themes/${first.slug}`);
+  await read(page).click();
+  await expect(sheet(page)).toBeVisible();
+  // Closed, and opened again while it is on its way, with the next frame held up past the
+  // end of the closing, as a slow machine holds it: the closing that was taken back would
+  // be over in that very frame.
+  await read(page).evaluate(async (button: HTMLButtonElement) => {
+    const later = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    await later(600);
+    document.querySelector<HTMLButtonElement>(".pattern-close")!.click();
+    await later(100);
+    button.click();
+    const until = performance.now() + 300;
+    while (performance.now() < until);
+  });
+  await page.waitForTimeout(800);
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).locator(".line")).not.toHaveCount(0);
+});
+
 test("Copy prompt copies at the press, and says what to do next", async ({ page }) => {
   await openRoom(page, `/themes/${first.slug}`);
   await page.waitForLoadState("networkidle");
