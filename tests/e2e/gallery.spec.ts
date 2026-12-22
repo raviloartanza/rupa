@@ -2,13 +2,11 @@
 // themes there are.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { defaultSettings } from "../../src/engine/settings";
-import { comingAfter } from "../../src/shell/coming";
 import { matches, NO_QUERY, panelOf, type Query } from "../../src/shell/gallery/query";
 import { themes } from "../../src/themes";
 
 const [first] = themes;
 const panels = themes.map(panelOf);
-const coming = comingAfter(themes);
 const found = (query: Partial<Query>) => panels.filter((panel) => matches(panel, { ...NO_QUERY, ...query }));
 const titled = (word: string) => word[0].toUpperCase() + word.slice(1);
 const counted = (count: number) => (count === 1 ? "1 theme" : `${count} themes`);
@@ -26,8 +24,8 @@ const offMiddle = async (page: Page, locator: Locator) => {
   const box = (await locator.boundingBox())!;
   return Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2);
 };
-/** A panel holds the focus in its link, or itself where it has none: a theme still to be made. */
-const holdsFocus = (item: Locator) => item.evaluate((el) => document.activeElement === (el.querySelector("a") ?? el));
+/** A panel holds the focus in its link. */
+const holdsFocus = (item: Locator) => item.evaluate((el) => document.activeElement === el.querySelector("a"));
 
 async function open(page: Page, path = "/") {
   await page.goto(path);
@@ -57,20 +55,14 @@ async function swipe(page: Page, from: [number, number], to: [number, number]) {
 }
 
 test.describe("the rail", () => {
-  test("hangs every theme as a link, and the coming ones as cloth that leads nowhere", async ({ page }) => {
+  test("hangs every theme as a link", async ({ page }) => {
     await open(page);
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
     for (const theme of themes) {
       await expect(link(page, theme.name)).toHaveAttribute("href", `/themes/${theme.slug}`);
       await expect(link(page, theme.name)).toContainText(titled(theme.mood));
     }
     await expect.poll(() => link(page, first.name).locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    for (const { name, mood } of coming) {
-      const item = items(page).filter({ hasText: name });
-      await expect(item).toContainText(titled(mood));
-      await expect(item).toContainText("On the cutting table");
-      await expect(item.getByRole("link")).toHaveCount(0);
-    }
   });
 
   test("opens a theme's page from its panel, and leads back", async ({ page }) => {
@@ -211,7 +203,7 @@ test.describe("the wall", () => {
     await page.reload();
     await expect.poll(columns).toBe(expected);
     await page.getByRole("button", { name: "Rail" }).click();
-    await expect.poll(columns).toBe(themes.length + coming.length);
+    await expect.poll(columns).toBe(themes.length);
     await page.reload();
     await expect(page.getByRole("button", { name: "Rail" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -285,13 +277,13 @@ test.describe("rearranging", () => {
     await open(page);
     await page.getByRole("button", { name: "Wall" }).click();
     await page.waitForTimeout(1600);
-    // The last theme still to come is brought to the top row.
-    const seen = await rearranging(page, () => search(page).fill(first.name));
+    // The last theme, which hangs in the last row, is brought to the top one.
+    const seen = await rearranging(page, () => search(page).fill(themes.at(-1)!.name));
     expect(seen.rise).toBeLessThanOrEqual(48);
     const back = await rearranging(page, () => search(page).fill(""));
     expect(back.rise).toBeLessThanOrEqual(48);
     expect(back.stretch).toBeLessThan(0.02);
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
   });
 
   test("slides along the rail what stays on it, and takes off what leaves", async ({ page }) => {
@@ -313,7 +305,7 @@ test.describe("rearranging", () => {
     await expect(layer).toHaveAttribute("aria-hidden", "true");
     await expect(layer).toHaveAttribute("inert", "");
     await expect(layer).toHaveCSS("pointer-events", "none");
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
     await expect(page.getByRole("link", { name: new RegExp(`^${first.name} `) })).toHaveCount(1);
   });
 });
@@ -324,12 +316,11 @@ test.describe("search and filters", () => {
     for (const q of [first.name.slice(0, 4), first.otherNames.at(-1)!, first.mood, first.traits[0]]) {
       await search(page).fill(q);
       await expect(link(page, first.name)).toBeVisible();
-      // A theme still to come is never a result.
       await expect(items(page)).toHaveCount(found({ q }).length);
       expect(new URL(page.url()).searchParams.get("q")).toBe(q);
     }
     await page.getByRole("button", { name: "Clear search" }).click();
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
     await expect(page).toHaveURL("/");
   });
 
@@ -340,7 +331,7 @@ test.describe("search and filters", () => {
     await expect(items(page)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Pick for me" })).toBeDisabled();
     await page.getByRole("button", { name: "Clear search and filters" }).click();
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
     await expect(search(page)).toHaveValue("");
     await expect(page).toHaveURL("/");
   });
@@ -393,7 +384,7 @@ test.describe("search and filters", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await open(page, "/?mood=angry&tone=__proto__&for=%3Cscript%3E&page=9");
-    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(items(page)).toHaveCount(themes.length);
 
     const hostile = '<img src=x onerror="alert(1)">';
     await open(page, `/?q=${encodeURIComponent(hostile)}`);

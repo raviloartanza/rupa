@@ -418,60 +418,6 @@
   animation-delay: var(--transition-duration-small);
 }
 
-/* A theme not yet cut: its piece marked out in chalk on plain calico. */
-.cloth-plain {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 3cqw;
-  padding: 12cqw;
-  text-align: center;
-}
-.pattern-marks {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--color-ink-soft);
-  stroke-width: 1;
-  stroke-dasharray: 7 5;
-  opacity: 0.5;
-}
-.pattern-marks path {
-  vector-effect: non-scaling-stroke;
-}
-.pattern-marks path + path {
-  stroke-dasharray: none;
-  translate: 0 27%;
-  scale: 1 0.6;
-  transform-origin: 50% 50%;
-}
-.cloth-name {
-  position: relative;
-  font-family: var(--face-anybody);
-  font-size: 13cqw;
-  font-weight: 750;
-  line-height: 0.95;
-}
-.cloth-plain > p {
-  position: relative;
-}
-.cloth-state {
-  position: absolute !important;
-  bottom: 12cqw;
-  color: var(--color-ink-soft);
-}
-.hung:focus-visible .cloth {
-  outline: 2px solid var(--color-loden);
-  outline-offset: 2px;
-}
-.hung:focus-visible .stitch-around {
-  opacity: 1;
-  animation: sew-around var(--transition-duration-small) var(--ease-settle) both;
-}
-
 /* The one picked steps forward. */
 .hung[data-picked] {
   z-index: 2;

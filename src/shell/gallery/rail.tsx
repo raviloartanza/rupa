@@ -8,11 +8,10 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type MouseEven
 import { motion } from "../../motion";
 import { RailLine } from "../../rail/drawing";
 import { liveRail } from "../../rail/live";
-import type { Coming } from "../coming";
 import type { Arrangement } from "../storage";
 import { arrived, returned, returningFrom } from "../travel";
 import { hangUp, liftOff } from "./lift";
-import { ComingPanel, ThemePanel } from "./panel";
+import { ThemePanel } from "./panel";
 import type { Panel } from "./query";
 import { railControl, type RailControl } from "./rail-control";
 
@@ -20,16 +19,14 @@ export type RailHandle = Pick<RailControl, "capture" | "pick">;
 
 type Props = {
   panels: Panel[];
-  coming: Coming[];
   /** The slugs of the themes that pass the search and filters. */
   shown: ReadonlySet<string>;
-  comingShown: boolean;
   arrangement: Arrangement;
   altered: ReadonlySet<string>;
   ref: Ref<RailHandle>;
 };
 
-export function Rail({ panels, coming, shown, comingShown, arrangement, altered, ref }: Props) {
+export function Rail({ panels, shown, arrangement, altered, ref }: Props) {
   const view = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLUListElement>(null);
   const control = useRef<RailControl>(null);
@@ -58,7 +55,7 @@ export function Rail({ panels, coming, shown, comingShown, arrangement, altered,
     [],
   );
 
-  const listed = `${arrangement} ${comingShown} ${[...shown].join(" ")}`;
+  const listed = `${arrangement} ${[...shown].join(" ")}`;
   useLayoutEffect(() => control.current?.arranged(), [listed]);
 
   // Back from a fitting room, the theme's cloth is hung up again. After the effect above,
@@ -96,9 +93,6 @@ export function Rail({ panels, coming, shown, comingShown, arrangement, altered,
             altered={altered.has(panel.slug)}
             onOpen={open}
           />
-        ))}
-        {coming.map((theme, i) => (
-          <ComingPanel key={theme.slug} coming={theme} order={panels.length + i} hidden={!comingShown} />
         ))}
       </ul>
     </div>

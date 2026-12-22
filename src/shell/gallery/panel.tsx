@@ -1,9 +1,7 @@
-// One theme as it hangs: its hanger, its cloth, and, when it is finished, the link to
-// its fitting room.
+// One theme as it hangs: its hanger, its cloth, and the link to its fitting room.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Hanger } from "../../rail/drawing";
-import type { Coming } from "../coming";
 import { Stitch } from "../stitch";
 import type { Panel } from "./query";
 
@@ -14,9 +12,9 @@ const titled = (mood: string) => mood[0].toUpperCase() + mood.slice(1);
  * swing about the hook, and the cloth that lags behind its hanger. The hanger is last,
  * so that its clips grip over the cloth.
  */
-function Hung({ slug, hidden, order, focusable, children }: { slug: string; hidden: boolean; order: number; focusable?: boolean; children: ReactNode }) {
+function Hung({ slug, hidden, order, children }: { slug: string; hidden: boolean; order: number; children: ReactNode }) {
   return (
-    <li className="hung" data-slug={slug} data-off={hidden || undefined} tabIndex={focusable ? -1 : undefined} style={{ "--order": order } as React.CSSProperties}>
+    <li className="hung" data-slug={slug} data-off={hidden || undefined} style={{ "--order": order } as React.CSSProperties}>
       <span className="rail-segment" aria-hidden="true" />
       <div className="breath">
         <div className="sway">
@@ -77,28 +75,6 @@ export function ThemePanel({ panel, hidden, order, altered, onOpen }: PanelProps
         )}
         <Stitch />
       </Link>
-    </Hung>
-  );
-}
-
-/** A theme not yet cut: plain calico marked out in chalk. It leads nowhere. */
-export function ComingPanel({ coming, hidden, order }: { coming: Coming; hidden: boolean; order: number }) {
-  // The name is let out or taken in until it fits the cloth.
-  const stretch = Math.round(Math.min(150, Math.max(50, 760 / coming.name.length)));
-  return (
-    <Hung slug={coming.slug} hidden={hidden} order={order} focusable>
-      <div className="cloth cloth-plain">
-        <svg className="pattern-marks" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M26 30h96l14 16h28l14-16h96v300l-30 40H56l-30-40Z" />
-          <path d="M150 92v124M141 104l9-12 9 12M141 204l9 12 9-12" />
-        </svg>
-        <p className="cloth-name" style={{ fontStretch: `${stretch}%` }}>
-          {coming.name}
-        </p>
-        <p className="type-interface">{titled(coming.mood)}</p>
-        <p className="cloth-state type-measure">On the cutting table</p>
-        <Stitch />
-      </div>
     </Hung>
   );
 }

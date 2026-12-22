@@ -13,7 +13,7 @@ export type Face = {
   still: [number, number, number, number];
 };
 
-type Colour = (name: "calico" | "line" | "ink" | "ink-soft" | "chalk" | "black") => string;
+type Colour = (name: "calico" | "line" | "ink" | "chalk" | "black") => string;
 
 /** The place of an element in the box of the cloth, whatever is moving the panel. */
 function placeIn(element: HTMLElement, cloth: HTMLElement) {
@@ -59,7 +59,7 @@ function write(context: CanvasRenderingContext2D, element: HTMLElement, cloth: H
     // A canvas knows only the named widths of a face; the rest of the way is a stretch.
     // One of several lines is only ever drawn in: it need not fill the box.
     const fit = measured ? Math.min(Math.max(room / measured, 0.8), lines.length === 1 ? 1.25 : 1) : 1;
-    const left = box.x + before + (lines.length > 1 && style.textAlign === "center" ? (room - measured * fit) / 2 : 0);
+    const left = box.x + before;
     context.save();
     context.translate(left, top + i * leading + (leading - ascent - descent) / 2 + ascent);
     context.scale(fit, 1);
@@ -75,23 +75,6 @@ function weave(context: CanvasRenderingContext2D, ink: string, width: number, he
   context.fillStyle = ink;
   for (let y = 0; y < height; y += 3) context.fillRect(0, y, width, 1);
   for (let x = 0; x < width; x += 3) context.fillRect(x, 0, 1, height);
-  context.restore();
-}
-
-/** The pattern pieces chalked on a theme still to come. */
-function marks(context: CanvasRenderingContext2D, svg: SVGSVGElement, colour: string, left: number, top: number) {
-  context.save();
-  context.translate(left, top);
-  context.strokeStyle = colour;
-  context.lineWidth = 1;
-  // As .pattern-marks has it; its computed opacity is 0 while the scene stands in.
-  context.globalAlpha = 0.5;
-  for (const path of svg.querySelectorAll("path")) {
-    const drawn = new Path2D();
-    drawn.addPath(new Path2D(path.getAttribute("d")!), path.getCTM()!);
-    context.setLineDash(px(getComputedStyle(path).strokeDasharray) ? [7, 5] : []);
-    context.stroke(drawn);
-  }
   context.restore();
 }
 
@@ -161,8 +144,6 @@ export function paintFace(cloth: HTMLElement, ratio: number, colour: Colour): Fa
       context.restore();
     }
   }
-  const svg = cloth.querySelector<SVGSVGElement>(".pattern-marks");
-  if (svg) marks(context, svg, colour("ink-soft"), cloth.clientLeft, cloth.clientTop);
 
   for (const element of cloth.querySelectorAll<HTMLElement>("p, span")) {
     if (element.closest(".stitch") || !element.offsetParent) continue;

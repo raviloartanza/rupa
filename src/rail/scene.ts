@@ -46,7 +46,7 @@ export type SceneOptions = {
   onGiveUp(): void;
 };
 
-/** Hangers and rails the scene has room for: every theme, the ones coming, and those leaving. */
+/** Hangers and rails the scene has room for: every theme, and those being taken away. */
 const HANGERS = 64;
 const RAILS = 24;
 /** The colours of the lamp that follows the pointer, and of the light that fills the drawing. */

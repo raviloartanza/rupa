@@ -6,14 +6,13 @@
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { isReduced } from "../../motion";
-import type { Coming } from "../coming";
 import { ARRANGEMENT_KEY, keep, readArrangement, recall, type Arrangement } from "../storage";
 import { TopBar } from "../top-bar";
 import { announce, useClient } from "../use-client";
 import { DisplayLine } from "./display-line";
 import { EmptyRail } from "./empty-rail";
 import { FilterBar } from "./filters";
-import { filtering, matches, NO_QUERY, parseQuery, queryToParams, type Panel, type Query } from "./query";
+import { matches, NO_QUERY, parseQuery, queryToParams, type Panel, type Query } from "./query";
 import { Rail, type RailHandle } from "./rail";
 import { SearchField } from "./search-field";
 import { TapeMeasure } from "./tape-measure";
@@ -21,7 +20,7 @@ import { useAltered } from "./use-altered";
 
 const anyOf = <Item,>(list: Item[]): Item | undefined => list[Math.floor(Math.random() * list.length)];
 
-export function Gallery({ panels, coming }: { panels: Panel[]; coming: Coming[] }) {
+export function Gallery({ panels }: { panels: Panel[] }) {
   const search = useClient(() => window.location.search, "");
   const query = useMemo(() => parseQuery(new URLSearchParams(search)), [search]);
   const stored = useClient<Arrangement>(() => readArrangement(recall(ARRANGEMENT_KEY)), "rail");
@@ -78,9 +77,7 @@ export function Gallery({ panels, coming }: { panels: Panel[]; coming: Coming[] 
         <Rail
           ref={rail}
           panels={panels}
-          coming={coming}
           shown={new Set(results.map(({ slug }) => slug))}
-          comingShown={!filtering(query)}
           arrangement={arrangement}
           altered={altered}
         />

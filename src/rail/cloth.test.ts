@@ -33,7 +33,7 @@ describe("the lines of the words on the cloth", () => {
 
   it("keeps on one line what the page has on one, though the canvas draws it wider", () => {
     expect(linesOf(["Retro", "OS"], 75, 1, measure)).toEqual(["Retro OS"]);
-    expect(linesOf(["On", "the", "cutting", "table"], 150, 1, measure)).toEqual(["On the cutting table"]);
+    expect(linesOf(["Art", "Nouveau"], 80, 1, measure)).toEqual(["Art Nouveau"]);
   });
 
   it("breaks into as many lines as the page did", () => {

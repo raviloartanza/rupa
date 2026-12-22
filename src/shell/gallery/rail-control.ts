@@ -213,7 +213,7 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
     { ...listen, passive: false },
   );
 
-  const target = (item: Element) => item.querySelector<HTMLElement>("a") ?? (item as HTMLElement);
+  const target = (item: Element) => item.querySelector<HTMLElement>("a")!;
 
   // Arrow keys move along the rail; Home and End go to its ends.
   document.addEventListener(

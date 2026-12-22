@@ -181,14 +181,14 @@ test.describe("while it is there", () => {
 
   test("puts each cloth where its panel is", async ({ page }) => {
     await brought(page);
-    // The end of the rail, where a theme still to come hangs on a screen of any width.
+    // The end of the rail, where the panels are not where they first hung.
     await link(page).focus();
     await page.keyboard.press("End");
     // Without the stitch that shows where the keyboard is, which is drawn around the cloth.
     await page.locator(":focus").blur();
     await settled(page);
-    // A cloth that leads nowhere is bare calico: its edges are easy to find.
-    const boxes = await page.locator(".hung .cloth-plain").evaluateAll((cloths) =>
+    // Around its picture a cloth is bare calico: its edges are easy to find.
+    const boxes = await page.locator(".hung .cloth").evaluateAll((cloths) =>
       cloths.map((cloth) => cloth.getBoundingClientRect().toJSON() as DOMRect),
     );
     const cloth = boxes.findLast((box) => box.left > 16 && box.left < page.viewportSize()!.width - 16)!;
@@ -208,7 +208,7 @@ test.describe("while it is there", () => {
     await page.emulateMedia({ media: "print" });
     await expect(canvas(page)).toBeHidden();
     await expect(page.locator(".rail-line")).toHaveCSS("opacity", "1");
-    await expect(page.locator(".hung .cloth > p").first()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".hung .cloth-label").first()).toHaveCSS("opacity", "1");
   });
 
   test("gives the drawing back when the graphics are lost, and returns with them", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixture } from "../../engine/fixture";
-import { countOf, filtering, matches, NO_QUERY, panelOf, parseQuery, queryToParams, type Panel } from "./query";
+import { countOf, matches, NO_QUERY, panelOf, parseQuery, queryToParams, type Panel } from "./query";
 
 const panel = (over: Partial<Panel>): Panel => ({
   slug: "a",
@@ -37,7 +37,6 @@ describe("what a panel is found by", () => {
 
   it("matches everything when nothing is asked", () => {
     expect(matches(panel({}), NO_QUERY)).toBe(true);
-    expect(filtering(NO_QUERY)).toBe(false);
     expect(matches(panel({}), { ...NO_QUERY, q: "  -  " })).toBe(true);
   });
 });

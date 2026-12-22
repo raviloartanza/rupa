@@ -43,8 +43,6 @@ export const matches = (panel: Panel, { q, mood, tone, use }: Query) =>
     .split(" ")
     .every((word) => panel.words.includes(word));
 
-export const filtering = ({ q, mood, tone, use }: Query) => Boolean(plain(q) || mood || tone || use);
-
 /** How many themes would show if this label were pressed, with all else as it is. */
 export const countOf = <Key extends Filter>(panels: readonly Panel[], query: Query, filter: Key, value: NonNullable<Query[Key]>) =>
   panels.filter((panel) => matches(panel, { ...query, [filter]: value })).length;
