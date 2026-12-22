@@ -23,7 +23,8 @@ export type ColourName = (typeof COLOUR_NAMES)[number];
 
 export type Option = { id: string; name: string; tokens: Tokens };
 
-export type BaseTone = { id: string; name: string; tone: Tone; colours: Record<ColourName, Oklch> };
+/** `own` are colours of the theme's own that change with the tone, each named under its slug. */
+export type BaseTone = { id: string; name: string; tone: Tone; colours: Record<ColourName, Oklch>; own?: Record<string, Oklch> };
 
 /** A pair of typefaces with its scale; `families` are their names on Google Fonts. */
 export type TypeOption = Option & { families: string[] };

@@ -52,6 +52,12 @@ describe.each(themes)("$name", (theme: Theme) => {
     }
   });
 
+  it("gives its own colours of a tone to every tone, under its slug", () => {
+    const names = theme.baseTones.map((tone) => Object.keys(tone.own ?? {}).join());
+    expect(new Set(names).size).toBe(1);
+    for (const name of Object.keys(theme.baseTones[0].own ?? {})) expect(name.startsWith(`${theme.slug}-`), name).toBe(true);
+  });
+
   it.each(theme.baseTones)("keeps text and controls readable on $name", ({ colours }) => {
     const ratio = (a: Oklch, b: Oklch) => contrast(a, b);
     for (const surface of [colours.ground, colours.surface, colours.sunken]) {
@@ -82,7 +88,9 @@ describe.each(themes)("$name", (theme: Theme) => {
   });
 
   it("names no property that is not a token or its own", () => {
-    const local = new Set([...`${css}\n${file("motion.js")}\n${file("landing.tsx")}`.matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map(([, name]) => name));
+    // The shared application screen sets some of its own, the share of a figure among them.
+    const sources = `${css}\n${file("motion.js")}\n${file("landing.tsx")}\n${read("src/app-screen/app-screen.tsx")}`;
+    const local = new Set([...sources.matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map(([, name]) => name));
     for (const source of [css, file("motion.js"), file("object.js")]) {
       for (const [, name] of source.matchAll(/var\(\s*(--[\w-]+)/g)) {
         expect(tokens[name.slice(2)] !== undefined || local.has(name), name).toBe(true);

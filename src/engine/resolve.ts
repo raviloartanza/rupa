@@ -12,6 +12,7 @@ export function resolve(theme: Theme, settings: Settings): Tokens {
   const paint = (tone: BaseTone): Tokens => ({
     scheme: tone.tone,
     ...Object.fromEntries(Object.entries(tone.colours).map(([name, colour]) => [`color-${name}`, formatOklch(colour)])),
+    ...Object.fromEntries(Object.entries(tone.own ?? {}).map(([name, colour]) => [name, formatOklch(colour)])),
     ...accentTokens(settings.accent, tone),
   });
   // A theme with light and dark gives both: the chosen tone, and the other one under alt-.
