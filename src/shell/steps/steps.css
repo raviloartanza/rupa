@@ -13,7 +13,7 @@
   display: grid;
   gap: 7rem;
   max-width: 56rem;
-  margin: 7rem auto 0;
+  margin: 4.5rem auto 0;
 }
 .step {
   display: grid;
@@ -37,9 +37,6 @@
   display: grid;
   gap: 0.5rem;
   max-width: 24rem;
-}
-.step-words .type-measure {
-  color: var(--color-ink-soft);
 }
 .step:nth-child(odd) .step-words {
   justify-self: start;

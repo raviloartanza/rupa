@@ -28,15 +28,12 @@ export function Steps() {
         How it works
       </h2>
       <ol className="steps-list">
-        {STEPS.map(({ title, text, Drawing }, i) => (
+        {STEPS.map(({ title, text, Drawing }) => (
           <li key={title} className="step">
             <div className="step-drawing">
               <Drawing />
             </div>
             <div className="step-words">
-              <p className="type-measure" aria-hidden="true">
-                0{i + 1}
-              </p>
               <h3 className="type-heading">{title}</h3>
               <p>{text}</p>
             </div>
