@@ -171,6 +171,8 @@ test("leads back to the place the visitor left", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Wall" }).click();
+  // Once the clothes hang: measured on the way, the place would be another by the time it is left.
+  await page.waitForTimeout(1000);
   const last = themes[themes.length - 1];
   const link = page.getByRole("list", { name: "Themes" }).getByRole("link", { name: new RegExp(`^${last.name} `) });
   await link.scrollIntoViewIfNeeded();
@@ -201,6 +203,22 @@ test("says the accent stays readable, and gives the figures to who asks", async 
   await expect(said.getByText("4.5:1", { exact: false })).toBeHidden();
   await said.getByText("Figures").click();
   await expect(said.locator("p")).toHaveText(/^Words on the button \d+\.\d:1, the accent as text \d+\.\d:1\./);
+});
+
+test("keeps its foot low: the main button over it, three in a row, and two settings whole in a low window", async ({ page }, { project }) => {
+  test.skip(project.name !== "laptop", "the foot beside the frame");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openRoom(page, `/themes/${open.slug}`);
+  const box = async (selector: string) => (await page.locator(`.alterations ${selector}`).boundingBox())!;
+  const [main, read, download, link] = await Promise.all([".copy-button", ".take-read", ".take-download", ".take-link"].map(box));
+  expect([download.y, link.y]).toEqual([read.y, read.y]);
+  expect(read.y).toBeGreaterThan(main.y + main.height);
+  expect(main.width).toBeGreaterThan((link.x + link.width - read.x) * 0.98);
+  const body = await box(".alterations-body");
+  for (const name of ["accent", "base"]) {
+    const setting = await box(`#setting-${name}`);
+    expect(setting.y + setting.height, name).toBeLessThanOrEqual(body.y + body.height + 1);
+  }
 });
 
 test("shows what each setting does, not only its name", async ({ page }) => {

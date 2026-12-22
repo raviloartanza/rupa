@@ -32,7 +32,7 @@ type Props = {
 export function TakeButtons({ taken, onCopy, onDownload, onLink, onRead, reading }: Props) {
   return (
     <div className="take">
-      <p role="status" className="take-said type-interface" data-wrong={taken.wrong || undefined}>
+      <p role="status" className="take-said type-interface" data-news={taken.said ? "" : undefined} data-wrong={taken.wrong || undefined}>
         {taken.said ?? "Then paste it into your coding agent."}
       </p>
       <button type="button" className="copy-button" data-state={taken.state} onClick={onCopy}>
