@@ -18,6 +18,41 @@ for (const [mode, colorScheme] of [["Day", "light"], ["Evening", "dark"]] as con
   });
 }
 
+// The gallery in its other states, and the first page of every theme.
+for (const [mode, colorScheme] of [["Day", "light"], ["Evening", "dark"]] as const) {
+  test.describe(mode, () => {
+    test.use({ colorScheme });
+
+    test("the wall, an empty rail, and the filters have no serious or critical finding", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Wall" }).click();
+      await page.waitForTimeout(200);
+      expect(await serious(page)).toEqual([]);
+      const open = page.getByRole("button", { name: /^Filters/ });
+      if (await open.isVisible()) {
+        await open.click();
+        await page.waitForTimeout(200);
+        expect(await serious(page)).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toBeHidden();
+      }
+      await page.getByRole("searchbox", { name: "Search themes" }).fill("no such theme");
+      await page.waitForTimeout(200);
+      expect(await serious(page)).toEqual([]);
+    });
+
+    for (const theme of themes) {
+      test(`${theme.name}: its page has no serious or critical finding`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.goto(`/themes/${theme.slug}`);
+        await page.waitForLoadState("networkidle");
+        expect(await serious(page)).toEqual([]);
+      });
+    }
+  });
+}
+
 // Both views of every theme, in its default cut and in its first tone of the other kind. Under
 // reduced motion, so that no text is measured while it is still on its way in.
 for (const theme of themes) {
@@ -55,6 +90,24 @@ function smallTargets(page: Page, scope: string) {
       })
       .map((element) => `${element.className} ${element.getAttribute("aria-label") ?? element.textContent}`.trim()),
   );
+}
+
+for (const path of ["/", `/themes/${themes[0].slug}`]) {
+  test(`${path}: every touch target is at least 44 px`, async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, "a mouse is not a finger");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    // Panels that hang outside the window cannot be scrolled to; the wall holds them all.
+    if (path === "/") await page.getByRole("button", { name: "Wall" }).click();
+    expect(await smallTargets(page, "body")).toEqual([]);
+    const open = page.getByRole("button", { name: /^Filters/ });
+    if (await open.isVisible()) {
+      await open.click();
+      await page.waitForTimeout(200);
+      expect(await smallTargets(page, "dialog[open]")).toEqual([]);
+    }
+  });
 }
 
 for (const theme of themes) {

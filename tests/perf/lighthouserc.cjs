@@ -3,7 +3,7 @@
 const { chromium } = require("@playwright/test");
 
 // Every page, by path. A page is added with the change that makes it.
-const pages = ["/"];
+const pages = ["/", "/themes/claymorphism"];
 
 const origin = "http://127.0.0.1:3100";
 const median = (level) => ["error", { ...level, aggregationMethod: "median" }];

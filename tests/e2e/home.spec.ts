@@ -21,11 +21,11 @@ test("shows the logo, the name, the headline, and what Rupa is", async ({ page }
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Rupa", { exact: true })).toBeVisible();
-  await expect(banner.locator("img")).toBeVisible();
+  const logo = banner.locator("img:visible");
+  await expect(logo).toHaveCount(1);
   // The logo stays sharp at a multiple of 4 px.
-  expect((await banner.locator("img").boundingBox())!.width % 4).toBe(0);
+  expect((await logo.boundingBox())!.width % 4).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(headline);
-  await expect(page.getByRole("main").getByRole("paragraph")).toContainText("coding agent");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /coding agent/);
 });
 
@@ -40,7 +40,7 @@ for (const [mode, colorScheme, ground, ink, logo] of [
       await page.goto("/");
       expect(await rgb(page, "backgroundColor")).toEqual(ground);
       expect(await rgb(page, "color")).toEqual(ink);
-      const source = await page.getByRole("banner").locator("img").evaluate((img: HTMLImageElement) => img.currentSrc);
+      const source = await page.getByRole("banner").locator("img:visible").evaluate((img: HTMLImageElement) => img.currentSrc);
       expect(source).toContain(logo);
     });
   });
@@ -52,7 +52,7 @@ test("sets its text in the four typefaces, self-hosted", async ({ page }) => {
     page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
   expect(await font("header span")).toContain("Antonio");
   expect(await font("h1")).toContain("Anybody");
-  expect(await font("main p")).toContain("Instrument Sans");
+  expect(await font("footer p")).toContain("Instrument Sans");
 
   const faces = await page.evaluate(async () => {
     await document.fonts.ready;
@@ -102,6 +102,8 @@ const breaks: Record<string, { widths: number[]; lines: string[] }> = {
 };
 
 test("breaks the headline where the design says, and fits the width", async ({ page, viewport }, { project }) => {
+  // As it is before any letter is let out; the let-out headline keeps these lines (gallery.spec.ts).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   for (const width of breaks[project.name].widths) {
@@ -114,7 +116,7 @@ test("breaks the headline where the design says, and fits the width", async ({ p
 test("runs the body text to at most 65 characters a line", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const longest = await page.getByRole("main").getByRole("paragraph").evaluate((paragraph) => {
+  const longest = await page.getByRole("contentinfo").getByRole("paragraph").evaluate((paragraph) => {
     const text = paragraph.firstChild as Text;
     const range = document.createRange();
     const lines = new Map<number, string>();
