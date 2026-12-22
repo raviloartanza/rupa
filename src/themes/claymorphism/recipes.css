@@ -295,7 +295,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 
 /* A finger needs 44 px. */
 @media (pointer: coarse) {
-  .link, .site-brand, .sort { min-width: 2.75rem; min-height: 2.75rem; }
+  .link, .site-brand, .sort { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
   .check-box { position: relative; z-index: 1; }
   .check-box::after { content: ""; position: absolute; inset: -0.75rem; }
 }
