@@ -78,3 +78,24 @@ export const TOKEN_NAMES = [
   "duration-press", "duration-quick", "duration-move", "duration-scene", "duration-hold",
   "ease-out", "ease-spring",
 ];
+
+/** Everything a prompt needs that no setting changes; the build makes one a theme. */
+export type Pattern = {
+  slug: string;
+  name: string;
+  summary: string;
+  /** The theme's own words, by the heading of content/themes/<slug>.md. */
+  prose: Record<string, string>;
+  /** Its notes on each interface part. */
+  notes: Record<string, string>;
+  /** Its own yes-or-no checks. */
+  checks: string[];
+  /** content/prompt/, the parts every prompt shares. */
+  shared: { task: string; components: string; object: string; build: string; checks: string[] };
+  /** Both views and each interface part, as outlines of their markup. */
+  skeletons: { landing: string; app: string; parts: Record<string, string> };
+  /** The theme's three files, as the frame runs them. */
+  recipes: string;
+  motion: string;
+  object: string;
+};

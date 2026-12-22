@@ -1,6 +1,7 @@
 // A small theme for the engine's tests: one light and one dark tone, and a lock.
 import { formatOklch, type Oklch } from "./colour";
-import { COLOUR_NAMES, TOKEN_NAMES, type BaseTone, type ColourName, type Option, type Theme } from "./types";
+import { COMPONENTS } from "./components";
+import { COLOUR_NAMES, TOKEN_NAMES, type BaseTone, type ColourName, type Option, type Pattern, type Theme } from "./types";
 
 const colours = (values: Partial<Record<ColourName, Oklch>>, other: Oklch) =>
   Object.fromEntries(COLOUR_NAMES.map((name) => [name, values[name] ?? other])) as Record<ColourName, Oklch>;
@@ -46,4 +47,40 @@ export const fixture: Theme = {
   motions: options("duration-quick", "lively", "quiet"),
   tokens: { ...rest, "fixture-own": "kept", "color-fixed": formatOklch([0.5, 0, 0]) },
   locks: { corners: "Square corners would undo this theme." },
+};
+
+/** A pattern of the fixture theme, as the build would make it. */
+export const fixturePattern: Pattern = {
+  slug: "fixture",
+  name: "Fixture",
+  summary: "A theme for tests.",
+  prose: {
+    Overview: "Plain and still.",
+    Colors: "Ink on paper.",
+    Typography: "One face.",
+    Layout: "### The landing page\n\nOne column.\n\n### The application screen\n\nA rail and a body.",
+    "Elevation & Depth": "Flat.",
+    Shapes: "Square.",
+    Motion: "Nothing loops.",
+    Voice: "Say it once.",
+    "The object": "A box.",
+    "Do's and Don'ts": "- Do keep it flat.",
+  },
+  notes: Object.fromEntries(COMPONENTS.map(([name]) => [name, `The ${name} is square.`])),
+  checks: ["The paper is warm."],
+  shared: {
+    task: "Build {name} in this project.",
+    components: "Each part follows.",
+    object: "A still stands first.",
+    build: "1. Tokens.\n2. Parts.",
+    checks: ["Text is readable."],
+  },
+  skeletons: {
+    landing: 'main > h1 "3 words"',
+    app: ".app\n <navigation>",
+    parts: Object.fromEntries(COMPONENTS.map(([name, mark]) => [name, `.${mark}`])),
+  },
+  recipes: ".button { color: var(--color-ink); }\n",
+  motion: "export function start(root) {}\n",
+  object: "export function shape(THREE) {}\n",
 };

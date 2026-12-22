@@ -7,7 +7,7 @@ type Element = { tag: string; attributes: [name: string, value: string][]; child
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 
 /** The attributes styles and scripts hold on to; data-* and the custom properties of a style are kept too. */
-const KEPT = new Set(["class", "type", "role", "hidden", "href", "aria-current", "aria-selected", "aria-sort"]);
+const KEPT = new Set(["type", "role", "hidden", "aria-current", "aria-selected", "aria-sort"]);
 
 /** Reads static markup as React writes it: every tag closed, every value quoted. */
 function parse(html: string): (Element | string)[] {
@@ -32,66 +32,91 @@ function parse(html: string): (Element | string)[] {
 
 const attribute = (element: Element, name: string) => element.attributes.find(([key]) => key === name)?.[1];
 
-function opening(element: Element): string {
-  const attributes = element.attributes.flatMap(([name, value]) => {
+/** An element as a selector: a div with a class is written by its classes alone. */
+function selector(element: Element): string {
+  const classes = attribute(element, "class")?.split(" ").filter(Boolean).map((name) => `.${name}`).join("") ?? "";
+  const tag = element.tag === "div" && classes ? "" : element.tag;
+  const hooks = element.attributes.map(([name, value]) => {
     if (name === "style") {
       const own = value.split(";").filter((declaration) => declaration.trim().startsWith("--"));
-      return own.length ? [` style="${own.join(";")}"`] : [];
+      return own.length ? `{${own.join(";")}}` : "";
     }
-    if (!KEPT.has(name) && !name.startsWith("data-")) return [];
-    if (name === "href") return [' href="#"'];
-    return [value === "" ? ` ${name}` : ` ${name}="${value}"`];
+    // A link's target and a button's type go without saying.
+    if (name === "class" || name === "href" || (name === "type" && value === "button")) return "";
+    if (!KEPT.has(name) && !name.startsWith("data-")) return "";
+    return value === "" || value === "true" ? `[${name}]` : `[${name}=${value}]`;
   });
-  return `<${element.tag}${attributes.join("")}>`;
+  return tag + classes + hooks.join("");
 }
 
 /** How long the words are, without the words. */
 function words(text: string): string {
   const trimmed = text.trim();
-  if (!/\p{L}/u.test(trimmed)) return /\d/.test(trimmed) ? "[number]" : trimmed;
+  if (!/\p{L}/u.test(trimmed)) return `"${/\d/.test(trimmed) ? "number" : trimmed}"`;
   const count = trimmed.split(/\s+/).length;
-  return `[${count} ${count === 1 ? "word" : "words"}]`;
+  return `"${count} ${count === 1 ? "word" : "words"}"`;
 }
 
-/** Two siblings with the same signature are one pattern said twice. */
-const signature = (element: Element) =>
-  [element.tag, ...element.attributes.filter(([name]) => name === "class" || name === "hidden" || name.startsWith("aria-") && KEPT.has(name) || name.startsWith("data-")).map(([name, value]) => `${name}=${value}`)].join("|");
+/** What an element holds, without the blanks between elements. */
+const inside = (element: Element) => element.children.filter((child) => typeof child !== "string" || child.trim());
+
+/** Two siblings with the same shape are one pattern said twice; their data may differ. */
+function shape(node: Element | string): string {
+  if (typeof node === "string") return "";
+  const hooks = node.attributes.map(([name, value]) => (name === "class" || name.startsWith("aria-") ? `${name}=${value}` : name));
+  return `${node.tag}|${hooks.join("|")}(${inside(node).map(shape).join(",")})`;
+}
+
+/** The values in which the later siblings differ from the first, by attribute. */
+function differences(first: Element, others: Element[]): string {
+  return first.attributes
+    .filter(([name, value]) => name.startsWith("data-") && others.some((other) => attribute(other, name) !== value))
+    .map(([name]) => `, ${name}: ${others.map((other) => attribute(other, name)).join(", ")}`)
+    .join("");
+}
 
 /**
- * The view as indented markup. Each part named in `lift` (name to class) is taken out
- * once into `parts`, and a comment marks its place.
+ * The view as an outline, one element a line, children indented, an only child after ">".
+ * Each part named in `lift` (name to class) is taken out once into `parts`, and its name
+ * in angle brackets marks its place.
  */
 export function skeleton(html: string, lift: Record<string, string> = {}) {
   const parts: Record<string, string> = {};
 
-  function print(node: Element | string, depth: number, lifting: boolean): string[] {
-    const pad = " ".repeat(depth);
-    if (typeof node === "string") return node.trim() ? [pad + words(node)] : [];
+  /** The names a node is lifted under: all that are still free, else the first that fits. */
+  function lifted(node: Element): string[] {
+    const classes = attribute(node, "class")?.split(" ") ?? [];
+    const fits = Object.keys(lift).filter((name) => classes.includes(lift[name]));
+    const free = fits.filter((name) => parts[name] === undefined);
+    return free.length ? free : fits.slice(0, 1);
+  }
 
-    if (lifting) {
-      const classes = attribute(node, "class")?.split(" ") ?? [];
-      const names = Object.keys(lift).filter((name) => classes.includes(lift[name]));
-      const name = names.find((candidate) => !parts[candidate]) ?? names[0];
-      if (name) {
-        if (!parts[name]) {
-          parts[name] = ""; // taken, so what is inside does not take the same name
-          parts[name] = element(node, 0).join("\n");
-        }
-        return [`${pad}<!-- ${name} -->`];
-      }
+  function print(node: Element | string, depth: number): string[] {
+    const pad = " ".repeat(depth);
+    if (typeof node === "string") return [pad + words(node)];
+    const names = lifted(node);
+    if (!names.length) return element(node, depth);
+    if (parts[names[0]] === undefined) {
+      for (const name of names) parts[name] = ""; // taken, so what is inside does not take the same name
+      const own = element(node, 0).join("\n");
+      for (const name of names) parts[name] = own;
     }
-    return element(node, depth);
+    return [`${pad}<${names.join(", ")}>`];
   }
 
   function element(node: Element, depth: number): string[] {
     const pad = " ".repeat(depth);
-    const start = pad + opening(node);
-    if (VOID.has(node.tag)) return [start];
-    const end = `</${node.tag}>`;
-    const [only] = node.children;
-    if (node.children.length === 0) return [start + end];
-    if (node.children.length === 1 && typeof only === "string") return [start + words(only) + end];
-    return [start, ...children(node.children, depth + 1), pad + end];
+    const start = pad + selector(node);
+    const [only, ...rest] = inside(node);
+    if (only === undefined || VOID.has(node.tag)) return [start];
+    if (rest.length === 0) {
+      if (typeof only === "string") return [`${start} ${words(only)}`];
+      if (!lifted(only).length) {
+        const [first, ...more] = element(only, depth);
+        return [`${start} > ${first.trimStart()}`, ...more];
+      }
+    }
+    return [start, ...children(inside(node), depth + 1)];
   }
 
   function children(nodes: (Element | string)[], depth: number): string[] {
@@ -100,14 +125,16 @@ export function skeleton(html: string, lift: Record<string, string> = {}) {
       const node = nodes[at];
       let next = at + 1;
       if (typeof node !== "string") {
-        while (next < nodes.length && typeof nodes[next] !== "string" && signature(nodes[next] as Element) === signature(node)) next++;
+        while (next < nodes.length && shape(nodes[next]) === shape(node)) next++;
       }
-      lines.push(...print(node, depth, true));
-      if (next - at > 1) lines.push(`${" ".repeat(depth)}<!-- ${next - at - 1} more like it -->`);
+      lines.push(...print(node, depth));
+      if (next - at > 1) {
+        lines.push(`${" ".repeat(depth)}(${next - at - 1} more like it${differences(node as Element, nodes.slice(at + 1, next) as Element[])})`);
+      }
       at = next;
     }
     return lines;
   }
 
-  return { frame: children(parse(html), 0).join("\n"), parts };
+  return { frame: children(parse(html).filter((node) => typeof node !== "string" || node.trim()), 0).join("\n"), parts };
 }

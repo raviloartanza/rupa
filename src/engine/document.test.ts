@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { changedLines, designDocument } from "./document";
+import { fixture, fixturePattern, night } from "./fixture";
+import { resolve } from "./resolve";
+import { defaultSettings } from "./settings";
+import type { Settings } from "./types";
+
+const write = (changes: Partial<Settings> = {}) => designDocument(fixturePattern, resolve(fixture, { ...defaultSettings(fixture), ...changes }));
+const standard = write();
+
+describe("the design document", () => {
+  it("opens with front matter, then its sections in the order of the format", () => {
+    expect(standard.startsWith("---\nversion: alpha\nname: Fixture\ndescription: \"A theme for tests.\"\ncolors:\n")).toBe(true);
+    expect([...standard.matchAll(/^## (.+)$/gm)].map(([, title]) => title)).toEqual([
+      "Tokens", "Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes",
+      "Motion & Micro-interaction", "Voice & Content Strategy", "Components", "The object", "Do's and Don'ts",
+    ]);
+  });
+
+  it("gives both tones, in the front matter and as custom properties", () => {
+    const front = standard.split("---\n")[1];
+    expect(front).toMatch(/\n  primary: "oklch\(/);
+    expect(front).toMatch(/\n  light:\n(    .+\n)+  dark:\n/);
+    expect(standard).toContain(":root {\n  --");
+    expect(standard).toContain("\n  --fixture-own: kept;");
+    expect(standard).toContain(':root[data-scheme="dark"] {\n  --scheme: dark;');
+    expect(write({ base: night.id })).toContain(':root[data-scheme="light"] {\n  --scheme: light;');
+  });
+
+  it("takes sizes a format can read from a clamp, and names the typefaces", () => {
+    const tokens = { ...resolve(fixture, defaultSettings(fixture)), "text-display": "clamp(3rem, 7vw, 6rem)", "space-section": "clamp(4rem, 9vw, 7.5rem)" };
+    const text = designDocument(fixturePattern, tokens);
+    expect(text).toContain('display: { fontFamily: "Inter", fontSize: 6rem,');
+    expect(text).toContain("  section: 7.5rem");
+    expect(text).toContain("Google Fonts: Inter.");
+  });
+
+  it("carries the theme's files as they are, and every part's outline and note", () => {
+    for (const text of [fixturePattern.recipes, fixturePattern.motion, fixturePattern.object]) expect(standard).toContain(text.trimEnd());
+    expect(standard).toContain("### empty state\n\nThe empty state is square.\n\n```\n.empty\n```");
+    expect(standard).toMatch(/### The landing page\n\nOne column\.\n\n```\nmain > h1 "3 words"\n```/);
+    expect(standard).toMatch(/### The application screen\n\nA rail and a body\.\n\n```\n\.app\n <navigation>\n```/);
+  });
+
+  it("changes only the lines a setting changes", () => {
+    expect(changedLines(standard, standard)).toEqual([]);
+    for (const change of [{ base: "night" }, { type: "b" }, { density: "snug" }, { motion: "quiet" }, { accent: [0.6, 0.1, 250] as [number, number, number] }]) {
+      const text = write(change);
+      expect(text.split("\n").length, JSON.stringify(change)).toBe(standard.split("\n").length);
+      const lines = changedLines(text, standard).map((at) => text.split("\n")[at]);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) expect(line).toMatch(/^\s*(--|[\w-]+:|:root)|Google Fonts/);
+    }
+  });
+});
