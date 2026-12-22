@@ -9,6 +9,11 @@ for (const theme of themes) {
       await page.waitForLoadState("networkidle");
     });
 
+    test("gives the work most of the screen, whatever stands beside it", async ({ page }) => {
+      const main = (await page.locator(".app-main").boundingBox())!;
+      expect(main.width).toBeGreaterThan(page.viewportSize()!.width * 0.6);
+    });
+
     test("searches, sorts, and selects the orders", async ({ page }) => {
       const rows = page.locator("#list-orders tbody tr");
       await expect(rows).toHaveCount(10);
