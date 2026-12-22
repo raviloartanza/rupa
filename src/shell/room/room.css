@@ -3,8 +3,12 @@
    and the effects. */
 
 .room {
-  --bar: 3.5rem;
-  --side: 22.5rem;
+  /* Sizes of things to press grow with the text only as far as their words need: 44 and
+     48 px at the usual size, and not twice that at twice the text. */
+  --target: min(2.75rem, max(44px, 1.75rem));
+  --touch: min(3rem, max(48px, 1.75rem));
+  --bar: min(3.5rem, max(56px, 2.75rem));
+  --side: min(22.5rem, 45vw);
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -22,9 +26,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 1rem;
-  height: var(--bar);
+  min-height: var(--bar);
   padding-inline: 1rem;
   border-bottom: 1px solid var(--color-line);
+  container: room-bar / inline-size;
 }
 .room-back {
   grid-area: back;
@@ -50,6 +55,10 @@
   align-items: center;
   gap: 0.75rem;
 }
+.room-bar .switch-option {
+  min-width: var(--target);
+  min-height: var(--target);
+}
 .room-others {
   display: flex;
   grid-area: others;
@@ -66,8 +75,8 @@
   justify-content: center;
   align-items: center;
   gap: 0.375rem;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: var(--target);
+  min-height: var(--target);
   padding-inline: 0.5rem;
   border-radius: var(--radius-cut);
   font-family: var(--face-instrument);
@@ -770,6 +779,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 /* The accent: a chalk block. */
 .accent {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
 }
 .field {
@@ -848,13 +858,14 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 .hex-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 .hex-chip {
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--target);
+  height: var(--target);
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-cut);
 }
@@ -864,7 +875,8 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 .hex input {
   width: 6.5rem;
-  height: 2.75rem;
+  max-width: 100%;
+  height: var(--target);
   padding: 0 0.625rem;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-cut);
@@ -941,10 +953,11 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  padding: 0.5rem 0.75rem 0.75rem;
+  gap: min(0.375rem, 6px);
+  padding: min(0.5rem, 8px) min(0.75rem, 12px) min(0.75rem, 12px);
   border-top: 1px solid var(--color-line);
   background: var(--color-ground);
+  container: take / inline-size;
 }
 .take-said {
   flex-basis: 100%;
@@ -1000,7 +1013,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 /* "Copy prompt" over the whole foot, and one row of three under it. */
 .take .copy-button {
   flex: 1 1 100%;
-  min-height: 2.75rem;
+  min-height: var(--target);
 }
 /* Its three stand among the rest, so that a phone can set the main one between them. */
 .take-beside {
@@ -1008,8 +1021,14 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 .take-beside .button {
   flex: 1 1 auto;
+  min-height: min(2.5rem, max(40px, 1.75rem));
   padding-inline: 0.25rem;
   font-size: 0.8125rem;
+}
+@media (pointer: coarse) {
+  .take-beside .button {
+    min-height: var(--target);
+  }
 }
 /* Beside the frame, three labels share 20 rem: the words say it without their signs. */
 @media (min-width: 1024px) {
@@ -1017,17 +1036,28 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     display: none;
   }
 }
+/* Where the three words would take rows of their own, each as large as "Copy prompt", as at
+   a large text size beside the frame, the signs say it, as on the phone. */
+@container take (width < 22rem) {
+  .take .take-beside .button svg {
+    display: inline;
+  }
+  .take .take-beside .take-label {
+    display: none;
+  }
+}
 
 /* ---- the pattern sheet -------------------------------------------------------------- */
 
 .pattern-sheet {
-  position: fixed;
-  top: var(--bar);
+  /* Within the room under the bar, however many rows the bar takes. */
+  position: absolute;
+  top: 0;
   right: var(--side);
   bottom: 0;
   left: auto;
   width: calc((100vw - var(--side)) / 2);
-  min-width: 26rem;
+  min-width: min(26rem, 100vw - var(--side));
   height: auto;
   max-width: none;
   max-height: none;
@@ -1051,6 +1081,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   display: flex;
   flex-direction: column;
   height: 100%;
+  container: sheet / inline-size;
   padding-left: 0.875rem;
   border: 1.5px dashed var(--color-ink);
   background: var(--color-ground);
@@ -1068,13 +1099,15 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   pointer-events: none;
 }
 .pattern-head {
-  display: flex;
+  display: grid;
+  grid-template-areas: "names measure close";
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0 0.75rem;
   padding: 0.5rem 0.5rem 0 1rem;
 }
 .pattern-names {
-  flex: none;
+  grid-area: names;
   line-height: 1.15;
 }
 .pattern-names p {
@@ -1088,6 +1121,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   outline: 2px solid var(--color-loden);
 }
 .pattern-measure {
+  grid-area: measure;
   color: var(--color-ink-soft);
 }
 .pattern-icon {
@@ -1095,8 +1129,8 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--target);
+  height: var(--target);
   border-radius: var(--radius-cut);
   cursor: pointer;
 }
@@ -1107,13 +1141,22 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   background: var(--color-calico-active);
 }
 .pattern-close {
-  margin-left: auto;
+  grid-area: close;
+}
+/* A narrow sheet, or a large text size: the count goes under the name, and the way out
+   keeps its corner. */
+@container sheet (width < 22rem) {
+  .pattern-head {
+    grid-template-areas:
+      "names names close"
+      "measure measure measure";
+  }
 }
 .pattern-changes {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.75rem;
+  min-height: var(--target);
   padding-inline: 1rem 0.5rem;
 }
 .changed-count {
@@ -1135,7 +1178,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 .pattern-section {
   position: relative;
   flex: none;
-  min-height: 2rem;
+  min-height: min(2rem, max(32px, 1.5rem));
   padding: 0 0.625rem;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-cut);
@@ -1171,7 +1214,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 .line {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-columns: min(3.5rem, 18vw) minmax(0, 1fr);
   background: linear-gradient(var(--color-chalk), var(--color-chalk)) left / 0 100% no-repeat;
 }
 .line-number {
@@ -1381,14 +1424,50 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   }
 }
 
-/* ---- the tablet --------------------------------------------------------------------- */
+/* ---- a bar with less room for its words --------------------------------------------- */
 
-@media (max-width: 1279px) {
+/* By the bar's width in text, so that it holds on a narrow window and at a large text size.
+   78rem of bar is a 1280 px window at the usual size. */
+@container room-bar (width < 78rem) {
   .room-full .bar-label,
   .room-others .bar-label {
     display: none;
   }
 }
+@container room-bar (width < 62rem) {
+  .room-name p,
+  .room-back .bar-label {
+    display: none;
+  }
+  /* The cord keeps its sign and drops its word. */
+  .room-bar .cord-name {
+    min-width: 0;
+    font-size: 0;
+  }
+}
+/* The switches take a row of their own, and the cord keeps its corner. */
+@container room-bar (width < 46rem) {
+  .room-back {
+    grid-area: 1 / 1;
+  }
+  .room-name {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  .room-others {
+    grid-area: 1 / 4;
+  }
+  .room-bar .cord {
+    grid-area: 1 / 5;
+  }
+  .room-switches {
+    grid-area: 2 / 1 / 3 / -1;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-bottom: 0.25rem;
+  }
+}
+
+/* ---- the tablet --------------------------------------------------------------------- */
 
 @media (max-width: 1023px) {
   .room-main {
@@ -1412,23 +1491,17 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   .take .copy-button {
     flex: 0 0 13rem;
     order: 1;
+    min-height: var(--touch);
   }
   .take-said {
     flex: 1 1 calc(100% - 14rem);
     align-self: center;
   }
+  /* A third each, and more only where its words ask: none outgrows the main button. */
   .take-beside .button {
-    flex: 1 1 30%;
+    flex: 1 1 0;
     order: 2;
-  }
-  .room-name p,
-  .room-back .bar-label {
-    display: none;
-  }
-  /* The cord keeps its sign and drops its word. */
-  .room-bar .cord-name {
-    min-width: 0;
-    font-size: 0;
+    min-width: max-content;
   }
   .room-bar {
     gap: 0.5rem;
@@ -1440,7 +1513,8 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 
   /* The sheet covers the width, and carries its own way to take the pattern. */
   .pattern-sheet {
-    top: 4rem;
+    position: fixed;
+    top: min(4rem, 64px);
     right: 0;
     left: 0;
     width: 100%;
@@ -1464,7 +1538,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     flex: none;
   }
   .pattern-section {
-    min-height: 2.75rem;
+    min-height: var(--target);
   }
 }
 
@@ -1484,47 +1558,69 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 /* ---- the phone ---------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+  /* Back, the name, and the neighbours over the switches; each of them wraps as a large
+     text size asks, and the name stays whole. */
   .room-bar {
-    grid-template-areas:
-      "back name others"
-      "switches switches switches";
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0 0.25rem;
-    height: auto;
     padding-block: 0.125rem 0.25rem;
+  }
+  .room-bar::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
   }
   .room-bar .cord {
     display: none;
   }
   .room-name {
+    flex: 1 1 0;
     justify-content: center;
+    min-width: max-content;
   }
   .room-name h1 {
     font-size: 1.125rem;
   }
   .room-switches {
-    justify-content: space-between;
-    gap: 0.25rem;
+    display: contents;
+  }
+  .room-switches > * {
+    order: 2;
   }
   .room-full {
     margin-left: auto;
   }
   .room-main {
-    grid-template-rows: minmax(0, 1fr) calc(40dvh + 4.5rem);
+    grid-template-rows: minmax(12dvh, 1fr) minmax(0, calc(40dvh + 4.5rem));
   }
   .stage {
     padding: 0.5rem;
   }
 
-  /* One setting at a time, behind six tabs, so the frame stays in sight. */
+  /* One setting at a time, behind six tabs, so the frame stays in sight. "Reset all" lies
+     over the top corner of the setting, however many rows the tabs take. */
   .alterations {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    container: alterations / inline-size;
+  }
+  .setting-tabs {
+    grid-area: 2 / 1;
+  }
+  .alterations-body {
+    grid-area: 3 / 1;
+  }
+  .take {
+    grid-area: 4 / 1;
   }
   .alterations-head {
-    position: absolute;
-    top: 3rem;
-    right: 0.5rem;
+    grid-area: 3 / 1;
+    align-self: start;
+    justify-self: end;
     z-index: 2;
+    margin-right: 0.5rem;
     padding: 0;
   }
   .alterations-head h2 {
@@ -1538,19 +1634,21 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   .reset-all[aria-disabled="true"] {
     display: none;
   }
+  /* Six across, and two rows of three where a word would not fit its sixth. */
   .setting-tabs {
-    display: grid;
-    flex: none;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     border-bottom: 1px solid var(--color-line);
   }
   .setting-tab {
     position: relative;
     display: flex;
+    flex: 1 0 calc(100% / 6);
     justify-content: center;
     align-items: center;
-    min-height: 2.75rem;
-    font-size: 0.875rem;
+    min-height: var(--target);
+    padding-inline: 0.125rem;
+    font-size: min(0.875rem, 7vw);
     cursor: pointer;
   }
   .setting-tab[aria-selected="true"] {
@@ -1586,23 +1684,27 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     display: none;
   }
   .setting-head {
-    min-height: 2.75rem;
-    padding-right: 6rem;
+    flex-wrap: wrap;
+    min-height: var(--target);
+  }
+  /* Room for "Reset all", once there is something to reset. */
+  .alterations:has(.reset-all:not([aria-disabled])) .setting-head {
+    padding-right: min(6rem, 40vw);
   }
   .setting-reset {
     margin-left: 0;
   }
   .field {
     height: 9dvh;
-    min-height: 4.5rem;
+    min-height: min(4.5rem, 96px);
   }
   .accent {
     gap: 0.375rem;
   }
 
   .take {
-    gap: 0.375rem;
-    padding: 0.5rem;
+    gap: min(0.375rem, 6px);
+    padding: min(0.5rem, 8px);
   }
   .take-said {
     flex: 1 1 100%;
@@ -1612,17 +1714,21 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     flex: 1 1 0;
     order: 2;
     min-width: 0;
-    padding-inline: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    line-height: 1.15;
+    text-align: center;
   }
   .take-said {
     order: 0;
   }
   .take .copy-button {
-    min-height: 3rem;
+    min-height: var(--touch);
   }
+  /* The three keep their size as the text grows, and leave the main button its words. */
   .take-beside .button {
-    flex: 0 0 3rem;
-    min-height: 3rem;
+    flex: 0 0 min(3rem, max(48px, 13vw));
+    min-width: 0;
+    min-height: var(--touch);
     padding: 0;
   }
   .take-beside .take-read {
@@ -1643,9 +1749,50 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   }
 }
 
+/* A phone at a large text size: the neighbours move under the switches, and the name and
+   the view's words take a little less, so that the bar stays in three rows. */
+@container room-bar (width < 18rem) {
+  .room-bar .room-name h1 {
+    font-size: min(1.125rem, 8vw);
+  }
+  .room-bar .switch-option {
+    padding-inline: 0.25rem;
+    font-size: min(0.9375rem, 7.5vw);
+  }
+  .room-bar .bar-link {
+    min-width: 48px;
+  }
+  .room-bar .room-others {
+    order: 3;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .room-bar .room-full {
+    margin-left: 0;
+  }
+}
+
+/* Where the text is large for the window, the line that only says what comes next gives its
+   room to the settings. It is still read out. */
+@media (max-width: 767px) and (max-height: 22rem) {
+  .take-said:not([data-news]),
+  .pattern-changes > .text-ink-soft {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pattern-changes:has(> .text-ink-soft) {
+    min-height: 0;
+  }
+}
+
 /* A window too low for all of it, as a phone on its side or a page zoomed to twice its
-   size: the room scrolls rather than squeezing the frame away. */
-@media (max-height: 36rem) {
+   size: the room scrolls rather than squeezing the frame away. In pixels, since a large
+   text size on a tall window is not this: there the foot stays, and the frame gives way. */
+@media (max-height: 576px) {
   .room {
     height: auto;
     min-height: 100dvh;
@@ -1655,7 +1802,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     grid-template-rows: max(20rem, 100dvh - 4rem);
   }
 }
-@media (max-height: 36rem) and (max-width: 1023px) {
+@media (max-height: 576px) and (max-width: 1023px) {
   /* The head of the alterations stays in the first view, under the frame: a sign that
      there is more below. */
   .room-main {
@@ -1666,7 +1813,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   }
 }
 /* A phone's bar takes two rows. */
-@media (max-height: 36rem) and (max-width: 767px) {
+@media (max-height: 576px) and (max-width: 767px) {
   .room-main {
     grid-template-rows: max(14rem, 100dvh - 9.5rem) auto;
   }
@@ -1674,7 +1821,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 
 @media (pointer: coarse) {
   .pattern-section {
-    min-height: 2.75rem;
+    min-height: var(--target);
   }
 }
 
