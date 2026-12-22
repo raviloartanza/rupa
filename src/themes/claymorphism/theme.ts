@@ -74,7 +74,7 @@ export const theme: Theme = {
   otherNames: ["Clay", "Clay UI", "Soft 3D", "Puffy"],
   mood: "playful",
   traits: ["clay", "soft", "rounded", "pastel", "3d", "puffy", "squishy", "bouncy", "chunky"],
-  goodFor: ["marketing", "product", "commerce"],
+  goodFor: ["marketing", "product"],
   summary: "Inflated clay you want to press.",
   accent: [0.72, 0.165, 32],
   baseTones: [sky, cream, mint, dusk],

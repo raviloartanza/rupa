@@ -104,7 +104,7 @@ export const theme: Theme = {
   otherNames: ["Deco", "Style Moderne", "Jazz Age", "Streamline Moderne"],
   mood: "refined",
   traits: ["symmetry", "gold", "lacquer", "fan", "sunburst", "stepped", "geometric", "1920s", "luxury", "evening"],
-  goodFor: ["marketing", "product", "portfolio"],
+  goodFor: ["portfolio", "events"],
   summary: "An entrance at night: strict symmetry, stepped frames, lift doors, and fans that open from the middle.",
   accent: [0.8, 0.105, 85],
   baseTones: [emerald, black, ivory, nile],

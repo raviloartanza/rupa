@@ -175,7 +175,7 @@ test.describe("the rail", () => {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       // With nothing chosen, and with a filter chosen, when the bar holds the most.
-      for (const path of ["/", `/?tone=${panelOf(first).tones[0]}`]) {
+      for (const path of ["/", `/?tone=${panelOf(first).tone}`]) {
         await open(page, path);
         // And with the counts of a full rail: a tone or a use reaches two digits, and the
         // labels must still keep their rows.
@@ -451,9 +451,9 @@ test.describe("search and filters", () => {
 
     await label("Mood", first.mood).click();
     await expect(label("Mood", first.mood)).toHaveAttribute("aria-pressed", "true");
-    await label("Tone", panel.tones[0]).click();
+    await label("Tone", panel.tone).click();
     await label("Good for", first.goodFor[0]).click();
-    const query = { mood: first.mood, tone: panel.tones[0], use: first.goodFor[0] };
+    const query = { mood: first.mood, tone: panel.tone, use: first.goodFor[0] };
     await expect(page).toHaveURL(`/?mood=${query.mood}&tone=${query.tone}&for=${query.use}`);
     await expect(items(page)).toHaveCount(found(query).length);
     await expect(page.getByRole("status")).toHaveText(counted(found(query).length));
@@ -469,7 +469,7 @@ test.describe("search and filters", () => {
   });
 
   test("are cleared in one press, and the search stays", async ({ page }) => {
-    await open(page, `/?q=${first.slug}&mood=${first.mood}&tone=${panelOf(first).tones[0]}`);
+    await open(page, `/?q=${first.slug}&mood=${first.mood}&tone=${panelOf(first).tone}`);
     let where = page.getByRole("region", { name: "Filters and arrangement" });
     if (await where.getByRole("button", { name: /^Filters/ }).isVisible()) where = await filters(page);
     await where.getByRole("button", { name: "Clear filters" }).click();

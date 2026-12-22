@@ -100,7 +100,7 @@ export const theme: Theme = {
   otherNames: ["Neubrutalism", "Neo-brutalism", "Brutalist web", "Memphis"],
   mood: "bold",
   traits: ["blocks", "border", "thick", "shadow", "hard shadow", "flat", "loud", "sticker", "playful", "contrast"],
-  goodFor: ["marketing", "commerce", "events", "product"],
+  goodFor: ["marketing", "commerce"],
   summary: "Heavy blocks, thick borders, hard shadows, and a page that shoves back when you push it.",
   accent: [0.68, 0.21, 33],
   baseTones: [spearmint, butcher, blacktop, cobalt],

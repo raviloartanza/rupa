@@ -103,7 +103,7 @@ export const theme: Theme = {
   otherNames: ["Jugendstil", "Sezessionstil", "Stile Liberty"],
   mood: "refined",
   traits: ["curve", "whiplash", "floral", "botanical", "organic", "flowing", "vine", "leaf", "vintage", "asymmetry"],
-  goodFor: ["marketing", "portfolio", "commerce", "events"],
+  goodFor: ["commerce", "portfolio"],
   summary: "One living line that grows down the page and flowers where you are.",
   accent: [0.64, 0.13, 62],
   baseTones: [absinthe, ochre, plum, peacock],

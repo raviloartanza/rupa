@@ -106,7 +106,7 @@ export const theme: Theme = {
   otherNames: ["Glass UI", "Frosted glass", "Liquid glass", "Glass morphism", "Acrylic"],
   mood: "futuristic",
   traits: ["glass", "frosted", "blur", "translucent", "depth", "layers", "water", "glow", "refraction", "float"],
-  goodFor: ["product", "marketing", "events"],
+  goodFor: ["product", "marketing"],
   summary: "Thick glass floating over living light: it frosts, bends, and takes its tint from what passes beneath.",
   accent: [0.74, 0.17, 35],
   baseTones: [abyss, shallows, kelp, reef],

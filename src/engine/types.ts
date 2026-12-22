@@ -41,6 +41,7 @@ export type Theme = {
   order: number;
   /** Words search finds it by. */
   traits: string[];
+  /** The two or three things it is best for (PRD, FR-04). */
   goodFor: Use[];
   /** One line under the name. */
   summary: string;

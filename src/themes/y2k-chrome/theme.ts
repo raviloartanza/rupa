@@ -104,7 +104,7 @@ export const theme: Theme = {
   otherNames: ["Y2K", "Cybercore", "Liquid chrome", "Millennium"],
   mood: "futuristic",
   traits: ["chrome", "metal", "liquid", "silver", "mirror", "blob", "bubble", "translucent", "gradient", "shiny", "2000s"],
-  goodFor: ["marketing", "commerce", "events"],
+  goodFor: ["marketing", "commerce"],
   summary: "Liquid metal that mirrors your colour, drops that merge, and a shine that sweeps across.",
   accent: [0.66, 0.25, 355],
   baseTones: [pearl, limewash, midnight, gunmetal],

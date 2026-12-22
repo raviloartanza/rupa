@@ -95,7 +95,7 @@ export const theme: Theme = {
   otherNames: ["Skeuomorphic", "Control panel", "Rack", "Instrument", "Machined"],
   mood: "technical",
   traits: ["hardware", "metal", "knobs", "dials", "meters", "lamps", "switches", "engraved", "aluminium", "analog", "panel"],
-  goodFor: ["product", "marketing", "commerce"],
+  goodFor: ["product", "commerce"],
   summary: "A machined panel you want to turn every knob of.",
   accent: [0.68, 0.19, 45],
   baseTones: [aluminium, graphite, enamel, field],

@@ -91,7 +91,7 @@ export const theme: Theme = {
   otherNames: ["Riso", "Duotone print", "Screen print", "Two-colour print", "Zine"],
   mood: "bold",
   traits: ["print", "paper", "ink", "poster", "overprint", "halftone", "two colour", "grain", "zine", "offset"],
-  goodFor: ["events", "marketing", "portfolio"],
+  goodFor: ["events", "portfolio"],
   summary: "Two inks on uncoated paper: drums print one after the other, slip, and overprint into a third.",
   accent: [0.703, 0.188, 26.1],
   baseTones: [uncoated, sunflower, kraft, card],

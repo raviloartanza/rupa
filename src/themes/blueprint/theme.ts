@@ -92,7 +92,7 @@ export const theme: Theme = {
   otherNames: ["Cyanotype", "Technical drawing", "Engineering drawing", "Drafting"],
   mood: "technical",
   traits: ["drawing", "lines", "blue", "cyan", "grid", "schematic", "dimensions", "monospace", "engineering", "precise"],
-  goodFor: ["product", "portfolio", "marketing"],
+  goodFor: ["product", "portfolio"],
   summary: "A working drawing that measures itself: lines, views, a parts list, and a title block.",
   accent: [0.86, 0.15, 90],
   baseTones: [prussian, cyanotype, diazo, vellum],

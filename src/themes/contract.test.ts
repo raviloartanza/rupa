@@ -9,6 +9,7 @@ import { COMPONENTS } from "../engine/components";
 import { resolve } from "../engine/resolve";
 import { defaultSettings } from "../engine/settings";
 import { TOKEN_NAMES, type Theme } from "../engine/types";
+import { countOf, MOODS, NO_QUERY, panelOf, TONES, USES } from "../shell/gallery/query";
 import { themes } from ".";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -22,11 +23,25 @@ it("has themes to check", () => {
   expect(themes.length).toBeGreaterThan(0);
 });
 
+// A label that every theme matches would narrow nothing when pressed (PRD, FR-04).
+it("has no filter label that matches every theme", () => {
+  const panels = themes.map(panelOf);
+  for (const [filter, values] of [["mood", MOODS], ["tone", TONES], ["use", USES]] as const) {
+    for (const value of values) expect(countOf(panels, NO_QUERY, filter, value), `${filter} ${value}`).toBeLessThan(panels.length);
+  }
+});
+
 describe.each(themes)("$name", (theme: Theme) => {
   const file = (name: string) => read(`src/themes/${theme.slug}/${name}`);
   const css = file("recipes.css");
   const code = ["theme.ts", "landing.tsx", "slots.tsx", "fonts.ts", "motion.js", "object.js"].map((name) => [name, file(name)] as const);
   const tokens = resolve(theme, defaultSettings(theme));
+
+  it("names the two or three things it is best for", () => {
+    expect(theme.goodFor.length).toBeGreaterThanOrEqual(2);
+    expect(theme.goodFor.length).toBeLessThanOrEqual(3);
+    expect(new Set(theme.goodFor).size).toBe(theme.goodFor.length);
+  });
 
   it("is complete, with 3 or 4 options to a setting and at most two locks", () => {
     expect(theme.slug).toBe(theme.name.toLowerCase().replace(/ /g, "-"));

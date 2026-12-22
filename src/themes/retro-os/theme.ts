@@ -84,7 +84,7 @@ export const theme: Theme = {
   otherNames: ["Retro desktop", "Vintage computing", "Old computer", "90s UI"],
   mood: "retro",
   traits: ["retro", "bevel", "windows", "desktop", "pixel", "grey", "90s", "nostalgic", "floppy"],
-  goodFor: ["marketing", "product", "portfolio"],
+  goodFor: ["portfolio", "marketing"],
   summary: "A desk of grey windows you can drag about.",
   accent: [0.39, 0.165, 263],
   baseTones: [pewter, beige, seaglass, night],

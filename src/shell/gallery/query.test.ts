@@ -7,12 +7,12 @@ const panel = (over: Partial<Panel>): Panel => ({
   name: "Japandi",
   mood: "calm",
   words: "japandi wabi sabi calm paper wood",
-  tones: ["light"],
+  tone: "light",
   goodFor: ["portfolio", "commerce"],
   ...over,
 });
 
-const synthwave = panel({ slug: "b", name: "Synthwave", mood: "retro", words: "synthwave outrun retro neon", tones: ["dark"], goodFor: ["events"] });
+const synthwave = panel({ slug: "b", name: "Synthwave", mood: "retro", words: "synthwave outrun retro neon", tone: "dark", goodFor: ["events"] });
 const panels = [panel({}), synthwave];
 
 const parse = (query: string) => parseQuery(new URLSearchParams(query));
@@ -23,7 +23,8 @@ describe("what a panel is found by", () => {
     for (const word of [fixture.name, ...fixture.otherNames, fixture.mood, ...fixture.traits]) {
       expect(matches(found, { ...NO_QUERY, q: word })).toBe(true);
     }
-    expect(found.tones).toEqual([...new Set(fixture.baseTones.map(({ tone }) => tone))]);
+    // The tone it hangs in, that of its default cut: not the ones it can be altered to.
+    expect(found.tone).toBe(fixture.baseTones[0].tone);
     expect(found.goodFor).toEqual(fixture.goodFor);
   });
 

@@ -82,7 +82,7 @@ export const theme: Theme = {
   otherNames: ["CLI", "TUI", "Console", "Command line", "Hacker"],
   mood: "technical",
   traits: ["terminal", "monospace", "console", "command", "keyboard", "developer", "code", "tmux", "characters"],
-  goodFor: ["marketing", "product", "portfolio"],
+  goodFor: ["product", "portfolio"],
   summary: "A command line you can type into.",
   accent: [0.84, 0.18, 152],
   baseTones: [voidTone, midnight, amber, paper],

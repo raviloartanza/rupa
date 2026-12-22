@@ -113,7 +113,7 @@ export const theme: Theme = {
   otherNames: ["Collage", "Junk journal", "Sticker book", "Paper craft"],
   mood: "playful",
   traits: ["paper", "tape", "stickers", "handwriting", "collage", "torn", "postcard", "stamp", "journal", "craft"],
-  goodFor: ["marketing", "portfolio", "events", "commerce"],
+  goodFor: ["portfolio", "events"],
   summary: "A table of torn paper, tape, and postcards you can pick up and stick down again.",
   accent: [0.56, 0.19, 12],
   baseTones: [kraft, mat, album, denim],

@@ -9,7 +9,7 @@ export const USES: readonly Use[] = ["marketing", "product", "portfolio", "comme
 const LONGEST = 60;
 
 /** A theme as the gallery knows it. */
-export type Panel = { slug: string; name: string; mood: Mood; words: string; tones: Tone[]; goodFor: Use[] };
+export type Panel = { slug: string; name: string; mood: Mood; words: string; tone: Tone; goodFor: Use[] };
 
 export type Query = { q: string; mood: Mood | null; tone: Tone | null; use: Use | null };
 export type Filter = "mood" | "tone" | "use";
@@ -30,14 +30,15 @@ export const panelOf = ({ slug, name, otherNames, mood, traits, baseTones, goodF
   name,
   mood,
   words: plain([name, ...otherNames, mood, ...traits].join(" ")),
-  tones: [...new Set(baseTones.map(({ tone }) => tone))],
+  // The tone it hangs in: that of its default cut, whatever else it can be altered to.
+  tone: baseTones[0].tone,
   goodFor,
 });
 
 /** Every word typed has to stand somewhere in what the panel is found by. */
 export const matches = (panel: Panel, { q, mood, tone, use }: Query) =>
   (!mood || panel.mood === mood) &&
-  (!tone || panel.tones.includes(tone)) &&
+  (!tone || panel.tone === tone) &&
   (!use || panel.goodFor.includes(use)) &&
   plain(q)
     .split(" ")

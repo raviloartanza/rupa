@@ -85,7 +85,7 @@ export const theme: Theme = {
   otherNames: ["International Typographic Style", "Swiss Style", "Grid", "Modernist"],
   mood: "calm",
   traits: ["grid", "modular", "sans-serif", "asymmetry", "poster", "geometric", "flat", "red", "typography"],
-  goodFor: ["marketing", "events", "portfolio"],
+  goodFor: ["events", "portfolio", "marketing"],
   summary: "A modular grid that shows itself when you act.",
   accent: [0.57, 0.22, 28],
   baseTones: [white, concrete, signal, black],

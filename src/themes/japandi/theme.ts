@@ -103,7 +103,7 @@ export const theme: Theme = {
   otherNames: ["Japanese Scandinavian", "Wabi-sabi", "Scandi-Japanese", "Zen minimal", "Warm minimalism"],
   mood: "calm",
   traits: ["wood", "clay", "paper", "stone", "warm", "muted", "tonal", "quiet", "minimal", "natural", "soft-light"],
-  goodFor: ["commerce", "marketing", "portfolio"],
+  goodFor: ["commerce", "portfolio"],
   summary: "A quiet house of wood, clay, and paper, where the light moves as you read.",
   accent: [0.55, 0.11, 40],
   baseTones: [washi, clayTone, sumi, moss],

@@ -106,7 +106,7 @@ export const theme: Theme = {
   otherNames: ["Outrun", "Retrowave", "Neon eighties"],
   mood: "retro",
   traits: ["neon", "sunset", "grid", "horizon", "night", "retro", "eighties", "glow", "drive", "radio"],
-  goodFor: ["marketing", "events", "product"],
+  goodFor: ["events", "marketing"],
   summary: "A night drive toward a setting sun, with a horizon that answers the wheel.",
   accent: [0.66, 0.26, 355],
   baseTones: [midnight, ultraviolet, chrome, pool],
