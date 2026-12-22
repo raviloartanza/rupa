@@ -49,6 +49,32 @@ Moods and the last column are our own.
 | Synthwave, Terminal | Synthwave has a scene and gradients; Terminal has neither |
 | Art Deco, Art Nouveau | Ruled geometry and symmetry against a grown curve and asymmetry |
 
+## The 3D object of each theme
+
+The PO's decision: every theme carries one 3D object, generic enough to be swapped, so a generated project has one from the start. It stands on the landing page's first screen; the app screen has none. Each is drawn in the manner of its theme, so a flat theme stays flat.
+
+| Theme | Object |
+| --- | --- |
+| Swiss | Plain sphere, cube, and cone that move between grid fields |
+| Japandi | Stack of smooth stones |
+| Art Deco | Stepped tower with gold lines |
+| Art Nouveau | Flower bud on a curved stem |
+| Neobrutalism | Thick star with a black outline and flat shading |
+| Risograph | Planet shaded with halftone dots in two inks |
+| Claymorphism | Soft cloud that dents when pressed |
+| Scrapbook | Folded paper plane |
+| Retro OS | Low-poly floppy disk |
+| Synthwave | Pyramid of neon lines |
+| Y2K Chrome | Blob of liquid metal |
+| Glassmorphism | Glass ring that bends its backdrop |
+| Terminal | Turning torus made of text characters |
+| Blueprint | Exploded gear assembly with dimension lines |
+| Hardware | Large metal knob that turns |
+
+- An object is made in code, never from a model file: the prompt is text, and a file cannot travel in it.
+- The prompt holds the object's source. The shape is kept apart from the material, the light, and the motion, so a user can ask their agent for another shape and the theme stays.
+- It loads after the text, rests off screen, stands still under `prefers-reduced-motion`, and has a lighter form on the phone. Gallery cards show a still picture.
+
 ## Rules for every theme
 
 - Text reaches a contrast of 4.5:1, large text 3:1, and the boundary and state of a control 3:1: [WCAG text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [WCAG non-text](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
