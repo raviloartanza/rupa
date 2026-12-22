@@ -43,7 +43,7 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 | **App screen** (`src/app-screen/`) | The one application every theme dresses: its markup and content | Any theme |
 | **Shell** (`src/shell/`) | Gallery, fitting room, alterations, pattern sheet, mode | How a theme is drawn |
 | **Motion engine** (`src/motion/`) | The one `gsap.matchMedia()` context, the durations and curves of DESIGN.md, the swing | What it moves |
-| **Rail scene** (`src/rail/`) | The WebGL cloth that takes the place of the stills on the rail | Themes; it is given pictures and positions |
+| **Rail scene** (`src/rail/`) | The WebGL rail, hangers, and cloth that take the place of the drawing | Themes; it is given pictures and positions |
 
 - **A frame is an `iframe` of the same origin.** A theme's styles, typefaces, and width-dependent layout stay inside it, and the phone view is a real 390 px page. It is also the page FR-08 opens at full size.
 - **The app screen is one component without styles.** Each theme dresses the same markup through its `recipes.css`, as CSS Zen Garden did. This keeps the themes comparable (FR-07) and makes sure the recipes cover every interface part. A theme may place decoration in the slots the component offers; it does not change the markup.
@@ -60,7 +60,7 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 
 ### The rail scene
 
-The panels are links in the DOM with their stills, on hangers, and that is what loads and what a keyboard or a screen reader uses. At the first interaction with the rail a canvas takes over the drawing: one plane per visible panel, bent in the vertex shader by a damped spring that follows the rail's speed. The canvas is hidden from assistive technology. It measures its own frame time in the first second; under 45 frames per second it steps back to the DOM panels, which swing by rotation alone (NFR-03).
+The panels are links in the DOM with their stills, on a rail and hangers drawn in SVG, and that is what loads and what a keyboard or a screen reader uses. At the visitor's first movement on the page a canvas takes over the drawing. It holds the steel rail, one hanger with its hook and clips per visible panel, and one plane per panel, bent in the vertex shader; a damped spring that follows the rail's speed moves all three. The rail and the hangers are geometry made in code, the hangers one instanced mesh, lit by a light set made in code with `PMREMGenerator`, so the scene loads no model and no picture but the stills. The SVG is drawn from the same outline as the geometry, so the change from drawing to metal does not jump. The canvas is hidden from assistive technology. It measures its own frame time in the first second; under 45 frames per second it steps back to the DOM panels on the drawn rail, which swing by rotation alone (NFR-03).
 
 ## Data Model
 
