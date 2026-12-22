@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { figures } from "./perf-figures.mts";
+import { figures, isReport } from "./perf-figures.mts";
 
 const report = (path: string, blocking: number) => ({
   requestedUrl: `http://127.0.0.1:3100${path}`,
@@ -19,6 +19,11 @@ describe("the figures of the performance runs", () => {
       ["/", 10, [10]],
     ]);
     expect(rows[0]).toMatchObject({ paint: 2000, shift: 0.012, score: 95 });
+  });
+
+  it("are read from the reports Lighthouse CI leaves, under the names it gives them", () => {
+    const left = ["lhr-1734900000000-123456.json", "lhr-1734900000000.json", "lhr-1734900000000-123456.html", "assertion-results.json", "links.json"];
+    expect(left.filter(isReport)).toEqual(left.slice(0, 2));
   });
 
   it("take the middle of an even count", () => {

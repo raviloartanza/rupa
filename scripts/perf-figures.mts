@@ -34,10 +34,14 @@ export function figures(reports: readonly Report[]) {
 
 const folder = ".lighthouseci";
 
+/** A run's report, as Lighthouse CI names it: the time, and since it can repeat, a number. */
+export const isReport = (file: string) => /^lhr-\d+(-\d+)?\.json$/.test(file);
+
 if (import.meta.main && existsSync(folder)) {
   const reports = readdirSync(folder)
-    .filter((file) => /^lhr-\d+\.json$/.test(file))
+    .filter(isReport)
     .map((file) => JSON.parse(readFileSync(`${folder}/${file}`, "utf8")) as Report);
+  if (!reports.length) console.log(`no report in ${folder}`);
   for (const { page, blocking, runs, paint, shift, score } of figures(reports)) {
     console.log(`${page}\tblocking ${blocking} ms (${runs.join(", ")})\tpaint ${paint} ms\tshift ${shift}\tscore ${score}`);
   }
