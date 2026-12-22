@@ -15,6 +15,11 @@ for (const [mode, colorScheme] of [["Day", "light"], ["Evening", "dark"]] as con
       await page.goto("/");
       expect(await serious(page)).toEqual([]);
     });
+
+    test("the page for an unknown address has no serious or critical finding", async ({ page }) => {
+      await page.goto("/no-such-page");
+      expect(await serious(page)).toEqual([]);
+    });
   });
 }
 
@@ -92,7 +97,7 @@ function smallTargets(page: Page, scope: string) {
   );
 }
 
-for (const path of ["/", `/themes/${themes[0].slug}`]) {
+for (const path of ["/", `/themes/${themes[0].slug}`, "/no-such-page"]) {
   test(`${path}: every touch target is at least 44 px`, async ({ page, hasTouch }) => {
     test.skip(!hasTouch, "a mouse is not a finger");
     await page.emulateMedia({ reducedMotion: "reduce" });

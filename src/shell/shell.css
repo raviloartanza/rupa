@@ -284,3 +284,44 @@ html.mode-fade::view-transition-new(root) {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+
+/* An address with nothing behind it: the rail across the page, one bare hanger on it, and
+   the way back (not-found/not-found.tsx). */
+.missing {
+  --panel-width: min(18rem, 64vw);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.missing-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  /* The rail hangs a quarter of the way down, as the gallery's hangs towards the middle. */
+  padding: clamp(1rem, 16vh, 12rem) var(--pad) 3rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.missing-rail {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  justify-content: center;
+  margin-inline: calc(-1 * var(--pad));
+  margin-bottom: 1.5rem;
+}
+.missing-main .button {
+  margin-top: 0.75rem;
+}
+.missing-hanger {
+  position: relative;
+  transform-origin: 50% calc(var(--panel-width) * 0.06);
+}
+/* It never quite comes to rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .missing-hanger {
+    animation: breathe 3.2s ease-in-out infinite alternate;
+  }
+}

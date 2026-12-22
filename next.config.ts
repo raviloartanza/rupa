@@ -30,7 +30,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // The agent files `next dev` would write are documents, which no build tool may change.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // With two root layouts, an unknown address has no layout to be composed in: it has a
+  // page of its own (src/app/global-not-found.tsx).
+  experimental: { agentUpgrade: false, globalNotFound: true },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: {
     rules: {
