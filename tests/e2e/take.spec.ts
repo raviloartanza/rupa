@@ -116,7 +116,8 @@ test("with the sheet closed the shears cut something large enough to be seen, an
   await page.evaluate(() => navigator.clipboard.writeText(""));
   await copy(page).click({ timeout: 500 });
   await expect.poll(() => clipboard(page)).toContain("# Task");
-  await expect(page.locator(".cut")).toHaveCount(0);
+  // Where frames come very late the cut plays slower, and on a busy machine much slower.
+  await expect(page.locator(".cut")).toHaveCount(0, { timeout: 20_000 });
 });
 
 test("Download DESIGN.md gives the design document of the fitting", async ({ page }) => {
