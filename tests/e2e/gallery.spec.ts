@@ -26,6 +26,8 @@ const offMiddle = async (page: Page, locator: Locator) => {
   const box = (await locator.boundingBox())!;
   return Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2);
 };
+/** A panel holds the focus in its link, or itself where it has none: a theme still to be made. */
+const holdsFocus = (item: Locator) => item.evaluate((el) => document.activeElement === (el.querySelector("a") ?? el));
 
 async function open(page: Page, path = "/") {
   await page.goto(path);
@@ -102,10 +104,10 @@ test.describe("the rail", () => {
     await link(page, first.name).focus();
     await page.keyboard.press("End");
     const last = items(page).last();
-    await expect(last).toBeFocused();
+    await expect.poll(() => holdsFocus(last)).toBe(true);
     await expect.poll(() => offMiddle(page, last)).toBeLessThan(6);
     await page.keyboard.press("ArrowLeft");
-    await expect(items(page).nth(-2)).toBeFocused();
+    await expect.poll(() => holdsFocus(items(page).nth(-2))).toBe(true);
     await page.keyboard.press("Home");
     await expect(link(page, first.name)).toBeFocused();
     await expect.poll(() => offMiddle(page, items(page).first())).toBeLessThan(6);
