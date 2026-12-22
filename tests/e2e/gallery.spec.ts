@@ -287,6 +287,24 @@ async function rearranging(page: Page, act: () => Promise<unknown>) {
   );
 }
 
+// A second line under a long name shortened that panel's picture beside its neighbours'.
+test("keeps each panel's name and mood on one line, on the rail and on the wall", async ({ page, viewport }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The smallest phone, too.
+  const sizes = [viewport!, ...(viewport!.width < 768 ? [{ width: 375, height: 667 }] : [])];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await open(page);
+    for (const arrangement of ["Rail", "Wall"]) {
+      await page.getByRole("button", { name: arrangement }).click();
+      const under = await page.locator(".track .cloth-label").evaluateAll((labels) =>
+        labels.filter((label) => (label.children[1] as HTMLElement).offsetTop >= (label.children[0] as HTMLElement).offsetTop + (label.children[0] as HTMLElement).offsetHeight - 2).map((label) => label.textContent),
+      );
+      expect(under, `${arrangement} at ${size.width}x${size.height}`).toEqual([]);
+    }
+  }
+});
+
 // Fifteen rooms fetched as their panels came into sight brought every theme's typefaces
 // with the gallery, a fifth of its first load.
 test("fetches a fitting room only when the visitor comes near its panel", async ({ page, hasTouch }) => {

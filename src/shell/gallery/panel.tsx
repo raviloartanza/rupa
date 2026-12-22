@@ -71,7 +71,10 @@ export function ThemePanel({ panel, hidden, order, altered, onOpen }: PanelProps
           />
         </span>
         <span className="cloth-label">
-          <span className="type-heading">{panel.name}</span>{" "}
+          {/* A long name is taken in, so that it keeps to the line its mood is on. */}
+          <span className="type-heading" data-long={panel.name.length > 11 || undefined}>
+            {panel.name}
+          </span>{" "}
           <span className="type-interface text-ink-soft">{titled(panel.mood)}</span>
         </span>
         {altered && (
