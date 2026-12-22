@@ -9,10 +9,12 @@ const TOP = 210;
 const PIXELS_PER_KM = 400;
 
 export function start(root) {
+  const road = root.querySelector("[data-road]");
+  // The application screen has no road, so there is nothing to drive.
+  if (!road) return () => {};
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const stop = new AbortController();
   const listen = (target, type, listener) => target.addEventListener(type, listener, { signal: stop.signal, passive: true });
-  const road = root.querySelector("[data-road]");
   const wheel = root.querySelector("[data-steer]");
   const needle = root.querySelector("[data-speed]");
   const clock = root.querySelector("[data-km]");
