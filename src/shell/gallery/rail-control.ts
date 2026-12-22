@@ -36,6 +36,15 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
   const hangers = new Map<Element, Hanger>();
   const arrangement = () => view.dataset.arrangement as Arrangement;
   const phone = window.matchMedia("(max-width: 767px)");
+  const gallery = view.closest<HTMLElement>(".gallery")!;
+
+  // The room that is really left to the rail, which the panels are sized by (gallery.css).
+  // A wall is as long as it is: while it hangs, the rail keeps what it had.
+  const room = view.parentElement!;
+  const measure = () => {
+    if (arrangement() === "rail") gallery.style.setProperty("--room", `${room.clientHeight}px`);
+  };
+  measure();
 
   const items = () => [...track.children].filter((item): item is HTMLElement => !(item as HTMLElement).dataset.off);
   const boxes = () => items().map((item) => ({ left: item.offsetLeft, width: item.offsetWidth }));
@@ -281,12 +290,14 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
     place(within(position()));
   });
   sized.observe(view);
+  const roomed = new ResizeObserver(measure);
+  roomed.observe(room);
 
   applyBounds();
   last = arrangement() === "rail" ? within(left) : 0;
   place(last);
 
-  const moves = rearranger(view.closest<HTMLElement>(".gallery")!, { push });
+  const moves = rearranger(gallery, { push });
 
   return {
     push,
@@ -312,6 +323,8 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
       gsap.killTweensOf(stand);
       if (arrangement() === "rail") drag.enable();
       else drag.disable();
+      // Before the panels' new places are read: a wall just taken down has left the rail its room.
+      measure();
       last = speed = 0;
       past.length = 0;
       place(0);
@@ -360,6 +373,7 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
       stop();
       gone.abort();
       sized.disconnect();
+      roomed.disconnect();
       halt(frame);
       drag.kill();
       gsap.killTweensOf(stand);

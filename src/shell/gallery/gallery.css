@@ -2,10 +2,12 @@
 
 .gallery {
   --panel-gap: 1.75rem;
-  /* 300 by 400 px at 1440 by 900, at most 44% or so of the window. 100cqh is the room
-     from the rail down to the bar, as the page has laid it out (.rail-room): the cloth
-     ends 1.1125 times its height below the rail. */
-  --panel-height: max(12rem, min(25rem, 44.5vh, (100cqh - 3px) / 1.1125));
+  /* 300 by 400 px at 1440 by 900, at most 44% or so of the window. --room is the room
+     from the rail down to the bar, as the page has laid it out, measured on .rail-room
+     (rail-control.ts): the cloth ends 1.1125 times its height below the rail. Until it
+     is measured it is taken from the window. (Container query units say the same without
+     a script, but made every frame of the headline lay the rail out again.) */
+  --panel-height: max(12rem, min(25rem, 44.5vh, (var(--room, 100dvh - var(--rail-at) - 5rem) - 3px) / 1.1125));
   --panel-width: calc(var(--panel-height) * 0.75);
   /* The middle of the rail, from the top of the page: low enough on a low window for
      the headline and its tape to stand above it. */
@@ -33,7 +35,8 @@
   right: 0;
   bottom: 0;
   left: 0;
-  container-type: size;
+  /* Its size is what the page leaves it, whatever hangs in it. */
+  contain: size;
 }
 /* Under 1280 px the labels cannot share a row with the count, the switch, and the pick,
    so those three get one of their own. */
@@ -52,7 +55,7 @@
 }
 @media (max-width: 1023px) {
   .gallery {
-    --panel-height: max(12rem, min(20rem, (100cqh - 3px) / 1.1125));
+    --panel-height: max(12rem, min(20rem, (var(--room, 100dvh - var(--rail-at) - 5rem) - 3px) / 1.1125));
   }
 }
 @media (max-width: 767px) {
@@ -60,7 +63,7 @@
     --panel-gap: 1.25rem;
     /* Held by the room under the headline on a low window (or at 200% zoom), so that a
        panel is seen whole: its hanger and cloth are 1.55 times its width high. */
-    --panel-width: min(68vw, max(10rem, (100cqh - 4px) / 1.5433));
+    --panel-width: min(68vw, max(10rem, (var(--room, 100dvh - 24rem) - 4px) / 1.5433));
   }
   .gallery[data-arrangement="rail"] .gallery-main {
     min-height: 0;
