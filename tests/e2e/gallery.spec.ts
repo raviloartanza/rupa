@@ -675,6 +675,28 @@ test.describe("the tape measure", () => {
   });
 });
 
+test.describe("the tape's hook", () => {
+  test("is taken hold of over 44 px, at the screen's edge too", async ({ page }, { project }) => {
+    await open(page);
+    // With a mouse the tape is pulled out to its end; on touch it lies there already, its
+    // end at the screen's edge.
+    if (project.name === "laptop") {
+      const tape = (await page.locator(".tape-window").boundingBox())!;
+      await page.mouse.move(page.viewportSize()!.width - 1, tape.y + tape.height / 2);
+    }
+    const reach = () =>
+      page.evaluate(() => {
+        const hook = document.querySelector(".tape-hook")!;
+        const box = hook.getBoundingClientRect();
+        let across = 0;
+        for (let x = 0; x < innerWidth; x++) if (document.elementFromPoint(x + 0.5, box.top + box.height / 2) === hook) across++;
+        return { across, atItsEnd: box.right >= document.querySelector(".tape-window")!.getBoundingClientRect().right - 2 };
+      });
+    await expect.poll(async () => (await reach()).atItsEnd).toBe(true);
+    expect((await reach()).across).toBeGreaterThanOrEqual(44);
+  });
+});
+
 test.describe("the let-out headline", () => {
   /** Where the first line ends, and how wide each of its letters is set. */
   const firstLine = (page: Page) =>

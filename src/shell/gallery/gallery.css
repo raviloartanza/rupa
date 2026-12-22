@@ -182,7 +182,9 @@
 .tape-hook::before {
   content: "";
   position: absolute;
-  inset: -9px -16px;
+  inset-block: -9px;
+  left: var(--reach, -1rem);
+  width: 44px;
 }
 .tape-reading {
   position: absolute;

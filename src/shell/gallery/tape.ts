@@ -23,7 +23,10 @@ export function tapeMeasure(row: HTMLElement, { reduced, fine }: { reduced: bool
   function draw() {
     const { length } = tape;
     strip.style.transform = `translateX(${length - longest}px)`;
-    hook.style.transform = `translateX(${Math.min(Math.max(length - hook.offsetWidth / 2, 0), longest - hook.offsetWidth)}px)`;
+    const at = Math.min(Math.max(length - hook.offsetWidth / 2, 0), longest - hook.offsetWidth);
+    hook.style.transform = `translateX(${at}px)`;
+    // The 44 px it is taken by are about the hook, and never past the screen's edge.
+    hook.style.setProperty("--reach", `${Math.min(hook.offsetWidth / 2 - 22, longest - 44 - at)}px`);
     const text = `${Math.round(length)} px`;
     reading.textContent = text;
     // Beyond the hook while there is room, else on the tape before it.
