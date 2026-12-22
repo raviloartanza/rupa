@@ -4,6 +4,19 @@ const origin = "http://127.0.0.1:3100";
 const chrome = devices["Desktop Chrome"];
 // `isMobile` with `hasTouch` gives a coarse pointer that cannot hover, as a real tablet and phone do.
 const touch = { ...chrome, hasTouch: true, isMobile: true };
+const laptop = { width: 1440, height: 900 };
+const phone = { width: 390, height: 844 };
+
+// Firefox and WebKit run the journey that matters (PRD, NFR-07), in CI, which has them:
+// this machine has Chromium only. A trace is all there is to read of a failure there.
+const safari = devices["Desktop Safari"];
+const others = process.env.CI
+  ? [
+      { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: laptop } },
+      { name: "webkit", use: { ...safari, viewport: laptop } },
+      { name: "webkit-phone", use: { ...safari, viewport: phone, hasTouch: true, isMobile: true } },
+    ].map(({ name, use }) => ({ name, testMatch: "browsers.spec.ts", use: { ...use, trace: "retain-on-failure" as const } }))
+  : [];
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -13,9 +26,10 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: origin },
   projects: [
-    { name: "laptop", use: { ...chrome, viewport: { width: 1440, height: 900 } } },
+    { name: "laptop", use: { ...chrome, viewport: laptop } },
     { name: "tablet", use: { ...touch, viewport: { width: 820, height: 1180 } } },
-    { name: "phone", use: { ...touch, viewport: { width: 390, height: 844 } } },
+    { name: "phone", use: { ...touch, viewport: phone } },
+    ...others,
   ],
   webServer: {
     command: "node scripts/serve.mts",
