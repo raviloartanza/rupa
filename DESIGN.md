@@ -122,7 +122,7 @@ Every one has hover, focus, active, and disabled states. Focus is the running st
 | --- | --- |
 | Button | Main (`tape`, `ink` border), plain (`calico`, `edge` border), quiet (text with a stitch under it). At least 44 px high on touch. "Copy prompt" has the states ready, copying, copied, and refused |
 | Panel | Hanger, two clips, still, name, mood; an "Altered" tag in `chalk` when the visitor has a fitting. Loading: plain calico cloth, already hanging |
-| Mode cord | A pull cord with a small weight: Day, Evening, System; also a labelled button for keyboard and screen reader |
+| Mode cord | A pull cord with a small weight: Day, Evening, System; also a labelled button for keyboard and screen reader. Where its word would not fit in the top bar, a phone at a large text size, it keeps its sign and drops its word |
 | Search field | Grows as a tape measure pulled out; shows the count as its reading; clear button |
 | Filter | Cloth label, pressed or not, with its count; a label that would match nothing is disabled. Where the labels no longer fit beside each other, at a large text size too, the "Filters" button takes their place |
 | Segmented switch | Landing or App screen, Laptop or Phone, Rail or Wall |
