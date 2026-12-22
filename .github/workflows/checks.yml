@@ -131,3 +131,6 @@ jobs:
         env:
           LH_PRESET: ${{ matrix.preset }}
           LH_SHARD: ${{ matrix.shard }}/4
+      # Every page's figures, not only those of a page past its limit.
+      - run: node scripts/perf-figures.mts
+        if: always()
