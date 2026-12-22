@@ -556,13 +556,17 @@ test.describe("at twice the text size", () => {
       page.evaluate((width) => {
         const controls = [...document.querySelectorAll<HTMLElement>(".top-bar button, .top-bar input, .bar button, .bar input")];
         const outside = controls.filter((el) => el.offsetWidth && !el.closest("dialog") && el.getBoundingClientRect().right > width + 1);
-        return { sideways: Math.max(document.documentElement.scrollWidth - width, 0), outside: outside.length };
+        // What stands after the name in the top bar leaves it whole.
+        const name = document.querySelector(".top-bar .type-name")!.getBoundingClientRect().right;
+        const after = [...document.querySelectorAll<HTMLElement>(".top-middle > *, .top-bar .cord")];
+        const covering = after.filter((el) => el.offsetWidth && el.offsetHeight && el.getBoundingClientRect().left < name);
+        return { sideways: Math.max(document.documentElement.scrollWidth - width, 0), outside: outside.length, covering: covering.length };
       }, width);
     const screen = page.viewportSize()!;
     // The phone's run takes the narrowest screen too (DESIGN.md).
     for (const width of project.name === "phone" ? [screen.width, 320] : [screen.width]) {
       await page.setViewportSize({ width, height: screen.height });
-      await expect.poll(() => past(width), `${width} px`).toEqual({ sideways: 0, outside: 0 });
+      await expect.poll(() => past(width), `${width} px`).toEqual({ sideways: 0, outside: 0, covering: 0 });
     }
     // And the filters still work from the sheet.
     const sheet = await filters(page);

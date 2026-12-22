@@ -76,6 +76,12 @@
 }
 
 /* The logo: the black file on the Day ground, the white one on the Evening ground. */
+/* The mark counts toward the width of the name beside it: the reset's `max-width: 100%` would
+   count it as nothing, and what follows in the bar would reach over the name. */
+.logo-day,
+.logo-evening {
+  max-width: none;
+}
 .logo-evening {
   display: none;
 }
@@ -140,7 +146,10 @@
 }
 /* Where the cord's word would push it off the screen, a phone at a large text size, it
    keeps its sign and drops its word, as in the fitting room. */
-@container top (width < 14rem) {
+@container top (width < 15.5rem) {
+  .cord {
+    padding: 0 2rem 0 0;
+  }
   .cord-name {
     min-width: 0;
     font-size: 0;
