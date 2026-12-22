@@ -173,7 +173,9 @@ test.describe("the rail", () => {
     await page.emulateMedia({ reducedMotion: "reduce" }); // nothing breathes while it is measured
     for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768]]) {
       await page.setViewportSize({ width, height });
-      await open(page);
+      // With a filter chosen, when the bar holds the most.
+      await open(page, `/?tone=${panelOf(first).tones[0]}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}x${height}`).toBeLessThanOrEqual(width);
       const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
       const [tape, rail, cloth, bar] = [await box(".tape-window"), await box(".rail-line"), await box(".cloth"), await box(".bar")];
       expect(tape.y + tape.height, `tape above the rail at ${width}x${height}`).toBeLessThan(rail.y);

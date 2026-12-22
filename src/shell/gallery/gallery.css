@@ -19,6 +19,24 @@
     --bar-height: 5.75rem;
   }
 }
+/* Under 1280 px the labels cannot share a row with the count, the switch, and the pick,
+   so those three get one of their own. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .gallery {
+    --bar-height: 9rem;
+  }
+  .gallery .bar {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .gallery .bar-labels {
+    flex-basis: 100%;
+  }
+  .gallery .bar-tally {
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+}
 @media (max-width: 1023px) {
   .gallery {
     --bar-height: 4rem;
