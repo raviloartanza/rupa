@@ -369,7 +369,8 @@ export function Room({ theme, panels }: { theme: Theme; panels: Panel[] }) {
           onLines={() => setByHand(false)}
           onClose={closeSheet}
         >
-          <TakeButtons taken={taken} onCopy={onCopy} onDownload={onDownload} onLink={onLink} />
+          {/* A refused copy is said once, above the text it left selected. */}
+          <TakeButtons taken={byHand ? READY : taken} onCopy={onCopy} onDownload={onDownload} onLink={onLink} />
         </PatternSheet>
       </main>
       <p role="status" className="sr-only">
