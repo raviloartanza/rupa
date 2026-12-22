@@ -102,7 +102,10 @@ test("a press before the pattern has arrived still copies it", async ({ page }) 
     await route.continue();
   });
   await page.goto(`/themes/${open.slug}`);
-  await expect(curtain(page)).toHaveAttribute("data-drawn", "");
+  // The page's own script opens the frame: with it there, the button has its answer. The
+  // curtain is not waited for: headless WebKit gives no more frames once nothing changes on
+  // screen, and with no pointer on the page its last one may not come.
+  await expect(page.locator("iframe")).toBeAttached();
   await copy(page).click();
   release();
   await expect(copy(page)).toHaveText("Prompt copied");
