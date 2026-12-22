@@ -104,6 +104,7 @@ export function Landing() {
                 <stop className="stop-silver" offset="0.45" />
                 <stop className="stop-shade" offset="0.66" />
                 <stop className="stop-shine" offset="0.7" />
+                <stop className="stop-silver" offset="0.92" />
                 <stop className="stop-accent" offset="1" />
               </linearGradient>
               <path data-liquid="necks" />

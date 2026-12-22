@@ -1,5 +1,6 @@
-/* Liquid chrome. The mirror is the frame and the main key: a sky, a hard horizon, and the accent
-   reflected at the foot, with a glint where the pointer is (--mx, --my, written by motion.js).
+/* Liquid chrome. The mirror is the frame and the main key: a sky, a hard horizon (--horizon, set
+   where no word lies), the accent reflected at the foot, and a glint where the pointer is (--mx,
+   --my, written by motion.js).
    Words that are read lie on flat, pale or deep surfaces. Nothing is a panel: shapes are drops,
    pools, and pills. */
 :root {
@@ -34,8 +35,8 @@ h1, h2, h3, .brand, .app-name, .figure-value, .specs dt { font-family: var(--fon
 .lead { font-size: var(--text-lead); max-width: 34rem }
 
 /* A highlight crosses the metal while data-sweeping stands, set by motion.js. */
-.button-primary, .figure, .casing { position: relative; overflow: hidden }
-[data-sweeping]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, var(--color-highlight) 45%, var(--shine) 50%, var(--color-highlight) 55%, transparent 62%); pointer-events: none; animation: sweep var(--duration-scene) var(--ease-out) both }
+.button-primary, .figure, .casing { position: relative; overflow: hidden; isolation: isolate }
+[data-sweeping]::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(105deg, transparent 38%, var(--color-highlight) 45%, var(--shine) 50%, var(--color-highlight) 55%, transparent 62%); pointer-events: none; animation: sweep var(--duration-scene) var(--ease-out) both }
 @keyframes sweep { from { translate: -100% 0 } to { translate: 100% 0 } }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 var(--lg); border: var(--edged); border-radius: var(--radius-control); background: var(--color-surface); color: inherit; box-shadow: var(--shadow-control); font-weight: var(--weight-strong); line-height: 1.2; text-decoration: none; cursor: pointer; transition: translate var(--snap), box-shadow var(--snap) }
@@ -46,9 +47,12 @@ h1, h2, h3, .brand, .app-name, .figure-value, .specs dt { font-family: var(--fon
 .button-quiet { border-color: transparent; background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 4px }
 /* The mirror: after the keys, so that the main key stays chrome. */
 .dock, .button-primary, .puddle, .app-nav, .toast, .core, .drop, .switch-track::after {
-  background: radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.15) * 100%), var(--shine), transparent 40%), linear-gradient(175deg, var(--shine), var(--silver) 34%, var(--shade) 49%, var(--shine) 54%, var(--silver) 78%, color-mix(in oklab, var(--accent) 45%, var(--silver)));
+  --horizon: calc(100% - 0.35rem);
+  background: radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.15) * 100%), var(--shine), transparent 40%), linear-gradient(var(--tilt, 180deg), var(--shine) 0.125rem, var(--shade) 0.3rem, var(--shine) 0.55rem, var(--silver) calc(var(--horizon) - var(--band, 0.25rem)), var(--shade) var(--horizon), var(--shine) calc(var(--horizon) + 0.1rem), var(--silver) calc(100% - var(--floor, 0.4rem)), color-mix(in oklab, var(--accent) 60%, var(--silver)));
   color: var(--on);
 }
+/* A label sits in the middle, so the horizon runs under it; the footer's words sit low. */
+.puddle { --horizon: 1.5rem }
 
 .link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px }
 .link:hover { text-decoration-thickness: 6px }
@@ -82,7 +86,8 @@ h1, h2, h3, .brand, .app-name, .figure-value, .specs dt { font-family: var(--fon
 .liquid path { fill: url(#liquid) }
 .stop-shine { stop-color: var(--shine) }
 .stop-silver { stop-color: var(--silver) }
-.stop-shade { stop-color: var(--shade) }
+/* The drops' words lie anywhere on the pool's drawing, so its dark is half silver. */
+.stop-shade { stop-color: color-mix(in oklab, var(--shade) 35%, var(--silver)) }
 .stop-accent { stop-color: color-mix(in oklab, var(--accent) 55%, var(--silver)) }
 .core, .drop { position: absolute; display: grid; place-content: center; aspect-ratio: 1; border: 0; border-radius: 50%; line-height: 1.25; text-align: center; transform: translate(-50%, -50%) }
 .core, .drop { box-shadow: inset 0 -1.25rem 1.25rem -1rem var(--accent), inset 0 0.5rem 1rem -0.5rem var(--shade) }
@@ -147,7 +152,7 @@ textarea.input { padding-block: var(--sm); border-radius: var(--radius-card); re
 .app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); min-height: 100svh }
 /* The empty backdrop takes no cell of the grid. */
 .app-backdrop { position: absolute }
-.app-nav { position: sticky; top: var(--sm); align-self: start; display: flex; flex-direction: column; gap: var(--lg); height: calc(100svh - var(--sm) * 2); margin: var(--sm) 0 var(--sm) var(--sm); padding: var(--lg) var(--md); border-radius: var(--radius-large); box-shadow: var(--shadow-raised) }
+.app-nav { --horizon: max(62%, 29rem); --band: 4rem; --floor: var(--md); --tilt: 177deg; position: sticky; top: var(--sm); align-self: start; display: flex; flex-direction: column; gap: var(--lg); height: calc(100svh - var(--sm) * 2); margin: var(--sm) 0 var(--sm) var(--sm); padding: var(--lg) var(--md); border-radius: var(--radius-large); box-shadow: var(--shadow-raised) }
 .app-brand, .app-user { display: flex; align-items: center; gap: var(--sm); font-weight: var(--weight-strong) }
 .app-name { font-size: var(--text-heading) }
 .app-menu { display: grid; gap: var(--xs) }
@@ -238,7 +243,7 @@ textarea.input { padding-block: var(--sm); border-radius: var(--radius-card); re
 .run { display: block; height: 0.625rem; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--shade), var(--shine) 28%, var(--accent) 62%, var(--silver)) }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--md) }
 .toasts { position: fixed; right: var(--md); bottom: var(--md); z-index: 30; max-width: calc(100% - var(--md) * 2) }
-.toast { display: flex; align-items: center; gap: var(--md); padding: var(--xs) var(--xs) var(--xs) var(--lg); border: var(--border-width) solid var(--accent); border-radius: var(--radius-pill); box-shadow: var(--shadow-floating); animation: well-up var(--flow) }
+.toast { display: flex; align-items: center; gap: var(--md); padding: var(--sm) var(--xs) var(--sm) var(--lg); border: var(--border-width) solid var(--accent); border-radius: var(--radius-pill); box-shadow: var(--shadow-floating); animation: well-up var(--flow) }
 .toast-close { flex: none; color: var(--on) }
 
 @media (max-width: 1099px) {
@@ -247,7 +252,7 @@ textarea.input { padding-block: var(--sm); border-radius: var(--radius-card); re
 }
 @media (max-width: 1023px) {
   .app { grid-template-columns: minmax(0, 1fr) }
-  .app-nav { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; gap: var(--md); margin: var(--sm) var(--sm) 0; padding: var(--md) }
+  .app-nav { --horizon: calc(100% - 0.35rem); --band: 0.25rem; --floor: 0.4rem; --tilt: 180deg; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; gap: var(--md); margin: var(--sm) var(--sm) 0; padding: var(--md) }
   .app-menu { order: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100% }
   .app-link { justify-content: center; padding: 0 var(--sm) }
   .app-link-mark, .slot-nav { display: none }

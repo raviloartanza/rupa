@@ -1,6 +1,6 @@
 ## Overview
 
-Metal that behaves like a liquid. Chrome with a sky, a hard horizon, and the accent reflected in it; drops that merge and part; a highlight that sweeps across; a blob of mirror that swells toward the hand. Around it, pale silver by day or a deep lacquered night, pools and pills instead of boxes, and clear plastic in lime and tangerine. The optimism of the year 2000, with nothing that looks like a panel, a knob, or a real product. It is not grey gradients on rounded buttons: if the metal neither moves nor mirrors, it is wrong.
+Metal that behaves like a liquid. Chrome with a sky, hard dark horizons that never cross a word, and the accent reflected in it; drops that merge and part; a highlight that sweeps across; a blob of mirror that swells toward the hand. Around it, pale silver by day or a deep lacquered night, pools and pills instead of boxes, and clear plastic in lime and tangerine. The optimism of the year 2000, with nothing that looks like a panel, a knob, or a real product. It is not grey gradients on rounded buttons: if the metal neither moves nor mirrors, it is wrong.
 
 ## Colors
 
@@ -105,6 +105,7 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 ## Do's and Don'ts
 
 - Do give metal a hard horizon and the accent below it; a smooth grey ramp is not chrome.
+- Don't run a horizon through words: under the label on a key, above the words on the footer.
 - Do keep lettering on metal dark, and data on flat pale or deep surfaces.
 - Do let things move as liquid does: join, stretch, part, settle.
 - Don't draw a panel, a knob, a screw on the interface, or a square corner.
@@ -114,6 +115,7 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 ## Checks
 
 - [ ] Does every piece of metal show a sky, a hard horizon, and the accent?
+- [ ] Is every label on metal clear of the horizon, also while the highlight sweeps?
 - [ ] Is all lettering on metal dark, in light and dark tones alike?
 - [ ] Does a poured drop join the middle ball by a neck that stretches and thins as they part?
 - [ ] Does a highlight cross the main key when the pointer reaches it?
