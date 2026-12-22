@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// What Art Deco does: everything mirrors about one line, the lift's needle follows the page,
-// doors and fans open once, the evening is a fan the visitor turns to any hour, and the tower's
-// crown shuts when it is pressed. On the app screen the chart is a fan of blades.
+// What Art Deco does: everything mirrors about one line, the lift's needle follows the page, a
+// link to a floor rides there behind shut doors, bands and fans open once, the evening is a
+// fan the visitor turns to any hour, and the tower's crown shuts when it is pressed. On the
+// app screen the chart is a fan of blades.
 const open = async (page: Page, view = "landing") => {
   await page.goto(`/frame/art-deco/${view}`);
   await page.waitForLoadState("networkidle");
@@ -44,7 +45,37 @@ test("raises the lift's needle from the street to the roof", async ({ page }) =>
   await expect.poll(() => lift(page)).toBe(1);
 });
 
-test("opens each door and fan as it is reached, and leaves it open", async ({ page }) => {
+test("rides to a floor behind shut doors, and leaves the address and the focus as a link does", async ({ page }) => {
+  await open(page);
+  await to(page, 0);
+  const car = page.locator(".ride");
+  const link = page.locator(".floors").getByRole("link", { name: "Reserve" });
+  await expect(car).toBeHidden();
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(car).toBeVisible();
+  await expect(car).toHaveText("Reserve");
+  // The needle is on its way before the page has moved.
+  expect(await lift(page)).toBeGreaterThan(0.5);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(car).toBeHidden();
+  expect(await page.evaluate(() => location.hash)).toBe("#reserve");
+  await expect.poll(() => page.locator("#reserve").evaluate((part) => Math.round(part.getBoundingClientRect().top))).toBeLessThan(150);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Night")).toBeFocused();
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+});
+
+test("goes straight to a floor under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.locator(".floors").getByRole("link", { name: "Tables" }).click();
+  await expect(page.locator(".ride")).toBeHidden();
+  expect(await page.evaluate(() => location.hash)).toBe("#places");
+});
+
+test("opens each band and fan as it is reached, and leaves it open", async ({ page }) => {
   await open(page);
   const shut = page.locator("[data-shut]");
   expect(await shut.count()).toBeGreaterThan(0);

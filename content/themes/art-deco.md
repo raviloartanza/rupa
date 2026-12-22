@@ -17,15 +17,15 @@ The display face is for titles and large figures only, in capitals with open tra
 
 ### The landing page
 
-One centre line from the top to the foot, and nothing that does not mirror about it. A crest stays at the top: two links at each side, and between them a lift indicator, a half disc with floor numbers whose needle climbs as the page is read, the name under it.
+One centre line from the top to the foot, and nothing that does not mirror about it. A crest stays at the top: two links at each side, and between them a lift indicator, a half disc with floor numbers whose needle climbs as the page is read, the name under it. The page is a building, and its links ride the lift.
 
 1. **The entrance.** A small line, the name in capitals as large as the page allows, one sentence, and two keys, with a large sun unfolding behind them from a ruled cornice. Under the cornice three things in a row: a small stepped plaque, a tall portal holding the object behind lift doors that part, and a second plaque of the same size.
 2. **The evening as a fan.** A half disc of seven blades, one an hour, each as long as the floor is full, the chosen one gold, its hour lettered around the rim. A row of hour keys under it, then a stepped panel of three columns that says what the chosen hour holds.
-3. **Three places.** Three tall stepped panels side by side, the middle one taller, each with a small fan, a name, a line, a price, and a key. The chosen one opens its fan and takes a deeper lacquer.
-4. **The ticket.** One narrow stepped panel in the middle: a night, a count of guests between two keys, a name, the sum between two rules, and the key.
+3. **Three places.** Three tall stepped panels side by side, the middle one taller, each with a mark of its own (a rail of balusters, a diamond within a diamond for the floor, a stepped skyline), a name, a line, a price, and a key. The chosen one gilds its mark and takes a deeper lacquer.
+4. **The ticket.** One narrow panel in the middle, punched at both sides where its stub would tear off: a night, a count of guests between two keys, a name, the sum between two perforated rules, and the key.
 5. **The coda.** A wide low fan, the name, one line, and the way back.
 
-Between the parts, lift doors part on a small sun. Below 900 the portal takes its own line with the plaques under it side by side, and the three places stack. On a phone the crest's links stand in a column at each side of the dial and the keys take a whole line each.
+A different band stands between the parts, each mirrored about the line: a stepped pyramid on its point, then two hatchings that meet in chevrons, then a colonnade that rises to the middle. Below 900 the portal takes its own line with the plaques under it side by side, and the three places stack. On a phone the crest's links stand in a column at each side of the dial and the keys take a whole line each.
 
 ### The application screen
 
@@ -46,11 +46,12 @@ Half discs, wedges, and stepped rectangles. A stepped frame is one outline with 
 Entrances: things open from the middle, at the pace of a curtain.
 
 - **A fan opens** once, as it is first reached, over `duration-scene`: a sun unfolds from its middle to both sides, and the blades of the evening turn out from upright, the middle ones first. The blades of a chart grow out from the hub.
-- **Doors part** as they are reached, and those of the portal as the page opens.
+- **A link to a part of the page rides there.** Two fluted doors shut over everything under the crest, over `duration-move`, the floor's name framed where they meet; the needle swings to that floor, the indicator a third larger; then the page is there and the doors open on it. The link stays a link: the address, the back key, and the focus follow as they would.
+- **The doors of the portal** part as the page opens. A band between the parts opens from the middle as it is reached, over `duration-scene`.
 - **The lift's needle** follows the page from the foot of the dial to the other side.
 - **A key, pointed at,** opens a fan of lacquer behind its word; pressed, it goes down a hair.
 - **A place taken** opens its fan; the dialog and notes come as two doors drawing apart.
-- **Reduced motion:** doors stand open, fans are open, and only the needle moves, without easing.
+- **Reduced motion:** a link goes straight there, the portal stands open, fans and bands are open, and only the needle moves, without easing.
 
 ## Voice
 
@@ -115,6 +116,8 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 - [ ] Does each fan open from the middle once, and stay open?
 - [ ] Is the length of every blade in a chart the quantity it stands for, with a scale to read it by?
 - [ ] Does the lift's needle follow the page from one end of its dial to the other?
-- [ ] Do the doors stand open when motion is reduced, so that nothing is hidden?
+- [ ] Does a link to a part of the page shut the doors, swing the needle, and open on that part, with the address and the focus following?
+- [ ] Is each band between the parts a different shape, and each mirrored about the centre line?
+- [ ] Under reduced motion, does a link go straight there, with nothing shut or hidden?
 - [ ] Is the display face kept to titles and large figures?
 - [ ] Are tables plain and straight, with no ornament in a row?

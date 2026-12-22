@@ -3,8 +3,9 @@
 // The landing page of an invented supper club on the twenty-first floor of a tower, The Maraval.
 // Everything stands on one centre line: a crest with a lift dial that rises as the page is
 // read, an entrance whose doors part on the tower, the evening as a fan that the visitor turns
-// to any hour, three places to sit, and a ticket. Between the parts, lift doors open. The
-// movement is in motion.js; what a press means is here.
+// to any hour, three places to sit, and a ticket. A floor link rides there in the lift: doors
+// shut over the page and open on the floor. The movement is in motion.js; what a press means
+// is here.
 
 import { useState, type CSSProperties } from "react";
 
@@ -39,15 +40,9 @@ const links = [
   ["top", "Entrance"],
 ];
 
-/** Lift doors between two parts of the page: shut until reached, then drawn apart. */
-function Doors() {
-  return (
-    <div className="doors" data-doors="" aria-hidden="true">
-      <Sunburst className="medallion" />
-      <span className="leaf leaf-left" />
-      <span className="leaf leaf-right" />
-    </div>
-  );
+/** The band between two parts of the page, a different one each time, opened as it is reached. */
+function Divider({ shape }: { shape: "stair" | "chevrons" | "pipes" }) {
+  return <div className={`divider ${shape}`} data-divider="" aria-hidden="true" />;
 }
 
 export function Landing() {
@@ -91,6 +86,13 @@ export function Landing() {
         </div>
       </header>
 
+      {/* The lift's car doors: motion.js shuts them for a ride and names the floor. */}
+      <div className="ride" aria-hidden="true">
+        <span className="leaf leaf-left" />
+        <span className="leaf leaf-right" />
+        <p className="ride-floor title frame" />
+      </div>
+
       <main>
         <section className="entrance" aria-labelledby="title-entrance">
           <p className="eyebrow">Supper and dancing on the twenty-first floor</p>
@@ -128,7 +130,7 @@ export function Landing() {
           </div>
         </section>
 
-        <Doors />
+        <Divider shape="stair" />
 
         <section className="evening" id="evening" aria-labelledby="title-evening">
           <h2 className="title" id="title-evening">
@@ -175,7 +177,7 @@ export function Landing() {
           </dl>
         </section>
 
-        <Doors />
+        <Divider shape="chevrons" />
 
         <section className="places" id="places" aria-labelledby="title-places">
           <h2 className="title" id="title-places">
@@ -184,7 +186,7 @@ export function Landing() {
           <ul className="triptych">
             {places.map((one) => (
               <li className="place frame" key={one.id} data-chosen={one.id === place ? "" : undefined} style={{ "--price": one.price } as CSSProperties}>
-                <Sunburst className="place-fan" />
+                <span className="emblem" data-emblem={one.id} aria-hidden="true" />
                 <h3>{one.name}</h3>
                 <p>{one.text}</p>
                 <p className="price">
@@ -198,11 +200,11 @@ export function Landing() {
           </ul>
         </section>
 
-        <Doors />
+        <Divider shape="pipes" />
 
         <section className="reserve" id="reserve" aria-labelledby="title-reserve">
           <form
-            className="ticket frame"
+            className="ticket"
             onSubmit={(event) => {
               event.preventDefault();
               setSent(`Held: ${guests === 1 ? "a seat" : `a table for ${guests}`} on ${night} at ${chosen.name}. Write to table@maraval.example to confirm.`);
