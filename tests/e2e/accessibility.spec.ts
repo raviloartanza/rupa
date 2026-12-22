@@ -38,3 +38,37 @@ for (const theme of themes) {
     }
   }
 }
+
+// DESIGN.md (Accessibility): a touch target is at least 44 px. Measured by what a finger lands on,
+// 21 px to each side of a control's middle, so a target may be larger than what is drawn.
+function smallTargets(page: Page, scope: string) {
+  return page.locator(scope).evaluate((root) =>
+    [...root.querySelectorAll("a[href], button, input, select, textarea")]
+      .filter((element) => {
+        if (!element.checkVisibility()) return false;
+        element.scrollIntoView({ block: "center", inline: "center" });
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return [[-21, 0], [21, 0], [0, -21], [0, 21]].some(([x, y]) => {
+          const hit = document.elementFromPoint(left + width / 2 + x, top + height / 2 + y);
+          return !hit || !(element.contains(hit) || hit.closest("label")?.contains(element));
+        });
+      })
+      .map((element) => `${element.className} ${element.getAttribute("aria-label") ?? element.textContent}`.trim()),
+  );
+}
+
+for (const theme of themes) {
+  for (const view of ["landing", "app"]) {
+    test(`${theme.name} ${view}: every touch target is at least 44 px`, async ({ page, hasTouch }) => {
+      test.skip(!hasTouch, "a mouse is not a finger");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`/frame/${theme.slug}/${view}`);
+      await page.waitForLoadState("networkidle");
+      expect(await smallTargets(page, "body")).toEqual([]);
+      if (view === "app") {
+        await page.getByRole("button", { name: "New order" }).click();
+        expect(await smallTargets(page, "dialog[open]")).toEqual([]);
+      }
+    });
+  }
+}

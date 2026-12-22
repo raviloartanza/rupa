@@ -14,6 +14,17 @@ for (const theme of themes) {
       expect(main.width).toBeGreaterThan(page.viewportSize()!.width * 0.6);
     });
 
+    test("keeps every field of the dialog inside its form", async ({ page }) => {
+      await page.getByRole("button", { name: "New order" }).click();
+      const outside = await page.getByRole("dialog").evaluate((dialog) => {
+        const form = dialog.querySelector(".dialog-form")!.getBoundingClientRect();
+        return [...dialog.querySelectorAll("input, select, textarea, button")]
+          .filter((element) => element.getBoundingClientRect().right > form.right + 1)
+          .map((element) => element.id || element.textContent);
+      });
+      expect(outside).toEqual([]);
+    });
+
     test("searches, sorts, and selects the orders", async ({ page }) => {
       const rows = page.locator("#list-orders tbody tr");
       await expect(rows).toHaveCount(10);

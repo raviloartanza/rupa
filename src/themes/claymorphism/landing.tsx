@@ -1,8 +1,10 @@
-// The landing page of an invented brand, Billow: pocket money for families. Composed for
-// this theme alone, as loose, chunky pieces. motion.js makes its chores, beads, and
-// stepper work through the data- attributes, so the page holds no state of its own.
+"use client";
 
-import type { CSSProperties } from "react";
+// The landing page of an invented brand, Billow: pocket money for families. Composed for
+// this theme alone, as loose, chunky pieces. What it does with its own content is here;
+// how the pieces move is in motion.js.
+
+import { useState, type CSSProperties } from "react";
 
 const value = (name: string, amount: number) => ({ [name]: amount }) as CSSProperties;
 
@@ -23,7 +25,15 @@ const chores = [
   { name: "Sort the socks", pay: 1.25, done: false },
 ];
 
+const toEarn = 8;
+const [bead, beads] = [3, 20]; // what a bead is worth, and how many reach the goal
+
 export function Landing() {
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set(chores.filter((chore) => chore.done).map((chore) => chore.name)));
+  const [saved, setSaved] = useState(36);
+  const earned = chores.reduce((sum, chore) => sum + (done.has(chore.name) ? chore.pay : 0), 0);
+  const toggle = (name: string) => setDone(new Set(done.has(name) ? [...done].filter((other) => other !== name) : [...done, name]));
+
   return (
     <div className="landing" id="top">
       <header className="site-nav">
@@ -46,11 +56,6 @@ export function Landing() {
             <li>
               <a className="link" href="#goal">
                 Goals
-              </a>
-            </li>
-            <li>
-              <a className="link" href="#grown-ups">
-                Grown-ups
               </a>
             </li>
           </ul>
@@ -92,12 +97,6 @@ export function Landing() {
                 alt=""
               />
             </button>
-            <span className="coin coin-one" aria-hidden="true">
-              $
-            </span>
-            <span className="coin coin-two" aria-hidden="true">
-              $
-            </span>
             <p className="bubble bubble-one">
               <strong>+$2.00</strong> Fed the cat
             </p>
@@ -120,7 +119,7 @@ export function Landing() {
                 <div className="jar-glass" aria-hidden="true">
                   <span className="jar-fill" style={value("--value", jar.level)} />
                 </div>
-                <p className="jar-amount">{jar.amount}</p>
+                <p className="amount jar-amount">{jar.amount}</p>
                 <h3 className="heading">{jar.name}</h3>
                 <p className="small">{jar.text}</p>
               </li>
@@ -128,7 +127,7 @@ export function Landing() {
           </ul>
         </section>
 
-        <section className="chores" id="chores" aria-labelledby="title-chores" data-tally data-goal="8">
+        <section className="chores" id="chores" aria-labelledby="title-chores">
           <div className="section-head" data-rise>
             <h2 className="title" id="title-chores">
               Chores that pay when you press them
@@ -136,18 +135,18 @@ export function Landing() {
             <p className="lead">Press a chore when it is done. The jar fills on the spot, and a grown-up checks it on Friday.</p>
             <div className="card tally">
               <p className="small">Earned this week</p>
-              <p className="tally-total">
-                $<output data-total>2.50</output>
+              <p className="amount tally-total">
+                $<output>{earned.toFixed(2)}</output>
               </p>
               <span className="meter" aria-hidden="true">
-                <span className="meter-fill" data-meter style={value("--value", 0.3125)} />
+                <span className="meter-fill" style={value("--value", Math.min(1, earned / toEarn))} />
               </span>
             </div>
           </div>
           <ul className="chip-pile">
             {chores.map((chore) => (
               <li key={chore.name} data-rise>
-                <button className="chip" type="button" aria-pressed={chore.done} data-add={chore.pay}>
+                <button className="chip" type="button" aria-pressed={done.has(chore.name)} onClick={() => toggle(chore.name)}>
                   <span className="chip-check" aria-hidden="true" />
                   <span className="chip-name">{chore.name}</span>
                   <span className="chip-pay">+${chore.pay.toFixed(2)}</span>
@@ -158,7 +157,7 @@ export function Landing() {
         </section>
 
         <section className="goal" id="goal" aria-labelledby="title-goal">
-          <div className="card goal-card" data-beads data-worth="3" data-rise>
+          <div className="card goal-card" data-rise>
             <div className="section-head">
               <h2 className="title" id="title-goal">
                 A scooter, bead by bead
@@ -166,61 +165,17 @@ export function Landing() {
               <p className="lead">Each bead is $3. Your child sees how far there is to go without doing any sums.</p>
             </div>
             <ol className="beads" aria-hidden="true">
-              {Array.from({ length: 20 }, (_, i) => (
-                <li className="bead" key={i} data-filled={i < 12 || undefined} style={value("--i", i)} />
+              {Array.from({ length: beads }, (_, i) => (
+                <li className="bead" key={i} data-filled={i < saved / bead || undefined} style={value("--i", i)} />
               ))}
             </ol>
             <div className="goal-foot">
-              <p className="goal-amount">
-                $<output data-bead-total>36</output> of $60
+              <p className="amount goal-amount">
+                $<output>{saved}</output> of ${bead * beads}
               </p>
-              <button className="button button-primary" type="button" data-bead-add="6">
+              <button className="button button-primary" type="button" disabled={saved >= bead * beads} onClick={() => setSaved(Math.min(bead * beads, saved + 6))}>
                 Add $6 from this week
               </button>
-            </div>
-          </div>
-        </section>
-
-        <section className="grown-ups" id="grown-ups" aria-labelledby="title-grown-ups">
-          <div className="section-head" data-rise>
-            <h2 className="title" id="title-grown-ups">
-              Grown-ups keep the lid
-            </h2>
-            <p className="lead">You set the rules once, and the jars follow them.</p>
-          </div>
-          <div className="rules">
-            <div className="card rule" data-rise>
-              <h3 className="heading">Pay day</h3>
-              <p className="small">Allowance lands every Friday at four.</p>
-              <label className="switch">
-                <input className="switch-input" type="checkbox" role="switch" defaultChecked />
-                <span className="switch-track" aria-hidden="true" />
-                <span>Pay on Fridays</span>
-              </label>
-            </div>
-            <div className="card rule" data-rise>
-              <h3 className="heading">Spending</h3>
-              <p className="small">A tap on your phone says yes or not yet.</p>
-              <label className="switch">
-                <input className="switch-input" type="checkbox" role="switch" defaultChecked />
-                <span className="switch-track" aria-hidden="true" />
-                <span>Ask before spending</span>
-              </label>
-            </div>
-            <div className="card rule" data-rise>
-              <h3 className="heading">Weekly allowance</h3>
-              <p className="small">Change it any time; it starts next Friday.</p>
-              <div className="stepper">
-                <button className="button" type="button" data-step="-1" aria-label="One dollar less">
-                  −
-                </button>
-                <p className="stepper-amount">
-                  $<output data-min="1" data-max="50">8</output>
-                </p>
-                <button className="button" type="button" data-step="1" aria-label="One dollar more">
-                  +
-                </button>
-              </div>
             </div>
           </div>
         </section>

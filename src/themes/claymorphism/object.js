@@ -1,31 +1,26 @@
-// A soft clay cloud that dents where it is pressed and swells back. Swap shape() for
-// another object and the clay stays. mount(container, tokens) fills the container; tokens
-// holds the custom properties without dashes: { "color-accent": "oklch(...)", ... }.
+// A clay cloud that dents where pressed and swells back. Swap shape() and the clay stays.
 import * as THREE from "three";
 
 const narrow = () => window.matchMedia("(max-width: 767px)").matches; // lighter on a phone
 
 export function shape(THREE) {
-  // A sphere of triangles with shared corners, so it stays smooth when dented.
-  const t = (1 + Math.sqrt(5)) / 2;
-  const corners = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
-  const points = corners.map((corner) => new THREE.Vector3(...corner).normalize());
-  let faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  for (let level = 0; level < (narrow() ? 4 : 5); level++) {
-    const made = new Map();
-    const middle = (a, b) => {
-      const key = a < b ? `${a}:${b}` : `${b}:${a}`;
-      if (!made.has(key)) made.set(key, points.push(points[a].clone().add(points[b]).normalize()) - 1);
-      return made.get(key);
-    };
-    const split = (a, b, c, ab = middle(a, b), bc = middle(b, c), ca = middle(c, a)) => [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]];
-    faces = faces.flatMap((face) => split(...face));
-  }
-
+  // A finely cut sphere with its corners shared, so it stays smooth when dented.
+  const cut = new THREE.IcosahedronGeometry(1, narrow() ? 15 : 23).attributes.position;
+  const [points, seen] = [[], new Map()];
+  const index = Array.from({ length: cut.count }, (_, i) => {
+    // One number for a corner, to three decimals: far quicker than a text key.
+    const key = (Math.round(cut.getX(i) * 1000) * 2001 + Math.round(cut.getY(i) * 1000)) * 2001 + Math.round(cut.getZ(i) * 1000);
+    if (!seen.has(key)) seen.set(key, points.push(new THREE.Vector3().fromBufferAttribute(cut, i)) - 1);
+    return seen.get(key);
+  });
   // The cloud: puffs that melt into one another on a flat base. Each is x, y, z, radius.
   const puffs = [[0.02, -0.12, 0, 0.78], [-0.34, 0.42, 0, 0.66], [0.56, 0.2, 0.02, 0.54], [-1.02, -0.2, 0.05, 0.5], [1.12, -0.22, 0, 0.46], [0.42, -0.2, 0.34, 0.54], [-0.56, -0.22, 0.32, 0.52]];
   const melt = (a, b, k) => Math.min(a, b) - Math.max(k - Math.abs(a - b), 0) ** 2 / (4 * k);
-  const distance = ({ x, y, z }) => -melt(-puffs.reduce((d, [px, py, pz, r]) => melt(d, Math.hypot(x - px, y - py, z - pz) - r, 0.16), 9), y + 0.62, 0.34);
+  const distance = ({ x, y, z }) => {
+    let d = 9;
+    for (const [px, py, pz, r] of puffs) d = melt(d, Math.sqrt((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) - r, 0.16); // hypot is far slower
+    return -melt(-d, y + 0.62, 0.34);
+  };
   // Each corner walks in from outside until it meets the cloud.
   const probe = new THREE.Vector3();
   for (const point of points) {
@@ -34,7 +29,7 @@ export function shape(THREE) {
     point.multiplyScalar(reach);
   }
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
-  geometry.setIndex(faces.flat());
+  geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -124,7 +119,8 @@ export function mount(container, tokens) {
   function press(x, y) {
     if (!cloud) return;
     const box = canvas.getBoundingClientRect();
-    const aim = x === undefined ? new THREE.Vector2() : new THREE.Vector2(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
+    const aim = new THREE.Vector2();
+    if (x !== undefined) aim.set(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(aim, camera);
     const [hit] = ray.intersectObject(cloud);
@@ -149,8 +145,9 @@ export function mount(container, tokens) {
     draw();
   };
 
+  const painted = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))); // so input is answered between the steps
   async function build() {
-    await new Promise((resolve) => setTimeout(resolve)); // let the input that asked for it paint
+    await painted();
     const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
     if (!context || gone.signal.aborted) return; // without WebGL the still stays
     renderer = new THREE.WebGLRenderer({ canvas, context });
@@ -159,10 +156,12 @@ export function mount(container, tokens) {
     camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     camera.translateZ(7.6);
     look = finish(THREE, current);
+    await painted();
     const geometry = shape(THREE);
     [rest, normals] = ["position", "normal"].map((name) => geometry.attributes[name].array.slice());
     const mesh = new THREE.Mesh(geometry, look.material);
     scene.add(mesh, ...look.lights);
+    await painted();
     await renderer.compileAsync(scene, camera); // so no frame stalls on a shader
     if (gone.signal.aborted) return;
     cloud = mesh;
