@@ -9,5 +9,6 @@ export function unreadTokens(theme: Theme, files: string): string[] {
   const read = [files, ...given.flatMap((tokens) => Object.values(tokens))].join("\n");
   const names = new Set([...TOKEN_NAMES, ...COLOUR_NAMES.map((name) => `color-${name}`), ...given.flatMap((tokens) => Object.keys(tokens))]);
   // var(--x), or the name in quotes as a script asks for it, with or without its dashes.
-  return [...names].filter((name) => name !== "scheme" && !new RegExp(`(?:var\\(\\s*--|["'\`](?:--)?)${name}(?![\\w-])`).test(read));
+  const asked = new Set([...read.matchAll(/(?:var\(\s*--|["'`](?:--)?)([\w-]+)/g)].map(([, name]) => name));
+  return [...names].filter((name) => name !== "scheme" && !asked.has(name));
 }
