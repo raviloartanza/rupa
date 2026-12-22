@@ -33,4 +33,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./japandi/motion.js"),
     object: () => import("./japandi/object.js"),
   },
+  blueprint: {
+    motion: () => import("./blueprint/motion.js"),
+    object: () => import("./blueprint/object.js"),
+  },
 };

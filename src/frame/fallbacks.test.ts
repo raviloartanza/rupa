@@ -3,7 +3,7 @@ import { themes } from "../themes";
 import { fallbackFaces, standIns } from "./fallbacks";
 
 /** Families drawn in one width, which the browser's own monospace stands in for. */
-const MONOSPACED = ["B612 Mono", "IBM Plex Mono", "JetBrains Mono", "Share Tech Mono", "VT323"];
+const MONOSPACED = ["B612 Mono", "IBM Plex Mono", "JetBrains Mono", "Overpass Mono", "Share Tech Mono", "VT323"];
 
 describe.each(themes)("$name", (theme) => {
   const stacks = [theme.tokens, ...theme.types.map((type) => type.tokens)].flatMap((tokens) =>

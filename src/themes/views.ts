@@ -2,6 +2,9 @@
 // by importing them, its typefaces. Read on the server only.
 import type { ComponentType } from "react";
 import type { Slots } from "../app-screen/app-screen";
+import "./blueprint/fonts";
+import { Landing as BlueprintLanding } from "./blueprint/landing";
+import { slots as blueprintSlots } from "./blueprint/slots";
 import "./claymorphism/fonts";
 import { Landing as ClaymorphismLanding } from "./claymorphism/landing";
 import { slots as claymorphismSlots } from "./claymorphism/slots";
@@ -28,4 +31,5 @@ export const views: Record<string, { Landing: ComponentType; slots: Slots }> = {
   swiss: { Landing: SwissLanding, slots: swissSlots },
   hardware: { Landing: HardwareLanding, slots: hardwareSlots },
   japandi: { Landing: JapandiLanding, slots: japandiSlots },
+  blueprint: { Landing: BlueprintLanding, slots: blueprintSlots },
 };
