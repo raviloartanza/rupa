@@ -51,8 +51,11 @@ export function Alterations({ theme, settings, tabbed, onAlter, onSettle, onRese
   const changed = changedSettings(theme, settings);
   const tone = theme.baseTones.find((each) => each.id === settings.base)!;
 
+  /** A try at a locked setting: it tugs, and is shown to be sewn shut, and why. */
   function refuse(name: SettingName) {
-    tug(document.querySelector(`#setting-${name} .lock-seam`));
+    const seam = document.querySelector(`#setting-${name} .lock-seam`);
+    tug(seam);
+    seam?.scrollIntoView({ block: "nearest" });
     onLocked(name);
   }
 
@@ -162,12 +165,28 @@ export function Alterations({ theme, settings, tabbed, onAlter, onSettle, onRese
                     <CrossStitch />
                     <p className="lock-reason type-interface">
                       <span className="sr-only">Locked. </span>
-                      {reason}
+                      <span className="lock-reason-words">{reason}</span>
                     </p>
                   </div>
                 )}
-                <div role={name === "accent" ? "group" : "radiogroup"} aria-labelledby={`title-${name}`} className="setting-control">
-                  {controls[name]}
+                <div className="setting-held">
+                  <div role={name === "accent" ? "group" : "radiogroup"} aria-labelledby={`title-${name}`} className="setting-control">
+                    {controls[name]}
+                  </div>
+                  {reason && (
+                    <span
+                      className="sewn-shut"
+                      aria-hidden="true"
+                      // Sewn and gone: the seam is ready to answer the next try.
+                      onAnimationEnd={(event) => {
+                        const seam = event.currentTarget.closest("section")!.querySelector<HTMLElement>(".lock-seam")!;
+                        delete seam.dataset.tug;
+                      }}
+                    >
+                      <CrossStitch />
+                      <span className="sewn-tag type-interface">Sewn shut</span>
+                    </span>
+                  )}
                 </div>
               </section>
             );

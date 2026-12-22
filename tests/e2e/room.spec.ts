@@ -65,12 +65,28 @@ test("a lock is seen, says why, and holds", async ({ page }) => {
   await turnTo(page, "corners");
   const setting = page.locator("#setting-corners");
   await expect(setting.getByText(locked.locks.corners!)).toBeVisible();
-  await expect(setting.locator(".cross-stitch")).toBeVisible();
+  await expect(setting.locator(".lock-seam .cross-stitch")).toBeVisible();
+  const sewn = setting.locator(".sewn-shut");
+  await expect(sewn).toBeHidden();
   const other = radio(page, "corners", locked.corners[1].id);
   await expect(other).toHaveAttribute("aria-disabled", "true");
   await other.click({ force: true });
   await expect(other).not.toBeChecked();
   await expect(setting.locator(".lock-seam")).toHaveAttribute("data-tug", "");
+  // Sewn across what was pressed, saying so, and the reason lit above it.
+  await expect(sewn).toBeVisible();
+  await expect(sewn).toHaveText("Sewn shut");
+  const over = (await sewn.boundingBox())!;
+  const pressed = (await other.locator("..").boundingBox())!;
+  expect(over.y).toBeLessThanOrEqual(pressed.y + pressed.height / 2);
+  expect(over.y + over.height).toBeGreaterThanOrEqual(pressed.y + pressed.height / 2);
+  const reason = setting.locator(".lock-reason-words");
+  await expect.poll(() => reason.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  await expect(reason).toBeInViewport();
+  // Then it is as it was, and a second try answers again.
+  await expect(sewn).toBeHidden({ timeout: 6000 });
+  await other.click({ force: true });
+  await expect(sewn).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Corners is locked" })).toBeAttached();
   await wears(page, locked, defaultSettings(locked));
 });

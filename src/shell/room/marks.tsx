@@ -4,7 +4,7 @@
 // what the visitor changed, brushed off on reset, and the cross stitch that closes a
 // setting a theme does not let go.
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 /** Drawn in two strokes when `shown`, and brushed off with a short smear when it goes. */
 export function ChalkMark({ shown }: { shown: boolean }) {
@@ -31,14 +31,15 @@ export function ChalkMark({ shown }: { shown: boolean }) {
 
 /** A seam of crosses, sewn across the top of a locked setting. */
 export function CrossStitch() {
+  const id = useId();
   return (
     <svg className="cross-stitch" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id="cross" width="14" height="10" patternUnits="userSpaceOnUse">
+        <pattern id={id} width="14" height="10" patternUnits="userSpaceOnUse">
           <path d="M2 2 9 8M9 2 2 8" />
         </pattern>
       </defs>
-      <rect width="100%" height="10" fill="url(#cross)" />
+      <rect width="100%" height="10" fill={`url(#${id})`} />
     </svg>
   );
 }

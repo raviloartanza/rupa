@@ -358,6 +358,10 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   stroke: var(--color-ink);
   stroke-width: 1.25;
 }
+/* The pattern's holder is not sewn: only its crosses are. */
+.cross-stitch > rect {
+  stroke: none;
+}
 .lock-seam[data-tug] {
   animation: tug var(--transition-duration-press) var(--ease-settle) 2;
 }
@@ -374,6 +378,86 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 .setting[data-locked] .setting-control {
   filter: grayscale(1);
   opacity: 0.72;
+}
+/* A try at it: crosses are sewn across what was pressed, a label says so, and the reason
+   above is lit. All of it stays long enough to be read, then goes. */
+.setting-held {
+  position: relative;
+}
+.sewn-shut {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sewn-shut > * {
+  grid-area: 1 / 1;
+}
+/* The same crosses as the seam above, twice as large. */
+.sewn-shut .cross-stitch {
+  width: 50%;
+  stroke-width: 1.5;
+  scale: 2;
+}
+.sewn-tag {
+  position: relative;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-cut);
+  outline: 1px dashed var(--color-ground);
+  outline-offset: -4px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  white-space: nowrap;
+}
+.lock-seam[data-tug] ~ .setting-held .sewn-shut {
+  animation: sewn-shut 2.4s linear both;
+}
+.lock-seam[data-tug] .lock-reason-words {
+  animation: reason-lit 2.4s linear both;
+}
+.lock-reason-words {
+  box-decoration-break: clone;
+  border-radius: var(--radius-cut);
+}
+/* Sewn from left to right in the first tenth. */
+@keyframes sewn-shut {
+  0% {
+    visibility: visible;
+    clip-path: inset(-10px 100% -10px 0);
+  }
+  10%,
+  84% {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(-10px 0 -10px 0);
+  }
+  100% {
+    visibility: visible;
+    opacity: 0;
+    clip-path: inset(-10px 0 -10px 0);
+  }
+}
+@keyframes sewn-still {
+  0%,
+  95% {
+    visibility: visible;
+    opacity: 1;
+  }
+  100% {
+    visibility: visible;
+    opacity: 0;
+  }
+}
+@keyframes reason-lit {
+  0%,
+  84% {
+    background: var(--color-ink);
+    box-shadow: 0 0 0 0.25rem var(--color-ink);
+    color: var(--color-ground);
+  }
 }
 .setting[data-locked] :is(label, .field, input) {
   cursor: not-allowed;
@@ -1601,6 +1685,10 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   .lock-seam[data-tug],
   .stitch {
     animation: none !important;
+  }
+  /* The crosses and the label stand whole, and fade. */
+  .lock-seam[data-tug] ~ .setting-held .sewn-shut {
+    animation-name: sewn-still;
   }
   .alter-mark[data-brushed] {
     --smear: 0;
