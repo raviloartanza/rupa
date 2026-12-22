@@ -72,15 +72,15 @@ test("from the rail: open a theme, alter it, read, copy, download, and go back",
   const pattern = await patternOf(page, open);
   const expected = prompt(pattern, resolve(open, settings));
 
-  await page.getByRole("button", { name: "Read pattern" }).click();
+  await page.getByRole("button", { name: "Read prompt" }).click();
   await expect(sheet(page).locator(".line").first()).toBeInViewport();
   await expect(sheet(page).locator('.line[data-mark="changed"]')).not.toHaveCount(0);
-  await page.getByRole("button", { name: "Close the pattern" }).click();
+  await page.getByRole("button", { name: "Close the prompt" }).click();
   await expect(sheet(page)).toBeHidden();
 
   await copy(page).click();
   await expect.poll(() => copied(page)).toBe(expected);
-  await expect(copy(page)).toHaveText("Pattern copied");
+  await expect(copy(page)).toHaveText("Prompt copied");
 
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download DESIGN.md" }).click()]);
   expect(file.suggestedFilename()).toBe("DESIGN.md");
@@ -105,7 +105,7 @@ test("a press before the pattern has arrived still copies it", async ({ page }) 
   await expect(curtain(page)).toHaveAttribute("data-drawn", "");
   await copy(page).click();
   release();
-  await expect(copy(page)).toHaveText("Pattern copied");
+  await expect(copy(page)).toHaveText("Prompt copied");
   expect(await copied(page)).toContain("# Task");
 });
 

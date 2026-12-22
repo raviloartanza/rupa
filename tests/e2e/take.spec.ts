@@ -19,11 +19,11 @@ test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 const onSheet = (page: Page) => sheet(page).locator(".line-text").evaluateAll((lines) => lines.map((line) => line.textContent).join("\n"));
 const copy = (page: Page) => page.locator("button.copy-button:visible").last();
-const read = (page: Page) => page.getByRole("button", { name: "Read pattern" });
+const read = (page: Page) => page.getByRole("button", { name: "Read prompt" });
 
 async function copied(page: Page) {
   await copy(page).click();
-  await expect(copy(page)).toHaveText("Pattern copied");
+  await expect(copy(page)).toHaveText("Prompt copied");
   return clipboard(page);
 }
 
@@ -58,7 +58,7 @@ test("the sheet marks the lines the settings changed, and jumps to them", async 
   await openRoom(page, `/themes/${open.slug}`);
   await read(page).click();
   await expect(sheet(page).getByText("The default cut.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Close the pattern" }).click();
+  await page.getByRole("button", { name: "Close the prompt" }).click();
   await choose(page, "density", open.densities[1].id);
   await read(page).click();
   const marked = sheet(page).locator('.line[data-mark="changed"]');
@@ -75,11 +75,14 @@ test("the sheet closes by its button and by Escape, and gives focus back", async
   await openRoom(page, `/themes/${first.slug}`);
   await read(page).press("Enter");
   await expect(sheet(page)).toBeVisible();
+  // It keeps its heading in the image of the room, and says plainly what it holds.
+  await expect(sheet(page).getByRole("heading", { name: "The pattern" })).toBeVisible();
+  await expect(sheet(page).getByText("This is your prompt")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
   await expect(read(page)).toBeFocused();
   await read(page).press("Enter");
-  await page.getByRole("button", { name: "Close the pattern" }).press("Enter");
+  await page.getByRole("button", { name: "Close the prompt" }).press("Enter");
   await expect(sheet(page)).toBeHidden();
 });
 
@@ -90,7 +93,7 @@ test("Copy prompt copies at the press, and says what to do next", async ({ page 
   await copy(page).click();
   // On the clipboard while the shears are still going round.
   await expect.poll(() => clipboard(page), { intervals: [20], timeout: 300 }).toContain("# Task");
-  await expect(page.getByRole("status").filter({ hasText: "Pattern copied. Paste it into your coding agent." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Prompt copied. Paste it into your coding agent." })).toBeVisible();
   await expect(page.locator(".cut")).toHaveCount(0);
 });
 
@@ -120,12 +123,12 @@ test("when the clipboard refuses, the whole text is selected for copying by hand
   await expect(sheet(page).locator(".line")).not.toHaveCount(0);
 });
 
-test("a pattern that does not arrive is said, and asked for again", async ({ page }) => {
+test("a prompt that does not arrive is said, and asked for again", async ({ page }) => {
   let refuse = true;
   await page.route("**/patterns/*.json", (route) => (refuse ? route.abort() : route.continue()));
   await openRoom(page, `/themes/${first.slug}`);
   await copy(page).click();
-  await expect(page.getByText("The pattern did not arrive.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("The prompt did not arrive.", { exact: false }).first()).toBeVisible();
   await read(page).click();
   refuse = false;
   await sheet(page).getByRole("button", { name: "Try again" }).click();

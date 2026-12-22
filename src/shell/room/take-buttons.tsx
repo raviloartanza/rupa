@@ -17,7 +17,7 @@ export type Taken = {
 
 export const READY: Taken = { state: "ready" };
 
-const LABELS = { ready: "Copy prompt", copying: "Copying…", copied: "Pattern copied" };
+const LABELS = { ready: "Copy prompt", copying: "Copying…", copied: "Prompt copied" };
 
 type Props = {
   taken: Taken;
@@ -42,9 +42,9 @@ export function TakeButtons({ taken, onCopy, onDownload, onLink, onRead, reading
       </button>
       <div className="take-beside">
         {onRead && (
-          <button type="button" className="button take-read" aria-expanded={reading} aria-label="Read pattern" onClick={onRead}>
+          <button type="button" className="button take-read" aria-expanded={reading} aria-label="Read prompt" onClick={onRead}>
             <ScrollText size={18} aria-hidden="true" />
-            <span className="take-label">Read pattern</span>
+            <span className="take-label">Read prompt</span>
             <Stitch />
           </button>
         )}

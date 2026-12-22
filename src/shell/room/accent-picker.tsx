@@ -4,6 +4,7 @@
 // lightness and chroma, a hue strip, and a field for the digits. Under them, what the
 // engine makes of the colour, with the contrast it measured (FR-12).
 
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { accentTokens } from "../../engine/accent";
 import { contrast, formatOklch, hexToOklch, parseOklch } from "../../engine/colour";
@@ -210,9 +211,18 @@ export function AccentPicker({ hex, tone, locked, onTry, onChange, onSettle }: P
           Six hex digits, like #e8703a.
         </p>
       ) : (
-        <p className="ratios type-measure">
-          On the button {ratio(on, fill)} <span aria-hidden="true">·</span> as text {ratio(text, ground)}
-        </p>
+        // The engine holds every accent readable (FR-12); the figures are there to be asked for.
+        <details className="readable">
+          <summary className="type-interface">
+            <Check size={16} aria-hidden="true" />
+            Your accent stays readable
+            <span className="readable-more">Figures</span>
+            <Stitch />
+          </summary>
+          <p className="type-measure">
+            Words on the button {ratio(on, fill)}, the accent as text {ratio(text, ground)}. 4.5:1 is the least that reads well.
+          </p>
+        </details>
       )}
     </div>
   );

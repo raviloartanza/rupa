@@ -32,7 +32,7 @@ import { READY, TakeButtons, type Taken } from "./take-buttons";
 const PHONE = "(max-width: 767px)";
 const WIDTHS = { laptop: { name: "Laptop", Icon: Laptop }, phone: { name: "Phone", Icon: Smartphone } } as const;
 
-const NO_PATTERN = "The pattern did not arrive. Check your connection, then try again.";
+const NO_PATTERN = "The prompt did not arrive. Check your connection, then try again.";
 
 function useNarrow() {
   return useSyncExternalStore(
@@ -205,7 +205,7 @@ export function Room({ theme, panels }: { theme: Theme; panels: Panel[] }) {
         wrong: true,
       });
     }
-    setTaken({ state: "copied", said: "Pattern copied. Paste it into your coding agent." });
+    setTaken({ state: "copied", said: "Prompt copied. Paste it into your coding agent." });
     if (isReduced()) return;
     // Around the sheet when it is open beside the frame, else around the button.
     const paper = !narrow && sheet.current?.open ? sheet.current.querySelector(".pattern-paper") : null;

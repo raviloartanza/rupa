@@ -176,6 +176,7 @@ export function PatternSheet({ ref, open, lines, failed, onRetry, live, byHand, 
       }}
       className="pattern-sheet"
       aria-labelledby="pattern-title"
+      aria-describedby="pattern-is"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -186,15 +187,21 @@ export function PatternSheet({ ref, open, lines, failed, onRetry, live, byHand, 
         <span className="pattern-curl" aria-hidden="true" />
         <div ref={paper} className="pattern-paper">
           <header className="pattern-head">
-            <h2 id="pattern-title" className="pattern-title type-heading" tabIndex={-1}>
-              The pattern
-            </h2>
+            {/* "Pattern" is the image around it; what is in it is named plainly, beneath. */}
+            <div className="pattern-names">
+              <h2 id="pattern-title" className="pattern-title type-heading" tabIndex={-1}>
+                The pattern
+              </h2>
+              <p id="pattern-is" className="type-interface">
+                This is your prompt
+              </p>
+            </div>
             {lines && (
               <p className="pattern-measure type-measure">
                 {count(lines.lines.length - 1)} lines <span aria-hidden="true">·</span> {count(lines.text.length)} characters
               </p>
             )}
-            <button type="button" className="pattern-icon pattern-close" aria-label="Close the pattern" onClick={onClose}>
+            <button type="button" className="pattern-icon pattern-close" aria-label="Close the prompt" onClick={onClose}>
               <X size={20} aria-hidden="true" />
               <Stitch />
             </button>
@@ -221,7 +228,7 @@ export function PatternSheet({ ref, open, lines, failed, onRetry, live, byHand, 
             </div>
           )}
           {lines && !byHand && (
-            <nav className="pattern-sections" aria-label="Sections of the pattern">
+            <nav className="pattern-sections" aria-label="Sections of the prompt">
               {sections.map((section) => (
                 <button key={section.line} type="button" className="pattern-section type-measure" onClick={() => bring(body.current!, section.line, "start")}>
                   {section.title}
@@ -242,14 +249,14 @@ export function PatternSheet({ ref, open, lines, failed, onRetry, live, byHand, 
           <div ref={body} className="pattern-body type-prompt" role="region" aria-label="Prompt" tabIndex={byHand ? -1 : 0}>
             {failed ? (
               <div className="pattern-failed type-interface">
-                <p>The pattern did not arrive. Check your connection, then try again.</p>
+                <p>The prompt did not arrive. Check your connection, then try again.</p>
                 <button type="button" className="button" onClick={onRetry}>
                   Try again
                   <Stitch />
                 </button>
               </div>
             ) : !rolled ? null : !lines ? (
-              <p className="pattern-waiting type-interface">Unrolling the pattern…</p>
+              <p className="pattern-waiting type-interface">Unrolling your prompt…</p>
             ) : byHand ? (
               <textarea ref={hand} className="pattern-text type-prompt" readOnly value={lines.text} aria-label="The whole prompt" />
             ) : (

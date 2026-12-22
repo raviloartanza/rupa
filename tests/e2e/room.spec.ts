@@ -193,6 +193,16 @@ test("names its theme to whoever a link is sent to", async ({ page }) => {
   }
 });
 
+test("says the accent stays readable, and gives the figures to who asks", async ({ page }) => {
+  await openRoom(page, `/themes/${open.slug}`);
+  await turnTo(page, "accent");
+  const said = page.locator("#setting-accent .readable");
+  await expect(said.getByText("Your accent stays readable")).toBeVisible();
+  await expect(said.getByText("4.5:1", { exact: false })).toBeHidden();
+  await said.getByText("Figures").click();
+  await expect(said.locator("p")).toHaveText(/^Words on the button \d+\.\d:1, the accent as text \d+\.\d:1\./);
+});
+
 test("shows what each setting does, not only its name", async ({ page }) => {
   await openRoom(page, `/themes/${open.slug}`);
   for (const name of NAMED) {
