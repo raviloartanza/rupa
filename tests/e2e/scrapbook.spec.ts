@@ -141,10 +141,11 @@ test("picks up a note beside the pile by its pin", async ({ page }) => {
   const before = await down(note);
   await page.keyboard.press("Enter");
   await expect(note).toHaveAttribute("data-held", "");
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  // Upward: below the laptop the notes lie at the foot of their table, which nothing leaves.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(note).toHaveAttribute("data-taped", "");
-  await expect.poll(() => down(note)).toBeGreaterThan(before + 30);
+  await expect.poll(() => down(note)).toBeLessThan(before - 30);
 });
 
 test("lets nothing that lies on the table cover a key or a line to write on", async ({ page }) => {
