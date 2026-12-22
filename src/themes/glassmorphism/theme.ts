@@ -101,7 +101,7 @@ const sizes = { "leading-body": "1.6", "weight-body": "500", "weight-strong": "6
 
 export const theme: Theme = {
   slug: "glassmorphism",
-  order: 3,
+  order: 1,
   name: "Glassmorphism",
   otherNames: ["Glass UI", "Frosted glass", "Liquid glass", "Glass morphism", "Acrylic"],
   mood: "futuristic",
