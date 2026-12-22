@@ -13,7 +13,9 @@ export function EmptyRail({ onClear }: { onClear: () => void }) {
   const hanger = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isReduced()) return;
-    const swing = swinging((angle) => void (hanger.current!.style.rotate = `${angle}deg`));
+    // The element, not the ref, which is emptied before this effect is taken down.
+    const empty = hanger.current!;
+    const swing = swinging((angle) => void (empty.style.rotate = `${angle}deg`));
     swing.push(150);
     return swing.stop;
   }, []);

@@ -62,14 +62,18 @@ export function ModeCord() {
   const grip = useRef({ from: 0, pulled: 0, held: false, spent: false });
 
   useEffect(() => {
-    swing.current = swinging((angle) => void (drop.current!.style.rotate = `${angle}deg`));
+    // The element, not the ref: React empties the ref as the page is left, a frame or more
+    // before this effect is taken down.
+    const cord = drop.current!;
+    swing.current = swinging((angle) => void (cord.style.rotate = `${angle}deg`));
     return () => swing.current?.stop();
   }, []);
 
   function stretch(by: number) {
     grip.current.pulled = by;
-    drop.current!.style.setProperty("--pulled", `${by}px`);
-    drop.current!.style.setProperty("--stretch", String(1 + by / STRING));
+    // The cord may have left the page with its string still springing back.
+    drop.current?.style.setProperty("--pulled", `${by}px`);
+    drop.current?.style.setProperty("--stretch", String(1 + by / STRING));
   }
   function release() {
     if (isReduced()) return stretch(0);
