@@ -37,11 +37,19 @@ export function finish(THREE, tokens) {
     for (const [at, name] of [[0, "shine"], [0.3, "silver"], [0.49, "shade"], [0.5, "on"], [0.57, "accent"], [0.78, "silver"], [1, "shine"]]) sky.addColorStop(at, colour(name));
     pen.fillStyle = sky;
     pen.fillRect(0, 0, room.width, room.height);
-    // Lamps give a mirror its glints: two tall ones, a lime strip near the floor, one overhead.
-    for (const [name, ...box] of [["shine", 96, 36, 34, 88], ["shine", 340, 50, 12, 96], ["lime", 180, 168, 96, 14], ["accent", 400, 92, 70, 18]]) {
+    // Lamps give a mirror its glints: two tall ones and a lime strip near the floor.
+    for (const [name, ...box] of [["shine", 96, 36, 34, 88], ["shine", 340, 50, 12, 96], ["lime", 180, 168, 96, 14]]) {
       pen.fillStyle = colour(name);
       pen.fillRect(...box);
     }
+    // The accent's lamp is an arch that thins and fades out at both ends, so it lies on the metal.
+    pen.fillStyle = colour("accent");
+    for (let t = 0.02; t < 1; t += 0.02) {
+      const swell = Math.sin(Math.PI * t);
+      pen.globalAlpha = 0.22 * swell;
+      pen.beginPath(), pen.arc(362 + 148 * t, 106 - 92 * t * (1 - t), 9 * swell, 0, 7), pen.fill();
+    }
+    pen.globalAlpha = 1;
     map.needsUpdate = true;
   };
   paint(tokens);
@@ -194,11 +202,7 @@ export function mount(container, tokens) {
   build();
 
   return {
-    update: (next) => {
-      current = next;
-      look?.paint(next);
-      draw();
-    },
+    update: (next) => ((current = next), look?.paint(next), draw()),
     start: () => ((running = true), wake()),
     stop: () => ((running = false), pause()),
     dispose() {
