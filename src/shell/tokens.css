@@ -1,0 +1,41 @@
+/* The shell's tokens: DESIGN.md (Color, Layout and Spacing, Motion) under the same names. */
+
+/* Every colour holds its Day and its Evening value, and the system picks. The build
+   turns light-dark() into plain properties that follow a color-scheme declared in
+   CSS, so a chosen mode is declared here too and never set as an inline style. */
+:root {
+  color-scheme: light dark;
+}
+
+@theme static {
+  --color-*: initial;
+  --color-black: oklch(0.17 0.008 50);
+  --color-white: oklch(0.93 0.012 85);
+  --color-ground: light-dark(oklch(0.93 0.012 85), oklch(0.17 0.008 50));
+  --color-ink: light-dark(oklch(0.17 0.008 50), oklch(0.93 0.012 85));
+  --color-calico: light-dark(oklch(0.89 0.022 85), oklch(0.23 0.012 60));
+  --color-ink-soft: light-dark(oklch(0.42 0.012 60), oklch(0.74 0.015 80));
+  --color-line: light-dark(oklch(0.80 0.02 85), oklch(0.33 0.012 60));
+  --color-edge: light-dark(oklch(0.56 0.02 75), oklch(0.56 0.015 70));
+  --color-loden: light-dark(oklch(0.42 0.06 155), oklch(0.76 0.09 155));
+  --color-curtain: light-dark(oklch(0.42 0.06 155), oklch(0.30 0.045 155));
+  --color-tape: oklch(0.86 0.16 95);
+  --color-chalk: oklch(0.80 0.09 10);
+  --color-pin: light-dark(oklch(0.50 0.17 27), oklch(0.72 0.15 27));
+
+  /* The 4 px unit: DESIGN.md's steps 4 to 112 px are the utilities 1 to 28. */
+  --spacing: 0.25rem;
+
+  /* Cut cloth and paper are square. Hooks and switches use rounded-full. */
+  --radius-*: initial;
+  --radius-cut: 2px;
+
+  --transition-duration-press: 120ms;
+  --transition-duration-small: 240ms;
+  --transition-duration-sheet: 480ms;
+  --transition-duration-scene: 900ms;
+
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-gather: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-shears: cubic-bezier(0.65, 0, 0.15, 1);
+}

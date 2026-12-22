@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "../shell/tokens.css";
+@import "../shell/type.css";
+
+/* DESIGN.md gives selection to loden. */
+::selection {
+  background: var(--color-loden);
+  color: var(--color-ground);
+}

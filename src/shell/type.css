@@ -1,0 +1,68 @@
+/* The text roles of DESIGN.md (Typography), one utility each. */
+
+/* The name, "Rupa": black or white only. */
+@utility type-name {
+  font-family: var(--face-antonio);
+  font-size: 1.75rem;
+  line-height: 1;
+  font-weight: 600;
+}
+
+/* Lines of at most 14 characters. Its width, 50% to 150%, is set by the effect; 100% at rest. */
+@utility type-display {
+  font-family: var(--face-anybody);
+  font-size: clamp(3.25rem, 9.5vw, 9.5rem);
+  line-height: 0.88;
+  font-weight: 800;
+  font-stretch: 100%;
+}
+
+@utility type-title {
+  font-family: var(--face-anybody);
+  font-size: clamp(2rem, 3.6vw, 3.5rem);
+  line-height: 0.95;
+  font-weight: 750;
+  font-stretch: 85%;
+}
+
+@utility type-heading {
+  font-family: var(--face-anybody);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  font-weight: 700;
+  font-stretch: 95%;
+}
+
+/* Lines of at most 65 characters. */
+@utility type-body {
+  font-family: var(--face-instrument);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-weight: 400;
+}
+
+@utility type-interface {
+  font-family: var(--face-instrument);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 550;
+}
+
+/* For what is measured. */
+@utility type-measure {
+  font-family: var(--face-martian);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 400;
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* For what is copied. */
+@utility type-prompt {
+  font-family: var(--face-martian);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  font-weight: 350;
+  font-stretch: 87.5%;
+}
