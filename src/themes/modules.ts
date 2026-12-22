@@ -21,4 +21,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./terminal/motion.js"),
     object: () => import("./terminal/object.js"),
   },
+  swiss: {
+    motion: () => import("./swiss/motion.js"),
+    object: () => import("./swiss/object.js"),
+  },
 };
