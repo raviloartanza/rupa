@@ -65,7 +65,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .view-label b { margin-right: var(--space-sm); color: var(--color-accent-text); }
 .drawing { min-width: 0; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "words drawing" "parts drawing"; align-content: start; gap: var(--space-xl); min-height: calc(100svh - 6rem); padding-top: var(--space-xl); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "words drawing" "parts drawing"; align-content: start; gap: var(--space-xl); min-height: min(calc(100svh - 6rem), 40rem); padding-top: var(--space-xl); }
 .hero-words { grid-area: words; display: grid; justify-items: start; align-content: start; gap: var(--space-lg); }
 .hero .drawing { grid-area: drawing; align-self: center; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-md); }
