@@ -11,8 +11,12 @@ import type { Pattern, Theme } from "../../src/engine/types";
 import { themes } from "../../src/themes";
 import { choose, curtain, openRoom, sheet, turnTo, wears } from "./room";
 
-/** A theme with nothing locked, so that every step of the way is open. */
-const open = themes.find((theme) => !Object.keys(theme.locks).length)!;
+/**
+ * A theme with nothing locked, so that every step of the way is open, and one that is quick
+ * to draw without a graphics card, as these engines are in CI. It hangs second, so that a
+ * phone shows its edge from the start.
+ */
+const open = themes.find((theme) => theme.slug === "neobrutalism")!;
 
 // The panels of a rail nobody has touched breathe, and so never stand still for a press.
 const HUNG = { force: true };

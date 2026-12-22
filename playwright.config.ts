@@ -19,8 +19,6 @@ const others = process.env.CI
     ].map(({ name, use }) => ({
       name,
       testMatch: "browsers.spec.ts",
-      // The whole way through a room drawn that way takes more than the usual half minute.
-      timeout: 60_000,
       expect: { timeout: 12_000 },
       use: { ...use, trace: "retain-on-failure" as const },
     }))
