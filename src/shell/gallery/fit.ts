@@ -7,7 +7,7 @@ export type Advance = [narrow: number, normal: number, wide: number];
 const NARROW = 50;
 const WIDE = 150;
 /** DESIGN.md: how far from the pointer a letter still lets itself out. */
-const REACH = 220;
+export const REACH = 220;
 
 const within = (width: number) => Math.min(Math.max(width, NARROW), WIDE);
 

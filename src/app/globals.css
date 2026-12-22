@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "../shell/tokens.css";
 @import "../shell/type.css";
+@import "../shell/shell.css";
+@import "../shell/gallery/gallery.css";
 
 /* DESIGN.md gives selection to loden. */
 ::selection {

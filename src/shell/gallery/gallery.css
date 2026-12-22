@@ -1,0 +1,823 @@
+/* The gallery (DESIGN.md, Layout): the first screen is the whole of it. */
+
+.gallery {
+  --bar-height: 5.5rem;
+  --panel-gap: 1.75rem;
+  /* 300 by 400 px at 1440 by 900, at most 44% or so of the window, and clear of the bar. */
+  --panel-height: max(15rem, min(25rem, 44.5vh, 60vh - 2.875rem - var(--bar-height)));
+  --panel-width: calc(var(--panel-height) * 0.75);
+  /* The middle of the rail, from the top of the page. */
+  --rail-at: 40vh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+@media (min-width: 1536px) {
+  .gallery {
+    --bar-height: 4rem;
+  }
+}
+@media (max-width: 1023px) {
+  .gallery {
+    --bar-height: 4rem;
+    --panel-width: 15rem;
+  }
+}
+@media (max-width: 767px) {
+  .gallery {
+    --panel-gap: 1.25rem;
+    --panel-width: 68vw;
+  }
+}
+
+.lede {
+  position: relative;
+  z-index: 1;
+  padding: 0.625rem var(--pad) 0;
+  /* The tape's hook reaches past the screen at its full length. */
+  overflow-x: clip;
+}
+.display-line {
+  position: relative;
+  margin-left: -0.03em;
+}
+@media (min-width: 768px) {
+  .display-line {
+    font-stretch: 93%;
+  }
+}
+@media (min-width: 1024px) {
+  /* On a short window the line gives way to the rail. */
+  .display-line {
+    font-size: clamp(3.25rem, min(9.5vw, 13vh), 8.125rem);
+  }
+}
+
+/* The tape measure: yellow, held by an ink border, with its case and its metal hook. */
+.tape {
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.tape-case {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 8px 2px 2px 8px;
+  background:
+    radial-gradient(circle, var(--color-ink) 0 3px, transparent 3.5px),
+    var(--color-calico);
+}
+.tape-window {
+  position: relative;
+  flex: 1;
+  height: 1.5rem;
+}
+.tape-clip {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+.tape-strip {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-block: 1.5px solid var(--color-black);
+  background-color: var(--color-tape);
+  background-image:
+    linear-gradient(to left, var(--color-black) 1px, transparent 1px),
+    linear-gradient(to left, var(--color-black) 1px, transparent 1px);
+  background-position: right bottom;
+  background-repeat: repeat-x;
+  background-size:
+    10px 5px,
+    50px 9px;
+  color: var(--color-black);
+}
+.tape-strip span {
+  position: absolute;
+  top: 0;
+  translate: 50% 0;
+  font-family: var(--face-martian);
+  font-size: 0.625rem;
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.tape-hook {
+  position: absolute;
+  inset-block: -3px;
+  left: 0;
+  width: 0.75rem;
+  border-radius: 2px;
+  background: var(--color-ink);
+  cursor: grab;
+}
+/* A finger needs more than the hook to take hold of. */
+.tape-hook::before {
+  content: "";
+  position: absolute;
+  inset: -9px -16px;
+}
+.tape-reading {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-cut);
+  background: var(--color-ground);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* On touch it lies across the whole screen, and a finger pulls it from the edge. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .tape {
+    margin-inline: calc(-1 * var(--pad));
+  }
+  .tape-case {
+    display: none;
+  }
+}
+
+/* The rail and what hangs from it. Every measure of a hanger and its cloth is a share of
+   the panel's width, in the units of rail/outline.ts. */
+.rail-view {
+  position: absolute;
+  top: calc(var(--rail-at) - var(--panel-width) * 0.06);
+  right: 0;
+  left: 0;
+  overflow-x: clip;
+  padding-bottom: 0.75rem;
+}
+@media (max-width: 767px) {
+  .rail-view {
+    position: relative;
+    top: 0;
+    margin-top: 0.75rem;
+  }
+}
+.rail-line {
+  position: absolute;
+  top: calc(var(--panel-width) * 0.038);
+  left: 0;
+  width: 100%;
+  height: calc(var(--panel-width) * 0.044);
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-ink);
+  animation: draw-across var(--transition-duration-scene) var(--ease-settle) both;
+}
+.rail-line path {
+  vector-effect: non-scaling-stroke;
+}
+.rail-line .chalk-line {
+  stroke-width: 1.6;
+}
+.rail-line .chalk-grain {
+  stroke-width: 3.5;
+  stroke-dasharray: 1 3 2 5 1 2 3 4;
+  opacity: 0.28;
+}
+.rail-line .chalk-shine {
+  stroke-width: 1;
+  stroke-dasharray: 46 12 3 22 18 16;
+  opacity: 0.35;
+}
+@keyframes draw-across {
+  from {
+    clip-path: inset(-12px 100% -12px 0);
+  }
+  to {
+    clip-path: inset(-12px 0 -12px 0);
+  }
+}
+
+.track {
+  position: relative;
+  display: flex;
+  gap: var(--panel-gap);
+  width: max-content;
+  padding-inline: var(--pad);
+}
+@media (max-width: 767px) {
+  .track {
+    padding-inline: calc((100vw - var(--panel-width)) / 2);
+  }
+}
+.hung {
+  position: relative;
+  flex: none;
+  width: var(--panel-width);
+  container-type: inline-size;
+  outline: none;
+}
+/* Not the hidden attribute, which nothing can override: a panel is shown again while it
+   drops off the rail (rail-control.ts). */
+.hung[data-off] {
+  display: none;
+}
+.breath,
+.sway {
+  position: relative;
+  transform-origin: 50% 6cqw;
+}
+/* Until it is first touched the rail breathes, under 1 degree. */
+.rail-view[data-arrangement="rail"]:not([data-touched]) .breath {
+  animation: breathe 3.2s ease-in-out calc(var(--order) * -0.7s) infinite alternate;
+}
+@keyframes breathe {
+  from {
+    rotate: -0.7deg;
+  }
+  to {
+    rotate: 0.7deg;
+  }
+}
+.sway {
+  /* The cloth starts under the hanger, 21 units below the top. */
+  padding-top: 21cqw;
+}
+.hem {
+  position: relative;
+  transform-origin: 50% 0;
+  transition:
+    scale var(--transition-duration-sheet) var(--ease-settle),
+    translate var(--transition-duration-sheet) var(--ease-settle);
+}
+.hanger {
+  position: absolute;
+  top: 0;
+  left: 14cqw;
+  width: 72cqw;
+  height: 25cqw;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.hanger .chalk-line {
+  stroke-width: 0.8;
+  stroke-dasharray: 1 1;
+  animation: chalk-draw var(--transition-duration-scene) var(--ease-settle) calc(240ms + min(var(--order, 0), 8) * 40ms) both;
+}
+.hanger .chalk-grain {
+  stroke-width: 1.7;
+  stroke-dasharray: 0.5 1.3 1 2 0.4 1.6;
+  opacity: 0.25;
+  animation: fade-in var(--transition-duration-sheet) calc(600ms + min(var(--order, 0), 8) * 40ms) both;
+}
+.rail-view[data-arranged] .hanger path {
+  animation: none;
+}
+/* The empty one was left hanging: it swings, and is not drawn anew. */
+.empty-rail .hanger path {
+  animation: none;
+}
+.hanger .clip {
+  stroke-width: 0.6;
+}
+.hanger .clip rect {
+  fill: var(--color-ground);
+}
+@keyframes chalk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* One flat shadow of ink, which swings with its cloth. */
+.cloth-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-cut);
+  background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  translate: 4cqw 4.5cqw;
+  transition: translate var(--transition-duration-small) var(--ease-settle);
+}
+/* Cloth: calico with a faint weave. */
+.cloth {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100cqw;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-cut);
+  background-color: var(--color-calico);
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--color-ink) 4%, transparent) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--color-ink) 4%, transparent) 0 1px, transparent 1px 3px);
+  user-select: none;
+}
+.cloth-theme {
+  display: flex;
+  flex-direction: column;
+  transition: scale var(--transition-duration-press) var(--ease-settle);
+}
+.cloth-theme:active {
+  scale: 0.99;
+}
+.cloth-still {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 3cqw 3cqw 0;
+  overflow: hidden;
+}
+.cloth-still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transform-origin: 50% 30%;
+  transition: scale var(--transition-duration-sheet) var(--ease-settle);
+}
+.cloth-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 2cqw;
+  margin-inline: 3cqw;
+  padding: 3.5cqw 2cqw;
+}
+.cloth-label .type-heading {
+  font-size: min(1.375rem, 8.2cqw);
+}
+.cloth-label .type-interface {
+  font-size: min(0.9375rem, 6.4cqw);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cloth-theme:hover .cloth-still img {
+    scale: 1.05;
+  }
+  .hung:hover .cloth-shadow {
+    translate: 6cqw 7cqw;
+  }
+}
+.altered {
+  position: absolute;
+  top: 5cqw;
+  right: -2cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-cut);
+  background: var(--color-chalk);
+  color: var(--color-black);
+}
+.altered svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.altered path {
+  stroke-dasharray: 1 1;
+  animation: chalk-draw var(--transition-duration-small) var(--ease-settle) both;
+}
+.altered path + path {
+  animation-delay: var(--transition-duration-small);
+}
+
+/* A theme not yet cut: its piece marked out in chalk on plain calico. */
+.cloth-plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3cqw;
+  padding: 12cqw;
+  text-align: center;
+}
+.pattern-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 7 5;
+  opacity: 0.5;
+}
+.pattern-marks path {
+  vector-effect: non-scaling-stroke;
+}
+.pattern-marks path + path {
+  stroke-dasharray: none;
+  translate: 0 27%;
+  scale: 1 0.6;
+  transform-origin: 50% 50%;
+}
+.cloth-name {
+  position: relative;
+  font-family: var(--face-anybody);
+  font-size: 13cqw;
+  font-weight: 750;
+  line-height: 0.95;
+}
+.cloth-plain > p {
+  position: relative;
+}
+.cloth-state {
+  position: absolute !important;
+  bottom: 12cqw;
+  color: var(--color-ink-soft);
+}
+.hung:focus-visible .cloth {
+  outline: 2px solid var(--color-loden);
+  outline-offset: 2px;
+}
+.hung:focus-visible .stitch-around {
+  opacity: 1;
+  animation: sew-around var(--transition-duration-small) var(--ease-settle) both;
+}
+
+/* The one picked steps forward. */
+.hung[data-picked] {
+  z-index: 2;
+}
+/* It grows upward from its lower edge, clear of the bar: the cloth is 4/3 of the
+   panel's width high. */
+.hung[data-picked] .hem {
+  scale: 1.06;
+  translate: 0 -8cqw;
+}
+.hung[data-picked] .cloth {
+  outline: 2px solid var(--color-loden);
+  outline-offset: 2px;
+}
+
+/* The wall: every theme at once, each row hung on a rail of its own. */
+.rail-segment {
+  display: none;
+}
+.gallery[data-arrangement="wall"] .rail-view {
+  position: static;
+  overflow: visible;
+  margin-top: 1rem;
+}
+.gallery[data-arrangement="wall"] .rail-line {
+  display: none;
+}
+.gallery[data-arrangement="wall"] .track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem var(--column-gap);
+  width: auto;
+  padding-inline: var(--pad);
+  padding-bottom: 2rem;
+  --column-gap: 1rem;
+}
+@media (min-width: 768px) {
+  .gallery[data-arrangement="wall"] .track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --column-gap: 1.75rem;
+  }
+}
+@media (min-width: 1024px) {
+  .gallery[data-arrangement="wall"] .track {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.gallery[data-arrangement="wall"] .hung {
+  width: auto;
+}
+.gallery[data-arrangement="wall"] .rail-segment {
+  position: absolute;
+  display: block;
+  top: 3.8cqw;
+  right: calc(var(--column-gap) / -2);
+  left: calc(var(--column-gap) / -2);
+  height: 4.4cqw;
+  border-block: 1.5px solid var(--color-ink);
+}
+
+/* Nothing matches: a bare hanger, and the way back. */
+.empty-rail {
+  position: absolute;
+  top: calc(var(--rail-at) - var(--panel-width) * 0.06);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: var(--pad);
+  text-align: center;
+  pointer-events: none;
+}
+.empty-rail button {
+  pointer-events: auto;
+}
+.empty-hanger {
+  position: relative;
+  width: var(--panel-width);
+  height: calc(var(--panel-width) * 0.3);
+  container-type: inline-size;
+  transform-origin: 50% calc(var(--panel-width) * 0.06);
+}
+.gallery[data-arrangement="wall"] .empty-rail {
+  position: static;
+}
+@media (max-width: 767px) {
+  .empty-rail {
+    position: static;
+    margin-top: calc(var(--panel-width) * -0.1);
+  }
+}
+
+/* The bar at the foot: filters, the count, the arrangement, "Pick for me". */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: var(--bar-height);
+  margin-top: auto;
+  padding: 0.5rem var(--pad);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-ground);
+}
+.bar-labels {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+}
+.label-group {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.label-title {
+  margin-right: 0.125rem;
+  color: var(--color-ink-soft);
+}
+.label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.125rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-cut);
+  background: var(--color-calico);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    scale var(--transition-duration-press) var(--ease-settle),
+    background-color var(--transition-duration-press);
+}
+.label:hover:not(:disabled) {
+  background: var(--color-calico-hover);
+}
+.label:active:not(:disabled) {
+  background: var(--color-calico-active);
+  scale: 0.96;
+}
+.label[aria-pressed="true"] {
+  border-color: var(--color-loden);
+  box-shadow: inset 0 0 0 1px var(--color-loden);
+  background: var(--color-ground);
+}
+.label:disabled {
+  border-color: var(--color-line);
+  border-style: dashed;
+  background: none;
+  color: var(--color-ink-soft);
+  cursor: default;
+}
+.bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+.bar-count {
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+}
+.gallery .bar-open,
+.search.search-bar {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .bar-labels {
+    display: none;
+  }
+  .gallery .bar-open {
+    display: inline-flex;
+  }
+}
+@media (max-width: 767px) {
+  .bar {
+    position: fixed;
+    right: 0;
+    left: 0;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .bar-end {
+    gap: 0.5rem;
+  }
+  /* The two that are icons only; the sheet's buttons keep their words and padding. */
+  .bar-open,
+  .bar-pick {
+    min-width: 2.75rem;
+    padding: 0;
+  }
+  .bar .switch-option {
+    padding: 0;
+  }
+  /* Named for a screen reader; drawn as its icon. */
+  .bar-word,
+  .bar-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .search.search-bar {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .search.search-top {
+    display: none;
+  }
+  .gallery-main {
+    padding-bottom: 5rem;
+  }
+  .gallery + .footer {
+    padding-bottom: 5.5rem;
+  }
+}
+@media (pointer: coarse) {
+  .label {
+    min-height: 2.75rem;
+  }
+}
+.bar-chosen {
+  min-width: 1.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  text-align: center;
+}
+
+/* The search field. Its tape is pulled out along its foot as it is typed in. */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-cut);
+  background: var(--color-calico);
+  --least: 0;
+}
+.search > svg {
+  flex: none;
+}
+.search:focus-within {
+  --least: 0.18;
+  outline: 2px solid var(--color-loden);
+  outline-offset: 2px;
+}
+.search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  font-family: var(--face-instrument);
+  font-size: 1rem;
+  outline: none;
+}
+.search input::placeholder {
+  color: var(--color-ink-soft);
+}
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.search-reading {
+  white-space: nowrap;
+}
+.search-clear {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.625rem;
+  margin-right: -0.75rem;
+  cursor: pointer;
+}
+.search-clear .stitch-around {
+  inset: 2px;
+}
+.search-tape {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 7px;
+  overflow: clip;
+  pointer-events: none;
+}
+.search-tape > span {
+  position: absolute;
+  inset: 0;
+  border-right: 3px solid var(--color-ink);
+  background: repeating-linear-gradient(90deg, var(--color-ink) 0 1px, transparent 1px 6px) bottom / 100% 5px no-repeat;
+  translate: calc((max(var(--pulled), var(--least)) - 1) * 100%) 0;
+  transition: translate var(--transition-duration-small) var(--ease-settle);
+}
+@media (max-width: 767px) {
+  .search-bar > svg {
+    display: none;
+  }
+}
+
+/* The filters of the tablet and the phone, a sheet from the bottom. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1.5px solid var(--color-ink);
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+.sheet::backdrop {
+  background: color-mix(in oklab, var(--color-black) 45%, transparent);
+}
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem var(--pad) calc(1.25rem + env(safe-area-inset-bottom));
+}
+.sheet .label-group {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.sheet .label-title {
+  flex-basis: 100%;
+}
+.sheet-end {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-line,
+  .hanger path,
+  .altered path,
+  .stitch {
+    animation: none !important;
+  }
+  .rail-view .breath {
+    animation: none !important;
+  }
+  .hem,
+  .cloth-shadow,
+  .cloth-still img,
+  .search-tape > span {
+    transition: none;
+  }
+}

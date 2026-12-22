@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { anybody, antonio, instrument, martian } from "@/shell/fonts";
+import { MODE_SCRIPT } from "@/shell/mode";
 import { SITE_URL } from "@/site";
 import "../globals.css";
 
@@ -17,7 +18,13 @@ const faces = [antonio, anybody, instrument, martian].map((face) => face.variabl
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={faces}>
+    // The script below may set data-mode before React runs.
+    <html lang="en" className={faces} suppressHydrationWarning>
+      <head>
+        {/* A chosen mode has to be in place before the first paint. The script is a constant of our own. */}
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
+        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+      </head>
       <body className="type-body bg-ground text-ink antialiased">{children}</body>
     </html>
   );

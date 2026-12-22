@@ -6,6 +6,13 @@
 :root {
   color-scheme: light dark;
 }
+/* A mode the visitor chose (shell/mode.ts). */
+:root[data-mode="day"] {
+  color-scheme: light;
+}
+:root[data-mode="evening"] {
+  color-scheme: dark;
+}
 
 @theme static {
   --color-*: initial;
@@ -22,6 +29,10 @@
   --color-tape: oklch(0.86 0.16 95);
   --color-chalk: oklch(0.80 0.09 10);
   --color-pin: light-dark(oklch(0.50 0.17 27), oklch(0.72 0.15 27));
+
+  /* Hover moves a token's lightness by 0.04 and active by 0.08, away from the ground. */
+  --color-calico-hover: light-dark(oklch(0.85 0.022 85), oklch(0.27 0.012 60));
+  --color-calico-active: light-dark(oklch(0.81 0.022 85), oklch(0.31 0.012 60));
 
   /* The 4 px unit: DESIGN.md's steps 4 to 112 px are the utilities 1 to 28. */
   --spacing: 0.25rem;
