@@ -8,14 +8,20 @@ const laptop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 
 // Firefox and WebKit run the journey that matters (PRD, NFR-07), in CI, which has them:
-// this machine has Chromium only. A trace is all there is to read of a failure there.
+// this machine has Chromium only. They draw without a graphics card there, and slowly, and
+// a trace is all there is to read of a failure.
 const safari = devices["Desktop Safari"];
 const others = process.env.CI
   ? [
       { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: laptop } },
       { name: "webkit", use: { ...safari, viewport: laptop } },
       { name: "webkit-phone", use: { ...safari, viewport: phone, hasTouch: true, isMobile: true } },
-    ].map(({ name, use }) => ({ name, testMatch: "browsers.spec.ts", use: { ...use, trace: "retain-on-failure" as const } }))
+    ].map(({ name, use }) => ({
+      name,
+      testMatch: "browsers.spec.ts",
+      expect: { timeout: 12_000 },
+      use: { ...use, trace: "retain-on-failure" as const },
+    }))
   : [];
 
 export default defineConfig({
