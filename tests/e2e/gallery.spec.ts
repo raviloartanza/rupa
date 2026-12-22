@@ -526,19 +526,26 @@ test.describe("search and filters", () => {
 });
 
 test.describe("at twice the text size", () => {
-  test("lets the Filters button take the labels' place, and nothing runs off sideways", async ({ page }) => {
+  test("lets the Filters button take the labels' place, and nothing runs off sideways", async ({ page }, { project }) => {
     await open(page);
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     const bar = page.getByRole("region", { name: "Filters and arrangement" });
     await expect(bar.getByRole("button", { name: /^Filters/ })).toBeVisible();
     await expect(bar.getByRole("group", { name: "Mood" })).toBeHidden();
-    const past = () =>
-      page.evaluate(() => {
-        const controls = [...document.querySelectorAll<HTMLElement>(".bar button, .bar input")];
-        const outside = controls.filter((el) => el.offsetWidth && !el.closest("dialog") && el.getBoundingClientRect().right > innerWidth + 1);
-        return { sideways: document.documentElement.scrollWidth - innerWidth, outside: outside.length };
-      });
-    await expect.poll(past).toEqual({ sideways: 0, outside: 0 });
+    // Measured against the screen: a touch screen's page grows with what runs off it, and
+    // `innerWidth` with it.
+    const past = (width: number) =>
+      page.evaluate((width) => {
+        const controls = [...document.querySelectorAll<HTMLElement>(".top-bar button, .top-bar input, .bar button, .bar input")];
+        const outside = controls.filter((el) => el.offsetWidth && !el.closest("dialog") && el.getBoundingClientRect().right > width + 1);
+        return { sideways: Math.max(document.documentElement.scrollWidth - width, 0), outside: outside.length };
+      }, width);
+    const screen = page.viewportSize()!;
+    // The phone's run takes the narrowest screen too (DESIGN.md).
+    for (const width of project.name === "phone" ? [screen.width, 320] : [screen.width]) {
+      await page.setViewportSize({ width, height: screen.height });
+      await expect.poll(() => past(width), `${width} px`).toEqual({ sideways: 0, outside: 0 });
+    }
     // And the filters still work from the sheet.
     const sheet = await filters(page);
     await sheet.getByRole("group", { name: "Mood" }).getByRole("button", { name: titled(first.mood) }).click();
