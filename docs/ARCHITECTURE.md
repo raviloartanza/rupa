@@ -15,7 +15,7 @@ The one idea everything rests on: **a theme is written once, and both the frame 
 | Theme styling | Plain CSS with custom properties, one stylesheet per theme, no Tailwind | Deviation inside a frame only (FR-17, FR-23): the prompt carries this stylesheet as it is, and it has to work in a project that has no Tailwind |
 | Theme motion | CSS and plain JavaScript, no library | The same reason: a user's agent needs to install nothing for it |
 | 3D | `three`, used directly without React | FR-21, and the swinging rail. An object is a plain module, so its source runs in any stack. One WebGL library serves both. Curtains.js draws planes only and its repository has rested since April 2025 |
-| Shell animation | `gsap` with Draggable, Inertia, Flip, DrawSVG, SplitText, and ScrollTrigger | The effects of DESIGN.md are long sequences over many elements, a rail thrown with inertia, and panels that travel between arrangements. Motion would need its paid extras or hand-written parts for the drawn lines and the split text. [Its licence](https://gsap.com/community/standard-license/) forbids use in tools that let users build animations visually in competition with Webflow. Rupa is not one: GSAP moves the shell only, no theme and no prompt contains it, and the motion setting picks between ready-made options. A feature that lets visitors author animation would need another engine |
+| Shell animation | `gsap` with Draggable, Inertia, Flip, SplitText, CustomEase, DrawSVG, and ScrollTrigger (the gallery registers the first five and draws its chalk lines with CSS) | The effects of DESIGN.md are long sequences over many elements, a rail thrown with inertia, and panels that travel between arrangements. Motion would need its paid extras or hand-written parts for the drawn lines and the split text. [Its licence](https://gsap.com/community/standard-license/) forbids use in tools that let users build animations visually in competition with Webflow. Rupa is not one: GSAP moves the shell only, no theme and no prompt contains it, and the motion setting picks between ready-made options. A feature that lets visitors author animation would need another engine |
 | Page transition | The browser's View Transitions API | The browser alone is enough; a browser without it changes pages without the travel |
 | Icons | `lucide-react` | Interface icons of the shell |
 | Accessibility test | `@axe-core/playwright`, development only | NFR-04 asks for a measured result |
@@ -43,15 +43,15 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 | **App screen** (`src/app-screen/`) | The one application every theme dresses: its markup and content | Any theme |
 | **Shell** (`src/shell/`) | Gallery, fitting room, alterations, pattern sheet, mode | How a theme is drawn |
 | **Motion engine** (`src/motion/`) | The one `gsap.matchMedia()` context, the durations and curves of DESIGN.md, the swing | What it moves |
-| **Rail scene** (`src/rail/`) | The WebGL rail, hangers, and cloth that take the place of the drawing | Themes; it is given pictures and positions |
+| **Rail scene** (`src/rail/`) | The drawn rail and hangers, the outline they share with the metal (`outline.ts`), the rail's position and speed (`state.ts`), and the WebGL rail, hangers, and cloth that take the place of the drawing | Themes; it is given pictures and positions |
 
 - **A frame is an `iframe` of the same origin.** A theme's styles, typefaces, and width-dependent layout stay inside it, and the phone view is a real 390 px page. It is also the page FR-08 opens at full size.
-- **The app screen is one component without styles.** Each theme dresses the same markup through its `recipes.css`, as CSS Zen Garden did. This keeps the themes comparable (FR-07) and makes sure the recipes cover every interface part. A theme may place decoration in the slots the component offers; it does not change the markup.
+- **The app screen is one component without styles.** Each theme dresses the same markup through its `recipes.css`, as CSS Zen Garden did. This keeps the themes comparable (FR-07) and makes sure the recipes cover every interface part. A theme may place decoration in the slots the component offers; it does not change the markup. A theme may also ask for the chart as two lines in place of bars (`chart: "lines"`).
 - **A theme uses no library but `three`,** and that only in `object.js`.
 
 ### An object
 
-`object.js` is one plain module, at most 220 lines, with its parts in this order: `shape(THREE)` returns the geometry; `finish(THREE, tokens)` returns materials and lights; `mount(container, tokens)` starts it and returns `{ update(tokens), start(), stop(), dispose() }`. Swapping the shape touches the first function only (FR-21).
+`object.js` is one plain module, at most 220 lines, with its parts in this order: `shape(THREE)` returns the geometry; `finish(THREE, tokens)` returns materials and lights; `mount(container, tokens)` starts it and returns `{ update(tokens), start(), stop(), dispose() }`. Swapping the shape touches the first function only (FR-21). The sentence that says how to swap the shape is written in each theme's own prose, in that object's terms.
 
 - A still stands in its place first. The live object is fetched when the page is idle and starts at the visitor's first movement, touch, scroll, or key press. It compiles with `renderer.compileAsync()`, so the first interaction is not blocked.
 - It stops when it is out of view or the page is hidden. Under reduced motion it draws one frame and stops.
@@ -72,7 +72,7 @@ type Theme = {
   goodFor: ('marketing' | 'product' | 'portfolio' | 'commerce' | 'events')[]
   summary: string                                   // one line under the name
   accent: Oklch                                     // the default cut's accent
-  baseTones: BaseTone[]                             // 3 or 4, each 'light' or 'dark', with its colour tokens
+  baseTones: BaseTone[]                             // 3 or 4, each 'light' or 'dark', with its colour tokens and, where the theme needs them, colours of its own named under its slug (own), the same names in every tone
   types: TypeOption[]                               // 3 or 4 pairs, each with its scale
   corners: Option[]; densities: Option[]; motions: Option[]
   locks: Partial<Record<SettingName, string>>       // the reason, shown to the visitor; at most two
@@ -88,7 +88,7 @@ type Fitting = { slug: string; settings: Settings } // only what differs from th
 
 ## Data Flow
 
-1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes.
+1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes. Tokens a theme never reads are listed there and left out of its prompt.
 2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched when the page is idle, so copying is instant.
 3. **Change a setting.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root; styles follow without a reload, and `update()` tells the object.
 4. **Prompt.** The engine puts the tokens into the document. Only token lines depend on settings, so the changed lines are those that differ from the default cut's document.
@@ -121,8 +121,8 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | Kind | Covers |
 | --- | --- |
 | Unit | The engine in full: every option of every theme resolves; no accent out of a wide sample breaks the contrast of FR-12; settings survive the way to an address and back; hostile values fall back; the prompt has every section, stays under NFR-06, and names no value that is not a token |
-| Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length |
-| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields |
+| Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length, own colours given by every tone under the slug, no part of the shared markup hidden, no time value read without its unit |
+| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields, and every state and level at 3:1 |
 | Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
 | Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). The PO's decision: it runs on one theme, Claymorphism, before the others are built, because what it teaches changes the standard for all of them. Claymorphism is among the hardest to carry over (layered shadows, an object that dents, elastic motion), so its passing says the most about the rest. If it fails, the standard is corrected and the same theme is checked again; once it passes, the others rely on the theme contract |
 

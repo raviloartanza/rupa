@@ -151,7 +151,7 @@ The PO's decision: every theme carries one 3D object, generic enough to be swapp
 
 - **Defines it.** Face `#C0C0C0`, shadow `#808080`, highlight `#FFFFFF`, light `#E0E0E0`, frame `#000000`, title and selection `#000080`, desktop `#008080`. Light from the upper left. A bevel is two 1 px rings: raised buttons, sunken when pressed; fields sunken twice, status fields once; group boxes etched. Bold title bars.
 - **Done well.** No needless nesting, and no 3D on what is not interactive. Grey text on the face colour reaches 2.17:1, so it is only for disabled controls.
-- **Typefaces.** Arimo, with Silkscreen for small labels and Pixelify Sans for headings.
+- **Typefaces.** Pixelify Sans for headings over Arimo; the other fittings set Silkscreen over Arimo, or VT323 over IBM Plex Mono.
 - **Risk.** Microsoft's logos, icons, and trade dress need a licence (x): icons are original, and "Windows" is not in the theme's name.
 - **Sources.** https://techshelps.github.io/MSDN/WINGUIDE/S118D6.htm (mirror) and https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-drawedge and https://goma.googlesource.com/wine/+/refs/tags/wine-20010824/windows/syscolor.c and https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks
 
