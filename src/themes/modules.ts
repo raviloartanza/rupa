@@ -37,4 +37,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./blueprint/motion.js"),
     object: () => import("./blueprint/object.js"),
   },
+  "art-deco": {
+    motion: () => import("./art-deco/motion.js"),
+    object: () => import("./art-deco/object.js"),
+  },
 };
