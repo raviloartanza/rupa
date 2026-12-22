@@ -171,10 +171,13 @@ test.describe("the rail", () => {
   test("keeps the headline, the tape, the rail, and the bar clear of each other", async ({ page, viewport }) => {
     test.skip(viewport!.width < 1024, "the first screen holds all of it on the laptop");
     await page.emulateMedia({ reducedMotion: "reduce" }); // nothing breathes while it is measured
-    for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768]]) {
+    for (const [width, height] of [[1440, 900], [1366, 768], [1360, 768], [1280, 720], [1024, 768]]) {
       await page.setViewportSize({ width, height });
       // With a filter chosen, when the bar holds the most.
       await open(page, `/?tone=${panelOf(first).tones[0]}`);
+      // And with the counts of a full rail: a tone or a use reaches two digits, and the
+      // labels must still keep their rows.
+      await page.locator('.bar [role="group"]:not([aria-label="Mood"]) .label .type-measure').evaluateAll((counts) => counts.forEach((count) => (count.textContent = "15")));
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}x${height}`).toBeLessThanOrEqual(width);
       const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
       const [tape, rail, cloth, bar] = [await box(".tape-window"), await box(".rail-line"), await box(".cloth"), await box(".bar")];
