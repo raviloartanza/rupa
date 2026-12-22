@@ -52,18 +52,18 @@ export function ThemePanel({ panel, hidden, order, altered }: { panel: Panel; hi
           />
         </span>
         <span className="cloth-label">
-          <span className="type-heading">{panel.name}</span>
-          <span className="sr-only">, </span>
+          <span className="type-heading">{panel.name}</span>{" "}
           <span className="type-interface text-ink-soft">{titled(panel.mood)}</span>
         </span>
         {altered && (
           <span className="altered type-interface">
-            <span className="sr-only">, </span>Altered
-            {/* A tailor's cross in two strokes. */}
+            {/* A tailor's cross in two strokes, before the word: after it, it would read as a
+                button that dismisses. */}
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path pathLength={1} d="M3 3.5 13 12.5" />
               <path pathLength={1} d="M12.5 3 3.5 13" />
             </svg>
+            Altered
           </span>
         )}
         <Stitch />

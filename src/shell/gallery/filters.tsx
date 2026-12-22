@@ -92,9 +92,18 @@ export function FilterBar({ count, none, arrangement, onArrangement, onPick, onC
         <Stitch />
       </button>
       <div className="bar-end">
-        <p className="bar-count type-measure" role="status">
-          {count}
-        </p>
+        <div className="bar-tally">
+          <p className="bar-count type-measure" role="status">
+            {count}
+          </p>
+          {/* Below the laptop the sheet has it. */}
+          {chosen > 0 && (
+            <button type="button" className="button button-quiet bar-clear" aria-label="Clear filters" onClick={onClear}>
+              Clear
+              <Stitch />
+            </button>
+          )}
+        </div>
         <div role="group" aria-label="Arrangement" className="switch">
           {(
             [

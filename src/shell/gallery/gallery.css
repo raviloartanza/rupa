@@ -1,10 +1,11 @@
 /* The gallery (DESIGN.md, Layout): the first screen is the whole of it. */
 
 .gallery {
-  --bar-height: 5.5rem;
+  /* The filters wrap into three rows, and into two from 1360 px. */
+  --bar-height: 8.25rem;
   --panel-gap: 1.75rem;
   /* 300 by 400 px at 1440 by 900, at most 44% or so of the window, and clear of the bar. */
-  --panel-height: max(15rem, min(25rem, 44.5vh, 60vh - 2.875rem - var(--bar-height)));
+  --panel-height: max(12rem, min(25rem, 44.5vh, 60vh - 2.875rem - var(--bar-height)));
   --panel-width: calc(var(--panel-height) * 0.75);
   /* The middle of the rail, from the top of the page. */
   --rail-at: 40vh;
@@ -13,9 +14,9 @@
   flex-direction: column;
   min-height: 100dvh;
 }
-@media (min-width: 1536px) {
+@media (min-width: 1360px) {
   .gallery {
-    --bar-height: 4rem;
+    --bar-height: 5.75rem;
   }
 }
 @media (max-width: 1023px) {
@@ -27,7 +28,8 @@
 @media (max-width: 767px) {
   .gallery {
     --panel-gap: 1.25rem;
-    --panel-width: 68vw;
+    /* Held by the height on a low window (200% zoom), so a panel is seen whole. */
+    --panel-width: min(68vw, max(12rem, (100dvh - 4rem) * 0.6));
   }
 }
 
@@ -48,9 +50,9 @@
   }
 }
 @media (min-width: 1024px) {
-  /* On a short window the line gives way to the rail. */
+  /* On a short window the line gives way: its two lines and the tape end above the rail. */
   .display-line {
-    font-size: clamp(3.25rem, min(9.5vw, 13vh), 8.125rem);
+    font-size: clamp(3.25rem, min(9.5vw, (var(--rail-at) - 8.5rem) / 1.96), 8.125rem);
   }
 }
 
@@ -617,16 +619,33 @@
   gap: 1rem;
   margin-left: auto;
 }
+/* The count, and under it the way to clear the filters: no wider than the count, so that
+   the labels keep their two rows. */
+.bar-tally {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 .bar-count {
   color: var(--color-ink-soft);
   white-space: nowrap;
+}
+.bar .bar-clear {
+  min-height: 2rem;
+}
+@media (pointer: coarse) {
+  .bar .bar-clear {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 .gallery .bar-open,
 .search.search-bar {
   display: none;
 }
 @media (max-width: 1023px) {
-  .bar-labels {
+  .bar-labels,
+  .bar .bar-clear {
     display: none;
   }
   .gallery .bar-open {
@@ -717,8 +736,11 @@
   flex: 1;
   width: 100%;
   min-width: 0;
-  height: 100%;
+  /* Over the border too: 44 px to a finger. */
+  height: calc(100% + 2px);
+  margin-block: -1px;
   background: none;
+  caret-color: var(--color-loden);
   font-family: var(--face-instrument);
   font-size: 1rem;
   outline: none;

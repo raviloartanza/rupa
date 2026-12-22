@@ -15,7 +15,7 @@ const counted = (count: number) => (count === 1 ? "1 theme" : `${count} themes`)
 
 const list = (page: Page) => page.getByRole("list", { name: "Themes" });
 const items = (page: Page) => list(page).getByRole("listitem");
-const link = (page: Page, name: string) => list(page).getByRole("link", { name: new RegExp(`^${name},`) });
+const link = (page: Page, name: string) => list(page).getByRole("link", { name: new RegExp(`^${name} `) });
 const search = (page: Page) => page.getByRole("searchbox", { name: "Search themes" });
 const cord = (page: Page) => page.getByRole("button", { name: /^Mode:/ });
 
@@ -73,7 +73,8 @@ test.describe("the rail", () => {
 
   test("opens a theme's page from its panel, and leads back", async ({ page }) => {
     await open(page);
-    await link(page, first.name).click();
+    // The rail is breathing, so the panel never holds still; a visitor does not wait for it.
+    await link(page, first.name).click({ force: true });
     await expect(page).toHaveURL(`/themes/${first.slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(first.name);
     await page.getByRole("link", { name: "Back to the rail" }).click();
@@ -167,6 +168,19 @@ test.describe("the rail", () => {
     }
   });
 
+  test("keeps the headline, the tape, the rail, and the bar clear of each other", async ({ page, viewport }) => {
+    test.skip(viewport!.width < 1024, "the first screen holds all of it on the laptop");
+    await page.emulateMedia({ reducedMotion: "reduce" }); // nothing breathes while it is measured
+    for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768]]) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+      const [tape, rail, cloth, bar] = [await box(".tape-window"), await box(".rail-line"), await box(".cloth"), await box(".bar")];
+      expect(tape.y + tape.height, `tape above the rail at ${width}x${height}`).toBeLessThan(rail.y);
+      expect(cloth.y + cloth.height, `panels above the bar at ${width}x${height}`).toBeLessThanOrEqual(bar.y + 1);
+    }
+  });
+
   test("never makes the page scroll sideways", async ({ page }) => {
     await open(page);
     for (const width of [320, page.viewportSize()!.width]) {
@@ -250,6 +264,15 @@ test.describe("search and filters", () => {
     await label("Mood", first.mood).click();
     await expect(label("Mood", first.mood)).toHaveAttribute("aria-pressed", "false");
     await expect(page).toHaveURL(`/?tone=${query.tone}&for=${query.use}`);
+  });
+
+  test("are cleared in one press, and the search stays", async ({ page }) => {
+    await open(page, `/?q=${first.slug}&mood=${first.mood}&tone=${panelOf(first).tones[0]}`);
+    let where = page.getByRole("region", { name: "Filters and arrangement" });
+    if (await where.getByRole("button", { name: /^Filters/ }).isVisible()) where = await filters(page);
+    await where.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).toHaveURL(`/?q=${first.slug}`);
+    await expect(where.locator('.label[aria-pressed="true"]')).toHaveCount(0);
   });
 
   test("combine with each other", async ({ page }) => {
@@ -502,13 +525,12 @@ test.describe("reduced motion", () => {
     await open(page);
     const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
     expect(await running()).toBe(0);
-    // The rail moves by whole panels, at once, and nothing swings.
-    const start = await left(items(page).first());
-    const step = (await left(items(page).nth(1))) - start;
+    // The rail moves from one panel's place to the next, at once, and nothing swings.
+    const step = (await left(items(page).nth(1))) - (await left(items(page).first()));
     await page.keyboard.press("ArrowRight");
+    const from = await left(items(page).first());
     await page.keyboard.press("ArrowRight");
-    const moved = start - (await left(items(page).first()));
-    expect(moved % step).toBeCloseTo(0, 0);
+    expect(from - (await left(items(page).first()))).toBeCloseTo(step, 0);
     expect(await list(page).locator(".sway").evaluateAll((all) => all.filter((sway) => (sway as HTMLElement).style.transform).length)).toBe(0);
     await page.getByRole("button", { name: "Wall" }).click();
     await search(page).fill(first.name);

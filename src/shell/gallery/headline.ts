@@ -94,10 +94,10 @@ export function letOutHeadline(heading: HTMLElement, { fine }: { fine: boolean }
     }
     run(frame);
   }
-  /** DESIGN.md's 220 px, drawn in on a narrow screen, where that is the whole line. */
-  const reach = () => Math.min(REACH, heading.clientWidth * 0.3);
+  // DESIGN.md's reach of 220 px, drawn in on a short line, where it would take in the
+  // whole of it and leave no letter to give way.
   const around = ({ x, y }: Focus, strength = 1) =>
-    lean((letter, line) => strength * letOut(Math.hypot(letter.x - x, y === undefined ? 0 : line.y - y), reach()));
+    lean((letter, line) => strength * letOut(Math.hypot(letter.x - x, y === undefined ? 0 : line.y - y), Math.min(REACH, line.length * 0.3)));
   /** A sweep is too quick for the springs to follow, so it sets the letters itself. */
   const hold = () => {
     for (const { letters } of lines) for (const { spring, target } of letters) Object.assign(spring, { value: target, velocity: 0 });
