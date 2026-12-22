@@ -8,8 +8,12 @@ import { slots as claymorphismSlots } from "./claymorphism/slots";
 import "./retro-os/fonts";
 import { Landing as RetroOsLanding } from "./retro-os/landing";
 import { slots as retroOsSlots } from "./retro-os/slots";
+import "./terminal/fonts";
+import { Landing as TerminalLanding } from "./terminal/landing";
+import { slots as terminalSlots } from "./terminal/slots";
 
 export const views: Record<string, { Landing: ComponentType; slots: Slots }> = {
   claymorphism: { Landing: ClaymorphismLanding, slots: claymorphismSlots },
   "retro-os": { Landing: RetroOsLanding, slots: retroOsSlots },
+  terminal: { Landing: TerminalLanding, slots: terminalSlots },
 };

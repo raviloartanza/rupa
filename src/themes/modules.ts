@@ -17,4 +17,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./retro-os/motion.js"),
     object: () => import("./retro-os/object.js"),
   },
+  terminal: {
+    motion: () => import("./terminal/motion.js"),
+    object: () => import("./terminal/object.js"),
+  },
 };
