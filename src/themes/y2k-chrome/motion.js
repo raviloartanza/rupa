@@ -1,9 +1,8 @@
-// Liquid metal behaves like a liquid. Inside [data-pool], every [data-drop] that is pressed
-// (aria-pressed) or carried joins [data-core] by a neck of metal, drawn into the two
-// [data-liquid] paths while the drops themselves are moved by the stylesheet. The reflection on
-// every mirror follows the pointer (--mx and --my, 0 to 1 across it), and a highlight sweeps
-// [data-sweep] when it arrives and when it is pointed at. Under reduced motion nothing sweeps
-// or travels: the metal is drawn again at each change. start() returns stop().
+// Liquid metal behaves like a liquid. In [data-pool], a pressed (aria-pressed) or carried
+// [data-drop], and a [data-flight] ball on its way out, joins [data-core] by a neck drawn into
+// the two [data-liquid] paths; the stylesheet moves them. Mirrors follow the pointer (--mx and
+// --my, 0 to 1), and a highlight sweeps [data-sweep] on arrival and on pointing. Under reduced
+// motion nothing sweeps or travels. start() returns stop().
 
 // What mirrors: on the landing page what asks for it, on a screen of work its frame and keys.
 const MIRRORS = "[data-mirror], .app-nav, .button-primary, .toast";
@@ -90,11 +89,11 @@ export function start(root) {
     };
     const core = ball(pool.querySelector("[data-core]"));
     let [balls, necks] = [round(core), ""];
-    for (const drop of pool.querySelectorAll("[data-drop]")) {
+    for (const drop of pool.querySelectorAll("[data-drop], [data-flight]")) {
       const one = ball(drop);
       balls += round(one);
-      // A drop that belongs, or is in the hand, holds on further than one that is only near.
-      const holds = drop.getAttribute("aria-pressed") === "true" || drop === hand?.drop;
+      // What belongs, is held, or is leaving holds on further.
+      const holds = drop.matches('[data-flight], [aria-pressed="true"]') || drop === hand?.drop;
       necks += neck(core, one, holds ? one.r * 1.6 : 0);
     }
     pool.querySelector('[data-liquid="drops"]').setAttribute("d", balls);
@@ -106,7 +105,8 @@ export function start(root) {
   /** The metal is drawn every frame for as long as a drop may still be on its way. */
   function flow(now) {
     draw();
-    frame = now < until ? requestAnimationFrame(flow) : 0;
+    const flying = !calm.matches && pool.querySelector("[data-flight]");
+    frame = now < until || flying ? requestAnimationFrame(flow) : 0;
   }
   function wake() {
     // A drop springs past its place and back, for about twice the time of a move.
@@ -115,12 +115,12 @@ export function start(root) {
   }
   // It reports once as soon as it watches, which draws the pool the first time.
   const resized = new ResizeObserver(wake);
-  // Whatever pours a drop or takes it back, a press, a key, or the page itself, shows here.
+  // A pour by a press, a key, or the page itself shows here.
   const changed = new MutationObserver(wake);
 
   if (pool) {
     resized.observe(pool);
-    changed.observe(pool, { subtree: true, attributeFilter: ["aria-pressed"] });
+    changed.observe(pool, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
 
     on(pool, "pointerdown", (event) => {
       const drop = event.target.closest("[data-drop]");

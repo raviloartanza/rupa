@@ -80,6 +80,63 @@ test("sends the message and says so", async ({ page }) => {
   await expect(page.locator(".sent")).toContainText("Sent to Juno");
 });
 
+test("pinches the message off the pool, lets it fly, and takes the next one", async ({ page }) => {
+  await open(page);
+  await drop(page, "hi").click();
+  await page.getByRole("button", { name: "Send to Juno" }).click();
+  const ball = page.locator("[data-flight]");
+  await expect(ball).toHaveText("hi");
+  // Nothing is left in the pool: the message and the drop are both free again.
+  await expect(page.locator(".core")).toContainText("empty");
+  await expect(drop(page, "hi")).toHaveAttribute("aria-pressed", "false");
+  // Held a fifth of the way up, with the drop back in its place, a neck still ties the ball
+  // to the pool; further off it has broken.
+  const held = (at: number) =>
+    ball.evaluate((element, at) => {
+      for (const one of element.getAnimations()) {
+        one.pause();
+        one.currentTime = Number(one.effect!.getComputedTiming().duration) * at;
+      }
+    }, at);
+  await held(0.2);
+  await expect.poll(() => drop(page, "hi").evaluate((element) => element.getAnimations().length)).toBe(0);
+  await expect.poll(() => necks(page)).toContain("C");
+  await held(0.9);
+  await expect.poll(() => necks(page)).toBe("");
+  // Let go, it leaves the pool altogether, and the next message pours as the first did.
+  await ball.evaluate((element) => element.getAnimations().forEach((one) => one.play()));
+  await expect(ball).toHaveCount(0);
+  await drop(page, "5 min").click();
+  await expect(page.locator(".core")).toContainText("5 min");
+});
+
+test("without motion shows the sent message at rest above the pool", async ({ page }) => {
+  await calm(page);
+  await drop(page, "hi").click();
+  await page.getByRole("button", { name: "Send to Juno" }).click();
+  const ball = page.locator("[data-flight]");
+  await expect(ball).toBeVisible();
+  expect((await middle(ball)).y).toBeLessThan((await middle(page.locator(".core"))).y - 100);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await drop(page, "5 min").click();
+  await expect(ball).toBeHidden();
+});
+
+test("stands the shells in a row that snaps, on a phone, with the next one at the edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await calm(page);
+  const row = page.locator(".casings");
+  expect(await row.evaluate((list) => getComputedStyle(list).scrollSnapType)).toContain("x");
+  const [first, second, third] = await Promise.all([0, 1, 2].map(async (i) => (await page.locator(".casings li").nth(i).boundingBox())!));
+  expect(second.y).toBeCloseTo(first.y, 0);
+  expect(second.x).toBeLessThan(390 - 40);
+  expect(second.x + second.width).toBeGreaterThan(390);
+  expect(third.x).toBeGreaterThan(390);
+  await page.locator(".casing").nth(2).click();
+  await expect(page.locator(".casing").nth(2)).toHaveAttribute("aria-pressed", "true");
+  expect(await row.evaluate((list) => list.scrollLeft)).toBeGreaterThan(100);
+});
+
 test("picks a shell, and the order knows which", async ({ page }) => {
   await calm(page);
   const shell = page.locator('[data-shell="tangerine"]');

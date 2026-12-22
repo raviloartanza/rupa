@@ -22,12 +22,12 @@ Round things afloat on one column of `layout-width`, over two soft pools of colo
 
 1. **The dock.** A pill of chrome that stays at the top: a bead and the name, two links, the main key.
 2. **The first view.** Left, the headline, a sentence, two keys. Right, the object floating in a round glow, with a line that says to come near.
-3. **The pool.** One large irregular pool. In its middle a ball of metal holds the message; five drops float round it. A tapped or carried drop slides into the middle ball and a neck of metal joins them. Under it the main key and what was sent.
-4. **The shells.** Three clear plastic bodies shaped like drops, the middle one set lower, each with its works showing through and a round dark screen. Under them four facts in pills.
+3. **The pool.** One large irregular pool. In its middle a ball of metal holds the message; five drops float round it. A tapped or carried drop slides into the middle ball and a neck of metal joins them. Under it the main key, which sends the ball away and leaves the pool ready, and a line saying what was sent.
+4. **The shells.** Three clear plastic bodies shaped like drops, the middle one set lower, each with a round dark screen and, showing through, solid works (board, coil, chip, cell, screws) tinted by the plastic. Under them four facts in pills.
 5. **The order.** One pale pool holding a name, a shell, and the key.
 6. **The foot.** A puddle of chrome with a domed top edge.
 
-Below 900 the first view stands in one column, centred. On a phone the pool is taller, its drops smaller, and the shells stand one under another.
+Below 900 the first view stands in one column, centred. On a phone the pool is taller, its drops smaller, and the shells stand in one row to thumb sideways, which snaps to each and always shows the edge of the next.
 
 ### The application screen
 
@@ -35,7 +35,7 @@ Laptop (1024 up): a rail of chrome with large round corners, floating free of th
 
 Below 1024 the rail lies across the top; below 1100 the figures stand two by two. On a phone each table row becomes a block with its column names over the values.
 
-Chrome is for the frame and the main key. Data never lies on metal.
+Chrome is for the frame and the main key.
 
 ## Elevation & Depth
 
@@ -50,14 +50,15 @@ Drops, pools, and pills. Cards take the corner tokens, from full bubbles to near
 Liquid: things flow, merge, and settle, and nothing slams.
 
 - **Drops merge and part.** A poured drop slides to the middle on `ease-spring`; the neck between it and the middle ball is redrawn every frame as two curves leaving each ball along its tangent. A drop carried near the middle ball reaches for it, and a light turns slowly on every bead.
+- **What is sent pinches off.** The middle ball, words and all, rises from the pool, a neck of metal stretching until it breaks, and flies off shrinking.
 - **A highlight sweeps the metal** once when a key or shell comes into view and each time the pointer reaches it, over `duration-scene`.
 - **The reflection follows the pointer.** A glint on every mirror, and the shadow under the headline, move with it.
 - **The dialog and the toast well up** out of a drop. Chart bars rise once.
-- **Reduced motion:** nothing bobs, sweeps, or travels; a poured drop is in place at once, its neck already drawn.
+- **Reduced motion:** nothing bobs, sweeps, or travels; a poured drop is in place at once, its neck already drawn, and what was sent rests as a small ball above the pool until the next drop is poured.
 
 ## Voice
 
-Light, bright, and short. Speaks to "you". The words are of liquid: pour, drop, splash, wobble. Facts stay plain: grams, days, how many friends. One exclamation at most, and here none.
+Light and short, to "you", in words of liquid: pour, drop, splash, wobble. Facts stay plain. No exclamations.
 
 ## Components
 
@@ -109,7 +110,6 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 - Do keep lettering on metal dark, and data on flat pale or deep surfaces.
 - Do let things move as liquid does: join, stretch, part, settle.
 - Don't draw a panel, a knob, a screw on the interface, or a square corner.
-- Don't put chrome behind a table or a chart.
 - Don't use a photograph for a reflection, or copy the shape of any real device.
 
 ## Checks
@@ -118,9 +118,8 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 - [ ] Is every label on metal clear of the horizon, also while the highlight sweeps?
 - [ ] Is all lettering on metal dark, in light and dark tones alike?
 - [ ] Does a poured drop join the middle ball by a neck that stretches and thins as they part?
+- [ ] Does sending pinch the message off the pool and leave the pool ready for the next?
 - [ ] Does a highlight cross the main key when the pointer reaches it?
-- [ ] Do the glint and the headline's shadow follow the pointer?
 - [ ] Is the object a mirror that swells toward the pointer and splashes on a press?
 - [ ] Is the chosen place, tab, drop, and shell told apart without colour alone?
-- [ ] Is every table, figure, and chart on a flat surface, not on metal?
 - [ ] Under reduced motion, is everything in place at once and nothing moving?

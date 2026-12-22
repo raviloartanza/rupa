@@ -2,8 +2,9 @@
 
 // The landing page of an invented pocket messenger, Plip, which has no keyboard: a message is
 // drops of metal poured together. Nothing here is a panel. Round pools float down the page, the
-// drops are tapped or carried into one another (motion.js draws the metal between them), a shell
-// of clear plastic is picked, and the order knows which.
+// drops are tapped or carried into one another (motion.js draws the metal between them), what is
+// sent pinches off as a ball and flies away, a shell of clear plastic is picked, and the order
+// knows which.
 
 import { useState } from "react";
 
@@ -24,27 +25,32 @@ const specs = [
   ["0", "feeds, ads, or cameras"],
 ];
 
-/** What shows through the plastic: the coil, the chip, the cell, and two screws. */
+/** What shows through the plastic: the board, and on it the coil, the chip, the cell, and two screws. */
 function Inside() {
   return (
     <svg className="inside" data-drawing="" viewBox="0 0 100 130" aria-hidden="true">
-      <path d="M22 78c0-9 14-9 14 0s-14 9-14 0m3 0c0-5 8-5 8 0s-8 5-8 0M36 78h14v14h28V78h-8M50 85H38v17h24" />
-      <path d="M56 68h22v20H56zm4-5v5m7-5v5m7-5v5M60 88v5m7-5v5m7-5v5M32 102h36v14H32zm36 4h5v6h-5" />
-      <circle cx="19" cy="56" r="3" />
-      <circle cx="81" cy="56" r="3" />
+      <rect className="board" x="12" y="50" width="76" height="74" rx="16" />
+      <path className="metal" d="M55 62h4v5h-4zm9 0h4v5h-4zm9 0h4v5h-4zM55 88h4v5h-4zm9 0h4v5h-4zm9 0h4v5h-4zM31 98h31a9.5 9.5 0 010 19H31a9.5 9.5 0 010-19zM71 103h6v9h-6zM15 56a4 4 0 108 0 4 4 0 10-8 0m62 0a4 4 0 108 0 4 4 0 10-8 0" />
+      <path className="copper" fillRule="evenodd" d="M17 76a15 15 0 1030 0 15 15 0 10-30 0m5 0a10 10 0 1020 0 10 10 0 10-20 0m4 0a6 6 0 1012 0 6 6 0 10-12 0M36 98h9v19h-9z" />
+      <rect className="black" x="52" y="66" width="28" height="23" rx="4" />
+      <path className="black" d="M16 55h6v2h-6zm62 0h6v2h-6z" />
+      <path className="shine" d="M30 101h33v3H30zM56 70h4v4h-4z" />
     </svg>
   );
 }
 
 export function Landing() {
   const [poured, setPoured] = useState<string[]>([]);
-  const [sent, setSent] = useState(0);
+  const [flight, setFlight] = useState<{ id: number; words: string } | null>(null);
+  const [sent, setSent] = useState("");
   const [shell, setShell] = useState<string>(shells[0][0]);
   const [name, setName] = useState("");
   const [answer, setAnswer] = useState("");
 
   const message = poured.join(", ");
-  const pour = (word: string) => (setPoured((now) => (now.includes(word) ? now.filter((one) => one !== word) : [...now, word])), setSent(0));
+  const pour = (word: string) => (setPoured((now) => (now.includes(word) ? now.filter((one) => one !== word) : [...now, word])), setSent(""));
+  // What is sent leaves the pool as a ball of its own, and the pool is empty for the next.
+  const send = () => (setFlight({ id: (flight?.id ?? 0) + 1, words: message }), setSent(message), setPoured([]));
   const pick = (id: string) => (setShell(id), setAnswer(""));
   const chosen = shells.find(([id]) => id === shell)![1];
 
@@ -113,6 +119,11 @@ export function Landing() {
             <p className="core" data-core="" role="status">
               {message || "Your plip is empty."}
             </p>
+            {flight && (
+              <p className="flight" data-flight="" key={flight.id} aria-hidden="true" onAnimationEnd={(event) => event.animationName === "fly" && setFlight(null)}>
+                {flight.words}
+              </p>
+            )}
             {drops.map((word) => (
               <button className="drop" type="button" key={word} data-drop="" aria-pressed={poured.includes(word)} onClick={() => pour(word)}>
                 {word}
@@ -120,12 +131,12 @@ export function Landing() {
             ))}
           </div>
           <p className="actions">
-            <button className="button button-primary" type="button" data-mirror="" data-sweep="" disabled={!poured.length} onClick={() => setSent(sent + 1)}>
+            <button className="button button-primary" type="button" data-mirror="" data-sweep="" disabled={!poured.length} onClick={send}>
               Send to Juno
             </button>
           </p>
           <p className="sent" role="status">
-            {sent > 0 && message && `Sent to Juno: ${message}. Her Plip is wobbling.`}
+            {sent && `Sent to Juno: ${sent}. Her Plip is wobbling.`}
           </p>
         </section>
 
