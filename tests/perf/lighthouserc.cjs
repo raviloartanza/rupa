@@ -1,9 +1,11 @@
-// One Lighthouse preset a run, named by LH_PRESET (package.json, test:perf).
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- Lighthouse CI reads CommonJS
+// One Lighthouse preset a run, named by LH_PRESET (package.json, test:perf), over the
+// gallery and every theme's page, or the share of them LH_SHARD names, as CI asks.
+/* eslint-disable @typescript-eslint/no-require-imports -- Lighthouse CI reads CommonJS */
 const { chromium } = require("@playwright/test");
+const { pagesOf, shardOf } = require("../../scripts/perf-pages.mts");
 
-// Every page, by path. A page is added with the change that makes it.
-const pages = ["/", "/themes/claymorphism"];
+// What the build made, which is every page there is: it is built before it is measured.
+const pages = shardOf(pagesOf(require("../../.next/prerender-manifest.json")), process.env.LH_SHARD);
 
 const origin = "http://127.0.0.1:3100";
 const median = (level) => ["error", { ...level, aggregationMethod: "median" }];
