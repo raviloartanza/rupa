@@ -158,7 +158,7 @@ The PO's decision: every theme carries one 3D object, generic enough to be swapp
 ### Synthwave
 
 - **Defines it.** Oversaturated 1980s revival: neon, airbrush imagery, laser grids, a horizon with a sunset. One palette (2nd): `#0D0221`, `#FF2E97`, `#00E5FF`, `#FF6B35`, `#8B00FF`.
-- **Done well.** The sun and the grid stay on the landing page's first screen; the app screen gets flat dark panels and one neon per role (own). No glowing body text and no large animated blur (own).
+- **Done well.** The sun and the grid belong to the landing page, as a scene fixed behind all of it so that the sun can set as the page is read, with body text on a panel or on the upper sky; the app screen gets flat panels and one neon per role (own). No glowing body text and no large animated blur (own).
 - **Typefaces.** Orbitron for display, Outfit for the rest (2nd).
 - **Same look.** Outrun, Retrowave. Vaporwave is ironic and collaged (2nd).
 - **Risk.** No likeness of the Out Run game, its logo, or its car.
