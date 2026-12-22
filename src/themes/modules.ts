@@ -25,4 +25,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./swiss/motion.js"),
     object: () => import("./swiss/object.js"),
   },
+  hardware: {
+    motion: () => import("./hardware/motion.js"),
+    object: () => import("./hardware/object.js"),
+  },
 };

@@ -5,6 +5,9 @@ import type { Slots } from "../app-screen/app-screen";
 import "./claymorphism/fonts";
 import { Landing as ClaymorphismLanding } from "./claymorphism/landing";
 import { slots as claymorphismSlots } from "./claymorphism/slots";
+import "./hardware/fonts";
+import { Landing as HardwareLanding } from "./hardware/landing";
+import { slots as hardwareSlots } from "./hardware/slots";
 import "./retro-os/fonts";
 import { Landing as RetroOsLanding } from "./retro-os/landing";
 import { slots as retroOsSlots } from "./retro-os/slots";
@@ -20,4 +23,5 @@ export const views: Record<string, { Landing: ComponentType; slots: Slots }> = {
   "retro-os": { Landing: RetroOsLanding, slots: retroOsSlots },
   terminal: { Landing: TerminalLanding, slots: terminalSlots },
   swiss: { Landing: SwissLanding, slots: swissSlots },
+  hardware: { Landing: HardwareLanding, slots: hardwareSlots },
 };

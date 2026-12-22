@@ -1,0 +1,324 @@
+/* A rack of machined panels lit from above. Metal is a brushed gradient with a bright top edge
+   and a dark lower one, glass is dark and sunk into it, and a lamp says what is on. */
+:root {
+  color-scheme: var(--scheme);
+  --rail: clamp(1rem, 3vw, 2.5rem);
+  --brushed: repeating-linear-gradient(90deg, var(--hardware-grain) 0 1px, transparent 1px 3px), linear-gradient(color-mix(in oklch, var(--color-highlight) 40%, transparent), transparent 45%, color-mix(in oklch, var(--color-shade) 35%, transparent));
+  /* A socket-head screw, and one in each corner of a panel. */
+  --screw: radial-gradient(circle, var(--hardware-glass) 0 18%, var(--color-highlight) 22% 28%, var(--hardware-screw) 32% 60%, var(--color-shadow) 64% 70%, transparent 74%);
+  --screws: var(--screw) var(--space-xs) var(--space-xs) / 1rem 1rem no-repeat, var(--screw) right var(--space-xs) top var(--space-xs) / 1rem 1rem no-repeat, var(--screw) left var(--space-xs) bottom var(--space-xs) / 1rem 1rem no-repeat, var(--screw) right var(--space-xs) bottom var(--space-xs) / 1rem 1rem no-repeat;
+  --hole: radial-gradient(closest-side, var(--hardware-glass) 0 40%, transparent 44%), radial-gradient(circle at 50% 56%, var(--color-highlight) 0 30%, transparent 32%);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scrollbar-color: var(--color-edge) var(--color-ground); }
+body { margin: 0; overflow-x: clip; background: var(--color-ground); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-body); font-weight: var(--weight-body); line-height: var(--leading-body); }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+input, select, textarea, button { font: inherit; color: inherit; }
+[hidden], .slot:empty { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible, .switch-input:focus-visible + .switch-track, .knob-face:has(:focus-visible) { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+
+/* Layouts many parts share. */
+.landing, .landing main, .app-body, .panel, .tabpanel, .dialog-form, .field, .field-input, .field-select { display: grid; grid-template-columns: minmax(0, 1fr); }
+.actions, .presets, .masthead, .unit-head, .keys, .site-footer, .app-header, .app-heading, .panel-bar, .screen, .curve figcaption, .app-footer, .selection, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.badge, .power, .app-brand, .legend li, .knob-row, .sort { display: flex; align-items: center; gap: var(--space-xs); }
+.check, .switch, .app-user, .lamps li, .dialog-head, .toast { display: flex; align-items: center; gap: var(--space-sm); }
+
+.display { font-family: var(--font-display); font-size: var(--text-display); font-weight: var(--weight-display); line-height: var(--leading-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.title, .app-title, .dialog-title, .empty-title { font-family: var(--font-display); font-size: var(--text-title); font-weight: var(--weight-heading); line-height: 1.1; }
+.lead { max-width: 40ch; font-size: var(--text-lead); color: var(--color-ink-soft); text-wrap: pretty; }
+/* Engraving: small spaced capitals, the light caught under the cut. */
+.engraved, .panel-title, .field-label, .figure-label, .plate dt, .app-brand, .legend, .button, .key, .app-link, .tab, .lamps li, .table thead th, .sort { font-size: var(--text-small); font-weight: var(--weight-strong); letter-spacing: 0.08em; text-transform: uppercase; }
+.engraved, .panel-title, .field-label, .figure-label, .plate dt, .app-brand { text-shadow: 0 1px 0 var(--color-highlight); }
+
+.unit, .panel, .app-nav, .app-header, .app-footer, .dialog { position: relative; border-radius: var(--radius-card); background: var(--screws), var(--brushed), var(--color-surface); box-shadow: var(--shadow-raised); }
+/* Glass: dark, sunk in, a slant of light across it; what it shows glows. */
+.glass, .readout, .chart, .toast { border-radius: var(--radius-control); background: linear-gradient(168deg, color-mix(in oklch, var(--hardware-glow) 12%, transparent), transparent 38%), var(--hardware-glass); box-shadow: var(--shadow-sunken); color: var(--hardware-glow); font-family: var(--hardware-font-readout); font-variant-numeric: tabular-nums; }
+
+/* Keys: a cap of metal that goes down when pressed; a chosen one stays down, dark, its lamp lit. */
+.button, .key, .app-link { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-xs); min-width: var(--control-height); min-height: var(--control-height); padding: 0 var(--space-md); border: 0; border-radius: var(--radius-control); background: var(--brushed), var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-ink); line-height: 1.1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: translate var(--duration-press) var(--ease-out), box-shadow var(--duration-press) var(--ease-out); }
+.button-primary { background: var(--brushed), var(--color-accent); color: var(--color-on-accent); }
+:is(.button, .key, .app-link):active:not(:disabled) { translate: 0 2px; box-shadow: var(--shadow-pressed); }
+@media (hover: hover) { :is(.button, .key, .app-link):hover:not(:disabled) { filter: brightness(1.07); } }
+.button:disabled { background: var(--color-surface); box-shadow: var(--shadow-sunken); color: var(--color-ink-soft); cursor: default; }
+.key:is([aria-pressed="true"], [aria-current]), .tab[aria-selected="true"], .app-link[aria-current] { background: var(--color-ink); box-shadow: var(--shadow-control); color: var(--color-ground); translate: 0 1px; }
+.link { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--color-accent-text); font-weight: var(--weight-strong); text-underline-offset: 0.25em; }
+
+/* A lamp is a dark bead until it is on. */
+.lamp, .app-link-mark, .status-dot, .toast::before, .legend li::before, .key:is([aria-pressed="true"], [aria-current])::before, .glass tr[data-selected] td:first-child::after { content: ""; display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--hardware-glass); box-shadow: 0 0 0 2px var(--hardware-steel); }
+.lamp { width: 0.875rem; height: 0.875rem; }
+.lamp[data-on], [data-power="test"] .lamp, .app-link[aria-current] .app-link-mark, .key::before, .toast::before, .glass tr[data-selected] td:first-child::after { background: radial-gradient(circle at 35% 35%, var(--hardware-glow), var(--color-accent) 60%) !important; box-shadow: 0 0 0 2px var(--hardware-steel), 0 0 0.75rem 2px var(--color-accent); }
+/* Slots cut in the panel to let the heat out. */
+.vents { display: block; width: min(100%, 14rem); height: 3.25rem; justify-self: center; border-radius: var(--radius-pill); background: repeating-linear-gradient(var(--color-shadow) 0 5px, var(--color-highlight) 5px 6px, transparent 6px 13px); }
+
+/* A toggle: a steel bead thrown across a dark slot. */
+.check, .switch { position: relative; min-height: var(--control-height); cursor: pointer; }
+.switch-input { position: absolute; left: 0; z-index: 1; width: 3.5rem; height: 2rem; margin: 0; opacity: 0; cursor: pointer; }
+.switch-track { position: relative; flex: none; width: 3.5rem; height: 2rem; border-radius: var(--radius-pill); background: var(--hardware-glass); box-shadow: var(--shadow-sunken); }
+.switch-track::after { content: ""; position: absolute; top: 0.25rem; left: 0.25rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--color-highlight), var(--hardware-steel) 65%); box-shadow: 0 2px 4px var(--color-shadow); transition: translate var(--duration-quick) var(--ease-spring); }
+.switch-input:checked + .switch-track { background: var(--color-accent); }
+.switch-input:checked + .switch-track::after { translate: 1.5rem 0; }
+
+/* A knob: ticks that light as it turns (--turn, 0 to 1), and a cap whose pointer says how far. */
+.control { display: grid; justify-items: center; align-content: start; gap: var(--space-xs); }
+.knob { display: grid; justify-items: center; gap: var(--space-xs); cursor: grab; touch-action: pan-y; user-select: none; }
+.knob[data-turning] { cursor: grabbing; }
+.knob-face { position: relative; display: grid; place-items: center; width: 7rem; aspect-ratio: 1; border-radius: 50%; }
+.knob-face::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from -137deg, var(--color-accent) calc(var(--turn) * 274deg), var(--color-edge) 0); mask: repeating-conic-gradient(from -137deg, black 0 3deg, transparent 3deg 13.5deg), radial-gradient(closest-side, transparent 85%, black 86% 99%, transparent 100%), conic-gradient(from -137deg, black 0 274deg, transparent 0); mask-composite: intersect; }
+.knob-cap { position: relative; width: 70%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--hardware-steel), var(--color-highlight) 40deg, var(--hardware-steel) 110deg, color-mix(in oklch, var(--hardware-steel), var(--color-shade) 70%) 180deg, var(--hardware-steel) 250deg, var(--color-highlight) 300deg, var(--hardware-steel)); box-shadow: 0 0 0 2px var(--color-shade), 0 0.5rem 0.75rem var(--color-shadow); }
+.knob-cap::after { content: ""; position: absolute; inset: 0; border-radius: 50%; rotate: calc(var(--turn) * 270deg - 135deg); background: linear-gradient(var(--color-ink) 0 0) 50% 10% / 3px 28% no-repeat; transition: rotate var(--duration-move) var(--ease-spring); }
+.knob[data-turning] .knob-cap::after { transition: none; }
+.knob-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.knob-row .key { padding: 0; font-size: var(--text-lead); }
+.readout { min-width: 6.5em; padding: var(--space-xs) var(--space-sm); text-align: center; white-space: nowrap; }
+.glass .readout { padding: 0; background: none; box-shadow: none; }
+.readout.big { font-size: var(--text-title); line-height: 1.1; }
+
+/* Gauges: a needle over a scale of ticks, the last quarter in the colour of danger. */
+.gauge { display: grid; align-content: center; gap: var(--space-xs); padding: var(--space-lg) var(--space-md); border-radius: var(--radius-large); background: var(--color-sunken); box-shadow: var(--shadow-sunken); }
+.gauge .meter, .scale { width: min(100%, 28rem); justify-self: center; }
+.meter, .blank-meter { position: relative; display: block; overflow: hidden; aspect-ratio: 2 / 1; }
+.meter::before, .blank-meter::before, .figure::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from -60deg at 50% 100%, var(--color-ink-soft) 0 90deg, var(--color-danger) 0); mask: repeating-conic-gradient(from -60deg at 50% 100%, black 0 1deg, transparent 1deg 6deg), radial-gradient(farthest-side at 50% 100%, transparent 80%, black 81% 97%, transparent 98%), conic-gradient(from -61deg at 50% 100%, black 0 122deg, transparent 0); mask-composite: intersect; }
+.needle, .blank-meter::after, .figure::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 2px); width: 4px; height: 92%; border-radius: var(--radius-pill); background: var(--color-accent-text); transform-origin: 50% 100%; rotate: calc(var(--level) * 120deg - 60deg); transition: rotate var(--duration-move) var(--ease-spring); }
+.meter::after { content: ""; position: absolute; bottom: -1.25rem; left: calc(50% - 1.25rem); width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--brushed), var(--hardware-steel); box-shadow: var(--shadow-control); }
+.scale { display: flex; justify-content: space-between; font-family: var(--hardware-font-readout); font-size: var(--text-small); }
+
+/* Power on: dark and at rest, then every lamp lit and every needle at its end, then the truth. */
+[data-power="off"] :is(.glass, .readout, .chart) { color: color-mix(in oklch, var(--hardware-glow) 22%, transparent); }
+[data-power="off"] .needle, [data-power="off"] .figure::after { rotate: -60deg; }
+[data-power="test"] .needle, [data-power="test"] .figure::after { rotate: 60deg; }
+[data-power="off"] .lamp[data-on] { background: var(--hardware-glass) !important; box-shadow: 0 0 0 2px var(--hardware-steel); }
+
+/* Landing: the rack, a rail of holes down each side. */
+.landing { gap: var(--space-xs); width: min(100%, var(--layout-width) + var(--rail) * 2); margin-inline: auto; padding: var(--space-xs) var(--rail) var(--space-xl); background: var(--hole), var(--hole), color-mix(in oklch, var(--color-ground), var(--color-ink) 16%); background-size: var(--rail) var(--rail); background-position: left top, left top, right top, right top; background-repeat: repeat-y; }
+.landing main { gap: var(--space-xs); }
+.unit { padding: var(--space-xl) var(--space-xl) var(--space-lg); scroll-margin-top: calc(var(--control-height) + var(--space-md)); }
+.masthead { position: sticky; top: 0; z-index: 10; column-gap: var(--space-lg); padding-block: var(--space-xs); }
+.badge { min-height: var(--control-height); color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-title); font-weight: var(--weight-display); line-height: 1; text-decoration: none; text-transform: uppercase; }
+.badge small { font-family: var(--hardware-font-readout); font-size: var(--text-small); }
+.power { font-size: var(--text-small); }
+.masthead nav { display: flex; gap: var(--space-xs); margin-left: auto; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); align-items: center; gap: var(--space-xl); min-height: min(46rem, 100svh - var(--control-height) - var(--space-xl)); }
+.hero-text { display: grid; gap: var(--space-lg); justify-items: start; }
+/* The one large knob sits in a round well. */
+.well { display: grid; justify-items: center; padding: var(--space-lg) var(--space-md) var(--space-md); border-radius: var(--radius-large); background: radial-gradient(circle at 50% 38%, var(--color-sunken), var(--color-surface) 72%); box-shadow: var(--shadow-sunken); }
+.well .control, .well .knob { width: 100%; }
+.well .knob-face { width: min(100%, 24rem); }
+.stage { position: absolute; inset: 9%; }
+.stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage[data-live] .stage-still { visibility: hidden; }
+
+.unit-head { align-items: baseline; column-gap: var(--space-lg); margin-bottom: var(--space-lg); }
+.unit-head p { color: var(--color-ink-soft); }
+.bench { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-lg); }
+.curve { display: grid; grid-template-rows: minmax(13rem, 1fr) auto; gap: var(--space-sm); padding: var(--space-md); }
+.plot { position: relative; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; background: linear-gradient(color-mix(in oklch, var(--hardware-glow) 18%, transparent) 1px, transparent 1px) 0 0 / 100% 25%, linear-gradient(90deg, color-mix(in oklch, var(--hardware-glow) 18%, transparent) 1px, transparent 1px) 0 0 / 10% 100%; }
+.trace { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--hardware-glow); }
+.curve figcaption { justify-content: space-between; }
+.knob-bank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: var(--space-sm); }
+.knob-bank .knob-row { flex-wrap: wrap; justify-content: center; }
+.knob-bank .readout { order: -1; width: 100%; min-width: 0; padding-inline: var(--space-xs); }
+.keys { justify-content: space-between; margin-top: var(--space-lg); }
+.console { display: grid; align-content: space-between; gap: var(--space-md); }
+.screen { align-items: baseline; justify-content: space-between; padding: var(--space-md); }
+.lamps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); }
+.nameplate { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-lg); }
+.nameplate > :is(.unit-head, .vents) { grid-column: 1 / -1; margin: 0; }
+.plate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: var(--space-md) var(--space-lg); padding: var(--space-lg); border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--color-edge), inset 0 1px 0 var(--color-highlight); }
+.plate dd { font-family: var(--hardware-font-readout); }
+.price { display: grid; justify-items: start; align-content: center; gap: var(--space-sm); }
+.site-footer { justify-content: space-between; padding-block: var(--space-md); }
+
+/* App screen: a narrow panel of keys, and a bay of units. */
+.app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); align-content: start; gap: var(--space-xs); min-height: 100svh; padding: var(--space-xs); }
+.app-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.app-nav { position: sticky; top: var(--space-xs); align-self: start; display: flex; flex-direction: column; gap: var(--space-md); height: calc(100svh - var(--space-xs) * 2); padding: var(--space-xl) var(--space-sm) var(--space-lg); }
+.app-brand { padding-inline: var(--space-sm); }
+.app-mark { display: inline-flex; }
+.app-menu { display: grid; gap: var(--space-xs); }
+.app-link { display: flex; justify-content: flex-start; }
+.slot-nav { margin-top: auto; }
+.slot-nav:empty + .app-user { margin-top: auto; }
+.app-user { font-size: var(--text-small); }
+.avatar { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--brushed), var(--hardware-steel); box-shadow: var(--shadow-control); font-weight: var(--weight-strong); }
+.app-body { align-content: start; gap: var(--space-xs); }
+.app-header { padding: var(--space-md) var(--space-xl); }
+.app-heading { align-items: baseline; margin-right: auto; }
+.app-date { font-family: var(--hardware-font-readout); font-size: var(--text-small); }
+.app-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xs); }
+.panel { align-content: start; gap: var(--space-md); min-width: 0; padding: var(--space-xl) var(--space-lg) var(--space-lg); scroll-margin-top: var(--space-md); }
+.panel-table { grid-column: 1 / -1; }
+.panel-chart { grid-template-rows: auto 1fr; align-content: stretch; }
+.panel-bar { justify-content: space-between; }
+
+/* A figure is a small gauge: the needle stands at its share. */
+.figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.card { padding: var(--space-sm); border-radius: var(--radius-card); background: var(--color-sunken); box-shadow: var(--shadow-sunken); }
+.figure { position: relative; display: grid; justify-items: center; text-align: center; }
+.figure::before { position: static; width: 8rem; aspect-ratio: 2; }
+.figure::after { --level: var(--share); top: calc(var(--space-sm) + 0.25rem); bottom: auto; height: 3.75rem; }
+.figure-value { font-family: var(--hardware-font-readout); font-size: var(--text-title); line-height: 1.2; }
+.figure-note { color: var(--color-ink-soft); font-size: var(--text-small); }
+
+/* The chart: stacks of lit segments on glass. */
+.legend { display: flex; gap: var(--space-md); }
+.legend li::before { background: var(--series, var(--color-accent)); }
+[data-series="2"] { --series: var(--hardware-glow); }
+.chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); height: 100%; min-height: 16rem; margin: 0; padding: var(--space-md) var(--space-sm) var(--space-sm); font-size: var(--text-small); }
+.chart-axis { display: grid; grid-template-rows: repeat(3, 1fr) auto; margin-bottom: var(--space-lg); line-height: 0; text-align: right; }
+.chart-plot { min-width: 0; }
+.chart-groups { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-xs); height: 100%; }
+.chart-group { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) var(--space-lg); align-items: end; column-gap: 2px; }
+.chart-bar { height: calc(var(--value) * 100%); background: repeating-linear-gradient(0deg, var(--series, var(--color-accent)) 0 5px, transparent 5px 7px) bottom; }
+.chart-label { grid-column: 1 / -1; align-self: end; line-height: 1; text-align: center; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--radius-control); background: var(--color-sunken); box-shadow: var(--shadow-sunken); }
+.tab { min-height: var(--control-height); padding: 0 var(--space-md); border: 0; border-radius: var(--radius-control); background: transparent; white-space: nowrap; cursor: pointer; }
+.tabpanel { gap: var(--space-sm); min-width: 0; }
+.selection { padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-control); background: var(--color-accent-soft); }
+.selection-count { margin-right: auto; font-weight: var(--weight-strong); }
+
+/* The log, and the app's table: rows on a bed, or on glass. */
+.table-wrap { overflow-x: auto; border-radius: var(--radius-control); padding: var(--space-xs) var(--space-sm); }
+.table { width: 100%; border-collapse: collapse;
+  th, td { padding: var(--space-xs) var(--space-sm); text-align: left; }
+  tbody tr + tr td { border-top: 1px solid var(--color-line); }
+  .cell-figure { text-align: right; }
+}
+.glass .table tbody tr + tr td { border-color: color-mix(in oklch, var(--hardware-glow) 25%, transparent); }
+.glass tr[data-selected] { background: color-mix(in oklch, var(--hardware-glow) 18%, transparent); }
+.glass tr[data-selected] td:first-child::after { margin-left: var(--space-sm); }
+.panel-table .table-wrap { background: var(--color-sunken); box-shadow: var(--shadow-sunken); }
+.panel-table th:not(.cell-select) { padding: 0; }
+.table th[aria-sort], .panel-table tbody tr[data-selected] { background: var(--color-ink); color: var(--color-ground); }
+.sort { width: 100%; min-height: var(--control-height); padding: 0 var(--space-sm); border: 0; background: transparent; cursor: pointer; }
+.cell-figure .sort { justify-content: flex-end; }
+[aria-sort] .sort-mark { border-inline: 0.3rem solid transparent; border-top: 0.45rem solid; }
+[aria-sort="ascending"] .sort-mark { border-top: 0; border-bottom: 0.45rem solid; }
+.cell-select { width: 1%; }
+.cell-number { white-space: nowrap; font-family: var(--hardware-font-readout); }
+.check-box { display: grid; flex: none; place-content: center; appearance: none; width: 1.375rem; height: 1.375rem; margin: 0; border: 0; border-radius: var(--radius-control); background: var(--color-sunken); box-shadow: inset 0 0 0 2px var(--color-edge); cursor: pointer; }
+.check-box:is(:checked, :indeterminate) { background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-edge); }
+.check-box:checked::before { content: ""; width: 0.375rem; height: 0.75rem; border: solid var(--color-ground); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -1px; }
+.check-box:indeterminate::before { content: ""; width: 0.75rem; height: 2px; background: var(--color-ground); }
+
+.status { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 2px var(--space-sm); border-radius: var(--radius-pill); background: var(--tint, var(--color-info-soft)); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-small); white-space: nowrap; }
+.status-dot { background: var(--on, var(--color-info)); box-shadow: none; }
+[data-status="active"] { --tint: var(--color-caution-soft); --on: var(--color-caution); }
+[data-status="ready"] { --tint: var(--color-accent-soft); --on: var(--color-accent-text); }
+[data-status="done"] { --tint: var(--color-positive-soft); --on: var(--color-positive); }
+
+.field, .field-input, .field-select { gap: var(--space-xs); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--space-sm); }
+.field-error { color: var(--color-danger); font-size: var(--text-small); font-weight: var(--weight-strong); }
+.input, .select { width: 100%; min-width: 0; min-height: var(--control-height); padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-control); background: var(--color-sunken); box-shadow: var(--shadow-sunken), inset 0 0 0 1px var(--color-edge); }
+textarea.input { padding-block: var(--space-xs); resize: vertical; }
+.input::placeholder { color: var(--color-ink-soft); opacity: 1; }
+.input[aria-invalid] { box-shadow: inset 0 0 0 2px var(--color-danger); }
+.select { appearance: none; padding-right: var(--space-xl); background: var(--color-sunken) conic-gradient(from -45deg at 50% 100%, var(--color-ink) 90deg, transparent 0) right var(--space-sm) center / 0.75rem 0.375rem no-repeat; }
+.search .input { width: min(16rem, 100%); }
+
+.empty { display: grid; justify-items: center; gap: var(--space-md); padding: var(--space-2xl) var(--space-md); text-align: center; }
+.blank-meter { --level: 0; width: 10rem; }
+.app-footer { justify-content: space-between; padding: var(--space-md) var(--space-xl); font-size: var(--text-small); }
+.footer-links { display: flex; gap: var(--space-md); }
+
+/* The dialog is a service panel dropped into place. */
+.dialog { width: min(34rem, 100% - var(--space-md)); max-height: calc(100svh - var(--space-lg)); padding: var(--space-xl); border: 0; box-shadow: var(--shadow-floating); color: var(--color-ink); }
+.dialog::backdrop { background: var(--color-scrim); }
+.dialog[open] { animation: hardware-drop var(--duration-move) var(--ease-spring); }
+@keyframes hardware-drop { from { translate: 0 -2rem; opacity: 0; } }
+.slot-dialog { position: absolute; bottom: var(--space-xl); left: var(--space-xl); width: 7rem; }
+.slot-dialog .vents { height: 2rem; }
+.dialog-form { gap: var(--space-md); }
+.dialog-head { justify-content: space-between; }
+.dialog-actions { justify-content: flex-end; }
+.toasts { position: fixed; right: var(--space-md); bottom: var(--space-md); z-index: 30; max-width: calc(100% - var(--space-md) * 2); }
+.toast { padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md); box-shadow: var(--shadow-floating); }
+
+/* Tablet: one column of units; the menu lies across the top. */
+@media (max-width: 1023px) {
+  .hero, .bench, .nameplate, .app-main, .app { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 0; }
+  .app-nav { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; padding: var(--space-lg) var(--space-lg) var(--space-md); }
+  .app-menu { display: flex; flex-wrap: wrap; order: 1; width: 100%; }
+  .app-link { flex: 1; justify-content: center; }
+  .slot-nav { display: none; }
+  .app-user { margin-left: auto; }
+}
+
+/* Phone: the knobs lie on their sides, and a row of a table is a card. */
+@media (max-width: 767px) {
+  .unit { padding: var(--space-lg) var(--space-sm) var(--space-md); }
+  .masthead { padding: var(--space-xs) var(--space-lg); }
+  .power { margin-left: auto; }
+  .masthead nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; margin: 0; }
+  .masthead .key { padding: 0; }
+  .well .knob-face { width: min(100%, 18rem); }
+  .knob-bank { grid-template-columns: minmax(0, 1fr); }
+  .knob-bank .control { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-md); }
+  .knob-bank .knob-face { width: 5.5rem; }
+  .knob-bank .knob-row { justify-content: flex-start; flex-wrap: nowrap; }
+  .knob-bank .readout { order: 0; width: auto; min-width: 5.5em; }
+  .presets { width: 100%; }
+  .presets .key { flex: 1; padding: 0; }
+  .plate { grid-template-columns: minmax(0, 1fr); padding: var(--space-md); }
+  .actions { justify-self: stretch; }
+  .actions .button { flex: 1 1 100%; }
+  .figures { grid-template-columns: minmax(0, 1fr); }
+  .chart { min-height: 13rem; }
+  .chart-groups { gap: 2px; }
+  .app-nav { padding: var(--space-md); }
+  .app-user > span + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-menu { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 2px; background: var(--color-ground); box-shadow: var(--shadow-raised); }
+  .app-link { flex-direction: column; min-width: 0; padding: 0; font-size: 0.6875rem; letter-spacing: 0; }
+  .app { padding-bottom: calc(var(--control-height) + var(--space-xl)); }
+  .app-header { padding-inline: var(--space-lg); }
+  .search, .search .input, .tabs { width: 100%; }
+  .app-header .button-primary { flex: 1 0 100%; }
+  .panel { padding-inline: var(--space-sm); }
+  .tab { flex: 1; padding: 0; }
+  .toasts { bottom: calc(var(--control-height) + var(--space-lg)); }
+  .slot-dialog { display: none; }
+
+  .table, .table :is(thead, tbody, th, td) { display: block; }
+  .table {
+    thead tr { display: flex; overflow-x: auto; }
+    thead th { flex: none; width: auto; }
+    thead .cell-select { display: grid; place-content: center; }
+    tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--space-xs); border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--color-edge); }
+    tbody tr + tr { margin-top: var(--space-sm); }
+    tbody tr td, tbody .cell-figure { grid-column: 1 / -1; display: grid; grid-template-columns: 6rem minmax(0, 1fr); justify-items: start; padding-block: 2px; text-align: left; }
+    tbody tr + tr td { border: 0; }
+    td[data-label]::before { content: attr(data-label); font-size: var(--text-small); text-transform: uppercase; }
+    tbody .cell-number { grid-column: 1; grid-row: 1; align-items: center; min-height: var(--control-height); }
+    tbody .cell-select { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto; place-content: center; }
+    tbody .row-none td { display: block; }
+  }
+  /* A line of the log keeps its recall key at the side. */
+  .glass .table {
+    thead { display: none; }
+    tbody tr td { grid-column: 1; display: block; }
+    tbody td:last-child { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+    td[data-label]::before { content: ""; }
+  }
+}
+
+/* A finger needs 44 px. */
+@media (pointer: coarse) {
+  .link, .sort, .key, .tab, .app-link, .badge { min-width: 2.75rem; min-height: 2.75rem; }
+  .check-box { position: relative; z-index: 1; }
+  .check-box::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.75rem; height: 2.75rem; translate: -50% -50%; }
+  .table tr .cell-select { width: 3rem; height: 3rem; padding-inline: 0; vertical-align: middle; }
+  .cell-select .check-box { margin-inline: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
