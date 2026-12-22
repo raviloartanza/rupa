@@ -67,19 +67,28 @@ async function brought(page: Page) {
   await patient(gallery(page)).toHaveAttribute("data-scene", "on");
 }
 
-/** Waits past a frame or two in which the scene would have come, had it been coming. */
-const notComing = async (page: Page) => {
-  // Watched as it happens: a scene that came and gave way again would leave no canvas.
+/**
+ * Watches for the canvas as it happens: one that came and gave way again leaves nothing to
+ * find. Returns whether it has come.
+ */
+async function watching(page: Page) {
   await page.evaluate(() => {
     const seen = window as unknown as { came?: boolean };
+    seen.came = false;
     new MutationObserver(() => (seen.came ||= !!document.querySelector("canvas.rail-scene"))).observe(document.body, {
       childList: true,
       subtree: true,
     });
   });
+  return () => page.evaluate(() => !!(window as unknown as { came?: boolean }).came);
+}
+
+/** Waits past a frame or two in which the scene would have come, had it been coming. */
+const notComing = async (page: Page) => {
+  const came = await watching(page);
   await stir(page);
   await page.waitForTimeout(1500);
-  expect(await page.evaluate(() => !!(window as unknown as { came?: boolean }).came)).toBe(false);
+  expect(await came()).toBe(false);
   await expect(page.locator(".rail-line")).toHaveCSS("opacity", "1");
 };
 
@@ -253,8 +262,10 @@ test.describe("on a device that cannot keep up", () => {
   test("gives way to the drawing after two slow seconds, for the rest of the visit", async ({ page }) => {
     await asGraphicsCard(page, 100);
     await open(page);
+    const came = await watching(page);
     // Untouched, the rail breathes, so the scene has frames to be judged by.
     await stir(page);
+    await patient.poll(came).toBe(true);
     await patient(canvas(page)).toHaveCount(0);
     await expect(gallery(page)).not.toHaveAttribute("data-scene", "on");
     await expect(page.locator(".rail-line")).toHaveCSS("opacity", "1");
