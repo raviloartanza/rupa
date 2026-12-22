@@ -6,19 +6,26 @@ import { resting, step, SWING, type Physics, type Spring } from "./spring";
 export type Moving = (seconds: number) => boolean;
 
 const moving = new Set<Moving>();
+/** What draws the frame once everything has moved: a scene laid over the page. */
+const drawing = new Set<Moving>();
 
 function tick(_time: number, milliseconds: number) {
-  for (const move of moving) if (!move(milliseconds / 1000)) moving.delete(move);
-  if (!moving.size) gsap.ticker.remove(tick);
+  for (const set of [moving, drawing]) for (const move of set) if (!move(milliseconds / 1000)) set.delete(move);
+  if (!moving.size && !drawing.size) gsap.ticker.remove(tick);
 }
 
-export function run(move: Moving) {
-  if (!moving.size) gsap.ticker.add(tick);
-  moving.add(move);
+function add(set: Set<Moving>, move: Moving) {
+  if (!moving.size && !drawing.size) gsap.ticker.add(tick);
+  set.add(move);
 }
+
+export const run = (move: Moving) => add(moving, move);
+/** Like run, but after everything run() moves in the same frame. */
+export const drawAfter = (draw: Moving) => add(drawing, draw);
 
 export function halt(move: Moving) {
   moving.delete(move);
+  drawing.delete(move);
 }
 
 /** One swinging value: lean says where it hangs, push gives it a blow, draw paints it. */

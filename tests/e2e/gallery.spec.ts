@@ -212,6 +212,83 @@ test.describe("the wall", () => {
   });
 });
 
+/** What is done to the panels while the gallery is rearranged, watched at every change. */
+async function rearranging(page: Page, act: () => Promise<unknown>) {
+  await page.evaluate(() => {
+    const seen = { stretch: 0, rise: 0, slide: 0, taken: 0 };
+    Object.assign(window, { seen });
+    // By what is written to them, not by frames: a busy machine drops those.
+    const watch = () => {
+      for (const item of document.querySelectorAll<HTMLElement>(".track > .hung")) {
+        const { transform } = getComputedStyle(item);
+        const at = new DOMMatrix(transform === "none" ? undefined : transform);
+        seen.stretch = Math.max(seen.stretch, Math.abs(Math.hypot(at.a, at.b) - 1), Math.abs(Math.hypot(at.c, at.d) - 1));
+        seen.rise = Math.max(seen.rise, Math.abs(at.f));
+        seen.slide = Math.max(seen.slide, Math.abs(at.e));
+      }
+      seen.taken = Math.max(seen.taken, document.querySelectorAll(".ghosts > .hung").length);
+    };
+    new MutationObserver(watch).observe(document.querySelector(".gallery")!, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["style"],
+    });
+  });
+  await act();
+  await page.waitForTimeout(1600);
+  return page.evaluate(() => (window as unknown as { seen: { stretch: number; rise: number; slide: number; taken: number } }).seen);
+}
+
+test.describe("rearranging", () => {
+  test("takes the clothes off one rail and hangs them on another, stretching none", async ({ page }) => {
+    await open(page);
+    for (const name of ["Wall", "Rail"]) {
+      const seen = await rearranging(page, () => page.getByRole("button", { name }).click());
+      expect(seen.taken, `taken off for the ${name}`).toBeGreaterThan(0);
+      expect(seen.stretch, `stretched for the ${name}`).toBeLessThan(0.02);
+      // Hung from just above its new place, not flown there from the old one.
+      expect(seen.rise, `flown to the ${name}`).toBeLessThanOrEqual(48);
+      expect(seen.slide, `flown to the ${name}`).toBeLessThan(2);
+      await expect(page.locator(".ghosts > .hung")).toHaveCount(0);
+    }
+  });
+
+  test("flies no panel from one row of the wall to another", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Wall" }).click();
+    await page.waitForTimeout(1600);
+    // The last theme still to come is brought to the top row.
+    const seen = await rearranging(page, () => search(page).fill(first.name));
+    expect(seen.rise).toBeLessThanOrEqual(48);
+    const back = await rearranging(page, () => search(page).fill(""));
+    expect(back.rise).toBeLessThanOrEqual(48);
+    expect(back.stretch).toBeLessThan(0.02);
+    await expect(items(page)).toHaveCount(themes.length + coming.length);
+  });
+
+  test("slides along the rail what stays on it, and takes off what leaves", async ({ page }) => {
+    await open(page);
+    // Narrowed to the last theme made, the ones before it leave and it moves up.
+    const last = themes[themes.length - 1];
+    const seen = await rearranging(page, () => search(page).fill(last.name));
+    expect(seen.taken).toBeGreaterThan(0);
+    expect(seen.slide).toBeGreaterThan(40);
+    expect(seen.rise).toBeLessThan(2);
+    await expect(page.locator(".ghosts > .hung")).toHaveCount(0);
+  });
+
+  test("leaves what is taken off out of the list, the links, and the way of a pointer", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Wall" }).click();
+    const layer = page.locator(".ghosts");
+    await expect(layer).toHaveAttribute("aria-hidden", "true");
+    await expect(layer).toHaveAttribute("inert", "");
+    await expect(layer).toHaveCSS("pointer-events", "none");
+    await expect(items(page)).toHaveCount(themes.length + coming.length);
+    await expect(page.getByRole("link", { name: new RegExp(`^${first.name} `) })).toHaveCount(1);
+  });
+});
+
 test.describe("search and filters", () => {
   test("find a theme by its name, its other names, its mood, and its traits", async ({ page }) => {
     await open(page);
@@ -533,6 +610,7 @@ test.describe("reduced motion", () => {
     expect(from - (await left(items(page).first()))).toBeCloseTo(step, 0);
     expect(await list(page).locator(".sway").evaluateAll((all) => all.filter((sway) => (sway as HTMLElement).style.transform).length)).toBe(0);
     await page.getByRole("button", { name: "Wall" }).click();
+    await expect(page.locator(".ghosts > .hung")).toHaveCount(0);
     await search(page).fill(first.name);
     await expect(items(page)).toHaveCount(found({ q: first.name }).length);
     await page.waitForTimeout(200);

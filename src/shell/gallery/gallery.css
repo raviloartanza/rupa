@@ -523,6 +523,7 @@
   width: auto;
 }
 .gallery[data-arrangement="wall"] .rail-segment {
+  animation: draw-across var(--transition-duration-sheet) var(--ease-settle) both;
   position: absolute;
   display: block;
   top: 3.8cqw;
@@ -530,6 +531,22 @@
   left: calc(var(--column-gap) / -2);
   height: 4.4cqw;
   border-block: 1.5px solid var(--color-ink);
+}
+
+/* What is being taken off a rail, as copies that fall or lift away while the panels
+   themselves are already in their new places (rearrange.ts). Nothing can reach them. */
+.ghosts {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.ghosts > .hung {
+  position: absolute;
+}
+.ghosts .hanger path,
+.ghosts .altered path {
+  animation: none;
 }
 
 /* Nothing matches: a bare hanger, and the way back. */
@@ -711,7 +728,7 @@
   .gallery-main {
     padding-bottom: 5rem;
   }
-  .gallery + .footer {
+  .gallery ~ .footer {
     padding-bottom: 5.5rem;
   }
 }
@@ -846,6 +863,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rail-line,
+  .rail-segment,
   .hanger path,
   .altered path,
   .stitch {
@@ -860,4 +878,25 @@
   .search-tape > span {
     transition: none;
   }
+}
+
+/* The metal and cloth of the scene (rail/scene.ts), over the drawing and under the panels,
+   which stay where they are as links, unseen. */
+.rail-scene {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+.gallery[data-scene="on"] .rail-line,
+.gallery[data-scene="on"] .hanger,
+.gallery[data-scene="on"] .cloth-shadow,
+.gallery[data-scene="on"] .cloth > :not(.stitch) {
+  opacity: 0;
+}
+.gallery[data-scene="on"] .rail-segment {
+  border-color: transparent;
+}
+.gallery[data-scene="on"] .cloth {
+  border-color: transparent;
+  background: none;
 }

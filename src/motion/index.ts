@@ -3,19 +3,18 @@
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { Draggable } from "gsap/Draggable";
-import { Flip } from "gsap/Flip";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import { SplitText } from "gsap/SplitText";
 import { CURVE, SNAP } from "./names";
 
 if (typeof window !== "undefined") {
-  gsap.registerPlugin(CustomEase, Draggable, InertiaPlugin, Flip, SplitText);
+  gsap.registerPlugin(CustomEase, Draggable, InertiaPlugin, SplitText);
   // The curves are eases under their names: "settle", "gather", "shears".
   for (const [name, curve] of Object.entries(CURVE)) CustomEase.create(name, curve);
   CustomEase.create("snap", SNAP);
 }
 
-export { Draggable, Flip, gsap, SplitText };
+export { Draggable, gsap, SplitText };
 export * from "./names";
 
 export const REDUCED = "(prefers-reduced-motion: reduce)";

@@ -34,6 +34,13 @@ export const HANGER = {
   ],
 } satisfies Record<string, Segment[]>;
 
+/**
+ * How far towards the visitor each point of the hook stands, one number for each pair of
+ * numbers above: the drawing is flat, but in metal the hook starts behind the rail, goes
+ * over it, and comes down in front.
+ */
+export const HOOK_DEPTH = [[-3.4], [-3.4, -1.6, 0], [1.8, 3.4, 3.4], [3.6, 2.6, 0], [0]];
+
 /** The two clips under the bar, each a rectangle around its middle x. */
 export const CLIPS = [
   { x: -26, y: 12, width: 5, height: 5.6 },

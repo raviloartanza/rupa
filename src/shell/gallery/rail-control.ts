@@ -1,12 +1,13 @@
 // What makes the hung list a rail (DESIGN.md, Swinging rail): drag, throw, wheel, keys,
 // the swing of every hanger, "Pick for me", and the travel of panels as they are
 // rearranged. It moves transforms only, and publishes where the rail is (rail/state.ts).
-import { DURATION, Draggable, Flip, gsap, PANEL_LAG, PICK_RUN, REARRANGE_EACH, STAGGER } from "../../motion";
+import { DURATION, Draggable, gsap, PANEL_LAG, PICK_RUN } from "../../motion";
 import { resting, step, SWING, TURN, type Spring } from "../../motion/spring";
 import { halt, run } from "../../motion/swing";
 import { publish } from "../../rail/state";
 import { bounds, centres, clamp, nearest } from "../../rail/track";
 import type { Arrangement } from "../storage";
+import { rearranger } from "./rearrange";
 
 export type RailControl = {
   /** Before the list changes: where every panel is. */
@@ -14,6 +15,8 @@ export type RailControl = {
   /** After it changed: hang the panels in their new places. */
   arranged(): void;
   pick(slug: string, onStop: () => void): void;
+  /** A blow to one panel's hanger, in degrees a second. */
+  push(item: Element, velocity: number): void;
   destroy(): void;
 };
 
@@ -284,11 +287,13 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
   last = arrangement() === "rail" ? within(left) : 0;
   place(last);
 
-  let hung: ReturnType<typeof Flip.getState> | undefined;
+  const moves = rearranger(view.closest<HTMLElement>(".gallery")!, { push });
 
   return {
+    push,
+
     capture() {
-      hung = Flip.getState(track.children);
+      moves.capture(items(), arrangement());
     },
 
     arranged() {
@@ -304,49 +309,11 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
       past.length = 0;
       place(0);
       applyBounds();
-      const from = hung;
-      hung = undefined;
-      if (!from) return;
       if (reduced) {
-        gsap.fromTo(track, { opacity: 0 }, { opacity: 1, duration: DURATION.press, clearProps: "opacity" });
+        if (moves.forget()) gsap.fromTo(track, { opacity: 0 }, { opacity: 1, duration: DURATION.press, clearProps: "opacity" });
         return;
       }
-      const each = Math.min(REARRANGE_EACH, STAGGER.most / Math.max(items().length - 1, 1));
-      // In a wall, the panels that leave are lifted out of the grid; hold its height while they fall.
-      track.style.minHeight = `${track.offsetHeight}px`;
-      Flip.from(from, {
-        duration: DURATION.sheet,
-        ease: "settle",
-        stagger: each,
-        scale: true,
-        absoluteOnLeave: true,
-        onComplete: () => void (track.style.minHeight = ""),
-        // Those that return are hung up, and swing.
-        onEnter: (entering) =>
-          gsap.fromTo(
-            entering,
-            { opacity: 0, y: -48 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: DURATION.sheet,
-              ease: "settle",
-              stagger: each,
-              clearProps: "opacity,transform",
-              onStart: () => entering.forEach((item, i) => push(item, i % 2 ? 36 : -36)),
-            },
-          ),
-        // Those that leave drop off their clips and fade with their hangers. They are
-        // already hidden, so they are shown again for as long as they fall.
-        onLeave: (leaving) => {
-          gsap.set(leaving, { display: "block" });
-          gsap.to(leaving, { opacity: 0, duration: DURATION.sheet, ease: "gather", stagger: each, clearProps: "display,opacity" });
-          gsap.to(
-            leaving.map((item) => item.querySelector(".hem")!),
-            { y: 140, rotation: (i: number) => (i % 2 ? 9 : -7), duration: DURATION.sheet, ease: "gather", stagger: each, clearProps: "transform" },
-          );
-        },
-      });
+      moves.hang(items(), arrangement());
     },
 
     pick(slug, onStop) {
@@ -390,7 +357,8 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
       drag.kill();
       gsap.killTweensOf(stand);
       stand.remove();
-      track.style.transform = track.style.minHeight = "";
+      moves.destroy();
+      track.style.transform = "";
       for (const item of hangers.values()) item.sway.style.transform = item.hem.style.transform = "";
     },
   };

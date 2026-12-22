@@ -6,6 +6,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { motion } from "../../motion";
 import { RailLine } from "../../rail/drawing";
+import { liveRail } from "../../rail/live";
 import type { Coming } from "../coming";
 import type { Arrangement } from "../storage";
 import { ComingPanel, ThemePanel } from "./panel";
@@ -35,7 +36,9 @@ export function Rail({ panels, coming, shown, comingShown, arrangement, altered,
       motion(({ reduced }) => {
         const made = railControl(view.current!, track.current!, { reduced });
         control.current = made;
+        const scene = reduced ? undefined : liveRail(view.current!.closest<HTMLElement>(".gallery")!, { push: made.push });
         return () => {
+          scene?.();
           made.destroy();
           control.current = null;
         };
