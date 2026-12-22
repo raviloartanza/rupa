@@ -903,6 +903,29 @@
     background: none;
   }
 }
+/* Lifted off for the fitting room: the cloth is the page's own again, nearer the visitor,
+   and its hanger is left to swing. */
+.hung[data-lifted] {
+  z-index: 3;
+}
+.hung[data-lifted] .cloth-shadow {
+  translate: 9cqw 11cqw;
+}
+.hung[data-lifted] .hanger {
+  transform-origin: 50% 0;
+}
+.hung[data-lifted] .stitch {
+  display: none;
+}
+@media screen {
+  .gallery[data-scene="on"] .hung[data-lifted] .cloth {
+    border-color: var(--color-line);
+    background-color: var(--color-calico);
+  }
+  .gallery[data-scene="on"] .hung[data-lifted] .cloth > :not(.stitch) {
+    opacity: 1;
+  }
+}
 @media print {
   .rail-scene {
     display: none;

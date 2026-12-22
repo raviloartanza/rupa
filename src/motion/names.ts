@@ -24,6 +24,22 @@ export const LIFT = 40;
 export const PANEL_LAG = 0.03;
 /** How long "Pick for me" runs. */
 export const PICK_RUN = 1.6;
+/** Lift off the rail: how long the cloth takes to come off its clips before it travels. */
+export const UNCLIP = 0.26;
+/** The blow its hanger gets as the cloth leaves it, in degrees a second. */
+export const EMPTIED = 90;
+/** A locked setting tugs this many pixels, twice, when it is tried. */
+export const TUG = 3;
+/** A change of view closes the curtain and opens it again in this long. */
+export const CURTAIN_CHANGE = 0.6;
+/** The pleats to each half of the curtain, and to the one half a phone has. */
+export const PLEATS = { half: 7, phone: 9 } as const;
+/** The cut around the button alone, on a phone. */
+export const CUT_SHORT = 0.6;
+/** The longest the curtain waits for a frame that does not say it is ready. */
+export const CURTAIN_WAIT = 2;
+/** A chalk pass whose old picture takes longer than this to hold, in milliseconds, twice in a row, is given up for the line alone. */
+export const PASS_PATIENCE = 100;
 
 /** A tape snapping back into its case: home, one bounce, home. */
 export const SNAP = "M0,0 C0.5,0 0.6,1 0.72,1 0.8,0.88 0.9,0.88 1,1";

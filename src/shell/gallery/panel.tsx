@@ -31,11 +31,20 @@ function Hung({ slug, hidden, order, focusable, children }: { slug: string; hidd
   );
 }
 
-export function ThemePanel({ panel, hidden, order, altered }: { panel: Panel; hidden: boolean; order: number; altered: boolean }) {
+type PanelProps = {
+  panel: Panel;
+  hidden: boolean;
+  order: number;
+  altered: boolean;
+  /** A press on the panel, before the link is followed. */
+  onOpen: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+};
+
+export function ThemePanel({ panel, hidden, order, altered, onOpen }: PanelProps) {
   const still = (width: number) => `/stills/${panel.slug}/landing-${width}.avif`;
   return (
     <Hung slug={panel.slug} hidden={hidden} order={order}>
-      <Link href={`/themes/${panel.slug}`} className="cloth cloth-theme" draggable={false}>
+      <Link href={`/themes/${panel.slug}`} className="cloth cloth-theme" draggable={false} onClick={onOpen}>
         <span className="cloth-still">
           {/* The frame's own picture, made by npm run stills at the two widths used here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

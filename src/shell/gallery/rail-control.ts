@@ -17,6 +17,8 @@ export type RailControl = {
   pick(slug: string, onStop: () => void): void;
   /** A blow to one panel's hanger, in degrees a second. */
   push(item: Element, velocity: number): void;
+  /** Puts a panel that is out of sight into the middle of the rail, at once. */
+  bring(item: HTMLElement): void;
   destroy(): void;
 };
 
@@ -291,6 +293,14 @@ export function railControl(view: HTMLElement, track: HTMLElement, { reduced }: 
 
   return {
     push,
+
+    bring(item) {
+      const i = items().indexOf(item);
+      const from = item.offsetLeft - position();
+      if (i >= 0 && arrangement() === "rail" && (from < 0 || from + item.offsetWidth > view.clientWidth)) {
+        place(within(middles()[i]));
+      }
+    },
 
     capture() {
       moves.capture(items(), arrangement());

@@ -434,14 +434,16 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
   const scaled = new Matrix4();
   const top = new Vector3();
 
-  /** A hanger on the rail, hung about the point of a box that its hook rests on. */
-  function hang(box: HTMLElement, fade: number) {
+  /**
+   * A hanger on the rail, hung about the point of a box that its hook rests on, and
+   * turned about it by the degrees it swings on its own.
+   */
+  function hang(box: HTMLElement, fade: number, swung = 0) {
     if (hangers.count >= HANGERS) return;
     const unit = box.offsetWidth / 100;
-    hanger
-      .copy(inScene(placeOf(box)))
-      .multiply(offset.makeTranslation(50 * unit, -6 * unit, 0))
-      .multiply(scaled.makeScale(unit, unit, unit));
+    hanger.copy(inScene(placeOf(box))).multiply(offset.makeTranslation(50 * unit, -6 * unit, 0));
+    if (swung) hanger.multiply(offset.makeRotationZ((-swung * Math.PI) / 180));
+    hanger.multiply(scaled.makeScale(unit, unit, unit));
     hangers.setMatrixAt(hangers.count, hanger);
     hangerFade.setX(hangers.count++, fade);
   }
@@ -570,7 +572,10 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
       panel.history.push({ at: clock, speed: pace });
       while (panel.history[0].at < clock - 0.6) panel.history.shift();
 
-      panel.mesh.visible = panel.under.visible = inWindow;
+      // Taken off the rail for the fitting room, the cloth is the page's own again, and
+      // its hanger swings empty.
+      const lifted = element.dataset.lifted !== undefined;
+      panel.mesh.visible = panel.under.visible = inWindow && !lifted;
       if (!inWindow) {
         panel.bend.value = panel.bend.velocity = 0;
         continue;
@@ -627,7 +632,7 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
       panel.under.matrix.elements[14] -= width * 0.05;
       panel.under.matrixWorldNeedsUpdate = true;
 
-      hang(sway, fade);
+      hang(sway, fade, Number(element.dataset.swing) || 0);
       moving += top.x * 7 + top.y * 13 + bend + panel.held.value * 100 + fade * 1000 + panel.uniforms.uZoom.value * 500;
       const turned = placeOf(sway).elements;
       moving += turned[0] * 3100 + turned[1] * 1700 + turned[2] * 900;
@@ -726,7 +731,11 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
   const sized = new ResizeObserver(wake);
   sized.observe(gallery);
   const changed = new MutationObserver(wake);
-  changed.observe(gallery, { subtree: true, childList: true, attributeFilter: ["data-off", "data-picked", "data-arrangement", "data-touched"] });
+  changed.observe(gallery, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ["data-off", "data-picked", "data-arrangement", "data-touched", "data-lifted", "data-swing"],
+  });
   for (const type of ["transitionrun", "animationstart", "load", "focusin", "focusout"]) {
     gallery.addEventListener(type, wake, { ...listen, capture: true });
   }

@@ -35,3 +35,11 @@ export function keep(key: string, value: string) {
     // A browser that refuses storage still works; it just forgets.
   }
 }
+
+export function forget(key: string) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Nothing was kept.
+  }
+}
