@@ -385,6 +385,12 @@ test.describe("search and filters", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("keeps what is typed in sight", async ({ page }) => {
+    await open(page);
+    await search(page).fill("Glassmorphism");
+    expect(await search(page).evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
   test("say so when nothing matches, and offer the way back", async ({ page }) => {
     await open(page);
     await search(page).fill("no such theme");

@@ -41,6 +41,9 @@ export function SearchField({ value, reading, onChange, className = "", placehol
         enterKeyHint="search"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
+          // On a phone the field covers the bar while it is in use: "search" on the
+          // keyboard gives the bar back.
+          if (event.key === "Enter" && window.matchMedia("(max-width: 767px)").matches) event.currentTarget.blur();
           if (event.key === "Escape" && value) {
             event.preventDefault();
             onChange("");

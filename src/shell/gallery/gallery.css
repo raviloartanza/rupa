@@ -734,6 +734,42 @@
   .search.search-top {
     display: none;
   }
+  /* While it is typed in, the field is let out over the whole bar, so that what is typed
+     stays in sight. What it covers is back as soon as the field is left. */
+  .bar .search-bar:focus-within {
+    position: absolute;
+    z-index: 1;
+    top: 0.5rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    /* A margin of the bar's own ground, so that nothing under it peeps out. */
+    box-shadow: 0 0 0 0.4375rem var(--color-ground);
+  }
+  /* The reading stands on the field's upper edge, out of the way of what is typed. */
+  .search-bar .search-reading {
+    position: absolute;
+    right: 0.5rem;
+    bottom: calc(100% - 0.5rem);
+    padding-inline: 0.25rem;
+    background: var(--color-ground);
+    line-height: 1rem;
+  }
+  .search-bar .search-reading:empty {
+    display: none;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .bar .search-bar:focus-within {
+    animation: let-out var(--transition-duration-small) var(--ease-settle);
+  }
+}
+@keyframes let-out {
+  from {
+    clip-path: inset(-1rem 55% -1rem -1rem);
+  }
+  to {
+    clip-path: inset(-1rem);
+  }
 }
 @media (pointer: coarse) {
   .label {
