@@ -20,7 +20,7 @@ This file describes the shell: Rupa's own interface. The 15 themes in the galler
 
 ### Logo
 
-`rupa_black.svg` on light backgrounds, `rupa_white.svg` on dark ones, supplied by the PO in the workspace's `logos/` folder and used as supplied. The icons place `rupa_white.svg` on `loden` (Day value).
+`rupa_black.svg` on light backgrounds, `rupa_white.svg` on dark ones, supplied by the PO in the workspace's `logos/` folder and used as supplied. The mark is an R built of blocks on a grid of four by four with corners cut at 45 degrees, like pieces of a pattern; sizes that are a multiple of 4 px keep it sharp. The icons place `rupa_white.svg` on `loden` (Day value).
 
 ## Theme and Art Direction
 

@@ -124,7 +124,7 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length |
 | End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off |
 | Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
-| Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). It runs on the first three themes before the others are built, because what it teaches changes the standard for all of them |
+| Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). The PO's decision: it runs on one theme, Claymorphism, before the others are built, because what it teaches changes the standard for all of them. Claymorphism is among the hardest to carry over (layered shadows, an object that dents, elastic motion), so its passing says the most about the rest. If it fails, the standard is corrected and the same theme is checked again; once it passes, the others rely on the theme contract |
 
 ## Directory Structure
 
