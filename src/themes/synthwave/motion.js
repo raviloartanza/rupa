@@ -2,7 +2,9 @@
 // long as a [data-drag] area is dragged sideways. Scrolling drives: [data-speed] climbs, [data-km]
 // adds up, the road in [data-road] runs faster, and --set (0 to 1, the share of the page read)
 // takes the sun down. A [data-exit] waits far off until it is reached. Under reduced motion only
-// the steering answers. start() returns stop().
+// the steering answers, and the sun holds until [data-dawn], the closing panel with a sun of its
+// own, is reached: then it is down at once, so there is never one sun on top of the other.
+// start() returns stop().
 
 const CRUISE = 55; // km/h on the needle while nothing is scrolled
 const TOP = 210;
@@ -18,6 +20,7 @@ export function start(root) {
   const wheel = root.querySelector("[data-steer]");
   const needle = root.querySelector("[data-speed]");
   const clock = root.querySelector("[data-km]");
+  const dawn = root.querySelector("[data-dawn]");
   let speed = CRUISE;
   let frame = 0;
   let seen = { y: window.scrollY, at: 0 };
@@ -62,7 +65,11 @@ export function start(root) {
 
   function travel() {
     clock.textContent = (window.scrollY / PIXELS_PER_KM).toFixed(1);
-    if (calm.matches) return;
+    if (calm.matches) {
+      // A little early: the dawn's sun stands above its panel.
+      road.style.setProperty("--set", Number(dawn !== null && dawn.getBoundingClientRect().top < window.innerHeight * 1.2));
+      return;
+    }
     const length = document.documentElement.scrollHeight - window.innerHeight;
     road.style.setProperty("--set", length > 0 ? Math.min(1, window.scrollY / length) : 0);
     frame ||= requestAnimationFrame((now) => ((seen = { y: seen.y, at: now - 16 }), ease(now)));

@@ -53,7 +53,7 @@ Forward. Only `transform`, `translate`, `rotate`, `scale`, and `opacity` move in
 - **On the air,** the level bars beat while a programme is tuned and lie flat on static.
 - **Flashed,** the headlights blink twice, never more than three times a second.
 - **On the application screen** the dialog and the toast pull in from the right.
-- **Reduced motion:** nothing runs, flies, or blinks, and the sun stays; the horizon still turns to the wheel, at once.
+- **Reduced motion:** nothing runs, flies, or blinks, and the sun holds until the dawn panel is reached, then is down at once, so one sun stands there, not two; the horizon still turns to the wheel, at once.
 
 ## Voice
 

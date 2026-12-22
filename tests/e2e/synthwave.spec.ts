@@ -77,6 +77,15 @@ test("sets the sun as the page is read", async ({ page }) => {
   await expect.poll(() => top(sun)).toBeGreaterThan(high + 60);
 });
 
+test("leaves one sun at the dawn under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await toEnd(page);
+  // Below the horizon, where the floor hides it; the dawn panel's own sun is the one that shows.
+  const horizon = await top(page.locator(".road .floor"));
+  await expect.poll(() => top(page.locator(".road .sun"))).toBeGreaterThanOrEqual(horizon);
+});
+
 test("finds a programme on the dial, and only static between two", async ({ page }) => {
   await open(page);
   const dial = page.getByRole("slider", { name: "Frequency" });
@@ -108,10 +117,13 @@ test("stands still under reduced motion, and can still be steered", async ({ pag
   await open(page);
   const sun = page.locator(".road .sun");
   const high = await top(sun);
+  // Read some way down: the sun has not gone with it.
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight / 3, behavior: "instant" }));
+  await page.waitForTimeout(200);
+  expect(await top(sun)).toBeCloseTo(high, 0);
   await toEnd(page);
   await page.getByRole("button", { name: /Slow Lane/ }).click();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  expect(await top(sun)).toBeCloseTo(high, 0);
   const before = await left(page.locator(".road .hills"));
   await page.getByRole("slider", { name: "Steer" }).fill("100");
   expect(await left(page.locator(".road .hills"))).toBeLessThan(before - 30);

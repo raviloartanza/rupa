@@ -190,7 +190,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="dawn">
+      <footer className="dawn" data-dawn="">
         <p className="lead">Sign-off is at five. The road keeps going.</p>
         <p>Halfway FM, upstairs at the Amber Street bus depot. studio@halfway.example</p>
         <a className="link" href="#top">
