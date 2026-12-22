@@ -70,13 +70,14 @@ export const fixturePattern: Pattern = {
   checks: ["The paper is warm."],
   shared: {
     task: "Build {name} in this project.",
+    outline: "One element a line.",
     components: "Each part follows.",
     object: "A still stands first.",
     build: "1. Tokens.\n2. Parts.",
     checks: ["Text is readable."],
   },
   skeletons: {
-    landing: 'main > h1 "3 words"',
+    landing: 'main > h1 "3w"',
     app: ".app\n <navigation>",
     parts: Object.fromEntries(COMPONENTS.map(([name, mark]) => [name, `.${mark}`])),
   },

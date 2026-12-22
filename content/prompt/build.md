@@ -1,0 +1,1 @@
+Build in order, checking each step in a browser: tokens and typefaces, stylesheet, parts, both views at 1440, 820, and 390 wide, the script (`start(document.body)` after render), the object with its still. Then answer each question and fix every "no".

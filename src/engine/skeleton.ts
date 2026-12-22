@@ -7,7 +7,7 @@ type Element = { tag: string; attributes: [name: string, value: string][]; child
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 
 /** The attributes styles and scripts hold on to; data-* and the custom properties of a style are kept too. */
-const KEPT = new Set(["type", "role", "hidden", "aria-current", "aria-selected", "aria-sort"]);
+const KEPT = new Set(["type", "role", "hidden", "aria-current", "aria-selected", "aria-sort", "aria-pressed"]);
 
 /** Reads static markup as React writes it: every tag closed, every value quoted. */
 function parse(html: string): (Element | string)[] {
@@ -44,7 +44,7 @@ function selector(element: Element): string {
     // A link's target and a button's type go without saying.
     if (name === "class" || name === "href" || (name === "type" && value === "button")) return "";
     if (!KEPT.has(name) && !name.startsWith("data-")) return "";
-    return value === "" || value === "true" ? `[${name}]` : `[${name}=${value}]`;
+    return value === "" || (value === "true" && name.startsWith("data-")) ? `[${name}]` : `[${name}=${value}]`;
   });
   return tag + classes + hooks.join("");
 }
@@ -52,20 +52,15 @@ function selector(element: Element): string {
 /** How long the words are, without the words. */
 function words(text: string): string {
   const trimmed = text.trim();
-  if (!/\p{L}/u.test(trimmed)) return `"${/\d/.test(trimmed) ? "number" : trimmed}"`;
-  const count = trimmed.split(/\s+/).length;
-  return `"${count} ${count === 1 ? "word" : "words"}"`;
+  if (!/\p{L}/u.test(trimmed)) return `"${/\d/.test(trimmed) ? "#" : trimmed}"`;
+  return `"${trimmed.split(/\s+/).length}w"`;
 }
 
-/** What an element holds, without the blanks between elements. */
-const inside = (element: Element) => element.children.filter((child) => typeof child !== "string" || child.trim());
+/** A place a theme may decorate, with nothing in it. */
+const isEmptySlot = (node: Element | string) => typeof node !== "string" && attribute(node, "class")?.split(" ")[0] === "slot" && !node.children.length;
 
-/** Two siblings with the same shape are one pattern said twice; their data may differ. */
-function shape(node: Element | string): string {
-  if (typeof node === "string") return "";
-  const hooks = node.attributes.map(([name, value]) => (name === "class" || name.startsWith("aria-") ? `${name}=${value}` : name));
-  return `${node.tag}|${hooks.join("|")}(${inside(node).map(shape).join(",")})`;
-}
+/** What an element holds, without the blanks between elements and without empty slots. */
+const inside = (element: Element) => element.children.filter((child) => (typeof child === "string" ? child.trim() : !isEmptySlot(child)));
 
 /** The values in which the later siblings differ from the first, by attribute. */
 function differences(first: Element, others: Element[]): string {
@@ -82,6 +77,17 @@ function differences(first: Element, others: Element[]): string {
  */
 export function skeleton(html: string, lift: Record<string, string> = {}) {
   const parts: Record<string, string> = {};
+
+  const isPart = (node: Element) => attribute(node, "class")?.split(" ").find((name) => Object.values(lift).includes(name));
+
+  /** Two siblings with the same shape are one pattern said twice; their data may differ. A lifted part is one shape, whatever its state. */
+  function shape(node: Element | string): string {
+    if (typeof node === "string") return "";
+    const part = isPart(node);
+    if (part) return `<${part}>`;
+    const hooks = node.attributes.map(([name, value]) => (name === "class" || (name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
+    return `${node.tag}|${hooks.join("|")}(${inside(node).map(shape).join(",")})`;
+  }
 
   /** The names a node is lifted under: all that are still free, else the first that fits. */
   function lifted(node: Element): string[] {
@@ -129,7 +135,7 @@ export function skeleton(html: string, lift: Record<string, string> = {}) {
       }
       lines.push(...print(node, depth));
       if (next - at > 1) {
-        lines.push(`${" ".repeat(depth)}(${next - at - 1} more like it${differences(node as Element, nodes.slice(at + 1, next) as Element[])})`);
+        lines.push(`${" ".repeat(depth)}(+${next - at - 1}${differences(node as Element, nodes.slice(at + 1, next) as Element[])})`);
       }
       at = next;
     }

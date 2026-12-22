@@ -19,12 +19,36 @@ describe("the design document", () => {
 
   it("gives both tones, in the front matter and as custom properties", () => {
     const front = standard.split("---\n")[1];
-    expect(front).toMatch(/\n  primary: "oklch\(/);
+    expect(front).toMatch(/\n  primary: oklch\(/);
     expect(front).toMatch(/\n  light:\n(    .+\n)+  dark:\n/);
     expect(standard).toContain(":root {\n  --");
     expect(standard).toContain("\n  --fixture-own: kept;");
     expect(standard).toContain(':root[data-scheme="dark"] {\n  --scheme: dark;');
     expect(write({ base: night.id })).toContain(':root[data-scheme="light"] {\n  --scheme: light;');
+  });
+
+  it("states every token once, in the front matter or as a custom property", () => {
+    const tokens = { ...resolve(fixture, defaultSettings(fixture)), "space-section": "clamp(4rem, 9vw, 7.5rem)", "space-md": "1rem", "color-ink": "oklch(0.2 0 0)" };
+    const text = designDocument(fixturePattern, tokens);
+    const front = text.split("---\n")[1];
+    const css = text.slice(text.indexOf("```css\n:root {"), text.indexOf("\n```", text.indexOf("```css\n:root {")));
+    for (const [name, value] of Object.entries(tokens).filter(([name]) => !name.startsWith("alt-"))) {
+      if (css.includes(`\n  --${name}: ${value};`)) continue;
+      expect(front, name).toContain(value);
+      expect(css, name).not.toContain(`--${name}:`);
+    }
+    expect(css).not.toContain("--color-ink:");
+    expect(css).not.toContain("--space-md:");
+    expect(css).toContain("--space-section: clamp(4rem, 9vw, 7.5rem);");
+    expect(text).toContain("`--color-x`");
+  });
+
+  it("writes each level of type as a map a YAML reader accepts", () => {
+    const levels = [...standard.split("---\n")[1].matchAll(/^ {2}(?:display|title|heading|lead|body|small): \{ (.*) \}$/gm)];
+    expect(levels).toHaveLength(6);
+    for (const [, inside] of levels) for (const pair of inside.split(", ")) expect(pair).toMatch(/^\w+: \S.*[^,\s]$|^\w+: [^,\s]$/);
+    expect(levels[0][1]).toContain("letterSpacing: ");
+    expect(levels[4][1]).not.toContain("letterSpacing");
   });
 
   it("takes sizes a format can read from a clamp, and names the typefaces", () => {
@@ -38,7 +62,7 @@ describe("the design document", () => {
   it("carries the theme's files as they are, and every part's outline and note", () => {
     for (const text of [fixturePattern.recipes, fixturePattern.motion, fixturePattern.object]) expect(standard).toContain(text.trimEnd());
     expect(standard).toContain("### empty state\n\nThe empty state is square.\n\n```\n.empty\n```");
-    expect(standard).toMatch(/### The landing page\n\nOne column\.\n\n```\nmain > h1 "3 words"\n```/);
+    expect(standard).toMatch(/### The landing page\n\nOne column\.\n\n```\nmain > h1 "3w"\n```/);
     expect(standard).toMatch(/### The application screen\n\nA rail and a body\.\n\n```\n\.app\n <navigation>\n```/);
   });
 

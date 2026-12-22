@@ -9,21 +9,40 @@ import { COLOUR_NAMES, type Pattern, type Tokens } from "./types";
 
 const quoted = (value: string) => JSON.stringify(value);
 
+const RADII = ["control", "card", "large", "pill"];
+const SPACES = ["xs", "sm", "md", "lg", "xl", "2xl", "section"];
+const DURATIONS = ["press", "quick", "move", "scene", "hold"];
+
+/** The custom properties the front matter states, so the block of custom properties need not. */
+const STATED = new Set([
+  ...["accent", "on-accent", "accent-text", "accent-soft", ...COLOUR_NAMES].map((name) => `color-${name}`),
+  ...RADII.map((name) => `radius-${name}`),
+  ...SPACES.map((name) => `space-${name}`),
+  ...DURATIONS.map((name) => `duration-${name}`),
+  "ease-out",
+  "ease-spring",
+]);
+
+/** How the front matter's names become custom properties. */
+const NAMING =
+  "Declare the front matter's values as custom properties too: colour `x` as `--color-x` (`primary` is `--color-accent`, `on-primary` is `--color-on-accent`), `rounded.x` as `--radius-x`, `spacing.x` as `--space-x`, durations as `--duration-x`, easings as `--ease-out` and `--ease-spring`. Each colour set goes under the selector whose `--scheme` names it. The block below wins where both set one.";
+
 /** The first family of a stack. */
 const family = (stack: string) => stack.split('"')[1] ?? stack;
 
 /** The largest a fluid size becomes, since the format reads no clamp(). */
 const largest = (size: string) => (size.startsWith("clamp(") ? size.slice(size.lastIndexOf(",") + 1, -1).trim() : size);
 
+
 function frontMatter(pattern: Pattern, tokens: Tokens): string {
   // A tone's own colours, under the prefix resolve() gave them.
   const tone = (prefix: string, pad: string) =>
-    ["accent-text", "accent-soft", ...COLOUR_NAMES].map((name) => `${pad}${name}: ${quoted(tokens[`${prefix}color-${name}`])}`);
+    ["accent-text", "accent-soft", ...COLOUR_NAMES].map((name) => `${pad}${name}: ${tokens[`${prefix}color-${name}`]}`);
   const tones = tokens["alt-scheme"]
     ? ["light", "dark"].flatMap((scheme) => [`  ${scheme}:`, ...tone(tokens.scheme === scheme ? "" : "alt-", "    ")])
     : tone("", "  ");
-  const level = (name: string, face: "display" | "body", weight: string, leading: string, tracking = "0em") =>
-    `  ${name}: { fontFamily: ${quoted(family(tokens[`font-${face}`]))}, fontSize: ${largest(tokens[`text-${name}`])}, fontWeight: ${tokens[`weight-${weight}`]}, lineHeight: ${tokens[`leading-${leading}`]}, letterSpacing: ${tracking} }`;
+  const level = (name: string, face: "display" | "body", weight: string, leading: string, tracking = "") =>
+    `  ${name}: { fontFamily: ${quoted(family(tokens[`font-${face}`]))}, fontSize: ${largest(tokens[`text-${name}`])}, fontWeight: ${tokens[`weight-${weight}`]}, lineHeight: ${tokens[`leading-${leading}`]}${tracking ? `, letterSpacing: ${tracking}` : ""} }`;
   const scale = (prefix: string, names: string[]) => names.map((name) => `  ${name}: ${largest(tokens[`${prefix}-${name}`])}`);
 
   return [
@@ -32,8 +51,8 @@ function frontMatter(pattern: Pattern, tokens: Tokens): string {
     `name: ${pattern.name}`,
     `description: ${quoted(pattern.summary)}`,
     "colors:",
-    `  primary: ${quoted(tokens["color-accent"])}`,
-    `  on-primary: ${quoted(tokens["color-on-accent"])}`,
+    `  primary: ${tokens["color-accent"]}`,
+    `  on-primary: ${tokens["color-on-accent"]}`,
     ...tones,
     "typography:",
     level("display", "display", "display", "display", tokens["tracking-display"]),
@@ -43,11 +62,11 @@ function frontMatter(pattern: Pattern, tokens: Tokens): string {
     level("body", "body", "body", "body"),
     level("small", "body", "body", "body"),
     "rounded:",
-    ...scale("radius", ["control", "card", "large", "pill"]),
+    ...scale("radius", RADII),
     "spacing:",
-    ...scale("space", ["xs", "sm", "md", "lg", "xl", "2xl", "section"]),
+    ...scale("space", SPACES),
     "motion:",
-    ...["press", "quick", "move", "scene", "hold"].map((name) => `  ${name}: { duration: ${tokens[`duration-${name}`]} }`),
+    ...DURATIONS.map((name) => `  ${name}: { duration: ${tokens[`duration-${name}`]} }`),
     `  ease-out: { timingFunction: ${quoted(tokens["ease-out"])} }`,
     `  spring: { timingFunction: ${quoted(tokens["ease-spring"])} }`,
     "---",
@@ -58,14 +77,15 @@ const code = (language: string, text: string) => `\`\`\`${language}\n${text.trim
 
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts.filter(Boolean)].join("\n\n");
 
-/** The typefaces, then every custom property: the chosen tone, and the other one beside it. */
+/** The typefaces, then the custom properties the front matter cannot state: the chosen tone's, and the other one's beside it. */
 function customProperties(tokens: Tokens): string {
-  const entries = Object.entries(tokens);
+  // A fluid size is stated only by its largest, so it stays here whole.
+  const entries = Object.entries(tokens).filter(([name, value]) => !STATED.has(name.replace(/^alt-/, "")) || value.startsWith("clamp("));
   const chosen = Object.fromEntries(entries.filter(([name]) => !name.startsWith("alt-")));
   const other = Object.fromEntries(entries.filter(([name]) => name.startsWith("alt-")).map(([name, value]) => [name.slice(4), value]));
   const faces = [...new Set([family(tokens["font-display"]), family(tokens["font-body"])])];
   const css = [rule(":root", chosen), ...(other.scheme ? [rule(`:root[data-scheme="${other.scheme}"]`, other)] : [])];
-  return `The typefaces, from Google Fonts: ${faces.join(", ")}.\n\n${code("css", css.join("\n"))}`;
+  return `The typefaces, from Google Fonts: ${faces.join(", ")}.\n\n${NAMING}\n\n${code("css", css.join("\n"))}`;
 }
 
 function layout(pattern: Pattern): string {
@@ -75,6 +95,7 @@ function layout(pattern: Pattern): string {
   return section(
     "Layout",
     prose.split("### ")[0].trim(),
+    pattern.shared.outline,
     view("The landing page", pattern.skeletons.landing),
     view("The application screen", pattern.skeletons.app),
   );

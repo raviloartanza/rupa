@@ -91,7 +91,7 @@ export type Pattern = {
   /** Its own yes-or-no checks. */
   checks: string[];
   /** content/prompt/, the parts every prompt shares. */
-  shared: { task: string; components: string; object: string; build: string; checks: string[] };
+  shared: { task: string; outline: string; components: string; object: string; build: string; checks: string[] };
   /** Both views and each interface part, as outlines of their markup. */
   skeletons: { landing: string; app: string; parts: Record<string, string> };
   /** The theme's three files, as the frame runs them. */
