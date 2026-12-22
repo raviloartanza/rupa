@@ -353,6 +353,8 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 .cross-stitch {
   display: block;
   width: 100%;
+  /* A seam ends on a whole cross: they repeat every 14 px (marks.tsx). */
+  width: round(down, 100%, 14px);
   height: 10px;
   fill: none;
   stroke: var(--color-ink);
@@ -399,6 +401,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 /* The same crosses as the seam above, twice as large. */
 .sewn-shut .cross-stitch {
   width: 50%;
+  width: round(down, 50%, 14px);
   stroke-width: 1.5;
   scale: 2;
 }
