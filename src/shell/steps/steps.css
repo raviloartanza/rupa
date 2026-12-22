@@ -1,0 +1,188 @@
+/* The three steps and their seam (DESIGN.md, Seam). --joined, from 0 to 1, is how far the
+   thread has sewn a drawing together; without script, and under reduced motion, it is 1. */
+
+.steps {
+  position: relative;
+  padding: 7rem var(--pad) 7rem;
+  border-top: 1px solid var(--color-line);
+}
+.steps h2 {
+  text-align: center;
+}
+.steps-list {
+  display: grid;
+  gap: 7rem;
+  max-width: 56rem;
+  margin: 7rem auto 0;
+}
+.step {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7rem;
+}
+.step:nth-child(even) .step-drawing {
+  order: 1;
+}
+.step:nth-child(even) .step-words {
+  text-align: right;
+  justify-items: end;
+}
+.step-drawing {
+  --joined: 1;
+  justify-self: center;
+  width: min(100%, 18rem);
+}
+.step-words {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+.step-words .type-measure {
+  color: var(--color-ink-soft);
+}
+.step:nth-child(odd) .step-words {
+  justify-self: start;
+}
+.step:nth-child(even) .step-words {
+  justify-self: end;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing .cloth-piece,
+.drawing .paper-piece {
+  fill: var(--color-calico);
+}
+.drawing .chalk {
+  stroke-width: 0.8;
+}
+.drawing .chalk-fine {
+  stroke: var(--color-ink-soft);
+  stroke-width: 1;
+}
+/* The halves stand apart until the thread draws them in. */
+.drawing .half {
+  translate: calc((1 - var(--joined)) * -22px) 0;
+}
+.drawing .stitches path {
+  stroke: var(--color-loden);
+  opacity: clamp(0, calc((var(--joined) - var(--at)) * 12), 1);
+}
+.drawing .chalk-mark,
+.drawing .cross path {
+  stroke: var(--color-chalk);
+  stroke-width: 3;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: clamp(0, calc((0.9 - var(--joined)) * 2), 1);
+}
+.drawing .cross path + path {
+  stroke-dashoffset: clamp(0, calc((1 - var(--joined)) * 4), 1);
+}
+/* A chalk mark of no length still paints a dot at its start. */
+.drawing .chalk-mark,
+.drawing .cross path {
+  opacity: clamp(0, calc((var(--joined) - 0.4) * 10), 1);
+}
+.drawing .cut-line {
+  stroke-width: 1;
+  stroke-dasharray: 7 5;
+}
+/* The cut runs round the dashed line, and the pattern comes free. */
+.drawing .cut-done {
+  stroke: var(--color-loden);
+  stroke-width: 2;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--joined));
+  opacity: clamp(0, calc(var(--joined) * 20), 1);
+}
+.drawing .shears {
+  offset-path: path("M48 20 H192 V220 H48 Z");
+  offset-distance: calc(var(--joined) * 100%);
+  stroke-width: 2;
+}
+.drawing .shears circle {
+  fill: var(--color-tape);
+}
+.drawing .piece {
+  translate: 0 calc(clamp(0, (var(--joined) - 0.86) * 8, 1) * -10px);
+  rotate: calc(clamp(0, (var(--joined) - 0.86) * 8, 1) * -3deg);
+  transform-origin: 50% 50%;
+}
+
+.seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+.seam-thread {
+  stroke: var(--color-loden);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 5;
+}
+.seam-reveal {
+  stroke: white;
+  stroke-width: 12;
+}
+/* The bare thread between the last stitch and the needle's eye. */
+.seam-lead {
+  stroke: var(--color-loden);
+  stroke-width: 1;
+}
+.seam-needle {
+  fill: var(--color-ink);
+}
+.seam-needle .eye {
+  stroke: var(--color-ground);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.seam:not([data-laid="sewing"]) .seam-needle,
+.seam:not([data-laid="sewing"]) .seam-lead {
+  display: none;
+}
+
+/* Below the laptop the thread runs down the left edge, and each step stacks beside it. */
+@media (max-width: 1023px) {
+  .steps {
+    padding-block: 4.5rem;
+    padding-left: calc(var(--pad) + 1.5rem);
+  }
+  .steps h2 {
+    text-align: left;
+  }
+  .steps-list {
+    gap: 4.5rem;
+    margin-top: 3rem;
+  }
+  .step {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .step:nth-child(even) .step-drawing {
+    order: 0;
+  }
+  .step:nth-child(n) .step-words {
+    justify-self: start;
+    justify-items: start;
+    text-align: left;
+  }
+  .step-drawing {
+    justify-self: start;
+    width: min(100%, 16rem);
+    margin-left: 0.5rem;
+  }
+}
