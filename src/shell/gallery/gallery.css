@@ -65,7 +65,7 @@
     --panel-gap: 1.25rem;
     /* Held by the room under the headline on a low window (or at 200% zoom), so that a
        panel is seen whole: its hanger and cloth are 1.55 times its width high. */
-    --panel-width: min(68vw, max(10rem, (var(--room, 100dvh - 24rem) - 4px) / 1.5433));
+    --panel-width: min(68vw, max(10rem, (var(--room, 100dvh - 25.5rem) - 4px) / 1.5433));
   }
   .gallery[data-arrangement="rail"] .gallery-main {
     min-height: 0;
@@ -183,8 +183,11 @@
   content: "";
   position: absolute;
   inset-block: -9px;
-  left: var(--reach, -1rem);
+  left: 0;
   width: 44px;
+  /* Moved by translate: a change of `left` counts as the page shifting, and by as far as the
+     hook has travelled. */
+  translate: var(--reach, -1rem) 0;
 }
 .tape-reading {
   position: absolute;

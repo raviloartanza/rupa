@@ -209,6 +209,24 @@ test.describe("the rail", () => {
   });
 });
 
+test.describe("the first paint", () => {
+  test("holds still on a phone once the rail's room is measured", async ({ page }, { project }) => {
+    test.skip(project.name !== "phone", "the size the performance test measures a phone at");
+    await page.setViewportSize({ width: 412, height: 823 });
+    await page.addInitScript(() => {
+      const store = window as unknown as { shifted: number };
+      store.shifted = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) store.shifted += (entry as PerformanceEntry & { value: number }).value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await open(page);
+    // Two frames, so that what the last one moved has been reported.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await page.evaluate(() => (window as unknown as { shifted: number }).shifted)).toBeLessThan(0.005);
+  });
+});
+
 test.describe("on a tablet held upright", () => {
   test("hangs two whole panels of 360 by 480 px and the edge of a third", async ({ page }, { project }) => {
     test.skip(project.name !== "tablet", "its own size");
