@@ -7,6 +7,8 @@ const touch = { ...chrome, hasTouch: true, isMobile: true };
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Every test has a page of its own, so CI shares them out over its jobs one by one.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: origin },
