@@ -39,7 +39,7 @@ Almost none. Depth is made by lacquers one step apart and by frames set within f
 
 ## Shapes
 
-Half discs, wedges, and stepped rectangles. A stepped frame is one outline with two fainter ones about it, one taller and narrower, one wider and shorter. Corners follow the corner tokens: square, arched with pill-shaped keys, or softly rounded as moulded Bakelite. Diamonds mark places, boxes, and states.
+Half discs, wedges, and stepped rectangles. A stepped frame is one outline with two fainter ones about it, one taller and narrower, one wider and shorter. Corners follow the corner tokens: square, arched with pill-shaped keys, or softly rounded as moulded Bakelite. Diamonds mark boxes, switches, and states.
 
 ## Motion
 
@@ -60,7 +60,7 @@ Courteous and spare, as a printed programme. Names of nights and rooms with capi
 ## Components
 
 ### navigation
-On the application screen, a head in three parts over one centred row of places. Each place is a word in spaced capitals after a small diamond; the current one has a filled diamond, a gold rule under it, and a lacquer that rises from the rule. On the landing page, the crest.
+On the application screen, a head in three parts over one centred row of places. Each place is a word in spaced capitals; the current one has a gold rule under it and a lacquer that rises from the rule. On the landing page, the crest.
 ### button
 A gold edge and spaced capitals. The main action is filled with gold. Under the pointer a fan of lacquer opens behind the word from its foot; pressed, the key goes down two hairs.
 ### link
@@ -76,7 +76,7 @@ A long pill with a diamond in it; on, the pill is gold and the diamond stands to
 ### tabs
 Separate keys in spaced capitals, centred; the chosen one filled with gold.
 ### figure
-A box with a second outline inside it, its top corners turned: the label, the figure in the display face, the note, and last a fan gauge of blades, open as far as the share the figure stands for.
+A box with its top corners turned: the label, the figure in the display face, the note, and last a fan gauge of blades, open as far as the share the figure stands for.
 ### card
 The surface tone with the edge colour about it.
 ### chart
@@ -84,7 +84,7 @@ A half circle of blades on three concentric rings: a pair of blades for each ste
 ### table
 Plain and straight, in the plain face: faint rules between rows, none between columns, column names in spaced capitals over a line. Numbers ranged right. A selected row takes a deeper lacquer.
 ### status
-A pill with its word and a cut mark: an open diamond, a filled one, a stepped pyramid, and a half disc.
+A pill with its word and a small mark: an open diamond, a filled one, an open square, and a filled disc.
 ### dialog
 A panel with an arched or square head, a fan at its top, its title centred over a line, its keys centred.
 ### toast
