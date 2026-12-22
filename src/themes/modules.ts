@@ -29,4 +29,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./hardware/motion.js"),
     object: () => import("./hardware/object.js"),
   },
+  japandi: {
+    motion: () => import("./japandi/motion.js"),
+    object: () => import("./japandi/object.js"),
+  },
 };

@@ -84,7 +84,7 @@ for (const theme of themes) {
       const sorted = page.locator("th[aria-sort]");
       expect(await toldApart(sorted, () => sorted.evaluate((element) => element.removeAttribute("aria-sort"))), "the sorted column").toBeGreaterThan(15);
 
-      const bars = () => page.locator(".chart-bar").evaluateAll((all) => all.forEach((bar) => ((bar as HTMLElement).style.visibility = "hidden")));
+      const bars = () => page.locator(".chart-bar, .chart-line").evaluateAll((all) => all.forEach((bar) => ((bar as HTMLElement).style.visibility = "hidden")));
       expect(await toldApart(page.locator(".chart"), bars), "the bars").toBeGreaterThan(60);
 
       await page.getByRole("button", { name: "New order" }).click();
