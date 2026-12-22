@@ -1,7 +1,7 @@
 // The face of a panel's cloth, painted from the panel itself: its boxes, its colours, its
 // words, and its still, laid out as the stylesheet laid them out. So the cloth of the
 // scene is the panel that hangs in the page, and no size is written down twice.
-import { stretchKeyword } from "./cloth";
+import { linesOf, stretchKeyword } from "./cloth";
 
 export type Face = {
   canvas: HTMLCanvasElement;
@@ -50,19 +50,16 @@ function write(context: CanvasRenderingContext2D, element: HTMLElement, cloth: H
   const before = element.querySelector("svg") ? px(style.paddingLeft) + px(style.columnGap) + 14 : px(style.paddingLeft);
   const room = box.width - before - px(style.paddingRight);
   const leading = px(style.lineHeight) || px(style.fontSize) * 1.2;
-  const lines: string[] = [];
-  for (const word of words) {
-    const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-    if (lines.length && context.measureText(joined).width <= room + 1) lines[lines.length - 1] = joined;
-    else lines.push(word);
-  }
+  const count = Math.round((box.height - px(style.paddingTop) - px(style.paddingBottom)) / leading);
+  const lines = linesOf(words, room, count, (text) => context.measureText(text).width);
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = context.measureText("Hg");
   const top = box.y + (box.height - leading * lines.length) / 2;
   lines.forEach((line, i) => {
     const measured = context.measureText(line).width;
     // A canvas knows only the named widths of a face; the rest of the way is a stretch.
-    const fit = lines.length === 1 && measured ? Math.min(Math.max(room / measured, 0.8), 1.25) : 1;
-    const left = box.x + before + (lines.length > 1 && style.textAlign === "center" ? (room - measured) / 2 : 0);
+    // One of several lines is only ever drawn in: it need not fill the box.
+    const fit = measured ? Math.min(Math.max(room / measured, 0.8), lines.length === 1 ? 1.25 : 1) : 1;
+    const left = box.x + before + (lines.length > 1 && style.textAlign === "center" ? (room - measured * fit) / 2 : 0);
     context.save();
     context.translate(left, top + i * leading + (leading - ascent - descent) / 2 + ascent);
     context.scale(fit, 1);
