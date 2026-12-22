@@ -34,7 +34,7 @@ em { font-style: normal; }
 .title, .app-title { font-size: var(--text-title); text-decoration: underline wavy var(--color-accent-text); text-decoration-thickness: var(--border-width); text-underline-offset: 0.22em; }
 h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: var(--text-heading); }
 .lead, .match { font-size: var(--text-lead); max-width: 34rem; }
-/* The three hands: handwriting, typed labels, and the display face for names and amounts. */
+/* Handwriting, typed labels, a display face. */
 .hand, .sticky, .sticker, .address, .app-date, .field-error, .toast-text, .answer { font-family: var(--scrapbook-font-hand); font-size: var(--scrapbook-text-hand); line-height: 1.2; }
 .label, .button, .turn, .strip, .postage, .ticket, .postmark, .cancel, .field-label, .foot, .app-link, .tab, .panel-title, .figure-label, .table thead th, .cell-number, .status, .legend, .chart-axis, .chart-label, .app-footer { font-family: var(--scrapbook-font-label); }
 .brand, .price, .figure-value, .app-name { font-family: var(--font-display); font-weight: var(--weight-display); line-height: 1; }
@@ -58,7 +58,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .link:hover { text-decoration-style: solid; text-decoration-thickness: 3px; }
 .foot .link, .app-footer .link { text-decoration-color: var(--pen); }
 
-/* A button is a label stuck on: it lifts a corner, and is pressed flat. */
+/* A stuck label: a corner lifts, a press flattens it. */
 .button, .turn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg); border: var(--edged); border-radius: var(--radius-control); background: var(--color-surface); text-decoration: none; box-shadow: var(--shadow-control); cursor: pointer; transition: translate var(--duration-press) var(--ease-out), rotate var(--snap); }
 .button:hover, .turn:hover { rotate: -1.5deg; translate: 0 -2px; box-shadow: var(--raised); }
 .button:active, .turn:active { rotate: 0deg; translate: 0 1px; box-shadow: var(--shadow-pressed); }
@@ -67,7 +67,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .note .button, .reply .button, .toast .button, .keys .button, .turn { border-color: var(--pen); }
 .keys [aria-pressed="true"] { border-width: 4px; }
 
-/* The landing page. The things on the table share grid cells, so that they overlap. */
+/* The things on the table share cells, so they overlap. */
 .landing { overflow-x: clip; }
 .head, .desk, .letters, .post, .join, .foot { width: min(var(--layout-width), 100% - var(--space-lg) * 2); margin-inline: auto; }
 .head { padding-top: var(--space-md); }
@@ -86,7 +86,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .note::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(90deg, transparent var(--margin), var(--scrapbook-margin) 0 calc(var(--margin) + 2px), transparent 0), repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--scrapbook-rule) 0 2rem); clip-path: var(--torn); rotate: -0.6deg; }
 .note > .tape { top: -0.75rem; left: 42%; rotate: -3deg; }
 .note em { background: linear-gradient(transparent 60%, color-mix(in oklch, var(--color-accent) 30%, transparent) 0 92%, transparent 0); }
-/* Behind the object, squared paper: the paper is turned, the stage is not. */
+/* The paper is turned, the stage is not. */
 .pad { --i: 2; grid-area: 1 / 7 / 2 / 13; position: relative; isolation: isolate; justify-self: end; width: min(29rem, 100%); padding: var(--space-md) var(--space-md) var(--space-sm); color: var(--pen); text-align: center; }
 .pad::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(var(--scrapbook-rule) 1px, transparent 0), linear-gradient(90deg, var(--scrapbook-rule) 1px, transparent 0); background-size: 1.5rem 1.5rem; rotate: 2deg; }
 .pad .tape { z-index: 2; top: -0.5rem; left: -2rem; rotate: -42deg; }
@@ -95,7 +95,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage[data-live] .stage-still { visibility: hidden; }
 
-/* A loose thing: motion.js writes --x, --y, and, once it is stuck down, --lie. */
+/* motion.js writes --x, --y, and, stuck down, --lie. */
 .piece { position: relative; translate: var(--x, 0px) var(--y, 0px); rotate: var(--lie, var(--rest, 0deg)); transition: rotate var(--settle), scale var(--snap); }
 .piece[data-held] { rotate: var(--sway, 0deg); scale: 1.06; cursor: grabbing; }
 .piece::after { top: -0.75rem; left: 50%; z-index: 3; translate: -50% 0; opacity: 0; scale: 1.5; transition: opacity var(--snap), scale var(--snap); }
@@ -115,6 +115,8 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 [data-paper="aqua"] { --tint: var(--scrapbook-aqua); }
 [data-paper="peach"] { --tint: var(--scrapbook-peach); }
 .sketch, .sticky, .sticker { background: var(--tint, var(--scrapbook-butter)); }
+/* The postcard is a collage: a sun and a strip of sea behind the pen. */
+.postcard .sketch { background: radial-gradient(circle at 86% 24%, var(--scrapbook-butter) 0 9%, transparent 9.5%), linear-gradient(transparent 77%, color-mix(in srgb, var(--color-series-2) 45%, var(--tint)) 77%) var(--tint); }
 .empty .sketch { background: none; }
 .cancel { display: grid; place-content: center; flex: none; width: 4.5rem; height: 4.5rem; border: var(--border-width) dashed; border-radius: 50%; line-height: 1.1; text-align: center; text-transform: uppercase; rotate: -12deg; }
 .back .cancel { justify-self: end; }
