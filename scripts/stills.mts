@@ -12,7 +12,7 @@ const ORIGIN = "http://127.0.0.1:3101";
 const ALONE = `html, body { background: transparent !important; }
 body * { visibility: hidden !important; }
 [data-object], [data-object] canvas { visibility: visible !important; }
-[data-object] { position: fixed !important; inset: 0 auto auto 0 !important; width: 480px !important; height: 480px !important; }
+[data-object] { position: fixed !important; inset: 0 auto auto 0 !important; width: 480px !important; height: 480px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
 [data-object]::before, [data-object]::after { display: none !important; }`;
 
 /** A page under reduced motion, so that everything is drawn once and at rest. */

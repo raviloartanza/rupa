@@ -118,6 +118,8 @@ Small `ink-soft` text and links on the ground.
 
 A matte clay cloud in the accent lifted toward white. It drops and settles, turns a little toward the pointer, and dents where pressed, swelling back after `duration-hold`.
 
+To swap the shape, tell your agent: "Replace the body of shape() with (your shape): one indexed BufferGeometry with shared corners, about three units wide, with normals. Keep finish() and mount()."
+
 ## Do's and Don'ts
 
 - Do give every raised piece both inner shadows, and every shadow room.

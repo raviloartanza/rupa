@@ -52,6 +52,12 @@ for (const theme of themes) {
       for (const settings of fittings(theme)) expect(prompt(pattern, resolve(theme, settings)).length, JSON.stringify(settings)).toBeLessThanOrEqual(75_000);
     });
 
+    it("says how to swap the object's shape, in this object's own terms", () => {
+      // What finish() needs of a new shape differs from one object to the next.
+      expect(pattern.prose["The object"]).toMatch(/"Replace the body of shape\(\) with \(your shape\): .+ Keep finish\(\) and mount\(\)\."/);
+      expect(text.match(/Replace the body of shape\(\)/g)).toHaveLength(1);
+    });
+
     it("names no font family that only our build makes", () => {
       expect(text).not.toMatch(/ Fallback"/);
     });

@@ -13,4 +13,8 @@ export const modules: Record<string, { motion: () => Promise<Motion>; object: ()
     motion: () => import("./claymorphism/motion.js"),
     object: () => import("./claymorphism/object.js"),
   },
+  "retro-os": {
+    motion: () => import("./retro-os/motion.js"),
+    object: () => import("./retro-os/object.js"),
+  },
 };
