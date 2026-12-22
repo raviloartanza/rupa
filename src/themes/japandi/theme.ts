@@ -20,14 +20,19 @@ const onDark = {
   highlight: [0.9, 0.03, 80, 0.16],
 } satisfies Partial<BaseTone["colours"]>;
 
-/** A tone's materials: the wood, the clay, the stone, the light through the window, and its shadow. */
+/** A tone's materials: the wood, the clay, the stone, the light through the window, its shadow, and a lit lantern's two warmths. */
 const house = (
   wood: [number, number, number],
   clay: [number, number, number],
   stone: [number, number, number],
   light: [number, number, number, number],
   shadow: [number, number, number, number],
-) => ({ "japandi-wood": wood, "japandi-clay": clay, "japandi-stone": stone, "japandi-light": light, "japandi-shadow": shadow });
+) => ({
+  "japandi-wood": wood, "japandi-clay": clay, "japandi-stone": stone, "japandi-light": light, "japandi-shadow": shadow,
+  // Lamplight is the same on any mat: warmest at the flame, deeper at the paper's edge.
+  "japandi-flame": [0.94, 0.1, 85] as [number, number, number],
+  "japandi-ember": [0.76, 0.13, 58] as [number, number, number],
+});
 
 const washi: BaseTone = {
   id: "washi",

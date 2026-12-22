@@ -66,6 +66,15 @@ describe("skeleton of a rendered view", () => {
     expect(skeleton(html).frame).toBe(['span.coin "$"', "svg.line > path.p"].join("\n"));
   });
 
+  it("writes a drawing out whole, for what it shows is in its shapes", () => {
+    const drawing = (d: string) => `<svg class="thing" data-drawing="" viewBox="0 0 10 10" aria-hidden="true"><path class="clay" d="${d}"></path><circle r="1"></circle></svg>`;
+    const whole = (d: string) => `<svg class="thing" data-drawing="" viewBox="0 0 10 10" aria-hidden="true"><path class="clay" d="${d}"/><circle r="1"/></svg>`;
+    expect(skeleton(`<div class="scene">${drawing("M0 0H9")}</div>`).frame).toBe(`.scene > ${whole("M0 0H9")}`);
+    // Two alike are said once; two that differ are both written.
+    const { frame } = skeleton(`<div class="row">${drawing("M0 0H9")}${drawing("M0 0H9")}${drawing("M0 0V9")}</div>`, {}, "");
+    expect(frame).toBe([".row", ` ${whole("M0 0H9")}`, " (+1 more svg.thing)", ` ${whole("M0 0V9")}`].join("\n"));
+  });
+
   it("names a repeated part by the marks of its place", () => {
     const html = '<div class="row"><button type="button" class="button">a</button><button type="button" class="button">b</button></div>';
     expect(skeleton(html, { button: "button" }).frame).toBe([".row", " <button>", " (+1 more <button>)"].join("\n"));

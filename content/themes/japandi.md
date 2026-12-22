@@ -7,6 +7,7 @@ A quiet house: wood, fired clay, paper, and stone, with the light of one window 
 - `ground` shows only in the narrow gaps between areas. `surface` is paper, the calm field of most areas. `sunken` is a deeper paper for the quiet parts.
 - `--japandi-wood` for boards, the rail, the closing area; `--japandi-clay` for warmth and small things; `--japandi-stone` for stone; each is often mixed with `surface`, so that text stays easy to read on it.
 - `--japandi-shadow` is the shadow of the window and of the things of the house, `--japandi-light` the light that falls on a board.
+- `--japandi-flame` and `--japandi-ember` are a lit paper lantern: warmest at the flame, deeper where the paper turns away.
 - `ink` for text and for every chosen state. A muted palette cannot tell a state by hue, so a chosen key, tab, row, or box is inked dark.
 - `accent` is a muted earth red, used twice on a screen at most: the main action and the seal.
 - Areas are told apart by tone and space. There is no rule, divider, or table line anywhere.
@@ -24,7 +25,7 @@ A floor laid with mats: rectangles of different size and material that meet with
 A guesthouse of three rooms, or your house, shop, or product. No header bar: the page begins with the mats.
 
 1. **First screen, four mats.** A tall paper mat with the seal and name at its head and, at its foot, the headline, a lead, and one key. A tall wooden mat with the object standing on a clay shelf. A narrow clay mat with one sentence in the accent face. Under it a small mat with three links to the parts below. Below 1200 the first two stand side by side and the others under them; on a phone they stack.
-2. **A day, hour by hour.** Four mats laid as tatami are: a long one and a short one, then a short one and a long one. Each has an hour in the accent face, a heading, two sentences, and one thing of the house drawn in plain shapes: a bowl, a paper window, a cedar tub, a lantern. Morning is paper, noon is wood, evening is clay, night is dark.
+2. **A day, hour by hour.** Four mats laid as tatami are: a long one and a short one, then a short one and a long one. Each has an hour in the accent face, a heading, two sentences, and one thing of the house, drawn: a bowl of broth with its sticks, a paper window slid half open on a raked garden, a cedar tub, a lit paper lantern. Morning is paper, noon is wood, evening is clay, night is dark.
 3. **Three rooms.** The chosen room takes the large mat at the left, the other two stand one above the other beside it. Each has its plan drawn from above (bed, pillow, low table, window), its name, a sentence, its size and price, and a key to choose it.
 4. **The nights.** One wide paper mat: the question, a key to lift a stone and a key to set one, the count and the price; a pile of stones as tall as the count; a select for the day of arrival and the main key, with the answer under it.
 5. **Closing.** A low wooden mat with the name's meaning in large light type and a link back up.
@@ -41,7 +42,7 @@ Things rest; they do not float. Keys sit a hair above their mat (`shadow-control
 
 ## Shapes
 
-Softly rounded rectangles for places, pebbles (wide ellipses) for marks, dots, and stones, plain arcs for bowl and tub. Corners follow the corner tokens: soft, pebble-round, or square as joinery. Nothing has an outline but a field to be ticked.
+Softly rounded rectangles for places, pebbles (wide ellipses) for marks and dots. The things of the house and the stones of the nights are SVG, seen a little from above, each of a material (grain in wood, flecks in clay, ribs in paper), with a thickness at its rim and a soft shadow where it touches. One light falls on all of them, from the left in the morning and from the right at night. Corners follow the corner tokens: soft, pebble-round, or square as joinery. Nothing has an outline but a field to be ticked.
 
 ## Motion
 
@@ -107,7 +108,7 @@ A sheet of paper that slides in from the side over `scrim`.
 An inked slip at the lower right.
 
 ### empty state
-A clay bowl, a heading, a line, a key.
+An empty clay bowl, a heading, a line, a key.
 
 ### footer
 A low mat of deeper paper with a line of text and links.

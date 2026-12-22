@@ -75,6 +75,15 @@ function selector(element: Element, reads: Reader): string {
   return named(element) + hooks.join("");
 }
 
+/** A drawing is the thing itself, not a composition to build anew: its markup is carried. */
+const isDrawing = (node: Element) => node.tag === "svg" && attribute(node, "data-drawing") !== undefined;
+
+function written(node: Element | string): string {
+  if (typeof node === "string") return node.trim();
+  const open = node.tag + node.attributes.map(([name, value]) => ` ${name}="${value}"`).join("");
+  return node.children.length ? `<${open}>${node.children.map(written).join("")}</${node.tag}>` : `<${open}/>`;
+}
+
 /** How long the words are, without the words. */
 function words(text: string): string {
   const trimmed = text.trim();
@@ -111,6 +120,7 @@ export function skeleton(html: string, lift: Record<string, string> = {}, files?
   /** Two siblings with the same shape are one pattern said twice; their data may differ. A lifted part is one shape, whatever its state. */
   function shape(node: Element | string): string {
     if (typeof node === "string") return "";
+    if (isDrawing(node)) return written(node);
     const part = isPart(node);
     if (part) return `<${part}>`;
     const hooks = node.attributes.map(([name, value]) => (name === "class" || (name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
@@ -140,6 +150,7 @@ export function skeleton(html: string, lift: Record<string, string> = {}, files?
 
   function element(node: Element, depth: number): string[] {
     const pad = " ".repeat(depth);
+    if (isDrawing(node)) return [pad + written(node)];
     const start = pad + selector(node, reads);
     const [only, ...rest] = inside(node);
     if (only === undefined || VOID.has(node.tag)) return [start];
@@ -166,7 +177,7 @@ export function skeleton(html: string, lift: Record<string, string> = {}, files?
       if (next - at > 1) {
         // What is repeated is named: the part by its mark, any other element by its tag and classes.
         const first = node as Element;
-        const what = printed[0].trim().startsWith("<") ? printed[0].trim() : named(first);
+        const what = lifted(first).length && printed[0].trim().startsWith("<") ? printed[0].trim() : named(first);
         lines.push(`${" ".repeat(depth)}(+${next - at - 1} more ${what}${differences(first, nodes.slice(at + 1, next) as Element[], reads)})`);
       }
       at = next;

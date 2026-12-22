@@ -9,14 +9,16 @@
 
 import { useState, type CSSProperties } from "react";
 
+import { Bowl, Lantern, Light, Screen, Stone, Tub } from "./things";
+
 const still = (width: number) => `/stills/japandi/object-${width}.avif`;
 
 /** The day, an hour to a mat: its time, the thing drawn beside it, and what happens. */
 const hours = [
-  { time: "7:00", name: "morning", thing: "bowl", title: "Rice, broth, and the first light", text: "Breakfast is set by the east window at seven. Nothing is served before the room is warm." },
-  { time: "12:00", name: "noon", thing: "window", title: "The garden does the talking", text: "The screens slide back. There are two chairs, a long bench, and nothing on the clock." },
-  { time: "17:00", name: "evening", thing: "bath", title: "A cedar bath, filled to the rim", text: "Heated with wood from the next field. Yours for an hour, behind a paper screen." },
-  { time: "22:00", name: "night", thing: "lamp", title: "One lamp, then none", text: "Beds are laid while you eat. The road is far enough off that you hear the stream." },
+  { time: "7:00", name: "morning", Thing: Bowl, title: "Rice, broth, and the first light", text: "Breakfast is set by the east window at seven. Nothing is served before the room is warm." },
+  { time: "12:00", name: "noon", Thing: Screen, title: "The garden does the talking", text: "The screens slide back. There are two chairs, a long bench, and nothing on the clock." },
+  { time: "17:00", name: "evening", Thing: Tub, title: "A cedar bath, filled to the rim", text: "Heated with wood from the next field. Yours for an hour, behind a paper screen." },
+  { time: "22:00", name: "night", Thing: Lantern, title: "One lamp, then none", text: "Beds are laid while you eat. The road is far enough off that you hear the stream." },
 ];
 
 const rooms = [
@@ -47,6 +49,7 @@ export function Landing() {
   return (
     <div className="landing">
       <div className="window-light" aria-hidden="true" />
+      <Light />
 
       <header className="mats" id="top">
         <div className="mat mat-name">
@@ -102,7 +105,7 @@ export function Landing() {
                   <p>{hour.text}</p>
                 </div>
                 <div className="scene" aria-hidden="true">
-                  <i className="thing" data-thing={hour.thing} />
+                  <hour.Thing />
                 </div>
               </li>
             ))}
@@ -160,7 +163,9 @@ export function Landing() {
           </div>
           <ol className="cairn" aria-hidden="true">
             {lean.slice(0, nights).map((shift, at) => (
-              <li className="pebble" key={at} style={{ "--at": at, "--lean": shift } as CSSProperties} />
+              <li className="pebble" key={at} style={{ "--at": at, "--lean": shift } as CSSProperties}>
+                <Stone at={at} />
+              </li>
             ))}
           </ol>
           <form
