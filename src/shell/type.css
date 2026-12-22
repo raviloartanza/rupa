@@ -11,8 +11,8 @@
 /* Lines of at most 14 characters. Its width, 50% to 150%, is set by the effect; 100% at rest. */
 @utility type-display {
   font-family: var(--face-anybody);
-  font-size: clamp(3.25rem, 9.5vw, 9.5rem);
-  line-height: 0.88;
+  font-size: clamp(3.25rem, 9.5vw, 8.125rem);
+  line-height: 0.98;
   font-weight: 800;
   font-stretch: 100%;
 }

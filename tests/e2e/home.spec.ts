@@ -76,23 +76,38 @@ test("asks no other party for anything, and logs no error", async ({ page, baseU
   expect(errors).toEqual([]);
 });
 
-test("fits the width, down to 320 px, with display lines of at most 14 characters", async ({ page, viewport }) => {
+/** The lines the headline breaks into, as they are painted. */
+async function headlineLines(page: Page) {
+  return page.locator("h1").evaluate((heading) => {
+    const lines = new Map<number, string[]>();
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+      for (const { 0: word, index } of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + word.length);
+        const top = Math.round(range.getBoundingClientRect().top);
+        lines.set(top, [...(lines.get(top) ?? []), word]);
+      }
+    }
+    return [...lines].sort(([a], [b]) => a - b).map(([, words]) => words.join(" "));
+  });
+}
+
+// The widths to try within each size, and the lines the headline takes there.
+const breaks: Record<string, { widths: number[]; lines: string[] }> = {
+  laptop: { widths: [1024, 1280, 1440, 1920], lines: ["Try it on. Alter it.", "Take the pattern."] },
+  tablet: { widths: [768, 820, 1023], lines: ["Try it on.", "Alter it.", "Take the pattern."] },
+  phone: { widths: [320, 390, 767], lines: ["Try it on.", "Alter it.", "Take the", "pattern."] },
+};
+
+test("breaks the headline where the design says, and fits the width", async ({ page, viewport }, { project }) => {
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [viewport!.width, 320]) {
+  for (const width of breaks[project.name].widths) {
     await page.setViewportSize({ width, height: viewport!.height });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const lines = await page.locator("h1 > span").evaluateAll((spans) =>
-      spans.map((span) => ({
-        characters: span.textContent!.length,
-        rows: Math.round(span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)),
-      })),
-    );
-    expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) {
-      expect(line.characters).toBeLessThanOrEqual(14);
-      expect(line.rows).toBe(1);
-    }
+    expect(await headlineLines(page), `at ${width}`).toEqual(breaks[project.name].lines);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `at ${width}`).toBeLessThanOrEqual(width);
   }
 });
 

@@ -123,7 +123,7 @@ describe("text roles", () => {
   // DESIGN.md, Typography: typeface, size, line height, weight, width.
   const roles: [role: string, face: string, size: string, line: string, weight: number, width?: string][] = [
     ["name", "antonio", "1.75rem", "1", 600],
-    ["display", "anybody", "clamp(3.25rem, 9.5vw, 9.5rem)", "0.88", 800, "100%"],
+    ["display", "anybody", "clamp(3.25rem, 9.5vw, 8.125rem)", "0.98", 800, "100%"],
     ["title", "anybody", "clamp(2rem, 3.6vw, 3.5rem)", "0.95", 750, "85%"],
     ["heading", "anybody", "1.375rem", "1.15", 700, "95%"],
     ["body", "instrument", "1.0625rem", "1.55", 400],
