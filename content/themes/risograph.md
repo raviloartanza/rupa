@@ -21,8 +21,8 @@ Headings are large, in capitals, and set tight; they are art as much as words. A
 One printed job on a sheet `--layout-width` wide, with a printer's target at its head and colour bars at its foot. No cards, no boxes, no rules between parts: shape and size do the separating.
 
 1. **The poster.** Left, a headline of three lines that fills half the screen, one paragraph, two keys, and one line of practical facts, with a colour bar under them. Right, the object, printed over a solid circle of the first ink at its upper right and a half-disc of stripes in the second ink rising from below, so that the three cross.
-2. **The programme.** Dates as huge numerals in the second ink, each with a shape of the first run over it: a slash, a ring, a half disc, an arch. Two columns, the right one set lower by `--space-2xl`, the title and a sentence beside each numeral.
-3. **The press.** Left, the choices: what the poster shows, which drums run, how far they slip, and a key that pulls a print. Right, the sheet itself, three by four, each drum's shapes and word on a layer of its own.
+2. **The programme.** Dates as huge numerals in the second ink, each with a shape of the first run over it: a slash, a ring, a half disc, an arch. Two columns, the right one set lower by `--space-xl`, each numeral beside its title, a sentence, and a key that goes to the press and prints that night.
+3. **The press.** Left, the choices: which night, which drums run, how far they slip, and a key that pulls a print. Right, the sheet itself, three by four, each drum's shapes and word on a layer of its own: the night's word at the foot, the club's name and the date at the head, and the night's sky between, a streak, a disc with four moons, a half moon, or an arch with a belt of three. One night is chosen at a time, and the programme, the press, and the request all hold it.
 4. **The request.** A large heading and two fields with a key under them; beside them a ticket with a dashed cutting line, set a little askew, that prints as the form is filled in: the chosen night's number under its own shape, the name struck by both drums, and the event and its time. It adds nothing the form does not say, so it is hidden from a screen reader.
 5. **The colophon.** A heavy rule of the second ink, the two overlapping circles, two lines of text, and a link back.
 
@@ -30,7 +30,7 @@ Held upright, the poster takes only the height it needs, so the programme shows 
 
 ### The application screen
 
-Laptop: a spine down the left printed solid in the first ink, holding the two circles on a paper label beside the name, the places set large in the display face, a colour bar on a label of its own, and the user. The current place is a knock-out: paper-coloured ground, ink-coloured words. Beside it, on bare paper: the title struck large, the date, search, a printer's target, and the main key; then four figures side by side, each a big numeral with a halftone shape run over its corner and a tint bar for its share; the chart, its two series overlapping by half a bar; and the table between two heavy rules.
+Laptop: a spine down the left printed solid in the first ink, holding the two circles on a paper label beside the name, the places set large in the display face, a colour bar on a label of its own, and the user. The current place is a knock-out: paper-coloured ground, ink-coloured words. Beside it, on bare paper: the title struck large, the date, search, a printer's target, and the main key; then four figures side by side, each a label with a halftone shape at its right, a big numeral, and a tint bar for its share; the chart, its two series overlapping by half a bar; and the table between two heavy rules.
 
 Below 1024 the spine lies across the top; below 1100 the figures stand two by two. On a phone each row becomes a small block with its column names in it.
 
@@ -77,7 +77,7 @@ An outlined track with a round dot of ink; on, the track fills with the second i
 ### tabs
 Words in a row; the chosen one is a solid block of ink with paper-coloured words.
 ### figure
-No box. A label, a huge numeral in the second ink, a note, and a tint bar as long as the share; a halftone circle, diamond, triangle, or half disc, inks alternating, run over the corner.
+No box. A label, a huge numeral in the second ink, a note, and a tint bar as long as the share; a halftone circle, diamond, triangle, or half disc, inks alternating, at the label's right, never touching the numeral.
 ### card
 As a figure: paper, type, and one shape.
 ### chart
@@ -115,6 +115,7 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 
 - [ ] Are there only two inks besides the text ink, the first of them the accent?
 - [ ] Where the two inks cross, does a third colour appear by blending, on light paper and on black card?
+- [ ] Does a night chosen anywhere print its own sheet?
 - [ ] Are the big headings printed twice, a few pixels out of register, with their text readable?
 - [ ] Is the paper clean, with flecks only inside solid ink?
 - [ ] On load, does one ink arrive before the other?

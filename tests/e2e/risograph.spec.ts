@@ -33,12 +33,12 @@ test("strikes the headline with both inks, multiplied on paper and screened on b
 test("pulls a poster, drum by drum", async ({ page }) => {
   await open(page);
   const sheet = page.locator(".sheet");
-  await page.getByRole("button", { name: "Comet" }).click();
-  await expect(sheet).toHaveAttribute("data-sky", "comet");
+  await page.getByRole("button", { name: "Meteors" }).click();
+  await expect(sheet).toHaveAttribute("data-sky", "meteors");
   await page.getByRole("button", { name: "Pull a print" }).click();
   await expect(page.locator(".pull")).toContainText("Print 1 of 50.");
   await page.getByRole("button", { name: "Drum one" }).click();
-  await expect(page.getByRole("img", { name: "Poster: Comet, drum two" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Poster: Meteors, drum two" })).toBeVisible();
   await expect(sheet.locator('.run[data-drum="one"]')).toBeHidden();
   await page.getByRole("button", { name: "Drum two" }).click();
   await expect(page.locator(".pull")).toContainText("Both drums are off. The paper stays blank.");
@@ -132,4 +132,45 @@ test("prints a ticket as the chair is asked for", async ({ page }) => {
   await expect(ticket.locator(".holder")).toHaveAttribute("data-ink", "Sam");
   await expect(ticket.locator(".date")).toHaveText("16");
   await expect(ticket).toHaveAttribute("data-shape", "half");
+});
+
+test("prints the sheet of a night chosen in the programme", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".sheet")).toHaveAttribute("data-sky", "jupiter");
+  const pick = page.getByRole("button", { name: "Print 16 January" });
+  await pick.click();
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#press")).toBeFocused();
+  // The whole sheet, on a phone too, where it lies under the keys.
+  await expect(page.getByRole("img", { name: "Poster: Half Moon, drum one and drum two" })).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".sheet")).toContainText("16 January, 20:00");
+  // One choice, everywhere: the request and its ticket are for the same night.
+  await expect(page.getByLabel("Which Saturday")).toHaveValue("16");
+  await expect(page.locator(".stub .date")).toHaveText("16");
+});
+
+test("keeps the shapes of the desk clear of its figures", async ({ page }) => {
+  await page.goto("/frame/risograph/app");
+  await page.waitForLoadState("networkidle");
+  const room = await page.locator(".figure").evaluateAll((figures) =>
+    figures.map((figure) => {
+      const shape = getComputedStyle(figure, "::before");
+      const top = figure.getBoundingClientRect().top + parseFloat(getComputedStyle(figure).paddingTop);
+      return {
+        floats: shape.position === "absolute",
+        below: figure.querySelector(".figure-value")!.getBoundingClientRect().top - (top + parseFloat(shape.height)),
+        beside: parseFloat(getComputedStyle(figure.querySelector(".figure-label")!).paddingRight) - parseFloat(shape.width),
+      };
+    }),
+  );
+  expect(room).toHaveLength(4);
+  // Side by side, the numbers stand on one line, whatever shape is beside their label.
+  const tops = await page.locator(".figure-value").evaluateAll((values) => values.map((value) => Math.round(value.getBoundingClientRect().top)));
+  expect(tops[0]).toBe(tops[1]);
+  expect(tops[2]).toBe(tops[3]);
+  for (const { floats, below, beside } of room) {
+    expect(floats).toBe(false);
+    expect(below).toBeGreaterThanOrEqual(0);
+    expect(beside).toBeGreaterThanOrEqual(0);
+  }
 });
