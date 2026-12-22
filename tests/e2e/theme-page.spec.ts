@@ -26,6 +26,21 @@ for (const theme of themes) {
   });
 }
 
+test("opens its frame at the size it keeps, so that nothing inside it jumps", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window === window.top) return;
+    const widths = [window.innerWidth];
+    Object.assign(window, { widths });
+    window.addEventListener("resize", () => widths.push(window.innerWidth));
+  });
+  await page.goto(`/themes/${themes[0].slug}`);
+  await page.waitForLoadState("networkidle");
+  const inside = page.frames().find((frame) => frame.url().includes("/frame/"))!;
+  const widths = await inside.evaluate(() => (window as unknown as { widths: number[] }).widths);
+  expect(widths).toHaveLength(1);
+  if (page.viewportSize()!.width >= 768) expect(widths).toEqual([1440]);
+});
+
 test("an unknown theme is not found", async ({ page }) => {
   const response = await page.goto("/themes/no-such-theme");
   expect(response?.status()).toBe(404);

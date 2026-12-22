@@ -12,12 +12,15 @@ const LAPTOP = 1440;
 export function ThemeFrame({ slug, name }: { slug: string; name: string }) {
   const [view, setView] = useState<keyof typeof VIEWS>("landing");
   const box = useRef<HTMLDivElement>(null);
+  // The frame is opened once its scale is known: resized after, everything in it jumps.
+  const [scaled, setScaled] = useState(false);
 
   useEffect(() => {
     const element = box.current!;
     const fit = new ResizeObserver(() => {
       const scale = window.matchMedia("(min-width: 768px)").matches ? element.clientWidth / LAPTOP : 1;
       element.style.setProperty("--scale", String(scale));
+      setScaled(true);
     });
     fit.observe(element);
     return () => fit.disconnect();
@@ -41,7 +44,7 @@ export function ThemeFrame({ slug, name }: { slug: string; name: string }) {
         ))}
       </div>
       <div ref={box} className="theme-frame">
-        <iframe key={view} src={`/frame/${slug}/${view}`} title={`${name}, ${VIEWS[view].toLowerCase()}`} />
+        {scaled && <iframe key={view} src={`/frame/${slug}/${view}`} title={`${name}, ${VIEWS[view].toLowerCase()}`} />}
       </div>
     </>
   );
