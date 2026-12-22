@@ -287,6 +287,24 @@ async function rearranging(page: Page, act: () => Promise<unknown>) {
   );
 }
 
+// Fifteen rooms fetched as their panels came into sight brought every theme's typefaces
+// with the gallery, a fifth of its first load.
+test("fetches a fitting room only when the visitor comes near its panel", async ({ page, hasTouch }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/themes/")) asked.push(pathname);
+  });
+  await open(page);
+  await page.waitForTimeout(1000);
+  expect(asked).toEqual([]);
+  const link = items(page).first().getByRole("link");
+  if (hasTouch) await link.dispatchEvent("pointerover", { pointerType: "touch", bubbles: true });
+  // A panel breathes until the rail is touched, so it never stands quite still.
+  else await link.hover({ force: true });
+  await expect.poll(() => asked).toContain(`/themes/${first.slug}`);
+});
+
 test.describe("rearranging", () => {
   test("carries the row in sight between rail and wall, and hangs the rest", async ({ page }, { project }) => {
     await open(page);

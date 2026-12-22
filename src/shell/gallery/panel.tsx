@@ -1,6 +1,6 @@
 // One theme as it hangs: its hanger, its cloth, and the link to its fitting room.
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Hanger } from "../../rail/drawing";
 import { Stitch } from "../stitch";
 import type { Panel } from "./query";
@@ -40,9 +40,21 @@ type PanelProps = {
 
 export function ThemePanel({ panel, hidden, order, altered, onOpen }: PanelProps) {
   const still = (width: number) => `/stills/${panel.slug}/landing-${width}.avif`;
+  // Its fitting room is fetched when the visitor comes near it, by pointer, finger, or
+  // key. Fetching each panel's in sight brought every theme's typefaces with the gallery.
+  const [wanted, setWanted] = useState(false);
+  const want = () => setWanted(true);
   return (
     <Hung slug={panel.slug} hidden={hidden} order={order}>
-      <Link href={`/themes/${panel.slug}`} className="cloth cloth-theme" draggable={false} onClick={onOpen}>
+      <Link
+        href={`/themes/${panel.slug}`}
+        className="cloth cloth-theme"
+        draggable={false}
+        prefetch={wanted ? null : false}
+        onPointerEnter={want}
+        onFocus={want}
+        onClick={onOpen}
+      >
         <span className="cloth-still">
           {/* The frame's own picture, made by npm run stills at the two widths used here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
