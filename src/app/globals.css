@@ -4,6 +4,7 @@
 @import "../shell/shell.css";
 @import "../shell/gallery/gallery.css";
 @import "../shell/steps/steps.css";
+@import "../shell/room/room.css";
 
 /* DESIGN.md gives selection to loden. */
 ::selection {

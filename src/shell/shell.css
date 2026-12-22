@@ -1,6 +1,5 @@
 /* What every page of the shell shares: the margins, focus and the running stitch, the
-   logo, the top bar with its mode cord, buttons, switches, the footer, and the page of a
-   theme. */
+   logo, the top bar with its mode cord, buttons, switches, and the footer. */
 
 :root {
   --pad: 1rem;
@@ -284,37 +283,4 @@ html.mode-fade::view-transition-new(root) {
   color: var(--color-loden);
   text-decoration: underline;
   text-underline-offset: 0.25em;
-}
-
-/* The page of a theme, until the fitting room takes it. */
-.theme-page {
-  min-height: 100dvh;
-}
-.theme-page main {
-  padding: 0 var(--pad) 3rem;
-}
-.theme-back {
-  margin-top: 0.5rem;
-}
-.theme-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1.5rem;
-  margin-block: 1rem;
-}
-.theme-frame {
-  height: min(78dvh, 56rem);
-  margin-top: 1rem;
-  overflow: hidden;
-  border: 1.5px dashed var(--color-ink);
-  border-radius: var(--radius-cut);
-  background: var(--color-calico);
-}
-.theme-frame iframe {
-  width: calc(100% / var(--scale, 1));
-  height: calc(100% / var(--scale, 1));
-  border: 0;
-  scale: var(--scale, 1);
-  transform-origin: 0 0;
 }
