@@ -101,7 +101,7 @@ const sizes = { "weight-strong": "700" };
 
 export const theme: Theme = {
   slug: "synthwave",
-  order: 14,
+  order: 5,
   name: "Synthwave",
   otherNames: ["Outrun", "Retrowave", "Neon eighties"],
   mood: "retro",

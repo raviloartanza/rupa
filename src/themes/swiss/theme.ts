@@ -80,7 +80,7 @@ const sizes = {
 
 export const theme: Theme = {
   slug: "swiss",
-  order: 4,
+  order: 6,
   name: "Swiss",
   otherNames: ["International Typographic Style", "Swiss Style", "Grid", "Modernist"],
   mood: "calm",

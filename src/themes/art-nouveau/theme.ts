@@ -98,7 +98,7 @@ const sizes = {
 
 export const theme: Theme = {
   slug: "art-nouveau",
-  order: 10,
+  order: 12,
   name: "Art Nouveau",
   otherNames: ["Jugendstil", "Sezessionstil", "Stile Liberty"],
   mood: "refined",

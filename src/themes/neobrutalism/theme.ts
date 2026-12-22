@@ -95,7 +95,7 @@ const sizes = {
 
 export const theme: Theme = {
   slug: "neobrutalism",
-  order: 9,
+  order: 2,
   name: "Neobrutalism",
   otherNames: ["Neubrutalism", "Neo-brutalism", "Brutalist web", "Memphis"],
   mood: "bold",

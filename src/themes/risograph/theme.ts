@@ -86,7 +86,7 @@ const sizes = { "leading-body": "1.55", "weight-body": "400", "weight-strong": "
 
 export const theme: Theme = {
   slug: "risograph",
-  order: 11,
+  order: 4,
   name: "Risograph",
   otherNames: ["Riso", "Duotone print", "Screen print", "Two-colour print", "Zine"],
   mood: "bold",

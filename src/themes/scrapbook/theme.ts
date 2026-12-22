@@ -108,7 +108,7 @@ const sizes = { "leading-body": "1.55", "weight-body": "400", "weight-strong": "
 
 export const theme: Theme = {
   slug: "scrapbook",
-  order: 13,
+  order: 14,
   name: "Scrapbook",
   otherNames: ["Collage", "Junk journal", "Sticker book", "Paper craft"],
   mood: "playful",

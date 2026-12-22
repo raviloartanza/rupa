@@ -79,7 +79,7 @@ const text = '"Arimo", Arial, Helvetica, sans-serif';
 
 export const theme: Theme = {
   slug: "retro-os",
-  order: 2,
+  order: 11,
   name: "Retro OS",
   otherNames: ["Retro desktop", "Vintage computing", "Old computer", "90s UI"],
   mood: "retro",
