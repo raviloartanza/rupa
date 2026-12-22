@@ -74,14 +74,11 @@ export function Gallery({ panels }: { panels: Panel[] }) {
           <DisplayLine />
           <TapeMeasure />
         </div>
-        <Rail
-          ref={rail}
-          panels={panels}
-          shown={new Set(results.map(({ slug }) => slug))}
-          arrangement={arrangement}
-          altered={altered}
-        />
-        {!results.length && <EmptyRail onClear={clear} />}
+        {/* What is left under the rail, down to the bar: the panels are sized by it. */}
+        <div className="rail-room">
+          <Rail ref={rail} panels={panels} shown={new Set(results.map(({ slug }) => slug))} arrangement={arrangement} altered={altered} />
+          {!results.length && <EmptyRail onClear={clear} />}
+        </div>
       </main>
       <FilterBar
         panels={panels}

@@ -315,7 +315,7 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
       top = holds ? view.top : Math.round(Math.min(Math.max(from - seen * OVERSCAN, 0), all - height));
     } else {
       // With room above for a panel lifted off the rail or let down onto it.
-      top = Math.max(around.offsetTop - 16 - LIFT, 0);
+      top = Math.max(placeOf(around).elements[13] - 16 - LIFT, 0);
       const panel = gallery.querySelector<HTMLElement>(".hung:not([data-off]) .cloth, .empty-hanger");
       const reach = Math.max(around.offsetHeight + 72, (panel?.offsetWidth ?? 240) * 1.9);
       height = Math.min(reach + LIFT, all - top);

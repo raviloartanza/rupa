@@ -162,22 +162,41 @@ test.describe("the rail", () => {
     }
   });
 
-  test("keeps the headline, the tape, the rail, and the bar clear of each other", async ({ page, viewport }) => {
-    test.skip(viewport!.width < 1024, "the first screen holds all of it on the laptop");
+  test("keeps the headline, the tape, the rail, and the bar clear of each other", async ({ page }, { project }) => {
     await page.emulateMedia({ reducedMotion: "reduce" }); // nothing breathes while it is measured
-    for (const [width, height] of [[1440, 900], [1366, 768], [1360, 768], [1280, 720], [1024, 768]]) {
+    const sizes = {
+      laptop: [[1440, 900], [1366, 768], [1360, 768], [1280, 720], [1024, 768]],
+      // Turned on its side, and a phone with little height, too.
+      tablet: [[820, 1180], [1023, 600]],
+      phone: [[390, 844], [375, 667]],
+    }[project.name]!;
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
-      // With a filter chosen, when the bar holds the most.
-      await open(page, `/?tone=${panelOf(first).tones[0]}`);
-      // And with the counts of a full rail: a tone or a use reaches two digits, and the
-      // labels must still keep their rows.
-      await page.locator('.bar [role="group"]:not([aria-label="Mood"]) .label .type-measure').evaluateAll((counts) => counts.forEach((count) => (count.textContent = "15")));
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}x${height}`).toBeLessThanOrEqual(width);
-      const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
-      const [tape, rail, cloth, bar] = [await box(".tape-window"), await box(".rail-line"), await box(".cloth"), await box(".bar")];
-      expect(tape.y + tape.height, `tape above the rail at ${width}x${height}`).toBeLessThan(rail.y);
-      expect(cloth.y + cloth.height, `panels above the bar at ${width}x${height}`).toBeLessThanOrEqual(bar.y + 1);
+      // With nothing chosen, and with a filter chosen, when the bar holds the most.
+      for (const path of ["/", `/?tone=${panelOf(first).tones[0]}`]) {
+        await open(page, path);
+        // And with the counts of a full rail: a tone or a use reaches two digits, and the
+        // labels must still keep their rows.
+        await page.locator('.bar [role="group"]:not([aria-label="Mood"]) .label .type-measure').evaluateAll((counts) => counts.forEach((count) => (count.textContent = "15")));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}x${height}`).toBeLessThanOrEqual(width);
+        const [tape, rail, cloth, bar] = [await box(".tape-window"), await box(".rail-line"), await box(".cloth"), await box(".bar")];
+        expect(tape.y + tape.height, `tape above the rail at ${width}x${height}${path}`).toBeLessThan(rail.y);
+        expect(cloth.y + cloth.height, `panels above the bar at ${width}x${height}${path}`).toBeLessThanOrEqual(bar.y);
+      }
     }
+  });
+
+  test("sizes the panels by the room that is really left above the bar", async ({ page, viewport }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    const before = await box(".cloth");
+    // A bar taller than any the stylesheet knows of, as large type or a longer word would make it.
+    await page.addStyleTag({ content: `.bar { min-height: ${Math.round(viewport!.height * 0.3)}px !important }` });
+    await expect.poll(async () => (await box(".cloth")).height).toBeLessThan(before.height);
+    const [cloth, bar] = [await box(".cloth"), await box(".bar")];
+    expect(cloth.y + cloth.height).toBeLessThanOrEqual(bar.y);
   });
 
   test("never makes the page scroll sideways", async ({ page }) => {
