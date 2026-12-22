@@ -1,4 +1,4 @@
-# Architecture — AppTwo
+# Architecture — Rupa
 
 <!-- ARCHITECTURE owns the "how". Every decision is written with its reason; when a decision changes, its section is overwritten. Security controls live in SECURITY.md. -->
 

@@ -1,4 +1,4 @@
-# PRD — AppTwo
+# PRD — Rupa
 
 <!-- The PRD owns the "what" and the "why". Technology choices live in ARCHITECTURE.md; look and brand live in DESIGN.md. -->
 

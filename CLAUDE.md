@@ -1,4 +1,4 @@
-# AppTwo
+# Rupa
 
 This repository is one project of the Piloo workspace. The workflow, commits and branches, checks, and file ownership are defined in the workspace `CLAUDE.md` two folders up and apply here unchanged. This file holds only what is specific to this codebase.
 

@@ -1,4 +1,4 @@
-# AppTwo
+# Rupa
 
 <!-- The README is the front door. It holds only what a newcomer needs; details live in the linked documents and are not repeated here. -->
 

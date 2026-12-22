@@ -1,4 +1,4 @@
-# Security — AppTwo
+# Security — Rupa
 
 <!-- SECURITY owns what is protected and how in this application. The security baseline every application shares lives in the workspace's STACK.md and is not repeated here; the general architecture lives in ARCHITECTURE.md. A section that does not apply keeps its heading and says why in one line. -->
 
