@@ -71,8 +71,14 @@ test("lets the mouse push the second drum, and brings it to rest", async ({ page
   await expect.poll(() => lands(page)).toBeGreaterThan(6);
   await page.mouse.move(10, 300);
   await expect.poll(() => lands(page)).toBeLessThan(2);
-  const first = await lands(page);
-  await expect.poll(async () => Math.abs((await lands(page)) - first)).toBeLessThan(0.5);
+  // At rest: two looks a moment apart find it in the same place.
+  await expect
+    .poll(async () => {
+      const first = await lands(page);
+      await page.waitForTimeout(250);
+      return Math.abs((await lands(page)) - first);
+    })
+    .toBeLessThan(0.1);
 });
 
 test("prints the planet again when it is pressed, and not at the end of a drag", async ({ page }) => {

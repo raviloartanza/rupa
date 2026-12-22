@@ -133,7 +133,7 @@ export function Landing() {
               ))}
             </fieldset>
             <label className="slip">
-              Slip between the drums: <output>{slip}</output>
+              Slip between the drums: <span>{slip}</span>
               <input className="range" type="range" min={0} max={24} value={slip} onChange={(event) => setSlip(Number(event.target.value))} />
             </label>
             <p className="pull">
