@@ -209,6 +209,24 @@ test.describe("the rail", () => {
   });
 });
 
+test.describe("on a tablet held upright", () => {
+  test("hangs two whole panels of 360 by 480 px and the edge of a third", async ({ page }, { project }) => {
+    test.skip(project.name !== "tablet", "its own size");
+    await open(page);
+    const cloth = (at: number) => items(page).nth(at).locator(".cloth");
+    // As laid out: what the breathing rail turns is not measured.
+    const size = await cloth(0).evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
+    expect(Math.abs(size[0] - 360), "width").toBeLessThanOrEqual(2);
+    expect(Math.abs(size[1] - 480), "height").toBeLessThanOrEqual(2);
+    const [one, two, three] = await Promise.all([0, 1, 2].map(async (at) => (await cloth(at).boundingBox())!));
+    expect(one.x).toBeGreaterThanOrEqual(0);
+    expect(two.x + two.width).toBeLessThanOrEqual(820);
+    expect(three.x).toBeLessThan(820);
+    const bar = (await page.locator(".bar").boundingBox())!;
+    expect(one.y + one.height).toBeLessThanOrEqual(bar.y);
+  });
+});
+
 test.describe("the wall", () => {
   test("shows every theme at once, and is remembered", async ({ page }, { project }) => {
     await open(page);

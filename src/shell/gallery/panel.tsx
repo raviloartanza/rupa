@@ -61,7 +61,7 @@ export function ThemePanel({ panel, hidden, order, altered, onOpen }: PanelProps
           <img
             src={still(600)}
             srcSet={`${still(300)} 300w, ${still(600)} 600w`}
-            sizes="(min-width: 1024px) 300px, (min-width: 768px) 240px, 68vw"
+            sizes="(min-width: 1024px) 300px, (min-width: 768px) 360px, 68vw"
             alt=""
             width={600}
             height={800}
