@@ -1,6 +1,5 @@
-// The water and the glass: depth follows the scroll, a pane takes the tint of the animal under it
-// and is lit where it is touched, a pane below the window frosts over when reached, and stirred
-// water flashes. Under reduced motion every pane is there at once and nothing flashes.
+// Depth follows the scroll, a pane takes the tint of the animal under it and is lit where touched,
+// frosts over when reached, stirred water flashes, and a slow device gets lighter water.
 // Call start(document.body) once the page is drawn; it returns stop().
 
 const GLASS = ".glass, .app-nav, .app-header, .figure, .chart";
@@ -11,7 +10,7 @@ export function start(root) {
   const on = (target, type, listener) => target.addEventListener(type, listener, { signal: stop.signal, passive: true });
   const every = (selector) => root.querySelectorAll(selector);
 
-  // --- Tint: each pane in view takes the colour of the animal whose light covers most of it.
+  // --- Tint: each pane takes the colour of the animal whose light covers most of it.
   const seen = new Set();
   function tint() {
     const lights = [...every("[data-creature]:not(.mini, .adrift)")].map((animal) => {
@@ -31,19 +30,20 @@ export function start(root) {
     }
   }
 
-  // --- Depth: 0 at the surface, 1 at the foot of the page, which the gauge calls 4,000 m.
-  let frame = 0;
+  // --- Depth: 0 at the surface, 1 at the foot, which the gauge calls 4,000 m.
+  let [frame, before, scrolled] = [0, 0, -500];
   function sound() {
     frame = 0;
     const room = document.documentElement.scrollHeight - window.innerHeight;
     const depth = room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
-    for (const water of every(".sea, .app-backdrop, .gauge")) water.style.setProperty("--depth", depth.toFixed(3));
+    // Lighter water is not painted again.
+    for (const water of every(root.dataset.water ? ".gauge" : ".sea, .app-backdrop, .gauge")) water.style.setProperty("--depth", depth.toFixed(3));
     for (const readout of every("[data-depth]")) readout.textContent = `${(Math.round(depth * 40) * 100).toLocaleString("en-GB")} m`;
     tint();
   }
-  on(window, "scroll", () => (frame ||= requestAnimationFrame(sound)));
+  on(window, "scroll", () => ((scrolled = before), (frame ||= requestAnimationFrame(sound))));
 
-  // --- Materialise: the glass of a pane not yet reached is clear; it frosts over, never fades.
+  // --- Materialise: a pane not yet reached is clear; it frosts over.
   const panes = [...every(GLASS)];
   const watcher = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
@@ -72,7 +72,7 @@ export function start(root) {
     pane.style.setProperty("--ly", `${event.clientY - box.top}px`);
   }
 
-  // --- Sea sparkle: open water answers a pointer that stirs it with a few brief lights.
+  // --- Sea sparkle: stirred open water gives a few brief lights.
   const flashes = new Set();
   let stirred = 0;
   const open = (event) => !calm.matches && !event.target.closest?.(`${GLASS}, a, button, input, select, label, dialog, .table-wrap, .tabs, .selection`);
@@ -98,15 +98,38 @@ export function start(root) {
     flash(event.clientX, event.clientY, 36);
   });
 
-  // The animals swim on while the page is still, so the tints are read again as they go.
+  // Animals swim on a still page: read tints again.
   const timer = calm.matches ? 0 : window.setInterval(tint, 500);
   sound();
+
+  // --- Keeping up: two slow seconds close together, and the water goes lighter for good.
+  let [judging, since, count, slow] = [0, 0, 0, 0];
+  function judge(now) {
+    // No frame for half a second is a hidden tab, not a slow device. Under reduced motion nothing
+    // swims, so only frames of a scrolling page count.
+    if (now - before > 500 || (calm.matches && now - scrolled > 500)) [since, count] = [now, 0];
+    else count++;
+    before = now;
+    if (now - since >= 1000) {
+      // A good second forgives half a bad one.
+      slow = (count * 1000) / (now - since) < 45 ? slow + 1 : Math.max(0, slow - 0.5);
+      [since, count] = [now, 0];
+    }
+    if (slow < 2) return void (judging = requestAnimationFrame(judge));
+    root.dataset.water = "light";
+    for (const stage of every("[data-object]")) stage.dataset.rest = "";
+    clearInterval(timer);
+  }
+  judging = requestAnimationFrame(judge);
 
   return () => {
     stop.abort();
     watcher.disconnect();
     clearInterval(timer);
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(judging);
+    delete root.dataset.water;
+    for (const stage of every("[data-object]")) delete stage.dataset.rest;
     for (const one of flashes) one.remove();
     for (const pane of panes) {
       delete pane.dataset.glass;

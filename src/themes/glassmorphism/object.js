@@ -50,7 +50,7 @@ export function finish(THREE, tokens) {
   const animals = [0, 1, 2, 3].map(() => ({ bell: living(bell), arms: living("0.75"), halo: living("0.42 * pow(max(1.0 - length(face), 0.0), 2.0)") }));
   const glass = new THREE.ShaderMaterial({
     vertexShader,
-    // The ring writes over what is drawn already: what is behind it is read back, bent.
+    // The ring writes over what is drawn: what is behind it is read back, bent.
     blending: THREE.NoBlending,
     uniforms: { time, behind: { value: null }, size: { value: new THREE.Vector2(1, 1) }, ...Object.fromEntries(["body", "edge", "lamp", "one", "two"].map((name) => [name, { value: new THREE.Vector3() }])) },
     fragmentShader: `
@@ -97,7 +97,7 @@ export function mount(container, tokens) {
   let renderer, target, deep, front, camera, ring, look, geometry, swimmers;
   let [current, running, visible, frame, last, age, turn, speed, flex, held, from] = [tokens, true, true, 0, 0, 0, 0, 0, 0, null, 0];
   const lean = [0, 0]; // where the mouse is, from the middle of the window
-  // Where each animal swims, behind the ring: across, up, how far back, and how large.
+  // Each animal behind the ring: across, up, back, size.
   const places = [[-0.7, 0.62, -1.1, 0.56], [0.86, -0.28, -1.5, 0.48], [0.1, 0.02, -2.6, 0.42], [-0.6, -0.86, -0.9, 0.24]];
 
   function draw() {
@@ -124,18 +124,19 @@ export function mount(container, tokens) {
   }
 
   function tick(now) {
-    const step = Math.min(now - last, 50);
+    const step = Math.min(now - (last || now), 50); // both times are the frame clock's own
     last = now;
     [age, turn] = [age + step / 1000, turn + step * speed];
     [speed, flex] = [speed * Math.exp(-step / 500), flex * Math.exp(-step / 350)];
     draw();
-    frame = running && visible && !calm.matches ? requestAnimationFrame(tick) : 0;
+    const rests = container.dataset.rest !== undefined && flex < 0.02 && Math.abs(speed) < 0.0002; // asked to rest, and still
+    frame = running && visible && !calm.matches && !rests ? requestAnimationFrame(tick) : 0;
   }
 
   function wake() {
     if (!ring || frame) return;
     if (calm.matches || !running || !visible) return draw();
-    last = performance.now();
+    last = 0;
     frame = requestAnimationFrame(tick);
   }
   const rest = () => (cancelAnimationFrame(frame), (frame = 0));
@@ -146,7 +147,7 @@ export function mount(container, tokens) {
     renderer.setSize(w, h, false);
     target.setSize(canvas.width, canvas.height);
     look.glass.uniforms.size.value.set(canvas.width, canvas.height);
-    // Far enough back for the ring to sit inside the box, however the box is shaped.
+    // Far enough back for the ring to fit a box of any shape.
     [camera.aspect, camera.position.z] = [w / h, 5 / Math.min(1, w / h)];
     camera.updateProjectionMatrix();
     draw();
@@ -185,6 +186,7 @@ export function mount(container, tokens) {
     if (held !== null) {
       speed = Math.max(-0.008, Math.min(0.008, (event.clientX - held) * 0.0003));
       held = event.clientX;
+      wake();
     }
     if (event.pointerType !== "mouse") return;
     [lean[0], lean[1]] = [event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5];

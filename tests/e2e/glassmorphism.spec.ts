@@ -2,9 +2,26 @@ import { expect, test, type Page } from "@playwright/test";
 
 // What Glassmorphism does: a page that dives, with a gauge that follows; panes that frost over when
 // reached and take the tint of the animal beneath them; a lens dragged or called through a tank;
-// open water that flashes where it is tapped; tickets that add up; and a solid, still form for
-// those who ask for less.
-const open = async (page: Page) => {
+// open water that flashes where it is tapped; tickets that add up; a lighter form for a device that
+// cannot keep up; and a solid, still form for those who ask for less.
+
+// The page is told how long each frame took, so that the machine under test does not decide which
+// form it gets: the theme's own count of frames reads these times.
+const clock = (page: Page, step: number) =>
+  page.addInitScript((first) => {
+    const own = window as unknown as { frameStep: number };
+    own.frameStep = first;
+    const real = window.requestAnimationFrame.bind(window);
+    let [seen, at] = [-1, performance.now()];
+    window.requestAnimationFrame = (callback) =>
+      real((now) => {
+        if (now !== seen) [seen, at] = [now, at + own.frameStep];
+        callback(at);
+      });
+  }, step);
+
+const open = async (page: Page, step = 16) => {
+  await clock(page, step);
   await page.goto("/frame/glassmorphism/landing");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
@@ -101,4 +118,44 @@ test("keeps the water behind the desk still", async ({ page }) => {
   await page.goto("/frame/glassmorphism/app");
   await page.waitForLoadState("networkidle");
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((one) => one.playState === "running").length)).toBe(0);
+});
+
+const water = (page: Page) => page.locator("body");
+
+test("keeps its frost where frames come quickly", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(3500);
+  await expect(water(page)).not.toHaveAttribute("data-water", "light");
+  expect(await frost(page, ".dock")).toContain("blur(");
+});
+
+test("goes lighter where frames come slowly, and stays so", async ({ page }) => {
+  await open(page, 100);
+  await expect(water(page)).toHaveAttribute("data-water", "light", { timeout: 20_000 });
+  expect(await frost(page, ".dock")).toBe("none");
+  const swim = () => page.locator(".creature.s1").evaluate((animal) => getComputedStyle(animal).animationPlayState);
+  expect(await swim()).toBe("paused");
+  // Frames come quickly again: nothing goes back.
+  await page.evaluate(() => ((window as unknown as { frameStep: number }).frameStep = 16));
+  await page.waitForTimeout(3500);
+  await expect(water(page)).toHaveAttribute("data-water", "light");
+  // The gauge still counts the dive.
+  await scrollTo(page, 100_000);
+  await expect(page.locator("[data-depth]")).toHaveText("4,000 m");
+});
+
+test("holds the ring still in the lighter form, until it is pressed", async ({ page }) => {
+  test.slow(); // a machine without a graphics card draws the glass in software, and pictures wait for it
+  await open(page, 100);
+  await page.keyboard.press("Shift");
+  const stage = page.locator("[data-object]");
+  await expect(stage).toHaveAttribute("data-live", "", { timeout: 20_000 });
+  await expect(water(page)).toHaveAttribute("data-water", "light", { timeout: 20_000 });
+  const look = async () => (await stage.screenshot()).toString("base64");
+  await page.waitForTimeout(1000);
+  const rest = await look();
+  await page.waitForTimeout(500);
+  expect(await look()).toBe(rest);
+  await stage.click();
+  await expect.poll(look, { intervals: [100], timeout: 30_000 }).not.toBe(rest);
 });
