@@ -47,7 +47,7 @@ export function finish(THREE, tokens) {
     for (let t = 0.02; t < 1; t += 0.02) {
       const swell = Math.sin(Math.PI * t);
       pen.globalAlpha = 0.22 * swell;
-      pen.beginPath(), pen.arc(362 + 148 * t, 106 - 92 * t * (1 - t), 9 * swell, 0, 7), pen.fill();
+      pen.beginPath(); pen.arc(362 + 148 * t, 106 - 92 * t * (1 - t), 9 * swell, 0, 7); pen.fill();
     }
     pen.globalAlpha = 1;
     map.needsUpdate = true;
