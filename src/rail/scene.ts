@@ -503,6 +503,9 @@ export function startScene(gallery: HTMLElement, options: SceneOptions): () => v
     clock += seconds;
     places.clear();
     layout();
+    // Scrolled out of sight, nothing it could draw is seen; the next scroll wakes it.
+    const seen = canvas.getBoundingClientRect();
+    if (seen.bottom <= 0 || seen.top >= window.innerHeight) return (awake = false);
     let busy = reveal.running;
     let moving = 0;
 

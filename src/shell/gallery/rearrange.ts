@@ -92,10 +92,12 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
         else gsap.to(copy, { y: -LIFT, duration, delay, ease: "gather" });
       };
 
+      // Every panel is measured before any is moved, so that the page is laid out once.
+      const places = items.map((item) => ({ ...placeOf(item), seen: inWindow(item) }));
       let hung = 0;
       items.forEach((item, i) => {
         const old = before.places.get(item);
-        const now = placeOf(item);
+        const now = places[i];
         // The same rail: the same arrangement, and the same row of it.
         if (old && before.arrangement === arrangement && Math.abs(old.top - now.top) < 8) {
           const by = Math.min(Math.max(old.left - now.left, -window.innerWidth), window.innerWidth);
@@ -105,7 +107,7 @@ export function rearranger(gallery: HTMLElement, { push }: { push(item: Element,
           return;
         }
         if (old) takeAway(old, i, false);
-        if (!inWindow(item)) return;
+        if (!now.seen) return;
         const turn = hung++;
         gsap.fromTo(
           item,

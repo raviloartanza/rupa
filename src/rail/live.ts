@@ -1,6 +1,7 @@
 // When the drawing turns into the scene (docs/ARCHITECTURE.md, The rail scene): at the
 // visitor's first movement, once the page is usable, and never under reduced motion, on a
-// device that saves data, or without a graphics card to draw WebGL with. Nothing of the
+// device that saves data, over colours the visitor has forced, or without a graphics card
+// to draw WebGL with. Nothing of the
 // scene is fetched before that.
 import type { SceneOptions } from "./scene";
 
@@ -26,7 +27,8 @@ function hasGraphicsCard() {
 
 /** Waits for its moment, then brings the scene; returns what takes it down again. */
 export function liveRail(gallery: HTMLElement, { push }: Pick<SceneOptions, "push">) {
-  if (gaveUp || savesData()) return () => {};
+  // A canvas keeps its own colours where the visitor has asked for theirs.
+  if (gaveUp || savesData() || window.matchMedia("(forced-colors: active)").matches) return () => {};
   const waiting = new AbortController();
   let gone = false;
   let dispose = () => {};

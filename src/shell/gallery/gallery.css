@@ -887,16 +887,24 @@
   left: 0;
   pointer-events: none;
 }
-.gallery[data-scene="on"] .rail-line,
-.gallery[data-scene="on"] .hanger,
-.gallery[data-scene="on"] .cloth-shadow,
-.gallery[data-scene="on"] .cloth > :not(.stitch) {
-  opacity: 0;
+/* The drawing stands aside on a screen only: a canvas prints as nothing. */
+@media screen {
+  .gallery[data-scene="on"] .rail-line,
+  .gallery[data-scene="on"] .hanger,
+  .gallery[data-scene="on"] .cloth-shadow,
+  .gallery[data-scene="on"] .cloth > :not(.stitch) {
+    opacity: 0;
+  }
+  .gallery[data-scene="on"] .rail-segment {
+    border-color: transparent;
+  }
+  .gallery[data-scene="on"] .cloth {
+    border-color: transparent;
+    background: none;
+  }
 }
-.gallery[data-scene="on"] .rail-segment {
-  border-color: transparent;
-}
-.gallery[data-scene="on"] .cloth {
-  border-color: transparent;
-  background: none;
+@media print {
+  .rail-scene {
+    display: none;
+  }
 }

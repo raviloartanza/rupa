@@ -11,8 +11,9 @@ const gallery = (page: Page) => page.locator(".gallery");
 const list = (page: Page) => page.getByRole("list", { name: "Themes" });
 const link = (page: Page) => list(page).getByRole("link", { name: new RegExp(`^${first.name} `) });
 
-// Drawing in software, a first frame can take seconds.
-const patient = expect.configure({ timeout: 30_000 });
+// Drawing in software, a first frame can take seconds, and every frame after it a while.
+const patient = expect.configure({ timeout: 45_000 });
+test.beforeEach(() => test.slow());
 
 /**
  * The browser says it draws with a graphics card, and its frames are stamped as far apart
@@ -25,6 +26,11 @@ function asGraphicsCard(page: Page, apart = 16) {
     WebGL2RenderingContext.prototype.getParameter = function (name) {
       return name === UNMASKED_RENDERER_WEBGL ? "A graphics card" : ask.call(this, name);
     };
+    // Without smoothed edges, which software is slowest at and no test here looks for.
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return context.call(this, kind, kind.startsWith("webgl") ? { ...options, antialias: false } : options);
+    } as typeof context;
     let now = 0;
     let real = -1;
     const next = window.requestAnimationFrame.bind(window);
@@ -120,6 +126,13 @@ test.describe("when the scene comes", () => {
     await notComing(page);
   });
 
+  test("never comes over a visitor's own colours", async ({ page }) => {
+    await asGraphicsCard(page);
+    await page.emulateMedia({ forcedColors: "active" });
+    await open(page);
+    await notComing(page);
+  });
+
   test("never comes without WebGL", async ({ page }) => {
     await page.addInitScript(() => {
       const context = HTMLCanvasElement.prototype.getContext;
@@ -150,23 +163,43 @@ test.describe("while it is there", () => {
     await settled(page);
   });
 
+  test("stops drawing once the rail is scrolled out of sight", async ({ page }) => {
+    await brought(page);
+    // Untouched, the rail is still breathing.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await settled(page);
+  });
+
   test("puts each cloth where its panel is", async ({ page }) => {
     await brought(page);
-    await page.keyboard.press("ArrowRight");
+    // The end of the rail, where a theme still to come hangs on a screen of any width.
+    await link(page).focus();
+    await page.keyboard.press("End");
+    // Without the stitch that shows where the keyboard is, which is drawn around the cloth.
+    await page.locator(":focus").blur();
     await settled(page);
     // A cloth that leads nowhere is bare calico: its edges are easy to find.
     const boxes = await page.locator(".hung .cloth-plain").evaluateAll((cloths) =>
       cloths.map((cloth) => cloth.getBoundingClientRect().toJSON() as DOMRect),
     );
-    const cloth = boxes.find((box) => box.left > 16 && box.left < page.viewportSize()!.width - 16)!;
+    const cloth = boxes.findLast((box) => box.left > 16 && box.left < page.viewportSize()!.width - 16)!;
     // A row of pixels across the left edge, below the hanger and above the stitched outline.
     const clip = { x: Math.round(cloth.left) - 8, y: Math.round(cloth.top + cloth.height * 0.5), width: 16, height: 1 };
     const row = await sharp(await page.screenshot({ clip, scale: "css" })).removeAlpha().raw().toBuffer();
     const at = (i: number) => [...row.subarray(i * 3, i * 3 + 3)];
     const apart = (a: number[], b: number[]) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
-    const steps = Array.from({ length: 15 }, (_, i) => apart(at(i), at(i + 1)));
-    // The sharpest change in the row is the cloth's edge, and it is at the panel's.
-    expect(Math.abs(steps.indexOf(Math.max(...steps)) + 1 - 8)).toBeLessThanOrEqual(2);
+    // The row starts on the wall behind; where it stops being wall is the cloth's edge,
+    // and that is the panel's.
+    const edge = Array.from({ length: 16 }, (_, i) => apart(at(i), at(0))).findIndex((change) => change > 6);
+    expect(Math.abs(edge - 8)).toBeLessThanOrEqual(2);
+  });
+
+  test("leaves the drawing to be printed", async ({ page }) => {
+    await brought(page);
+    await page.emulateMedia({ media: "print" });
+    await expect(canvas(page)).toBeHidden();
+    await expect(page.locator(".rail-line")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".hung .cloth > p").first()).toHaveCSS("opacity", "1");
   });
 
   test("gives the drawing back when the graphics are lost, and returns with them", async ({ page }) => {
@@ -196,8 +229,6 @@ test.describe("while it is there", () => {
   });
 
   test("hangs the wall too, without making the page longer", async ({ page }) => {
-    // Sixteen cloths drawn in software are slow to draw.
-    test.slow();
     const height = () => page.evaluate(() => document.documentElement.scrollHeight);
     await page.getByRole("button", { name: "Wall" }).click();
     await page.waitForTimeout(1500);
@@ -222,9 +253,8 @@ test.describe("on a device that cannot keep up", () => {
   test("gives way to the drawing after two slow seconds, for the rest of the visit", async ({ page }) => {
     await asGraphicsCard(page, 100);
     await open(page);
+    // Untouched, the rail breathes, so the scene has frames to be judged by.
     await stir(page);
-    await page.keyboard.press("End");
-    await page.keyboard.press("Home");
     await patient(canvas(page)).toHaveCount(0);
     await expect(gallery(page)).not.toHaveAttribute("data-scene", "on");
     await expect(page.locator(".rail-line")).toHaveCSS("opacity", "1");
