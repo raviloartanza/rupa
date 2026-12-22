@@ -60,6 +60,7 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 - A landing page and its object talk only through the container: the page may set data attributes on it (Hardware: `data-turn`), and the object may set its own (Japandi: `data-rocking` while the top stone rocks).
 - On a phone the pixel ratio is at most 1.5 and the geometry is lighter; the theme names the lighter values.
 - Without WebGL the still stays.
+- A theme's `motion.js` may judge its frame rate and give a lighter form for the rest of the visit (NFR-03), asking its object to rest through a data attribute on the stage. Glassmorphism does: under 45 frames a second for two seconds, while the page scrolls or the animals swim, the animals rest, panes fill instead of frosting, shadows shrink, and `data-rest` holds the ring still until it is pressed or dragged.
 
 ### The rail scene
 
