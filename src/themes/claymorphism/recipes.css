@@ -26,6 +26,8 @@ h1, h2, h3, .site-brand, .app-brand, .amount, .figure-value { font-family: var(-
 .display, .title, .app-title, .dialog-title, .amount, .figure-value { font-size: var(--text-title); line-height: var(--leading-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
 .display, .amount, .figure-value { font-weight: var(--weight-display); }
 .display { font-size: var(--text-display); }
+/* Two lines where it would only just fit one, so that no typeface can change their number. */
+.hero .display { max-width: 11em; }
 .lead { max-width: 34ch; font-size: var(--text-lead); color: var(--color-ink-soft); text-wrap: pretty; }
 .small, .field-label, .field-error, .bubble, .chip-value, .figure-label, .figure-note, .legend, .app-date, .app-user, .chart-axis, .chart-label, .sort, .status, .app-footer, .site-footer, .table td::before { font-size: var(--text-small); }
 strong, .button, .link, .app-link, .tab, .sort, .field-label, .field-error, .chip-name, .figure-label, .legend, .avatar, .selection-count, .cell-number, .cell-name, .status, .toast { font-weight: var(--weight-strong); }

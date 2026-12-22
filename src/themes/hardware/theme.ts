@@ -81,9 +81,9 @@ const field: BaseTone = {
   own: metal(0.16, 140, 0.04, [0.52, 0.02, 140], 0.6),
 };
 
-const barlow = '"Barlow Condensed", "Arial Narrow", sans-serif';
-const b612 = '"B612", "Arial", sans-serif';
-const dm = '"DM Sans", "Helvetica Neue", Arial, sans-serif';
+const barlow = '"Barlow Condensed", "Barlow Condensed Fallback", "Arial Narrow", sans-serif';
+const b612 = '"B612", "B612 Fallback", "Arial", sans-serif';
+const dm = '"DM Sans", "DM Sans Fallback", "Helvetica Neue", Arial, sans-serif';
 
 /** Engraving is small and even; only the headline and a readout are large. */
 const sizes = { "leading-display": "0.96", "weight-body": "400", "weight-strong": "600" };

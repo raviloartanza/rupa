@@ -67,9 +67,9 @@ const black: BaseTone = {
   },
 };
 
-const hanken = '"Hanken Grotesk", "Helvetica Neue", Arial, sans-serif';
-const inter = '"Inter", "Helvetica Neue", Arial, sans-serif';
-const work = '"Work Sans", "Helvetica Neue", Arial, sans-serif';
+const hanken = '"Hanken Grotesk", "Hanken Grotesk Fallback", "Helvetica Neue", Arial, sans-serif';
+const inter = '"Inter", "Inter Fallback", "Helvetica Neue", Arial, sans-serif';
+const work = '"Work Sans", "Work Sans Fallback", "Helvetica Neue", Arial, sans-serif';
 
 /** A poster's jumps: small text stays small, and the headline is many times its size. */
 const sizes = {

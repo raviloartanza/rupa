@@ -82,11 +82,11 @@ const moss: BaseTone = {
   own: house([0.4, 0.045, 75], [0.46, 0.06, 55], [0.55, 0.018, 115], [0.92, 0.07, 95, 0.12], [0.08, 0.02, 130, 0.32]),
 };
 
-const kaku = '"Zen Kaku Gothic New", "Hiragino Sans", sans-serif';
-const figtree = '"Figtree", "Avenir Next", sans-serif';
-const dm = '"DM Sans", "Helvetica Neue", sans-serif';
+const kaku = '"Zen Kaku Gothic New", "Zen Kaku Gothic New Fallback", "Hiragino Sans", sans-serif';
+const figtree = '"Figtree", "Figtree Fallback", "Avenir Next", sans-serif';
+const dm = '"DM Sans", "DM Sans Fallback", "Helvetica Neue", sans-serif';
 /** The rare accent: a seal, a room's name, a number of nights. */
-const mincho = '"Shippori Mincho", "Hiragino Mincho ProN", serif';
+const mincho = '"Shippori Mincho", "Shippori Mincho Fallback", "Hiragino Mincho ProN", serif';
 
 /** Wide, calm settings: large light headlines, open leading, little weight. */
 const sizes = { "japandi-font-accent": mincho, "leading-display": "1.15", "leading-body": "1.75", "weight-body": "400", "weight-strong": "700" };

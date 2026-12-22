@@ -167,7 +167,7 @@ textarea.input { padding-block: var(--space-xs); resize: vertical; }
 .app-date::before { content: "# "; }
 .search { display: flex; align-items: center; gap: 1ch; }
 .search::before { content: "grep"; color: var(--color-ink-soft); }
-.search .input { width: min(22ch, 100%); }
+.search .input { width: 18ch; max-width: 100%; }
 
 .app-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); row-gap: var(--space-lg); }
 .panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-sm); min-width: 0; padding: var(--space-lg) 1ch var(--space-sm); border: var(--border-width) solid var(--color-edge); border-radius: var(--radius-card); scroll-margin-top: calc(var(--control-height) + var(--space-md)); }

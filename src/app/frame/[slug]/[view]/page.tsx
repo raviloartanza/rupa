@@ -7,6 +7,7 @@ import { AppScreen } from "@/app-screen/app-screen";
 import { rule } from "@/engine/css";
 import { resolve } from "@/engine/resolve";
 import { defaultSettings } from "@/engine/settings";
+import { fallbackFaces } from "@/frame/fallbacks";
 import { Frame } from "@/frame/frame";
 import { themeBySlug, themes } from "@/themes";
 import { views } from "@/themes/views";
@@ -34,6 +35,8 @@ export default async function FramePage({ params }: PageProps<"/frame/[slug]/[vi
 
   return (
     <>
+      {/* After the faces next/font declares, so that these win over them. */}
+      <style>{fallbackFaces(theme)}</style>
       <style>{rule(":root", resolve(theme, defaultSettings(theme)))}</style>
       <style>{recipes}</style>
       <Frame theme={theme}>{view === "app" ? <AppScreen slots={slots} /> : <Landing />}</Frame>

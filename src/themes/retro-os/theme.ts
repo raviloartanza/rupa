@@ -74,7 +74,7 @@ const night: BaseTone = {
 // round they are a hollow.
 const raised = "inset -1px -1px 0 var(--color-shadow), inset 1px 1px 0 var(--color-highlight), inset -2px -2px 0 var(--color-shade), inset 2px 2px 0 var(--color-line)";
 
-const chrome = '"Pixelify Sans", ui-monospace, monospace';
+const chrome = '"Pixelify Sans", "Pixelify Sans Fallback", ui-monospace, monospace';
 const text = '"Arimo", Arial, Helvetica, sans-serif';
 
 export const theme: Theme = {
@@ -105,7 +105,7 @@ export const theme: Theme = {
       name: "Bitmap",
       families: ["Silkscreen", "Arimo"],
       tokens: {
-        "font-display": '"Silkscreen", ui-monospace, monospace', "font-body": text,
+        "font-display": '"Silkscreen", "Silkscreen Fallback", ui-monospace, monospace', "font-body": text,
         "text-display": "clamp(2rem, 4vw, 3.5rem)", "text-title": "clamp(1.375rem, 2.3vw, 2rem)", "text-heading": "1rem",
         "text-lead": "clamp(1.0625rem, 1.35vw, 1.25rem)", "text-body": "0.9375rem", "text-small": "0.8125rem",
         "weight-display": "700", "weight-heading": "400", "weight-body": "400", "weight-strong": "700",

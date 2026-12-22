@@ -47,6 +47,30 @@ for (const theme of themes) {
         await page.goto(`/frame/${theme.slug}/${view}`);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       });
+
+      // A typeface comes after the first paint. What stands in for it has to take its room.
+      test(`${view}: stays put when its typefaces arrive`, async ({ page }) => {
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await page.route(/\.woff2$/, async (route) => {
+          await held;
+          await route.continue();
+        });
+        await page.addInitScript(() => {
+          const store = window as unknown as { shifted: number };
+          store.shifted = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) store.shifted += (entry as unknown as { value: number }).value;
+          }).observe({ type: "layout-shift", buffered: true });
+        });
+        await page.goto(`/frame/${theme.slug}/${view}`, { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(600); // drawn, in what stands in for its typefaces
+        release();
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => (window as unknown as { shifted: number }).shifted)).toBeLessThan(0.03);
+      });
     }
 
     test("takes its settings from the address", async ({ page }) => {
