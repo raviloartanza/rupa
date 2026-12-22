@@ -99,7 +99,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 | NFR-03 | Motion is smooth | Dragging the rail holds 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets the lighter form of the effect by itself |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for both views of every theme at its default cut; no serious or critical finding by axe in `test:e2e`; every action works by keyboard |
 | NFR-05 | Fidelity | In a fidelity check of one theme, at least 90% of the prompt's checklist holds, and the PO finds the two side by side to be the same theme. The other 14 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
-| NFR-06 | Prompt size | At most 60,000 characters |
+| NFR-06 | Prompt size | At most 75,000 characters, about 20,000 tokens |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with stills in place of live 3D |
 | NFR-08 | Privacy | No account, no cookie, no tracking, no request to another party from the shell or a frame |
 | NFR-09 | Language and money | The interface is in English. The application earns nothing: no payments and no advertisements |

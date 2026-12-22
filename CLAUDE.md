@@ -18,6 +18,11 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Lint | `npm run lint` |
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
+| Icons from the logo | `npm run icons` |
+| Stills, after a change of a theme's look (build first) | `npm run stills` |
+| A theme's whole prompt | `npm run --silent prompt -- <slug>` |
+
+`test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
 
 ## Code conventions
 

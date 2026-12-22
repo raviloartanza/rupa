@@ -83,7 +83,7 @@ Black and white are the workspace's two. Every other colour is Rupa's own.
 | Role | Typeface | Size and line height | Weight and width |
 | --- | --- | --- | --- |
 | The name | Antonio, black or white only, written "Rupa" | 28 px / 1 | 600 |
-| Display | Anybody | `clamp(3.25rem, 9.5vw, 9.5rem)` / 0.88 | 800, width 50 to 150, set by the effect |
+| Display | Anybody | `clamp(3.25rem, 9.5vw, 8.125rem)` / 0.98 | 800, width 50 to 150, set by the effect |
 | Title | Anybody | `clamp(2rem, 3.6vw, 3.5rem)` / 0.95 | 750, width 85 |
 | Heading | Anybody | 1.375rem / 1.15 | 700, width 95 |
 | Body | Instrument Sans | 1.0625rem / 1.55 | 400 |
@@ -91,7 +91,7 @@ Black and white are the workspace's two. Every other colour is Rupa's own.
 | Measure | Martian Mono | 0.75rem / 1.4 | 400, width 87.5, tabular figures |
 | Prompt text | Martian Mono | 0.8125rem / 1.65 | 350, width 87.5 |
 
-All are variable, under the OFL, and self-hosted. Display lines run at most 14 characters. Body lines run at most 65. Martian Mono is for things that are measured or copied, never for ornament.
+All are variable, under the OFL, and self-hosted. The display line breaks into two lines on the laptop, one per phrase on the tablet, and four on the phone. Its size stops at 8.125rem so that a visitor who zooms still gets it at 200%. Body lines run at most 65. Martian Mono is for things that are measured or copied, never for ornament.
 
 ## Layout and Spacing
 

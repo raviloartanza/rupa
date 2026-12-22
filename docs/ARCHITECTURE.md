@@ -122,7 +122,7 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | --- | --- |
 | Unit | The engine in full: every option of every theme resolves; no accent out of a wide sample breaks the contrast of FR-12; settings survive the way to an address and back; hostile values fall back; the prompt has every section, stays under NFR-06, and names no value that is not a token |
 | Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length |
-| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off |
+| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields |
 | Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
 | Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). The PO's decision: it runs on one theme, Claymorphism, before the others are built, because what it teaches changes the standard for all of them. Claymorphism is among the hardest to carry over (layered shadows, an object that dents, elastic motion), so its passing says the most about the rest. If it fails, the standard is corrected and the same theme is checked again; once it passes, the others rely on the theme contract |
 
@@ -132,10 +132,14 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | --- | --- |
 | `content/themes/` | The prose of each theme's design document |
 | `content/prompt/` | The parts every prompt shares: the task, the build order, the common checks |
-| `src/app/` | Routes only |
+| `src/app/` | Routes only: the shell under `(shell)`, the frames under `frame`, each with a root layout of its own |
 | `src/themes/` | One folder per theme, and the list of them |
 | `src/engine/`, `src/frame/`, `src/app-screen/`, `src/shell/`, `src/motion/`, `src/rail/` | The parts above |
-| `scripts/` | Icons from the logo, stills from the frames |
+| `src/pattern/` | The pattern of a theme: what no setting changes, gathered from its files at build time |
+| `src/assets/` | The logo files, copied unchanged from the workspace |
+| `src/site.ts` | The production address |
+| `scripts/` | Icons from the logo, stills from the frames, the pattern files, a theme's default prompt, and the server that runs the last build locally |
+| `public/patterns/`, `public/frame-boot.js` | The pattern files, written before `npm run build` and `npm run dev` and not committed; the script that holds a frame's first paint until the settings in its address apply |
 | `public/stills/` | The stills |
 | `tests/` | End-to-end and performance tests; unit tests sit beside their code |
 | `docs/` | Project documents and research |
