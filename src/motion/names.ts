@@ -34,7 +34,7 @@ export const TUG = 3;
 export const CURTAIN_CHANGE = 0.6;
 /** The pleats to each half of the curtain, and to the one half a phone has. */
 export const PLEATS = { half: 7, phone: 9 } as const;
-/** The cut around the button alone, on a phone. */
+/** The cut around the button alone, on a tablet and a phone. */
 export const CUT_SHORT = 0.6;
 /** The longest the curtain waits for a frame that does not say it is ready. */
 export const CURTAIN_WAIT = 2;

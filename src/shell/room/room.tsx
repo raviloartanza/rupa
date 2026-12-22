@@ -30,6 +30,10 @@ import { toClipboard, toFile } from "./take";
 import { READY, TakeButtons, type Taken } from "./take-buttons";
 
 const PHONE = "(max-width: 767px)";
+/** The laptop's layout: alterations stand beside the frame. */
+const BESIDE = "(min-width: 1024px)";
+/** Paper left around a button that is cut out, in pixels. */
+const AROUND = 12;
 const WIDTHS = { laptop: { name: "Laptop", Icon: Laptop }, phone: { name: "Phone", Icon: Smartphone } } as const;
 
 const NO_PATTERN = "The prompt did not arrive. Check your connection, then try again.";
@@ -207,14 +211,18 @@ export function Room({ theme, panels }: { theme: Theme; panels: Panel[] }) {
     }
     setTaken({ state: "copied", said: "Prompt copied. Paste it into your coding agent." });
     if (isReduced()) return;
-    // Around the sheet when it is open beside the frame, else around the button.
-    const paper = !narrow && sheet.current?.open ? sheet.current.querySelector(".pattern-paper") : null;
-    const box = (paper ?? button).getBoundingClientRect();
+    // Beside the frame: paper off the open sheet, else the whole foot of alterations, large
+    // enough to be seen. On a tablet and a phone, what is around the button, sooner.
+    const beside = window.matchMedia(BESIDE).matches;
+    const paper = beside && sheet.current?.open ? sheet.current.querySelector<HTMLElement>(".pattern-paper") : null;
+    const foot = beside ? button.closest<HTMLElement>(".take") : null;
     setCut({
       key: event.timeStamp,
-      around: paper ? box : new DOMRect(box.x - 8, box.y - 8, box.width + 16, box.height + 16),
+      piece: paper ?? foot ?? button,
+      margin: paper || foot ? 0 : AROUND,
+      out: !paper,
       into: button,
-      seconds: narrow ? CUT_SHORT : DURATION.scene,
+      seconds: beside ? DURATION.scene : CUT_SHORT,
     });
   }
 

@@ -97,6 +97,28 @@ test("Copy prompt copies at the press, and says what to do next", async ({ page 
   await expect(page.locator(".cut")).toHaveCount(0);
 });
 
+test("with the sheet closed the shears cut something large enough to be seen, and the button answers again", async ({ page }) => {
+  await openRoom(page, `/themes/${open.slug}`);
+  await copy(page).click();
+  const piece = page.locator(".cut-piece");
+  await expect(piece).toHaveCount(1);
+  // Beside the frame the whole foot of alterations; on a tablet and a phone what is around the button.
+  const beside = page.viewportSize()!.width >= 1024;
+  const cut = await piece.evaluate((element: HTMLElement) => [parseFloat(element.style.width), parseFloat(element.style.height)]);
+  const box = (await (beside ? page.locator(".alterations .take") : copy(page)).boundingBox())!;
+  // With paper around the button, as far as the window has room for it.
+  const paper = beside ? 0 : 24;
+  for (const [i, side] of [box.width, box.height].entries()) {
+    expect(cut[i]).toBeGreaterThanOrEqual(side - 2);
+    expect(cut[i]).toBeLessThanOrEqual(side + paper + 2);
+  }
+  // Pressed again while the first cut may still be running: nothing of it is in the way.
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await copy(page).click({ timeout: 500 });
+  await expect.poll(() => clipboard(page)).toContain("# Task");
+  await expect(page.locator(".cut")).toHaveCount(0);
+});
+
 test("Download DESIGN.md gives the design document of the fitting", async ({ page }) => {
   await openRoom(page, `/themes/${open.slug}`);
   await choose(page, "type", open.types[1].id);

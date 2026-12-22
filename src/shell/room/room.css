@@ -1188,7 +1188,17 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   overflow: hidden;
   border: 0;
   background: transparent;
+  color: inherit;
   pointer-events: none;
+}
+/* Where the piece lay, the cutting mat shows: ruled, and sunk under the edges of the cut. */
+.cut-hole {
+  position: absolute;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--color-white) 16%, transparent) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--color-white) 16%, transparent) 0 1px, transparent 1px 16px),
+    var(--color-curtain);
+  box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.5);
 }
 .cut-lines {
   position: absolute;
@@ -1199,19 +1209,19 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 .cut-seam {
   stroke: var(--color-ink);
-  stroke-width: 1.5;
-  stroke-dasharray: 8 6;
+  stroke-width: 2;
+  stroke-dasharray: 9 6;
 }
 .cut-free {
   stroke: var(--color-ink);
-  stroke-width: 2.5;
+  stroke-width: 3.5;
 }
 .cut-shears {
   position: absolute;
-  top: -12px;
-  left: -12px;
+  top: -16px;
+  left: -16px;
   color: var(--color-ink);
-  filter: drop-shadow(0 0 2px var(--color-ground)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+  filter: drop-shadow(0 0 2px var(--color-ground)) drop-shadow(0 0 2px var(--color-ground)) drop-shadow(0 3px 4px rgb(0 0 0 / 0.45));
 }
 .cut-shears svg {
   display: block;
@@ -1233,15 +1243,42 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   transform-origin: left center;
 }
 .flap {
-  border: 1px solid var(--color-edge);
+  position: relative;
+  min-height: 0;
+  transform-style: preserve-3d;
+}
+.flap-top {
+  transform-origin: center bottom;
+  translate: 0 0 1px;
+}
+/* A piece has two sides: what was on it, and the plain back of the paper. */
+.cut-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: var(--color-ground);
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+.cut-back,
+.cut-front[data-paper] {
   background:
     repeating-linear-gradient(transparent 0 20px, var(--color-line) 20px 21px),
     var(--color-calico);
-  box-shadow: inset 0 0 24px rgb(0 0 0 / 0.08);
 }
-.flap-top {
-  z-index: 1;
-  transform-origin: center bottom;
+.cut-back {
+  box-shadow:
+    inset 0 0 0 1px var(--color-edge),
+    inset 0 0 24px rgb(0 0 0 / 0.14);
+  transform: rotateY(180deg);
+}
+/* The picture of the foot lies as the foot did, without its rule above. */
+.cut-front .take {
+  border-top-color: transparent;
+}
+.cut-target {
+  position: absolute;
+  inset: 0;
 }
 
 /* A laptop screen that is not tall: the settings get the room the summary had. */
