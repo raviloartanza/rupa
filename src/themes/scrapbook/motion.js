@@ -1,8 +1,8 @@
 // A [data-piece] is carried by its pin ([data-grip]) with a finger or a mouse (a mouse may take
 // it anywhere but a control) and held by tape where it is put down, at a new angle, on top. By
 // keyboard, Enter on the pin lifts and sticks, the arrow keys carry. Nothing leaves its
-// [data-table]. The top of a .deck may be swiped away; a [data-slip] section slides in as it is
-// reached. Under reduced motion only the hand moves things. start() returns stop().
+// [data-table]. The top of a .deck may be swiped away; the things of a [data-slip] section are
+// dealt as it is reached. Under reduced motion only the hand moves things. start() returns stop().
 
 const STEPS = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] };
 
@@ -89,7 +89,7 @@ export function start(root) {
     if (piece && "held" in piece.dataset && !hand) stick(piece);
   });
 
-  // Only what is still below the window waits to slide in.
+  // Only what is still below the window waits to be dealt.
   const slips = calm.matches ? [] : [...root.querySelectorAll("[data-slip]")].filter((one) => one.getBoundingClientRect().top > window.innerHeight);
   const reached = new IntersectionObserver(
     (entries) => {

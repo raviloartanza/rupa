@@ -1,9 +1,10 @@
 "use client";
 
-// The landing page of an invented letter club, Longhand. It opens on a kitchen table: things lie
-// on it, overlap, and can be picked up by their pin and stuck down somewhere else (motion.js);
-// the postcard turns over. Below, last month's letters lie in a pile to leaf through, stickers go
-// onto an envelope and come off again, and the reply card is stamped and posted.
+// The landing page of an invented letter club, Longhand. It is one kitchen table from top to
+// foot: things lie on it, overlap, and can be picked up by their pin and stuck down somewhere else
+// (motion.js); the postcard turns over. Further along, last month's letters lie in a pile to leaf
+// through, stickers go onto an envelope and come off again, and the reply card is stamped and
+// posted. Every picture is cut out of coloured paper.
 
 import { useState, type ReactNode } from "react";
 
@@ -22,32 +23,85 @@ const interests = [
 ];
 const ROOM = 5; // stickers an envelope holds
 
-/** Last month's letters: who, what is drawn on the picture side, and what the other side says. */
-const letters = [
+/** A layer of cut paper: the paper it is cut from, and its shape. Later layers lie on earlier ones. */
+type Layer = [paper: string, shape: string];
+
+/** Last month's letters: who, the picture side cut from paper, and what the other side says. */
+const letters: { from: string; paper: string; picture: Layer[]; words: string }[] = [
   {
     from: "Wren, Port Ellery",
     paper: "aqua",
-    drawing: "M22 46h66l-12 14H34zM52 46V8l28 34H52M46 14v32H26zM6 68q27-9 54 0t54 0",
+    picture: [
+      ["y", "M104 17a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"],
+      ["d", "M-2 52q16-6 31 0t31 0 31 0 31 0v24H-2z"],
+      ["w", "M54 6v40H27z"],
+      ["p", "M59 12l29 34H59z"],
+      ["r", "M59 3l15 5-15 5zM22 49h76l-14 15H36z"],
+      ["a", "M-2 66q12-7 25 0t25 0 25 0 25 0 25 0v10H-2z"],
+    ],
     words: "The boats came in late on Tuesday, so I had an hour on the harbour wall with nothing to do. I thought of you. Do you keep a notebook?",
   },
   {
     from: "Otis, the late train",
     paper: "butter",
-    drawing: "M6 60h108M16 54V30h66q18 0 24 24zM26 36h14v9H26zM50 36h14v9H50zM96 8a9 9 0 1 0 8 13q-13 0-8-13",
+    picture: [
+      ["w", "M100 6a11 11 0 1 0 12 16q-18 1-12-16z"],
+      ["p", "M-2 50q26-24 52-6t46-8q14-4 26 4v36H-2z"],
+      ["d", "M-2 62h124v14H-2z"],
+      ["r", "M8 60V31h66q22 0 30 24v5z"],
+      ["w", "M16 38h13v11H16zM35 38h13v11H35zM54 38h13v11H54zM74 38h8q8 3 11 11H74z"],
+      ["k", "M17 62a6 6 0 1 0 12 0 6 6 0 1 0-12 0zM36 62a6 6 0 1 0 12 0 6 6 0 1 0-12 0zM75 62a6 6 0 1 0 12 0 6 6 0 1 0-12 0z"],
+    ],
     words: "I am writing between the second tunnel and the third. If the ink jumps, blame the points at Cressing. What does your kitchen smell of?",
   },
   {
     from: "Mina, Lowfield",
     paper: "peach",
-    drawing: "M16 60q-12-34 44-34t44 34zM36 34l10 14M55 30l10 14M75 33l10 14M46 16q-6-6 0-12M64 16q-6-6 0-12",
+    picture: [
+      ["w", "M-2 56h124v20H-2z"],
+      ["r", "M8 56h11v20H8zM32 56h11v20H32zM56 56h11v20H56zM80 56h11v20H80zM104 56h11v20h-11z"],
+      ["c", "M16 61q-9-38 44-38t44 38z"],
+      ["y", "M36 31q11 3 11 18-11-4-11-18zM55 27q11 5 10 21-11-6-10-21zM75 30q10 5 8 19-10-5-8-19z"],
+      ["w", "M46 17q-9-7 0-15-1 7 3 9t-3 6zM68 17q-9-7 0-15-1 7 3 9t-3 6z"],
+    ],
     words: "My sourdough is called Gertrude and she is nine years old. I have taped a pinch of rye flour inside. Please do not sneeze on it.",
   },
   {
     from: "Abe, Thornsea",
     paper: "aqua",
-    drawing: "M14 66h92M36 66V40l24-16 24 16v26M52 66V50h16v16M62 24q-2-12 10-14l12 3-11 3q0 9-6 8M66 24v-2",
-    words: "A heron stood on our shed for all of Sunday. Nobody could get it to leave. I drew it for you, badly, on the other side.",
+    picture: [
+      ["d", "M-2 60q32-16 64-4t60-2v22H-2z"],
+      ["p", "M32 68V42h50v26z"],
+      ["r", "M25 45l32-19 32 19z"],
+      ["k", "M50 68V51h13v17zM51 18h2v12h-2zM59 17h2v13h-2z"],
+      ["y", "M70 49h8v8h-8zM69 5l19 3-19 3z"],
+      ["w", "M41 17q9-9 22-5l1-4q3-6 9-3l-3 6-2 1q3 10-8 10-11 3-19-5z"],
+    ],
+    words: "A heron stood on our shed for all of Sunday. Nobody could get it to leave. I cut him out for you, badly, on the other side.",
   },
+];
+
+/** The picture side of the postcard: a lighthouse on its rock. */
+const lighthouse: Layer[] = [
+  ["y", "M106 17a11 11 0 1 1-22 0 11 11 0 0 1 22 0z"],
+  ["w", "M12 25q-7 0-6-6t9-4q2-9 12-7t9 9q8 0 7 5t-9 3z"],
+  ["d", "M-2 52q24-16 45-3t44-6q18-5 35 4v29H-2z"],
+  ["p", "M30 66q10-12 25-9t26-3l13 14H26z"],
+  ["w", "M46 58l6-37h15l6 37z"],
+  ["r", "M50 32h19l1 8H49zM47 47h25l1 7H46zM50 12l9-9 10 9z"],
+  ["k", "M47 22v-4h25v4zM52 18v-6h15v6z"],
+  ["y", "M56 17v-4h7v4z"],
+  ["a", "M-2 64q10-7 21 0t21 0 21 0 21 0 21 0 21 0v12H-2z"],
+  ["l", "M16 40q4-4 8 0 4-4 8 0M90 34q3-3 6 0 3-3 6 0"],
+];
+
+/** The stamp: a pot of tea. */
+const teapot: Layer[] = [
+  ["w", "M45 20q-9-8 0-17-1 7 3 10t-3 7zM70 20q-9-8 0-17-1 7 3 10t-3 7z"],
+  ["r", "M34 40Q20 45 13 27l9-4q4 14 15 14zM84 38q24-4 18 14-5 12-22 9l2-8q11 2 12-6t-11-3zM32 38q-1 27 28 28t28-28z"],
+  ["d", "M38 38q6-15 22-15t22 15zM55 24a5 5 0 1 1 10 0z"],
+  ["w", "M43 49a4 4 0 1 0 8 0 4 4 0 1 0-8 0zM59 55a4 4 0 1 0 8 0 4 4 0 1 0-8 0zM73 47a4 4 0 1 0 8 0 4 4 0 1 0-8 0z"],
+  ["a", "M24 65h72l-10 8H34z"],
 ];
 
 const steps = ["Stick what you love on an envelope.", "We pair you with one person, far from your street.", "They write first. You answer when you are ready."];
@@ -56,10 +110,21 @@ const hours = ["Sunday mornings", "Late at night", "On the train"];
 
 const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 
-/** A drawing in pen, pasted onto whatever holds it. */
-const Drawing = ({ d, label }: { d: string; label: string }) => (
-  <svg className="sketch" data-drawing="" viewBox="0 0 120 74" role="img" aria-label={label}>
-    <path d={d} />
+/** A picture in cut paper, pasted onto whatever holds it. */
+const Picture = ({ layers, label }: { layers: Layer[]; label: string }) => (
+  <svg className="cut" data-drawing="" viewBox="0 0 120 74" role="img" aria-label={label}>
+    {layers.map(([paper, shape]) => (
+      <path key={shape} className={paper} d={shape} />
+    ))}
+  </svg>
+);
+
+/** The shadow every layer casts on the one below. It stands once on the page. */
+const Lift = () => (
+  <svg data-drawing="" width="0" height="0" aria-hidden="true">
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow className="lift" dx="0.5" dy="1.3" stdDeviation="0.8" />
+    </filter>
   </svg>
 );
 
@@ -95,6 +160,7 @@ export function Landing() {
 
   return (
     <div className="landing">
+      <Lift />
       <header className="head" id="top">
         <a className="brand" href="#top">
           Longhand
@@ -154,7 +220,7 @@ export function Landing() {
               turned={turned}
               front={
                 <>
-                  <Drawing d="M0 58q30-9 60 0t60 0M50 55l5-37h12l5 37M52 18h18M56 18V9h10v9M53 36h16M52 46h18M56 12L20 3M66 12l38-9M20 26q4-4 8 0 4-4 8 0M88 32q3-3 6 0 3-3 6 0" label="A lighthouse drawn in pen" />
+                  <Picture layers={lighthouse} label="A lighthouse cut from paper" />
                   <p className="hand">Greetings from Port Ellery</p>
                 </>
               }
@@ -173,7 +239,7 @@ export function Landing() {
           <div className="piece postage" data-piece="">
             <Pin thing="stamp" />
             <div className="scallop">
-              <Drawing d="M34 36q-2 26 24 27t26-27zM84 42q18-1 11 14-4 5-14 5M34 44Q18 44 16 24M46 36q12-14 26 0M59 25v-6M44 22q-6-7 0-14M74 22q6-7 0-14" label="A teapot drawn in pen" />
+              <Picture layers={teapot} label="A teapot cut from paper" />
               <p>
                 <b>Longhand post</b> one letter
               </p>
@@ -194,7 +260,7 @@ export function Landing() {
           </p>
         </section>
 
-        <section className="letters" id="pile" data-slip="" aria-labelledby="title-pile">
+        <section className="letters" id="pile" data-slip="" data-table="" aria-labelledby="title-pile">
           <h2 className="title" id="title-pile">
             What landed last month
           </h2>
@@ -208,7 +274,7 @@ export function Landing() {
                       turned={at === 0 && read}
                       front={
                         <>
-                          <Drawing d={letter.drawing} label={`Drawn by ${letter.from}`} />
+                          <Picture layers={letter.picture} label={`Cut out by ${letter.from}`} />
                           <p className="hand">{letter.from}</p>
                         </>
                       }
@@ -234,7 +300,8 @@ export function Landing() {
           </div>
           <ol className="stickies">
             {steps.map((step, i) => (
-              <li className="sticky" key={step} data-paper={["butter", "aqua", "peach"][i]}>
+              <li className="sticky piece" key={step} data-piece="" data-paper={["butter", "aqua", "peach"][i]}>
+                <Pin thing={`${["first", "second", "third"][i]} note`} />
                 {step}
               </li>
             ))}

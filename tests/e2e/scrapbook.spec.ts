@@ -116,3 +116,70 @@ test("tells a sticker that was taken at 3:1 or more", async ({ page }) => {
   const sticker = page.locator(".stickers button").first();
   expect(await toldApart(sticker, () => sticker.evaluate((element) => element.setAttribute("aria-pressed", "true")))).toBeGreaterThan(60);
 });
+
+test("cuts each picture out of layers of paper, edged and lifted", async ({ page }) => {
+  await open(page);
+  const pictures = page.locator(".landing svg.cut");
+  await expect(pictures).toHaveCount(6);
+  for (const picture of await pictures.all()) expect(await picture.locator("path").count()).toBeGreaterThanOrEqual(4);
+  const layer = await pictures
+    .first()
+    .locator("path")
+    .first()
+    .evaluate((path) => [getComputedStyle(path).stroke, getComputedStyle(path).filter]);
+  expect(layer[0]).not.toBe("none");
+  expect(layer[1]).toContain("#lift");
+});
+
+test("picks up a note beside the pile by its pin", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const note = page.locator(".sticky").first();
+  const pin = page.getByRole("button", { name: "Move the first note" });
+  await bring(pin);
+  await pin.focus();
+  const before = await down(note);
+  await page.keyboard.press("Enter");
+  await expect(note).toHaveAttribute("data-held", "");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(note).toHaveAttribute("data-taped", "");
+  await expect.poll(() => down(note)).toBeGreaterThan(before + 30);
+});
+
+test("lets nothing that lies on the table cover a key or a line to write on", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const covered = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".landing :is(a, button, input, select)")]
+      .filter((key) => !key.closest("[inert]") && !key.matches(":disabled"))
+      .filter((key) => {
+        key.scrollIntoView({ block: "center", behavior: "instant" });
+        const box = key.getBoundingClientRect();
+        return [[0.5, 0.5], [0.5, 0.15], [0.5, 0.85], [0.1, 0.5], [0.9, 0.5]].some(([x, y]) => !key.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y)));
+      })
+      .map((key) => key.getAttribute("aria-label") ?? key.textContent ?? key.id),
+  );
+  expect(covered).toEqual([]);
+});
+
+test("lays the envelope under the sheet of stickers, and the notes on the pile", async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 1024, "below the laptop the things lie one under another");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const meet = async (one: string, other: string) => {
+    const [a, b] = [await at(page.locator(one)), await at(page.locator(other))];
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  };
+  expect(await meet(".stickers", ".envelope")).toBe(true);
+  expect(await meet(".stickies", ".deck")).toBe(true);
+  expect(await meet(".match", ".envelope")).toBe(true);
+});
+
+test("writes on paper in pen on a dark table, links that look like keys too", async ({ page }) => {
+  await page.goto("/frame/scrapbook/landing?base=black-album");
+  await page.waitForLoadState("networkidle");
+  const ink = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).color);
+  const pen = await ink(".note h1");
+  for (const key of [".note a.button:not(.button-primary)", ".turn", ".keys .button:not(.button-primary)"]) expect(await ink(key), key).toBe(pen);
+});
