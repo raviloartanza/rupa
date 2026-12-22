@@ -34,6 +34,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 - **Shell motion goes through `src/motion/`.** Durations, curves, and the swing are named there as in `DESIGN.md`. No component calls GSAP with numbers of its own.
 - **WebGL is always the second drawing.** The DOM or a still is there first, is what assistive technology reads, and stays when WebGL fails.
 - **Untrusted values fall back in silence.** Parsers never throw and never pass on what they did not recognise (`docs/SECURITY.md`, Input Validation).
+- **A measure of text is given in rem, not in ch.** `ch` changes when the typeface arrives, and the line rewraps.
 - **Names.** A folder or file is named by the term of `GLOSSARY.md`; a theme's slug is its name in lower case with hyphens.
 
 ## Agent skills

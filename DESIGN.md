@@ -101,7 +101,7 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: 2 px on
 
 ### Gallery
 
-- **Laptop.** The first screen is the whole gallery. The top bar is 64 px: the name on the left, search in the middle, the mode cord on the right. The display line stands top left over two lines. The rail crosses the full width at 40% of the height and runs past both edges. Panels are 300 by 400 px at 1440×900 and keep to 44% of the window's height, 28 px apart, so four and a half are in view and the bar below never leaves the screen. A bar at the bottom holds the filters, the count, the arrangement, and "Pick for me", with "Clear" by the count once a filter is chosen. The filters take two rows from 1360 px and three from 1280 px; under 1280 px they take two rows, and the count, the arrangement, and "Pick for me" stand on a row of their own below them. The panels shrink to stay above the bar. The wall takes the room of the rail with five columns and scrolls down the page. Below: the three steps, then the footer.
+- **Laptop.** The first screen is the whole gallery. The top bar is 64 px: the name on the left, search in the middle, the mode cord on the right. The display line stands top left over two lines. The rail crosses the full width at 40% of the height and runs past both edges. Panels are 300 by 400 px at 1440×900 and keep to 44% of the window's height, 28 px apart, so four and a half are in view and the bar below never leaves the screen. A bar at the bottom holds the filters, the count, the arrangement, and "Pick for me", with "Clear" by the count once a filter is chosen. The filters take two rows from 1360 px and three from 1280 px; from 1360 to 1439 px the labels stand closer, so that the counts of a full rail keep them on two; under 1280 px they take two rows, and the count, the arrangement, and "Pick for me" stand on a row of their own below them. The panels shrink to stay above the bar. The wall takes the room of the rail with five columns and scrolls down the page. Below: the three steps, then the footer.
 - **Tablet.** The same, with panels of 240 by 320 px; the filters open as a sheet from the bottom; the wall has three columns.
 - **Phone.** The display line, then the rail with panels of 68% of the width (narrower on a low window or at 200% zoom, so that a panel is seen whole), one centred at a time and its neighbours showing. Search and filters are one bar fixed at the bottom. The wall has two columns.
 
@@ -129,11 +129,11 @@ Every one has hover, focus, active, and disabled states. Focus is the running st
 | Swatch options | Base tone: folded squares of cloth |
 | Label options | Type: sewn labels, each set in its own pair |
 | Tape slider | Corners, density, motion: a tape measure with 3 or 4 stops, each named |
-| Lock | The setting closed with a cross stitch, and its reason in one sentence |
+| Lock | The setting closed with a cross stitch, and its reason in one sentence; a press on it is answered by "Sewn shut" sewn across the control |
 | Pattern sheet | Dashed cut line around it, line numbers as measures, changed lines on a `chalk` fill, a list of its sections to jump by |
 | Message | One line at the foot of the view, `ink` on `calico`; error with `pin` and a next step |
 | Empty gallery | An empty rail, still swinging, with one sentence and "Clear search and filters" |
-| Not found | A single hanger with nothing on it, and the way back |
+| Not found | The rail and one empty hanger that keeps swinging (still under reduced motion), "This page does not exist.", "Nothing hangs at this address.", and "Back to the rail" |
 
 ## Motion
 
@@ -152,7 +152,7 @@ Motion is what people should remember of Rupa. It speaks with five gestures, eac
 | `press` | 120 ms | The answer to a press or a hover |
 | `small` | 240 ms | A control, a stitch, a message |
 | `sheet` | 480 ms | Sheets, chalk lines, filters |
-| `scene` | 900 ms | Lifting a panel, the curtain, the cut |
+| `scene` | 900 ms | Lifting a panel, the carry between rail and wall, the curtain, the cut |
 
 | Curve | Value | For |
 | --- | --- | --- |
@@ -180,8 +180,8 @@ Motion is what people should remember of Rupa. It speaks with five gestures, eac
 | Curtain | Two halves of a loden curtain stand closed over the frame and draw aside in folds as soon as the theme is ready | Fitting room, on opening and when the view changes | `scene`, `shears`; opens on the frame's ready message; on a change of view it closes and opens in 600 ms in all | One half, drawn to the side |
 | Chalk pass | When a setting changes, a chalk line runs once across the frame, and the theme is new behind it. Where the browser takes over 100 ms to start it twice in a row, the change is made at once and the line runs over it | Over the frame | `sheet`; while a slider or picker is being dragged it does not run and the change is direct | The same |
 | Chalk mark | A small tailor's cross is drawn beside a setting that was changed, and beside each line it changed in the pattern sheet; on reset it is brushed off | Alterations, pattern sheet, "Altered" tag | Two strokes, `small`; brushed off with a short smear | The same |
-| Running stitch | A stitch sews itself around what has focus and under what is selected; the seam of a lock is a cross stitch that tugs when it is tried | Whole shell | `small`; a tug of 3 px, twice | On touch, for selection and locks |
-| Rearranging | Changing between rail and wall, searching, or filtering: a panel that stays on its rail slides along it; one that changes rails is lifted off, hanger and all, and hung on the other from above; those that leave drop off their clips; those that return are hung up. No panel is stretched or flown across the others | Gallery | `sheet`, 25 ms apart: taken off in its first part, hung in the rest, `settle`; lift of 40 px and drop with `gather` | The same, for the panels in view |
+| Running stitch | A stitch sews itself around what has focus and under what is selected; the seam of a lock is a cross stitch that tugs when it is tried; a try also sews crosses across the pressed control under the label "Sewn shut", lights the reason and brings it into view, all gone after 2.4 s (under reduced motion it stands whole, then fades) | Whole shell | `small`; a tug of 3 px, twice | On touch, for selection and locks |
+| Rearranging | Searching or filtering: a panel that stays on its rail slides along it; one that changes rails is lifted off, hanger and all, and hung on the other from above; those that leave drop off their clips; those that return are hung up. Changing between rail and wall is a carry: the row in view, which both arrangements share, is unhooked, carried and hooked again in its order, larger or smaller as a whole; the rows below come off from the bottom up or are hung from the top down. No panel is stretched or flown across the others | Gallery | Search and filters: `sheet`, 25 ms apart, `settle`. Between rail and wall: `scene`, travel with `shears`. Lift of 40 px and drop with `gather` | The same, for the panels in view |
 | Pick for me | The rail runs, slows like a wheel, and stops with one theme in the middle, which steps forward | Gallery | 1.6 s, ends in Swing; any input stops it | The same |
 | Unrolling | The pattern sheet rolls out like paper, its curl running ahead of the text | Fitting room | `sheet`; the curl is a gradient and a scale | It comes up from the bottom |
 | Cut the pattern | On "Copy prompt" shears run along the dashed line around the sheet; the piece comes free, folds twice, and slips into the button, which now says "Prompt copied". When the sheet is closed, the shears cut the whole foot of the alterations free, large enough to be seen, and it folds into the button | Fitting room | 900 ms, `shears`; the prompt is on the clipboard before the first frame of it | Around the button, 600 ms |
@@ -209,6 +209,6 @@ A tailor who knows the trade and does not show off: short, concrete, a little dr
 | Read prompt | Read pattern | What a visitor presses, copies, or is told about is the prompt; "pattern" is the image around it and heads the sheet, with "This is your prompt" beneath |
 | Try it on. Alter it. Take the pattern. | Discover stunning themes for your next project | Ours, not everyone's |
 | Prompt copied. Paste it into your coding agent. | Success! | Says what to do next |
-| Square corners are what makes this one Neobrutalism. | This option is unavailable. | A lock gives its reason |
+| A module is cut square: a rounded corner would break the line it shares with the next. | This option is unavailable. | A lock gives its reason |
 | Nothing on the rail fits that. | No results found | Same length, more character |
 | Your browser would not let us copy. The text is selected: press Ctrl+C. | Clipboard error | Honest, with a way out |

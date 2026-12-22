@@ -47,6 +47,8 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 
 - **A frame is an `iframe` of the same origin.** A theme's styles, typefaces, and width-dependent layout stay inside it, and the phone view is a real 390 px page. It is also the page FR-08 opens at full size.
 - **The app screen is one component without styles.** Each theme dresses the same markup through its `recipes.css`, as CSS Zen Garden did. This keeps the themes comparable (FR-07) and makes sure the recipes cover every interface part. A theme may place decoration in the slots the component offers; it does not change the markup. A theme may also ask for the chart as two lines in place of bars (`chart: "lines"`).
+- **A theme is added by its folder alone.** `src/themes/<slug>/` with `content/themes/<slug>.md` is enough: `src/themes/register.mts` writes the lists of themes (`*.gen.ts`, not committed) from the folders, after an install and before `dev`, `build`, `typecheck`, `test`, `test:e2e`, `stills`, and `prompt`, and each theme's `order` gives its place. A folder added while `npm run dev` runs needs a restart.
+- **Nothing moves when a typeface arrives.** A frame page declares each typeface's stand-in face again (`src/frame/fallbacks.ts`), from Arial or a free face of the same widths.
 - **A theme uses no library but `three`,** and that only in `object.js`.
 
 ### An object
@@ -65,7 +67,7 @@ The panels are links in the DOM with their stills, on a rail and hangers drawn i
 
 The DOM stays the source of truth: the canvas follows the panels' computed transforms through an orthographic camera in CSS pixels, so cloth and link stay one. The rail and hangers are geometry made in code, lit by a light set made in code with `PMREMGenerator`, so the scene loads no model and no picture but the stills; the SVG is drawn from the same outline. The canvas is hidden from assistive technology and takes no pointer events.
 
-The scene is not fetched under reduced motion, on a device that saves data, under forced colours, without WebGL, or where WebGL is drawn in software; print keeps the drawing. It sleeps when nothing moves and when out of sight, gives the drawing back while the graphics context is lost, and judges its frame rate second by second until one passes: under 45 frames a second it first steps its quality down, then gives way to the drawing for the rest of the visit (NFR-03).
+The scene is not fetched under reduced motion, on a device that saves data, under forced colours, without WebGL, or where WebGL is drawn in software; print keeps the drawing. It sleeps when nothing moves and when out of sight, gives the drawing back while the graphics context is lost, and judges its frame rate second by second until one passes: under 45 frames a second it first steps its quality down, then gives way to the drawing for the rest of the visit (NFR-03). While clothes are carried between rail and wall, the canvas takes the wall's band and draws the carried panels in front of the metal.
 
 ## Data Model
 
@@ -73,6 +75,7 @@ The scene is not fetched under reduced motion, on a device that saves data, unde
 type Theme = {
   slug: string; name: string; otherNames: string[]
   mood: 'calm' | 'refined' | 'bold' | 'playful' | 'retro' | 'futuristic' | 'technical'
+  order: number                                     // its place in the gallery, lowest first; no two themes share one
   traits: string[]                                  // words search finds it by
   goodFor: ('marketing' | 'product' | 'portfolio' | 'commerce' | 'events')[]
   summary: string                                   // one line under the name
@@ -93,7 +96,7 @@ type Fitting = { slug: string; settings: Settings } // only what differs from th
 
 ## Data Flow
 
-1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes. Tokens a theme never reads are listed there and left out of its prompt.
+1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes. Tokens a theme never reads are listed there and left out of its prompt. The prompt outlines each view's markup; a drawing (an `svg` marked `data-drawing`) is written out whole.
 2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched as the room opens, so copying is instant.
 3. **Change a setting.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root; styles follow without a reload, and `update()` tells the object.
 4. **Prompt.** The engine puts the tokens into the document. Only token lines depend on settings, so the changed lines are those that differ from the default cut's document.
@@ -118,6 +121,7 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 
 - The frame pages, and the staging address, tell search engines to stay out; the gallery and the fitting rooms are in the sitemap.
 - The Lighthouse runs are split over eight parallel jobs (two presets, four shares of the pages), because 16 pages in two presets and three runs would take too long in one. The pages are read from the build's prerender manifest (`scripts/perf-pages.mts`), so a new theme is measured without a change.
+- The end-to-end tests run as six parallel jobs on the runner (Chromium; laptop, tablet, phone). Two more jobs run `tests/e2e/browsers.spec.ts` in Firefox and WebKit, as a laptop and as a phone, in Playwright's image, whose version follows `@playwright/test`.
 
 **Stills** are pictures of the frames and the objects, made by `npm run stills` with Playwright from the built application, in AVIF at the widths the gallery uses, and committed under `public/stills/`. Whoever changes a theme's look runs it for that theme in the same commit.
 
@@ -126,8 +130,8 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | Kind | Covers |
 | --- | --- |
 | Unit | The engine in full: every option of every theme resolves; no accent out of a wide sample breaks the contrast of FR-12; settings survive the way to an address and back; hostile values fall back; the prompt has every section, stays under NFR-06, and names no value that is not a token |
-| Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length, own colours given by every tone under the slug, no part of the shared markup hidden, no time value read without its unit |
-| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields, and every state and level at 3:1; the rail scene, with the page told it has a graphics card, since the test machines draw WebGL in software, which the scene leaves alone |
+| Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces from Google Fonts, each one loaded, object within its length, own colours given by every tone under the slug, no part of the shared markup hidden, no time value read without its unit |
+| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields, and every state and level at 3:1; the rail scene, with the page told it has a graphics card, since the test machines draw WebGL in software, which the scene leaves alone; in Firefox and WebKit (NFR-07), the way from the gallery to a copied and downloaded prompt and back, both views of every theme, and the ways around View Transitions, the clipboard, and WebGL |
 | Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
 | Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). The PO's decision: it runs on one theme, Claymorphism, before the others are built, because what it teaches changes the standard for all of them. Claymorphism is among the hardest to carry over (layered shadows, an object that dents, elastic motion), so its passing says the most about the rest. If it fails, the standard is corrected and the same theme is checked again; once it passes, the others rely on the theme contract |
 
@@ -137,8 +141,8 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | --- | --- |
 | `content/themes/` | The prose of each theme's design document |
 | `content/prompt/` | The parts every prompt shares: the task, the build order, the common checks |
-| `src/app/` | Routes only: the shell under `(shell)`, the frames under `frame`, each with a root layout of its own |
-| `src/themes/` | One folder per theme, and the list of them |
+| `src/app/` | Routes only: the shell under `(shell)`, the frames under `frame`, each with a root layout of its own; `global-not-found.tsx` serves an address that matches no route, which has no layout because there are two root layouts (`experimental.globalNotFound`) |
+| `src/themes/` | One folder per theme; the lists of them are written from the folders by `register.mts` |
 | `src/engine/`, `src/frame/`, `src/app-screen/`, `src/shell/`, `src/motion/`, `src/rail/` | The parts above |
 | `src/pattern/` | The pattern of a theme: what no setting changes, gathered from its files at build time |
 | `src/assets/` | The logo files, copied unchanged from the workspace |
