@@ -44,8 +44,11 @@ async function build(classes: string[]) {
   return compiler.build(classes);
 }
 
-const rule = (css: string, className: string) =>
-  css.match(new RegExp(`\\.${className} \\{[^}]*\\}`))?.[0] ?? "";
+/** The declarations of one utility in the compiled stylesheet, or nothing. */
+function rule(css: string, className: string) {
+  const start = css.indexOf(`.${className} {`);
+  return start < 0 ? "" : css.slice(start, css.indexOf("}", start) + 1);
+}
 
 describe("colour tokens", () => {
   const css = read("./tokens.css");
