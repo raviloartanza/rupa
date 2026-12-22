@@ -1,0 +1,303 @@
+/* Liquid chrome. The mirror is the frame and the main key: a sky, a hard horizon, and the accent
+   reflected at the foot, with a glint where the pointer is (--mx, --my, written by motion.js).
+   Words that are read lie on flat, pale or deep surfaces. Nothing is a panel: shapes are drops,
+   pools, and pills. */
+:root {
+  color-scheme: var(--scheme);
+  --shine: var(--y2k-chrome-shine);
+  --silver: var(--y2k-chrome-silver);
+  --shade: var(--y2k-chrome-shade);
+  --on: var(--y2k-chrome-on);
+  --accent: var(--color-accent);
+  --xs: var(--space-xs);
+  --sm: var(--space-sm);
+  --md: var(--space-md);
+  --lg: var(--space-lg);
+  --xl: var(--space-xl);
+  --edged: var(--border-width) solid var(--color-edge);
+  --rim: var(--border-width) solid transparent;
+  --snap: var(--duration-quick) var(--ease-out);
+  --flow: var(--duration-move) var(--ease-spring);
+}
+*, *::before, *::after { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--control-height) + var(--lg)); scrollbar-color: var(--color-edge) var(--color-ground) }
+body { margin: 0; overflow-x: clip; background: var(--color-ground); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-body); font-weight: var(--weight-body); line-height: var(--leading-body) }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+input, select, textarea, button { font: inherit; color: inherit }
+[hidden], .slot:empty { display: none !important }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+:focus-visible, .switch-input:focus-visible + .switch-track { outline: var(--border-width) solid var(--color-accent-text); outline-offset: 3px }
+[tabindex="-1"]:focus { outline: none }
+h1, h2, h3, .brand, .app-name, .figure-value, .specs dt { font-family: var(--font-display); font-weight: var(--weight-heading); line-height: var(--leading-display); text-wrap: balance }
+.title, .app-title { font-size: var(--text-title); letter-spacing: var(--tracking-display) }
+.lead { font-size: var(--text-lead); max-width: 34rem }
+
+/* A highlight crosses the metal while data-sweeping stands, set by motion.js. */
+.button-primary, .figure, .casing { position: relative; overflow: hidden }
+[data-sweeping]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, var(--color-highlight) 45%, var(--shine) 50%, var(--color-highlight) 55%, transparent 62%); pointer-events: none; animation: sweep var(--duration-scene) var(--ease-out) both }
+@keyframes sweep { from { translate: -100% 0 } to { translate: 100% 0 } }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 var(--lg); border: var(--edged); border-radius: var(--radius-control); background: var(--color-surface); color: inherit; box-shadow: var(--shadow-control); font-weight: var(--weight-strong); line-height: 1.2; text-decoration: none; cursor: pointer; transition: translate var(--snap), box-shadow var(--snap) }
+.button:hover { translate: 0 -2px }
+.button:active { translate: 0 1px; box-shadow: var(--shadow-pressed) }
+.button:disabled { opacity: 0.5; cursor: default; translate: none }
+.button-primary { border: var(--border-width) solid var(--accent) }
+.button-quiet { border-color: transparent; background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 4px }
+/* The mirror: after the keys, so that the main key stays chrome. */
+.dock, .button-primary, .puddle, .app-nav, .toast, .core, .drop, .switch-track::after {
+  background: radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.15) * 100%), var(--shine), transparent 40%), linear-gradient(175deg, var(--shine), var(--silver) 34%, var(--shade) 49%, var(--shine) 54%, var(--silver) 78%, color-mix(in oklab, var(--accent) 45%, var(--silver)));
+  color: var(--on);
+}
+
+.link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px }
+.link:hover { text-decoration-thickness: 6px }
+.bead { display: inline-block; flex: none; width: 1.5rem; aspect-ratio: 1; border-radius: 50% 0 50% 50%; rotate: -45deg; background: radial-gradient(circle at 32% 30%, var(--shine) 0 12%, transparent 30%), linear-gradient(135deg, var(--silver), var(--shade) 52%, var(--accent)) }
+.bead-big { width: 6rem; box-shadow: var(--shadow-raised) }
+
+/* The landing page: round things afloat over two soft pools of colour. */
+.landing::before, .landing::after { content: ""; position: fixed; z-index: -1; top: -20vmax; right: -18vmax; width: 62vmax; aspect-ratio: 1; border-radius: 42% 58% 63% 37% / 48% 40% 60% 52%; background: radial-gradient(circle at 40% 40%, var(--color-accent-soft), transparent 68%); pointer-events: none }
+.landing::after { top: auto; right: auto; bottom: -24vmax; left: -20vmax; background: radial-gradient(circle at 55% 45%, color-mix(in oklab, var(--y2k-chrome-lime) 30%, transparent), transparent 66%) }
+@keyframes shimmer { to { rotate: -14deg; scale: 1.18 } }
+.dock { position: sticky; top: var(--sm); z-index: 20; display: flex; align-items: center; gap: var(--lg); width: min(var(--layout-width), 100% - var(--sm) * 2); margin: var(--sm) auto 0; padding: var(--xs) var(--xs) var(--xs) var(--lg); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised) }
+.brand { display: flex; align-items: center; gap: var(--sm); min-height: 2.75rem; margin-right: auto; color: inherit; font-size: var(--text-heading); text-decoration: none }
+.landing main { width: min(var(--layout-width), 100% - var(--md) * 2); margin-inline: auto }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--lg); min-height: min(42rem, 100svh - 6rem) }
+.hero-words { display: grid; justify-items: start; gap: var(--lg) }
+/* The headline casts the accent, away from wherever the pointer is. */
+.display { font-size: var(--text-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); text-shadow: calc((0.5 - var(--mx, 0.3)) * 0.14em) 0.06em 0 color-mix(in oklab, var(--accent) 55%, transparent) }
+.actions { display: flex; flex-wrap: wrap; justify-content: inherit; gap: var(--md) }
+.orbit { position: relative; isolation: isolate; justify-self: center; width: 100%; max-width: 36rem; aspect-ratio: 1 }
+.orbit::before { content: ""; position: absolute; z-index: -1; inset: 12%; border-radius: 50%; background: radial-gradient(var(--color-accent-soft), transparent 70%) }
+.stage { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer }
+.stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.stage[data-live] .stage-still { visibility: hidden }
+.hint { position: absolute; bottom: 0; width: 100%; color: var(--color-ink-soft); font-size: var(--text-small); text-align: center }
+.pour, .shells, .get { display: grid; justify-items: center; gap: var(--md); margin-top: var(--space-section); text-align: center }
+
+/* The pool. The drops stand round the message; a poured one (aria-pressed) slides into it, and
+   motion.js draws the metal between them in the drawing behind. */
+.pool { position: relative; width: 100%; max-width: 52rem; height: 34rem; margin-top: var(--md); border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%; background: radial-gradient(60% 55% at 50% 104%, color-mix(in oklab, var(--accent) 55%, transparent), transparent), var(--on); box-shadow: var(--shadow-floating) }
+.liquid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.liquid path { fill: url(#liquid) }
+.stop-shine { stop-color: var(--shine) }
+.stop-silver { stop-color: var(--silver) }
+.stop-shade { stop-color: var(--shade) }
+.stop-accent { stop-color: color-mix(in oklab, var(--accent) 55%, var(--silver)) }
+.core, .drop { position: absolute; display: grid; place-content: center; aspect-ratio: 1; border: 0; border-radius: 50%; line-height: 1.25; text-align: center; transform: translate(-50%, -50%) }
+.core, .drop { box-shadow: inset 0 -1.25rem 1.25rem -1rem var(--accent), inset 0 0.5rem 1rem -0.5rem var(--shade) }
+.core { top: 50%; left: 50%; width: 15rem; padding: var(--md); font-family: var(--font-display); font-size: var(--text-heading); overflow-wrap: anywhere }
+/* Each drop has its own place, --dx and --dy, in hundredths of the pool from its middle. */
+.drop { --near: 1; top: calc(50% + var(--dy) * var(--near) * 1%); left: calc(50% + var(--dx) * var(--near) * 1%); width: 7.5rem; padding: var(--sm); font-weight: var(--weight-strong); cursor: grab; touch-action: none; transition: top var(--flow), left var(--flow) }
+.drop:nth-of-type(1) { --dx: -35; --dy: -27 }
+.drop:nth-of-type(2) { --dx: 33; --dy: -31 }
+.drop:nth-of-type(3) { --dx: 36; --dy: 19 }
+.drop:nth-of-type(4) { --dx: 3; --dy: 37 }
+.drop:nth-of-type(5) { --dx: -35; --dy: 23 }
+.drop[aria-pressed="true"] { --near: 0.52 }
+/* a ring inside the rim, so that the neck still flows into the metal */
+.drop[aria-pressed="true"]::after { content: ""; position: absolute; inset: 7px; border: 3px solid var(--on); border-radius: 50% }
+.drop[data-held] { z-index: 1; transition: none; cursor: grabbing }
+/* Once the metal is drawn, what lies on it only keeps a soft light at its middle. */
+.pool[data-liquid] :is(.core, .drop) { background: radial-gradient(circle, color-mix(in oklab, var(--shine) 60%, transparent), transparent 70%) }
+.core::before, .drop::before { content: ""; position: absolute; top: 9%; left: 19%; width: 26%; height: 15%; border-radius: 50%; background: var(--shine); rotate: -32deg; translate: calc(var(--mx, 0.5) * 16% - 8%) 0; pointer-events: none; animation: shimmer calc(var(--duration-hold) * 1.4) ease-in-out infinite alternate }
+.sent { min-height: 1lh; font-weight: var(--weight-strong) }
+
+/* Shells: clear plastic in three colours, the works showing through. */
+.casings { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--xl); margin-top: var(--lg) }
+.casings li:nth-child(2) { translate: 0 var(--xl) }
+.casing { --plastic: var(--y2k-chrome-lime); display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 15rem; height: 21rem; padding: var(--xl) var(--md) var(--lg); border: var(--border-width) solid color-mix(in oklab, var(--plastic) 62%, var(--on)); border-radius: 48% 48% 44% 44% / 36% 36% 56% 56%; background: linear-gradient(155deg, var(--shine) 4%, color-mix(in oklab, var(--plastic) 72%, transparent) 28%, color-mix(in oklab, var(--plastic) 42%, transparent) 68%, var(--plastic)), var(--shine); box-shadow: inset 0 0 2rem var(--color-highlight), var(--shadow-raised); cursor: pointer; transition: translate var(--flow), rotate var(--flow) }
+.casing[data-shell="tangerine"] { --plastic: var(--y2k-chrome-tangerine) }
+.casing[data-shell="clear"] { --plastic: var(--accent) }
+.casing:hover { rotate: 2deg }
+.casing[aria-pressed="true"] { translate: 0 calc(var(--md) * -1); rotate: -4deg; box-shadow: 0 0 0 5px var(--color-ink), inset 0 0 2rem var(--color-highlight), var(--shadow-floating) }
+.inside { position: absolute; top: 29%; left: 19%; width: 62%; fill: none; stroke: color-mix(in oklab, var(--on) 62%, transparent); stroke-width: 1.3; stroke-linecap: round }
+.screen { position: relative; display: grid; place-content: center; width: 6rem; aspect-ratio: 1; border: 6px solid var(--silver); border-radius: 50%; background: var(--on); color: var(--shine); font-family: var(--font-display); box-shadow: var(--shadow-control) }
+.casing-name { position: relative; padding: var(--xs) var(--md); border-radius: var(--radius-pill); background: var(--shine); color: var(--on); font-weight: var(--weight-strong) }
+.specs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--md); margin-top: calc(var(--xl) * 1.5) }
+.specs div { min-width: 10rem; padding: var(--md) var(--lg); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control) }
+.specs dt { font-size: var(--text-title) }
+.specs dd { color: var(--color-ink-soft) }
+.well { display: grid; gap: var(--md); width: min(32rem, 100%); padding: var(--xl) var(--lg); border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-raised); text-align: left }
+.poured { min-height: 1lh; font-weight: var(--weight-strong); text-align: center }
+.puddle { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--md); margin-top: var(--space-section); padding: var(--space-2xl) max(var(--lg), (100% - var(--layout-width)) / 2) var(--lg); border-radius: 50% 50% 0 0 / 34% 34% 0 0 }
+
+/* Fields: pale wells pressed into the surface. */
+.field, .field-input, .field-select { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--xs) }
+.field-label { font-size: var(--text-small); font-weight: var(--weight-strong) }
+.input, .select { width: 100%; min-height: var(--control-height); padding: 0 var(--md); border: var(--edged); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-sunken) }
+textarea.input { padding-block: var(--sm); border-radius: var(--radius-card); resize: vertical }
+.input::placeholder { color: var(--color-ink-soft); opacity: 1 }
+.input[aria-invalid="true"] { border-color: var(--color-danger); background: var(--color-danger-soft) }
+.field-error { color: var(--color-danger); font-weight: var(--weight-strong) }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md) }
+.check, .switch { display: flex; align-items: center; gap: var(--sm); min-height: var(--control-height); cursor: pointer }
+.check-box { position: relative; appearance: none; flex: none; width: 1.5rem; height: 1.5rem; margin: 0; border: var(--edged); border-radius: min(var(--radius-control), 35%); background: var(--color-surface); vertical-align: middle; cursor: pointer }
+.check-box:checked, .check-box:indeterminate { border-color: var(--color-ink); background: var(--color-ink) }
+.check-box:checked::before, .check-box:indeterminate::before { content: ""; position: absolute; inset: 2px; background: var(--color-surface); clip-path: polygon(10% 52%, 24% 38%, 42% 56%, 78% 18%, 92% 32%, 42% 84%) }
+.check-box:indeterminate::before { clip-path: inset(40% 14%) }
+.switch { position: relative }
+.switch-input { position: absolute; left: 0; width: 3.5rem; height: 2.75rem; margin: 0; opacity: 0; cursor: pointer }
+.switch-track { position: relative; flex: none; width: 3.5rem; height: 2rem; border: var(--edged); border-radius: var(--radius-pill); background: var(--color-sunken); box-shadow: var(--shadow-sunken) }
+.switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.5rem; aspect-ratio: 1; border-radius: 50%; box-shadow: var(--shadow-control); transition: translate var(--flow) }
+.switch-input:checked + .switch-track { border-color: var(--color-ink); background: var(--color-ink) }
+.switch-input:checked + .switch-track::after { translate: 1.5rem 0 }
+
+/* The application: a chrome rail holds the places; the work lies on flat, pale surfaces. */
+.app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); min-height: 100svh }
+/* The empty backdrop takes no cell of the grid. */
+.app-backdrop { position: absolute }
+.app-nav { position: sticky; top: var(--sm); align-self: start; display: flex; flex-direction: column; gap: var(--lg); height: calc(100svh - var(--sm) * 2); margin: var(--sm) 0 var(--sm) var(--sm); padding: var(--lg) var(--md); border-radius: var(--radius-large); box-shadow: var(--shadow-raised) }
+.app-brand, .app-user { display: flex; align-items: center; gap: var(--sm); font-weight: var(--weight-strong) }
+.app-name { font-size: var(--text-heading) }
+.app-menu { display: grid; gap: var(--xs) }
+.app-link { display: flex; align-items: center; gap: var(--sm); min-height: var(--control-height); padding: 0 var(--md); border-radius: var(--radius-control); color: inherit; font-weight: var(--weight-strong); text-decoration: none; transition: background-color var(--snap) }
+.app-link:hover { background: var(--shine) }
+.app-link[aria-current] { background: var(--on); color: var(--shine) }
+.app-link-mark { flex: none; width: 0.625rem; aspect-ratio: 1; border-radius: 50%; background: var(--accent) }
+.slot-nav { margin-top: auto }
+.note-foot { font-size: var(--text-small) }
+.avatar { display: grid; place-content: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--shine) }
+.app-body, .app-main, .panel, .tabpanel, .dialog-form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start }
+.app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--md); padding: var(--lg) var(--lg) 0 }
+.app-heading { margin-right: auto }
+.app-date { color: var(--color-ink-soft) }
+.search .input { width: 15rem; max-width: 100% }
+.app-main { gap: var(--xl); padding: var(--xl) var(--lg) }
+.panel { gap: var(--md); min-width: 0; scroll-margin-top: var(--md) }
+.panel-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--md) }
+.panel-title { font-size: var(--text-heading) }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--md) }
+/* A rim of chrome round a flat face. */
+.card, .figure, .chart, .dialog, .empty { border: var(--rim); border-radius: var(--radius-card); background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(160deg, var(--shade), var(--shine) 30%, var(--shade) 55%, var(--silver) 75%, var(--accent)) border-box; box-shadow: var(--shadow-raised) }
+.card, .figure { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--xs); padding: var(--md) var(--lg) }
+.figure:nth-child(even) { border-radius: var(--radius-large) var(--radius-card) }
+.figure-label, .figure-note { font-size: var(--text-small) }
+.figure-label, .figure-note { color: var(--color-ink-soft) }
+.figure-value { font-size: var(--text-title) }
+/* Its share, as a bead of liquid in a tube. */
+.figure::before { content: ""; order: 1; align-self: end; height: 0.75rem; margin-top: var(--sm); border-radius: var(--radius-pill); background: linear-gradient(var(--color-highlight), transparent 60%), linear-gradient(90deg, var(--color-accent-text) calc(var(--share) * 100%), var(--color-sunken) 0); box-shadow: var(--shadow-sunken) }
+
+/* Two series: one full, one ringed and striped. */
+.legend { display: flex; flex-wrap: wrap; gap: var(--md) }
+.legend li { display: flex; align-items: center; gap: var(--sm) }
+.legend li::before { content: ""; width: 1rem; aspect-ratio: 1; border-radius: 50% }
+.legend li::before, .chart-bar { background: linear-gradient(90deg, transparent 22%, var(--color-highlight) 36%, transparent 52%), var(--color-accent-text) }
+.legend li[data-series="2"]::before, .chart-bar[data-series="2"] { border: var(--border-width) solid var(--color-series-2); background: repeating-linear-gradient(var(--color-series-2) 0 3px, transparent 3px 7px) }
+.chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sm); height: 21rem; padding: var(--lg) var(--md) var(--sm) }
+.chart-axis { display: grid; grid-template-rows: repeat(3, 1fr) auto; margin-bottom: var(--lg); color: var(--color-ink-soft); font-size: var(--text-small); line-height: 0; text-align: right }
+.chart-plot { min-width: 0 }
+.chart-groups { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--md); height: 100% }
+.chart-group { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) var(--lg); align-items: end; column-gap: 2px }
+.chart-bar { height: calc(var(--value) * 100%); border-radius: var(--radius-pill) var(--radius-pill) 0 0; transform-origin: bottom; animation: rise var(--duration-scene) var(--ease-spring) backwards }
+@keyframes rise { from { scale: 1 0 } }
+.chart-label { grid-column: 1 / -1; align-self: stretch; border-top: var(--edged); color: var(--color-ink-soft); font-size: var(--text-small); text-align: center }
+
+.tabs, .selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--xs); padding: var(--xs); border-radius: var(--radius-control); background: var(--color-sunken); box-shadow: var(--shadow-sunken) }
+.tab { min-height: var(--control-height); padding: 0 var(--md); border: 0; border-radius: var(--radius-control); background: transparent; font-weight: var(--weight-strong); cursor: pointer; transition: background-color var(--snap) }
+.tab[aria-selected="true"] { background: var(--color-ink); color: var(--color-ground) }
+.selection { gap: var(--md); padding: var(--sm) var(--md); border-radius: var(--radius-card); background: var(--color-accent-soft) }
+.selection-count { margin-right: auto; font-weight: var(--weight-strong) }
+.tabpanel { gap: var(--md); min-width: 0 }
+.table-wrap { overflow-x: auto; border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-raised) }
+.table { width: 100%; border-collapse: collapse }
+.table th, .table td { padding: var(--xs) var(--sm); border-bottom: 1px solid var(--color-line); text-align: left }
+.table thead th { padding: 0; background: var(--color-sunken) }
+.table .cell-figure { text-align: right; font-variant-numeric: tabular-nums }
+.table .cell-select { width: 1%; padding-inline: var(--md); text-align: center }
+.cell-number, .cell-name { font-weight: var(--weight-strong) }
+.cell-number { white-space: nowrap }
+.table tbody tr:hover { background: var(--color-sunken) }
+.table tbody tr[data-selected] { background: var(--color-accent-soft) }
+.sort { display: flex; align-items: center; gap: var(--xs); width: 100%; min-height: var(--control-height); padding: 0 var(--sm); border: 0; background: transparent; font-weight: var(--weight-strong); cursor: pointer }
+.cell-figure .sort { justify-content: flex-end }
+[aria-sort] .sort-mark { width: 0.75rem; height: 0.75rem; border-radius: 50% 0 50% 50%; rotate: 135deg; background: var(--color-accent-text) }
+[aria-sort="ascending"] .sort-mark { rotate: -45deg }
+
+/* A status is a pill with a drop of its own shape. */
+.status { display: inline-flex; align-items: center; gap: var(--sm); padding: 0 var(--md); border: 1px solid currentColor; border-radius: var(--radius-pill); background: var(--color-info-soft); color: var(--color-info); font-size: var(--text-small); white-space: nowrap }
+.status-dot { width: 0.625rem; aspect-ratio: 1; border-radius: 50% 0 50% 50%; rotate: -45deg; background: currentColor }
+[data-status="active"] { background: var(--color-caution-soft); color: var(--color-caution) }
+[data-status="active"] .status-dot { border: 2px solid currentColor; border-radius: 50%; background: transparent }
+[data-status="ready"] { background: var(--color-surface); color: var(--color-ink) }
+[data-status="ready"] .status-dot { border-radius: 0; rotate: 45deg }
+[data-status="done"] { background: var(--color-positive-soft); color: var(--color-positive) }
+[data-status="done"] .status-dot { border-radius: 50% }
+
+.empty { display: grid; justify-items: center; gap: var(--md); padding: var(--space-2xl) var(--md); border-radius: var(--radius-large); text-align: center }
+.app-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--md); padding: var(--lg); color: var(--color-ink-soft) }
+.footer-links { display: flex; flex-wrap: wrap; gap: var(--lg) }
+
+/* The dialog wells up out of a drop. */
+.dialog { width: min(34rem, calc(100% - var(--lg))); max-height: calc(100% - var(--lg)); padding: var(--lg); border-width: calc(var(--border-width) * 2); border-radius: var(--radius-large); color: var(--color-ink); box-shadow: var(--shadow-floating) }
+.dialog[open] { animation: well-up var(--flow) }
+@keyframes well-up { from { scale: 0.4; border-radius: 50%; opacity: 0 } }
+.dialog::backdrop { background: var(--color-scrim) }
+.dialog-form { gap: var(--md) }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--md) }
+.run { display: block; height: 0.625rem; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--shade), var(--shine) 28%, var(--accent) 62%, var(--silver)) }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--md) }
+.toasts { position: fixed; right: var(--md); bottom: var(--md); z-index: 30; max-width: calc(100% - var(--md) * 2) }
+.toast { display: flex; align-items: center; gap: var(--md); padding: var(--xs) var(--xs) var(--xs) var(--lg); border: var(--border-width) solid var(--accent); border-radius: var(--radius-pill); box-shadow: var(--shadow-floating); animation: well-up var(--flow) }
+.toast-close { flex: none; color: var(--on) }
+
+@media (max-width: 1099px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .chart-groups { gap: var(--sm) }
+}
+@media (max-width: 1023px) {
+  .app { grid-template-columns: minmax(0, 1fr) }
+  .app-nav { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; gap: var(--md); margin: var(--sm) var(--sm) 0; padding: var(--md) }
+  .app-menu { order: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100% }
+  .app-link { justify-content: center; padding: 0 var(--sm) }
+  .app-link-mark, .slot-nav { display: none }
+  .app-user { margin-left: auto }
+}
+@media (max-width: 899px) {
+  .hero { grid-template-columns: minmax(0, 1fr); text-align: center }
+  .hero-words { justify-items: center; justify-content: center; margin-top: var(--xl) }
+  .display { justify-self: center }
+  .casings { gap: var(--md) }
+  .casing { width: 14rem }
+}
+@media (max-width: 767px) {
+  .dock { gap: var(--md); padding-left: var(--md) }
+  .dock .button { padding: 0 var(--md) }
+  .pool { height: 31rem; border-radius: var(--radius-large) }
+  .core { width: 9.5rem; font-size: var(--text-body) }
+  .drop { width: 5.25rem; font-size: var(--text-small) }
+  .casings, .casings li { justify-content: center; width: 100% }
+  .casings li { display: flex }
+  .casings li:nth-child(2) { translate: none }
+  .specs div { flex: 1 1 40%; min-width: 0; padding: var(--md) var(--sm) }
+  .app-header, .app-main { padding-inline: var(--md) }
+  .app-menu { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .search, .search .input, .app-header .button-primary { width: 100% }
+  .tab { padding-inline: var(--sm) }
+  .figures { gap: var(--sm) }
+  .figure { padding: var(--sm) var(--md) }
+  .chart { padding-inline: var(--sm) }
+  .chart-groups { gap: var(--xs) }
+  .field-row { grid-template-columns: minmax(0, 1fr) }
+  .table, .table tbody, .table tr, .table td { display: block }
+  .table thead { display: flex; flex-wrap: wrap; background: var(--color-sunken) }
+  .table thead tr { display: flex; flex-wrap: wrap; width: 100% }
+  .table thead th { border: 0 }
+  .table .cell-select { display: flex; align-items: center; justify-content: center; width: var(--control-height); min-height: var(--control-height) }
+  .table tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); border-bottom: var(--edged) }
+  .table td { border: 0 }
+  .table td[data-label]::before { content: attr(data-label); display: block; color: var(--color-ink-soft); font-size: var(--text-small) }
+  .table .cell-figure { text-align: left }
+  .table tbody .cell-select { grid-row: span 4; align-self: start }
+  .row-none td { grid-column: 1 / -1 }
+}
+@media (pointer: coarse) {
+  .dock .link, .puddle .link, .footer-links .link { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem }
+  .check-box::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.75rem; height: 2.75rem; translate: -50% -50% }
+  .sort, .tab, .button, .app-link { min-height: 2.75rem }
+  .table tr .cell-select { height: 2.75rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
