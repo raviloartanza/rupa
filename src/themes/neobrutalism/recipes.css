@@ -132,7 +132,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 
 .floor { display: grid; gap: var(--space-lg); padding-top: var(--space-section); }
 .floor-words { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md); }
-.colossus { overflow: hidden; font-size: clamp(2.5rem, 12.5vw, 12rem); letter-spacing: var(--tracking-display); text-align: center; white-space: nowrap; }
+.colossus { overflow: hidden; padding-bottom: var(--space-lg); font-size: clamp(2.5rem, 12.5vw, 12rem); letter-spacing: var(--tracking-display); text-align: center; white-space: nowrap; }
 
 /* Pointed at, a block rises; pressed, it sinks. Its box for the pointer stays where it was. */
 .button:hover, .brick:hover, .bin:enabled:hover, .tab:hover, .app-link:hover { translate: -2px -2px; box-shadow: calc(var(--drop) + 2px) calc(var(--drop) + 2px) 0 0 var(--color-shadow); }
