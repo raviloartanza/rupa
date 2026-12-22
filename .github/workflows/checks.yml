@@ -11,10 +11,10 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
 
-# The jobs run side by side, so the workflow takes as long as the longest of them. The
-# end-to-end and performance jobs run in Playwright's own image, which holds the browsers
-# and their system libraries for the version package.json names: fetching them into a bare
-# runner took three minutes of every job. Change the image with @playwright/test.
+# The jobs run side by side, so the workflow takes as long as the longest of them. Chromium
+# runs on the runner itself, which has the system libraries and the fonts of a Linux
+# desktop (a theme's stand-in typefaces are measured against them), so only the browser is
+# fetched: asking for its libraries as well took three minutes of every job.
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -45,9 +45,6 @@ jobs:
   e2e:
     name: e2e (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
-      options: --user 1001 --ipc=host
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -63,6 +60,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npx playwright install chromium
       - run: npm run test:e2e -- --shard="$SHARD/6"
         env:
           SHARD: ${{ matrix.shard }}
@@ -77,9 +75,6 @@ jobs:
   # times as a phone and three times as a laptop.
   perf:
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
-      options: --user 1001 --ipc=host
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -96,6 +91,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npx playwright install chromium
       - run: npx lhci autorun --config=tests/perf/lighthouserc.cjs
         env:
           LH_PRESET: ${{ matrix.preset }}
