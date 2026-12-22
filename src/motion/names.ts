@@ -22,3 +22,6 @@ export const REARRANGE_EACH = 0.025;
 export const PANEL_LAG = 0.03;
 /** How long "Pick for me" runs. */
 export const PICK_RUN = 1.6;
+
+/** A tape snapping back into its case: home, one bounce, home. */
+export const SNAP = "M0,0 C0.5,0 0.6,1 0.72,1 0.8,0.88 0.9,0.88 1,1";
