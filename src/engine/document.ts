@@ -92,7 +92,9 @@ function customProperties(tokens: Tokens, read: Read): string {
   );
   const chosen = Object.fromEntries(entries.filter(([name]) => !name.startsWith("alt-")));
   const other = Object.fromEntries(entries.filter(([name]) => name.startsWith("alt-")).map(([name, value]) => [name.slice(4), value]));
-  const faces = [...new Set([family(tokens["font-display"]), family(tokens["font-body"])])];
+  // A theme may set type in a third face, under a name of its own that says it is a font.
+  const stacks = ["font-display", "font-body", ...Object.keys(chosen).filter((name) => name.includes("-font-"))];
+  const faces = [...new Set(stacks.map((name) => family(tokens[name])))];
   const css = [rule(":root", chosen), ...(other.scheme ? [rule(`:root[data-scheme="${other.scheme}"]`, other)] : [])];
   const tones = other.scheme
     ? " The second block is the other tone: set `data-scheme` on the root to its `--scheme` to show it, from the visitor's choice or `prefers-color-scheme`; without the attribute the first block holds."

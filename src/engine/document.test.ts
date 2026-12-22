@@ -59,6 +59,11 @@ describe("the design document", () => {
     expect(text).toContain("Google Fonts: Inter.");
   });
 
+  it("names a face the theme gives under a name of its own", () => {
+    const tokens = { ...resolve(fixture, defaultSettings(fixture)), "fixture-font-readout": '"Share Tech Mono", "Share Tech Mono Fallback", monospace' };
+    expect(designDocument(fixturePattern, tokens)).toContain("Google Fonts: Inter, Share Tech Mono.");
+  });
+
   it("carries the theme's files as they are, and every part's outline and note", () => {
     for (const text of [fixturePattern.recipes, fixturePattern.motion, fixturePattern.object]) expect(standard).toContain(text.trimEnd());
     expect(standard).toContain("### empty state\n\nThe empty state is square.\n\n```\n.empty\n```");
