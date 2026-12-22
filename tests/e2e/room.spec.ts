@@ -237,6 +237,17 @@ test("keeps its foot low: the main button over it, three in a row, and two setti
   }
 });
 
+test("keeps the head of the alterations in sight on a low window", async ({ page }, { project }) => {
+  test.skip(project.name === "laptop", "beside the frame there");
+  // A phone on its side, and a laptop's page zoomed to twice its size.
+  for (const [width, height] of [[844, 390], [720, 450], [640, 400]]) {
+    await page.setViewportSize({ width, height });
+    await openRoom(page, `/themes/${open.slug}`);
+    const head = (await aside(page).boundingBox())!;
+    expect(height - head.y, `${width}x${height}`).toBeGreaterThanOrEqual(40);
+  }
+});
+
 test("shows what each setting does, not only its name", async ({ page }) => {
   await openRoom(page, `/themes/${open.slug}`);
   for (const name of NAMED) {

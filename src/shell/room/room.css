@@ -1656,11 +1656,19 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   }
 }
 @media (max-height: 36rem) and (max-width: 1023px) {
+  /* The head of the alterations stays in the first view, under the frame: a sign that
+     there is more below. */
   .room-main {
-    grid-template-rows: max(20rem, 80dvh) auto;
+    grid-template-rows: max(14rem, 100dvh - 7.5rem) auto;
   }
   .alterations-body {
     overflow: visible;
+  }
+}
+/* A phone's bar takes two rows. */
+@media (max-height: 36rem) and (max-width: 767px) {
+  .room-main {
+    grid-template-rows: max(14rem, 100dvh - 9.5rem) auto;
   }
 }
 
