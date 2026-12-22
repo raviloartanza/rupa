@@ -10,6 +10,8 @@ This file describes the shell: Rupa's own interface. The 15 themes in the galler
 
 **Rupa**, said "ROO-pah": form, appearance, in Indonesian and Sanskrit. It names what the application gives away. It is four letters, not an abbreviation, and easy to say in any language.
 
+**Category: Theme Gallery.** The home page's title is `Rupa | Theme Gallery`; every other page puts its own name first, as in `Claymorphism | Rupa` (`STACK.md`, Project conventions).
+
 ### Personality
 
 - **Skilled.** It works like a good tailor: exact, quick, and sure of its hands.
@@ -178,7 +180,7 @@ Motion is what people should remember of Rupa. It speaks with five gestures, eac
 | Chalk pass | When a setting changes, a chalk line runs once across the frame, and the theme is new behind it | Over the frame | `sheet`; while a slider or picker is being dragged it does not run and the change is direct | The same |
 | Chalk mark | A small tailor's cross is drawn beside a setting that was changed, and beside each line it changed in the pattern sheet; on reset it is brushed off | Alterations, pattern sheet, "Altered" tag | Two strokes, `small`; brushed off with a short smear | The same |
 | Running stitch | A stitch sews itself around what has focus and under what is selected; the seam of a lock is a cross stitch that tugs when it is tried | Whole shell | `small`; a tug of 3 px, twice | On touch, for selection and locks |
-| Rearranging | Changing between rail and wall, searching, or filtering, every panel travels to its new place, those that leave drop off their clips, those that return are hung up | Gallery | `sheet`, 25 ms apart, `settle`; drop with `gather` | The same, for the panels in view |
+| Rearranging | Changing between rail and wall, searching, or filtering: a panel that stays on its rail slides along it; one that changes rails is lifted off, hanger and all, and hung on the other from above; those that leave drop off their clips; those that return are hung up. No panel is stretched or flown across the others | Gallery | `sheet`, 25 ms apart: taken off in its first part, hung in the rest, `settle`; lift of 40 px and drop with `gather` | The same, for the panels in view |
 | Pick for me | The rail runs, slows like a wheel, and stops with one theme in the middle, which steps forward | Gallery | 1.6 s, ends in Swing; any input stops it | The same |
 | Unrolling | The pattern sheet rolls out like paper, its curl running ahead of the text | Fitting room | `sheet`; the curl is a gradient and a scale | It comes up from the bottom |
 | Cut the pattern | On "Copy prompt" shears run along the dashed line around the sheet; the piece comes free, folds twice, and slips into the button, which now says "Pattern copied". When the sheet is closed, the cut runs around the button | Fitting room | 900 ms, `shears`; the prompt is on the clipboard before the first frame of it | Around the button, 600 ms |

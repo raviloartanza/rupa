@@ -14,8 +14,8 @@ The one idea everything rests on: **a theme is written once, and both the frame 
 | Shell styling | Tailwind CSS v4, with the tokens of [DESIGN.md](../DESIGN.md) | Workspace standard |
 | Theme styling | Plain CSS with custom properties, one stylesheet per theme, no Tailwind | Deviation inside a frame only (FR-17, FR-23): the prompt carries this stylesheet as it is, and it has to work in a project that has no Tailwind |
 | Theme motion | CSS and plain JavaScript, no library | The same reason: a user's agent needs to install nothing for it |
-| 3D | `three`, used directly without React | FR-21, and the swinging rail. An object is a plain module, so its source runs in any stack. One WebGL library serves both. Curtains.js draws planes only and its repository has rested since April 2025 |
-| Shell animation | `gsap` with Draggable, Inertia, Flip, SplitText, CustomEase, DrawSVG, and ScrollTrigger (the gallery registers the first five and draws its chalk lines with CSS) | The effects of DESIGN.md are long sequences over many elements, a rail thrown with inertia, and panels that travel between arrangements. Motion would need its paid extras or hand-written parts for the drawn lines and the split text. [Its licence](https://gsap.com/community/standard-license/) forbids use in tools that let users build animations visually in competition with Webflow. Rupa is not one: GSAP moves the shell only, no theme and no prompt contains it, and the motion setting picks between ready-made options. A feature that lets visitors author animation would need another engine |
+| 3D | `three`, used directly without React | FR-21, and the swinging rail. An object is a plain module, so its source runs in any stack. One WebGL library serves both. Curtains.js draws planes only and its repository has rested since April 2025. The types of what the shell uses are written in `src/rail/three.d.ts` |
+| Shell animation | `gsap` with Draggable, Inertia, SplitText, CustomEase, DrawSVG, and ScrollTrigger (the gallery registers the first four; it draws its chalk lines with CSS and ties its seam to the scroll by hand) | The effects of DESIGN.md are long sequences over many elements, a rail thrown with inertia, and panels that travel between arrangements. Motion would need its paid extras or hand-written parts for the drawn lines and the split text. [Its licence](https://gsap.com/community/standard-license/) forbids use in tools that let users build animations visually in competition with Webflow. Rupa is not one: GSAP moves the shell only, no theme and no prompt contains it, and the motion setting picks between ready-made options. A feature that lets visitors author animation would need another engine |
 | Page transition | The browser's View Transitions API | The browser alone is enough; a browser without it changes pages without the travel |
 | Icons | `lucide-react` | Interface icons of the shell |
 | Accessibility test | `@axe-core/playwright`, development only | NFR-04 asks for a measured result |
@@ -60,7 +60,11 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 
 ### The rail scene
 
-The panels are links in the DOM with their stills, on a rail and hangers drawn in SVG, and that is what loads and what a keyboard or a screen reader uses. At the visitor's first movement on the page a canvas takes over the drawing. It holds the steel rail, one hanger with its hook and clips per visible panel, and one plane per panel, bent in the vertex shader; a damped spring that follows the rail's speed moves all three. The rail and the hangers are geometry made in code, the hangers one instanced mesh, lit by a light set made in code with `PMREMGenerator`, so the scene loads no model and no picture but the stills. The SVG is drawn from the same outline as the geometry, so the change from drawing to metal does not jump. The canvas is hidden from assistive technology. It measures its own frame time in the first second; under 45 frames per second it steps back to the DOM panels on the drawn rail, which swing by rotation alone (NFR-03).
+The panels are links in the DOM with their stills, on a rail and hangers drawn in SVG, and that is what loads and what a keyboard or a screen reader uses. At the visitor's first movement, once the page has loaded, the scene is fetched (`three` and the scene, about 200 KB compressed) and one canvas turns the drawing into metal and cloth, once a visit. It holds the steel rail, hangers with their hooks and clips (one instanced mesh), and one plane per panel near the window, bent and creased in the shaders, its face painted from the panel itself.
+
+The DOM stays the source of truth: the canvas follows the panels' computed transforms through an orthographic camera in CSS pixels, so cloth and link stay one. The rail and hangers are geometry made in code, lit by a light set made in code with `PMREMGenerator`, so the scene loads no model and no picture but the stills; the SVG is drawn from the same outline. The canvas is hidden from assistive technology and takes no pointer events.
+
+The scene is not fetched under reduced motion, on a device that saves data, under forced colours, without WebGL, or where WebGL is drawn in software; print keeps the drawing. It sleeps when nothing moves and when out of sight, gives the drawing back while the graphics context is lost, and judges its frame rate second by second until one passes: under 45 frames a second it first steps its quality down, then gives way to the drawing for the rest of the visit (NFR-03).
 
 ## Data Model
 
@@ -112,7 +116,7 @@ type Fitting = { slug: string; settings: Settings } // only what differs from th
 As the Hosting and Deployment sections of the workspace's `STACK.md`, with no variable and no secret in either environment. Staging: `https://staging-rupa.piloo.site`. Production: `https://rupa.piloo.site`.
 
 - The frame pages, and the staging address, tell search engines to stay out; the gallery and the fitting rooms are in the sitemap.
-- The Lighthouse runs are split over parallel jobs, because 16 pages in two presets and three runs would take too long in one.
+- The Lighthouse runs are split over eight parallel jobs (two presets, four shares of the pages), because 16 pages in two presets and three runs would take too long in one. The pages are read from the build's prerender manifest (`scripts/perf-pages.mts`), so a new theme is measured without a change.
 
 **Stills** are pictures of the frames and the objects, made by `npm run stills` with Playwright from the built application, in AVIF at the widths the gallery uses, and committed under `public/stills/`. Whoever changes a theme's look runs it for that theme in the same commit.
 
@@ -122,7 +126,7 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | --- | --- |
 | Unit | The engine in full: every option of every theme resolves; no accent out of a wide sample breaks the contrast of FR-12; settings survive the way to an address and back; hostile values fall back; the prompt has every section, stays under NFR-06, and names no value that is not a token |
 | Theme contract | One suite run over every theme: data complete, 3 or 4 options, at most two locks, every recipe present, no library but `three`, no request to another party, typefaces on the list, object within its length, own colours given by every tone under the slug, no part of the shared markup hidden, no time value read without its unit |
-| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields, and every state and level at 3:1 |
+| End-to-end | Each requirement of the gallery and the fitting room at the three sizes; keyboard alone from the gallery to a copied prompt; axe on the shell and on both views of every theme; reduced motion; WebGL turned off; on every theme, touch targets of at least 44 px and a dialog that holds its fields, and every state and level at 3:1; the rail scene, with the page told it has a graphics card, since the test machines draw WebGL in software, which the scene leaves alone |
 | Performance | The home page and the 15 fitting rooms. The frame pages are measured inside their fitting rooms |
 | Fidelity check | Outside CI, before the first release: a fresh agent that has never seen the theme gets the prompt in an empty project outside this repository; both views are then compared with the frame at 1440×900 and 390×844 against the prompt's checklist (NFR-05). The PO's decision: it runs on one theme, Claymorphism, before the others are built, because what it teaches changes the standard for all of them. Claymorphism is among the hardest to carry over (layered shadows, an object that dents, elastic motion), so its passing says the most about the rest. If it fails, the standard is corrected and the same theme is checked again; once it passes, the others rely on the theme contract |
 
@@ -138,7 +142,7 @@ As the Hosting and Deployment sections of the workspace's `STACK.md`, with no va
 | `src/pattern/` | The pattern of a theme: what no setting changes, gathered from its files at build time |
 | `src/assets/` | The logo files, copied unchanged from the workspace |
 | `src/site.ts` | The production address |
-| `scripts/` | Icons from the logo, stills from the frames, the pattern files, a theme's default prompt, and the server that runs the last build locally |
+| `scripts/` | Icons from the logo, stills from the frames, the pattern files, a theme's default prompt, the server that runs the last build locally, and the list of pages the performance check measures |
 | `public/patterns/`, `public/frame-boot.js` | The pattern files, written before `npm run build` and `npm run dev` and not committed; the script that holds a frame's first paint until the settings in its address apply |
 | `public/stills/` | The stills |
 | `tests/` | End-to-end and performance tests; unit tests sit beside their code |
