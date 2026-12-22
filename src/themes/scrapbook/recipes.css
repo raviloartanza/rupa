@@ -51,13 +51,15 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .postage, .cancel, .field-label, .figure-label, .figure-note, .status, .chart-axis, .chart-label { font-size: var(--text-small) }
 .button, .turn, .field-label, .cell-name, .selection-count { font-weight: var(--weight-strong) }
 
-/* A torn or toothed shape casts its own outline. */
+/* Shadows that follow a toothed edge. */
 .note::before, .pad::before, .face, .scallop, .reply::before, .toast { background-color: var(--paper); color: var(--pen) }
 .note, .keys, .postcard, .toast, .reply { --page: var(--paper); --edged: var(--penned); color: var(--pen) }
 .face, .stage, .pad::before, .envelope, .reply::before, .reply::after, .card, .figure, .chart, .table-wrap { border-radius: var(--radius-card) }
 .face, .sticky, .stickers::before, .reply::after, .card, .figure, .chart, .table-wrap, .app-nav { box-shadow: var(--shadow-raised) }
 .pad::before, .envelope, .reply::before, .dialog, .toast, .piece[data-held] .face, .piece[data-held] .scallop { box-shadow: var(--shadow-floating) }
-.note, .postage, .ticket { filter: var(--cast) }
+.postage, .ticket { filter: var(--cast) }
+/* Torn paper too: a blurred shadow would be slow. */
+.note::after { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--color-shade); clip-path: var(--torn); translate: 0 0.5rem; rotate: -0.6deg }
 .brand, .strip, .panel-title, .letters .title, .post .title, .match, .foot, .app-footer { background: var(--scrapbook-label); color: var(--pen); clip-path: var(--forked) }
 .tape, .piece::after, .figure::before, .toast::before { content: ""; position: absolute; width: 6rem; height: 1.5rem; background: var(--scrapbook-tape); clip-path: var(--forked); pointer-events: none }
 .head, .foot, .app-header, .app-footer, .panel-bar, .dialog-head, .selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--md) }
@@ -91,7 +93,8 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 @keyframes deal { from { opacity: 0; translate: 0 -3rem; scale: 1.1 } }
 [data-slip="in"] > :nth-child(2) { --i: 2 }
 [data-slip="in"] > :nth-child(3) { --i: 4 }
-[data-slip="out"] > * { opacity: 0 }
+/* Not 0, and a layer: drawn before it is dealt. */
+[data-slip="out"] > * { opacity: 0.001; will-change: translate, scale, opacity }
 /* Only the sheet behind is turned. */
 .note::before, .pad::before, .stickers::before, .reply::before, .reply::after { content: ""; position: absolute; inset: 0; z-index: -1 }
 .note, .pad, .stickers, .reply { position: relative; isolation: isolate; color: var(--pen) }
@@ -107,7 +110,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .stage[data-live] .stage-still { visibility: hidden }
 
-/* motion.js writes --x, --y, and, stuck down, --lie. */
+/* --x, --y, --lie: motion.js. */
 .piece { position: relative; translate: var(--x, 0px) var(--y, 0px); rotate: var(--lie, var(--rest, 0deg)); transition: rotate var(--settle), scale var(--snap) }
 .piece[data-held] { rotate: var(--sway, 0deg); scale: 1.06; cursor: grabbing }
 .piece::after { top: -0.75rem; left: 50%; z-index: 3; translate: -50% 0; opacity: 0; scale: 1.5; transition: opacity var(--snap), scale var(--snap) }
@@ -121,7 +124,7 @@ h3, .panel-title, .dialog-title, .empty-title, .brand, .app-name { font-size: va
 .face { grid-area: 1 / 1; display: grid; align-content: center; justify-items: center; gap: var(--sm); padding: var(--md); backface-visibility: hidden }
 .face.back { rotate: y 180deg; justify-items: start }
 
-/* Cut paper: a white edge to each layer, and its shadow on the one below. */
+/* Cut paper: white edges, and shadows. */
 .cut { display: block; width: 100%; height: auto; border-radius: var(--radius-control); background: var(--tint, var(--butter)); stroke: var(--paper); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke }
 .cut .w { fill: var(--paper) }
 .cut .y { fill: var(--butter) }

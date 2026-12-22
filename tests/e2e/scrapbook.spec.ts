@@ -101,6 +101,26 @@ test("stamps and posts the reply card, and sends the plane off", async ({ page }
   await expect(page.locator("[data-object]")).toHaveAttribute("data-post", "1");
 });
 
+// At opacity 0 a browser draws nothing, and then draws it all in the frames that deal it, which
+// on a slow machine stopped the scroll for seconds.
+test("draws what waits to be dealt before it is dealt", async ({ page }) => {
+  await open(page);
+  const waiting = page.locator("[data-slip='out'] > *");
+  expect(await waiting.count()).toBeGreaterThan(0);
+  for (const style of await waiting.evaluateAll((all) => all.map((one) => getComputedStyle(one)).map(({ opacity, willChange }) => ({ opacity, willChange })))) {
+    expect(Number(style.opacity)).toBeGreaterThan(0);
+    expect(Number(style.opacity)).toBeLessThan(0.01);
+    expect(style.willChange).toContain("opacity");
+  }
+});
+
+test("casts the torn sheet's shadow without a filter over the whole note", async ({ page }) => {
+  await open(page);
+  const note = page.locator(".note");
+  expect(await note.evaluate((element) => getComputedStyle(element).filter)).toBe("none");
+  expect(await note.evaluate((element) => getComputedStyle(element, "::after").clipPath)).toContain("polygon");
+});
+
 test("moves nothing by itself under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
