@@ -44,11 +44,12 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 [data-open] .curl { scale: 1; }
 .stem { stroke: var(--stem); stroke-width: var(--art-nouveau-line); stroke-linecap: round; transition: stroke-dashoffset var(--duration-scene) var(--ease-out); }
 .leaf { fill: color-mix(in oklch, var(--stem) 30%, var(--color-ground)); stroke: var(--stem); stroke-width: 1.5; scale: 0; transition: scale var(--duration-move) var(--ease-spring); }
-.petal { fill: var(--art-nouveau-petal); stroke: var(--color-ink); stroke-width: 1; scale: 0.24; rotate: -50deg; transition: scale var(--duration-move) var(--ease-spring), rotate var(--duration-scene) var(--ease-out); }
+.petal { fill: var(--bloom, var(--art-nouveau-petal)); stroke: var(--color-ink); stroke-width: 1; scale: 0.24; rotate: -50deg; transition: scale var(--duration-move) var(--ease-spring), rotate var(--duration-scene) var(--ease-out); }
 .heart { fill: var(--art-nouveau-heart); stroke: var(--color-ink); stroke-width: 1; scale: 0; transition: scale var(--duration-move) var(--ease-spring); }
-.flower[data-flower="iris"] .petal { fill: var(--color-series-2); }
-.flower[data-flower="tuberose"] .petal { fill: var(--art-nouveau-cream); }
-.flower[data-flower="honeysuckle"] .petal { fill: var(--art-nouveau-heart); }
+/* Each flower has its colour, in the line and in the bottle. */
+[data-flower="iris"] { --bloom: var(--color-series-2); }
+[data-flower="tuberose"] { --bloom: var(--art-nouveau-cream); }
+[data-flower="honeysuckle"] { --bloom: var(--art-nouveau-heart); }
 .flower[data-flower="honeysuckle"] .heart { fill: var(--art-nouveau-petal); }
 [data-open] .leaf, [data-open] .heart { scale: 1; }
 [data-open] .petal { scale: 1; rotate: 0deg; }
@@ -63,7 +64,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); padding-block: var(--space-md); }
 .brand { display: inline-flex; align-items: center; min-height: var(--control-height); color: inherit; font-size: var(--text-title); text-decoration: none; }
 .paths { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
-.paths .link { display: inline-flex; align-items: center; min-height: var(--control-height); }
+.paths .link, .roots .link { display: inline-flex; align-items: center; min-height: var(--control-height); }
 
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: var(--space-2xl); min-height: calc(100svh - 6rem); padding-block: var(--space-lg) var(--space-2xl); }
 .hero-words { display: grid; justify-items: start; gap: var(--space-lg); animation: unfurl var(--duration-scene) var(--ease-out) backwards; }
@@ -77,7 +78,6 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .stage::after { content: ""; position: absolute; inset: calc(var(--space-sm) * -1); border: var(--hair); border-radius: inherit; }
 .stage-still, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .stage[data-live] .stage-still { visibility: hidden; }
-.tag { color: var(--color-ink-soft); font-size: var(--text-small); }
 
 .garden, .year { position: relative; display: grid; gap: var(--space-xl); padding-block: var(--space-section); }
 /* Four arches, each a step higher than the one before. */
@@ -88,7 +88,9 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .bed:nth-child(3) { margin-top: var(--space-xl); }
 .bed .vine-at { top: var(--control-height); left: 50%; }
 .bed .vine-exit { top: calc(var(--space-xl) * 2.5); left: calc(var(--space-md) * -1); }
-.cut { color: var(--color-ink-soft); font-size: var(--text-small); font-style: italic; }
+.tag, .cut, .figure-note, .month, .app-date { color: var(--color-ink-soft); }
+.tag, .cut, .figure-label, .figure-note, .chart-label, .chart-axis, .avatar { font-size: var(--text-small); }
+.cut, .month, .app-date, .answer, .field-error { font-style: italic; }
 .bed .button { margin-top: var(--space-sm); padding-inline: var(--space-md); }
 
 /* The blend and its flask. */
@@ -99,15 +101,17 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .measure { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 1.5rem; align-items: center; gap: var(--space-md); border-bottom: var(--hair); padding-bottom: var(--space-sm); }
 .measure input { width: 100%; height: var(--control-height); margin: 0; accent-color: var(--stem); cursor: pointer; }
 .measure output { font-weight: var(--weight-strong); text-align: right; }
-.flask { display: grid; justify-items: center; gap: var(--space-md); text-align: center; }
-.glass { display: flex; flex-direction: column; justify-content: flex-end; width: min(15rem, 100%); height: 22rem; overflow: hidden; border: var(--rim); border-radius: 46% 46% var(--radius-large) var(--radius-large) / 32% 32% var(--radius-large) var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-sunken); }
+.flask { display: grid; justify-items: center; text-align: center; }
+/* A bottle: a bud for a stopper, and a waxed neck. */
+.flask::before, .flask::after { content: ""; border: var(--rim); background: var(--color-surface); }
+.flask::before { width: 2.75rem; height: 3rem; border-radius: 50% 50% 35% 35% / 65% 65% 35% 35%; background: var(--art-nouveau-heart); }
+.flask::after { z-index: 1; width: 4.5rem; height: 3rem; margin-bottom: -5px; border-width: 0.75rem var(--border-width) 0; border-top-color: var(--color-accent); }
+.flask > * { order: 1; }
+.glass { display: flex; flex-direction: column; justify-content: flex-end; width: min(15rem, 100%); height: 19rem; overflow: hidden; border: var(--rim); border-radius: 46% 46% var(--radius-large) var(--radius-large) / 32% 32% var(--radius-large) var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-sunken); }
 /* A band for each flower, as deep as its drops. */
-.pour { display: block; flex: 0 1 calc(var(--drops) * 9%); border-top: var(--rim); border-radius: 50% 50% 0 0 / var(--space-sm) var(--space-sm) 0 0; background: var(--art-nouveau-petal); transition: flex-basis var(--duration-move) var(--ease-spring); animation: fill var(--duration-scene) var(--ease-out) backwards; }
-.pour[data-flower="iris"] { background: var(--color-series-2); }
-.pour[data-flower="tuberose"] { background: var(--art-nouveau-cream); }
-.pour[data-flower="honeysuckle"] { background: var(--art-nouveau-heart); }
+.pour { display: block; flex: 0 1 calc(var(--drops) * 9%); border-top: var(--rim); border-radius: 50% 50% 0 0 / var(--space-sm) var(--space-sm) 0 0; background: var(--bloom, var(--art-nouveau-petal)); transition: flex-basis var(--duration-move) var(--ease-spring); animation: fill var(--duration-scene) var(--ease-out) backwards; }
 @keyframes fill { from { flex-basis: 0%; } }
-.flask figcaption { display: grid; min-height: 3.5rem; }
+.flask figcaption { display: grid; min-height: 3.5rem; margin-top: var(--space-md); }
 
 .year .title { justify-self: end; }
 .seasons { display: grid; gap: var(--space-xl); }
@@ -116,16 +120,14 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .season .vine-at { top: var(--space-xl); right: calc(var(--space-2xl) * -1); }
 .season:nth-child(even) .vine-at { right: auto; left: calc(var(--space-2xl) * -1); }
 .season .vine-into-year { top: calc(var(--space-md) * -1); }
-.month { color: var(--color-ink-soft); font-style: italic; }
 
 .sample { position: relative; padding-bottom: var(--space-section); }
 .letter { display: grid; justify-items: start; gap: var(--space-md); max-width: 36rem; padding: var(--space-xl); border: var(--rim); border-radius: var(--radius-large) var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-raised); }
 .letter .field { justify-self: stretch; }
-.answer { min-height: 1.6em; font-style: italic; }
+.answer { min-height: 1.6em; }
 .vine-end { top: 50%; left: 76%; }
 .roots { display: grid; justify-items: center; gap: var(--space-sm); padding-block: var(--space-xl); border-top: var(--hair); text-align: center; }
 .roots-name { font-size: var(--text-display); }
-.roots .link { display: inline-flex; align-items: center; min-height: var(--control-height); }
 
 /* The application screen. */
 .app { display: grid; grid-template-columns: var(--layout-side) minmax(0, 1fr); min-height: 100svh; }
@@ -143,7 +145,7 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .app-link[aria-current] .app-link-mark { background: var(--art-nouveau-heart); }
 .slot-nav { display: flex; justify-content: center; margin-top: auto; }
 .app-user { display: flex; align-items: center; gap: var(--space-sm); }
-.avatar { display: grid; place-content: center; width: 2.5rem; height: 2.5rem; border: var(--rim); border-radius: var(--radius-pill) var(--radius-control); background: var(--color-surface); font-size: var(--text-small); }
+.avatar { display: grid; place-content: center; width: 2.5rem; height: 2.5rem; border: var(--rim); border-radius: var(--radius-pill) var(--radius-control); background: var(--color-surface); }
 
 /* Drawn ornaments: shapes cut out of the stem's colour. */
 .bloom-mark, .sprig, .tendril, .bud-mark { display: block; flex: none; background: var(--stem); mask: var(--art) center / contain no-repeat; }
@@ -155,7 +157,6 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .app-body, .app-main, .panel, .tabpanel, .dialog-form, .field, .field-input, .field-select { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) 0; }
 .app-heading { margin-right: auto; }
-.app-date { color: var(--color-ink-soft); font-style: italic; }
 .slot-header { order: 3; width: 100%; }
 .search .input { width: 15rem; max-width: 100%; }
 .app-main { gap: var(--space-xl); padding: var(--space-lg); }
@@ -166,8 +167,6 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 /* A figure's share is a stem grown that far, with a bud at the tip. */
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
 .card, .figure { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; align-content: start; gap: var(--space-xs); padding: var(--space-xl) var(--space-md) var(--space-md); border: var(--rim); border-radius: 50% 50% var(--radius-control) var(--radius-control) / 30% 30% var(--radius-control) var(--radius-control); background: var(--color-surface); text-align: center; animation: unfurl var(--duration-scene) var(--ease-out) backwards; }
-.figure-label, .figure-note { font-size: var(--text-small); }
-.figure-note { color: var(--color-ink-soft); }
 .figure-value { font-size: var(--text-title); }
 .figure::after { content: ""; grid-row: 4; align-self: end; justify-self: stretch; height: 1rem; margin-top: var(--space-sm); background: radial-gradient(circle closest-side, var(--art-nouveau-petal) 85%, transparent) calc(var(--share) * 100%) 50% / 1rem 1rem no-repeat, linear-gradient(var(--stem) 0 0) 0 50% / calc(var(--share) * 100%) 2px no-repeat, linear-gradient(var(--color-line) 0 0) 0 50% / 100% 1px no-repeat; }
 
@@ -177,11 +176,11 @@ h3, .panel-title, .dialog-title, .empty-title { font-size: var(--text-heading); 
 .legend li::before { content: ""; width: 2rem; border-top: 3px solid var(--color-ink); }
 .legend li[data-series="2"]::before { border-top: 3px dashed var(--color-series-2); }
 .chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); height: 19rem; padding: var(--space-lg) var(--space-md) var(--space-sm); border: var(--rim); border-radius: var(--leaf); background: var(--color-surface); }
-.chart-axis { display: grid; grid-template-rows: repeat(3, 1fr) auto; margin-bottom: var(--space-lg); font-size: var(--text-small); line-height: 0; text-align: right; }
+.chart-axis { display: grid; grid-template-rows: repeat(3, 1fr) auto; margin-bottom: var(--space-lg); line-height: 0; text-align: right; }
 .chart-plot { position: relative; min-width: 0; }
 .chart-groups { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); height: 100%; }
 .chart-group { display: grid; align-content: end; grid-template-rows: var(--space-lg); border-left: var(--border-width) dotted var(--color-line); }
-.chart-label { font-size: var(--text-small); text-align: center; }
+.chart-label { text-align: center; }
 .chart-lines { position: absolute; inset: 0; width: 100%; height: calc(100% - var(--space-lg)); overflow: visible; animation: grow var(--duration-scene) var(--ease-out) backwards; }
 @keyframes grow { from { clip-path: inset(-1rem 100% -1rem 0); } to { clip-path: inset(-1rem 0 -1rem 0); } }
 .chart-line { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -234,7 +233,7 @@ textarea.input { padding-block: var(--space-sm); resize: vertical; }
 .input::placeholder { color: var(--color-ink-soft); opacity: 1; }
 .input:hover, .select:hover { border-color: var(--color-ink); }
 .input[aria-invalid="true"] { border: 2px solid var(--color-danger); }
-.field-error { color: var(--color-danger); font-style: italic; }
+.field-error { color: var(--color-danger); }
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
 .check, .switch { display: flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); cursor: pointer; }
 /* A ticked box flowers. */

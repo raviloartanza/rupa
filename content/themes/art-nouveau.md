@@ -23,7 +23,7 @@ Asymmetric, and routed for the line: every section leaves a free path for it. In
 1. **The masthead.** The name in the display face, and links whose underline grows.
 2. **The first view.** Left, the headline, a paragraph, and two keys. Right, the object in a tall arched window with a second line around it. The line starts between them and leaves past the window.
 3. **Four arches,** side by side, each set a step higher than the one before, so that they climb to the right. A flower opens inside the top of each.
-4. **The blend.** Left, four measures with a slider each; right, a flask that fills in bands as deep as the drops. The line passes down the left margin.
+4. **The blend.** Left, four measures with a slider each; right, a bottle, stoppered and necked, that fills in bands as deep as the drops. The line passes down the left margin.
 5. **The year,** its four times on alternate sides of the line, which runs down the middle and flowers beside each.
 6. **The sample.** A letter in a leaf-cornered panel, and the largest flower beside it, where the line ends.
 7. **The foot:** the name, a line, and a link, centred.
