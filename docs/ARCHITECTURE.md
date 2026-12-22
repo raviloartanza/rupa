@@ -78,7 +78,7 @@ type Theme = {
   mood: 'calm' | 'refined' | 'bold' | 'playful' | 'retro' | 'futuristic' | 'technical'
   order: number                                     // its place in the gallery, lowest first; no two themes share one
   traits: string[]                                  // words search finds it by
-  goodFor: ('marketing' | 'product' | 'portfolio' | 'commerce' | 'events')[]
+  goodFor: ('marketing' | 'product' | 'portfolio' | 'commerce' | 'events')[]   // the two or three it is best for
   summary: string                                   // one line under the name
   accent: Oklch                                     // the default cut's accent
   baseTones: BaseTone[]                             // 3 or 4, each 'light' or 'dark', with its colour tokens and, where the theme needs them, values of its own named under its slug (own: a colour, or CSS as written, such as a blend mode), the same names in every tone

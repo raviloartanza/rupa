@@ -51,7 +51,7 @@ A designer who codes. Wants a solid base for a known style, altered to a brand's
 | FR-01 | The rail shows every theme as a panel with its still, name, and mood. It moves by drag, swipe, wheel, and arrow keys, and a panel opens the theme's fitting room | All | Must |
 | FR-02 | The gallery switches between the rail and the wall, and the browser remembers the choice | Mara, Kenji | Must |
 | FR-03 | Search finds themes as the visitor types, by name, by the other names of a style (such as "wabi-sabi" or "outrun"), by mood, and by trait (such as "serif", "neon", "paper") | All | Must |
-| FR-04 | Filters narrow the gallery by mood, by tone (light or dark available), and by what it is good for (marketing, product, portfolio, commerce, events). They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
+| FR-04 | Filters narrow the gallery by mood, by tone (light or dark, as the theme hangs there: its default cut), and by what it is best for (marketing, product, portfolio, commerce, events; two or three of them per theme). No label matches every theme. They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
 | FR-05 | "Pick for me" sends the rail running and stops it at one theme among those that match | Dimas | Should |
 | FR-06 | When nothing matches, the gallery says so and offers to clear the search and filters | All | Must |
 | FR-07 | Every theme has a fitting room at an address of its own, whose frame shows the landing and the app screen. The landing is composed for that theme alone. The app screen has the same content in every theme, so themes can be compared | All | Must |

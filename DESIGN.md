@@ -102,7 +102,7 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: 2 px on
 ### Gallery
 
 - **Laptop.** The first screen is the whole gallery. The top bar is 64 px: the name on the left, search in the middle, the mode cord on the right. The display line stands top left over two lines. The rail crosses the full width at 40% of the height, never less than 16rem down, and runs past both edges. Panels are 300 by 400 px at 1440×900 and keep to 44% of the window's height, 28 px apart, so four and a half are in view and the bar below never leaves the screen. A bar at the bottom holds the filters, the count, the arrangement, and "Pick for me", with "Clear" by the count once a filter is chosen. The filters take two rows from 1360 px and three from 1280 px; from 1360 to 1439 px the labels stand closer, so that the counts of a full rail keep them on two; under 1280 px they take two rows, and the count, the arrangement, and "Pick for me" stand on a row of their own below them. The panels shrink to the room really left above the bar, whatever its height, down to 12rem; on a window too low for that, the page scrolls. The wall takes the room of the rail with five columns and scrolls down the page. Below: the three steps, then the footer.
-- **Tablet.** The same, with panels of 240 by 320 px; the filters open as a sheet from the bottom; the wall has three columns. The panels shrink in the same way on a low window.
+- **Tablet.** The same, with panels of 360 by 480 px at 820×1180, so that two stand whole and a third shows its edge; the filters open as a sheet from the bottom; the wall has three columns. The panels shrink in the same way on a low window.
 - **Phone.** The display line, then the rail with panels of 68% of the width (narrower on a low window or at 200% zoom, so that a panel is seen whole), one centred at a time and its neighbours showing. Search and filters are one bar fixed at the bottom. While the visitor types in the search, the field is let out across the bar with the number found on its upper edge; Enter puts the keyboard away. The wall has two columns.
 
 ### Fitting room
@@ -124,7 +124,7 @@ Every one has hover, focus, active, and disabled states. Focus is the running st
 | Panel | Hanger, two clips, still, name, mood; an "Altered" tag in `chalk` when the visitor has a fitting. Loading: plain calico cloth, already hanging |
 | Mode cord | A pull cord with a small weight: Day, Evening, System; also a labelled button for keyboard and screen reader |
 | Search field | Grows as a tape measure pulled out; shows the count as its reading; clear button |
-| Filter | Cloth label, pressed or not, with its count; a label that would match nothing is disabled |
+| Filter | Cloth label, pressed or not, with its count; a label that would match nothing is disabled. Where the labels no longer fit beside each other, at a large text size too, the "Filters" button takes their place |
 | Segmented switch | Landing or App screen, Laptop or Phone, Rail or Wall |
 | Accent picker | A chalk block: a field of lightness and chroma, a hue strip, and a hex field. Arrow keys move both |
 | Swatch options | Base tone: folded squares of cloth |
