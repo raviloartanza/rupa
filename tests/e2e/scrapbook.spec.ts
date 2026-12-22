@@ -112,6 +112,10 @@ test("draws what waits to be dealt before it is dealt", async ({ page }) => {
     expect(Number(style.opacity)).toBeLessThan(0.01);
     expect(style.willChange).toContain("opacity");
   }
+  // Its layer stays once dealt: giving it up would have the whole section drawn again.
+  await bring(page.locator("#pile"));
+  await expect(page.locator("#pile")).toHaveAttribute("data-slip", "in");
+  expect(await page.locator("#pile > :first-child").evaluate((element) => getComputedStyle(element).willChange)).toContain("opacity");
 });
 
 test("casts the torn sheet's shadow without a filter over the whole note", async ({ page }) => {
@@ -119,6 +123,11 @@ test("casts the torn sheet's shadow without a filter over the whole note", async
   const note = page.locator(".note");
   expect(await note.evaluate((element) => getComputedStyle(element).filter)).toBe("none");
   expect(await note.evaluate((element) => getComputedStyle(element, "::after").clipPath)).toContain("polygon");
+});
+
+test("draws the two big turned sheets on layers of their own", async ({ page }) => {
+  await open(page);
+  for (const sheet of [".note", ".pad"]) expect(await page.locator(sheet).evaluate((element) => getComputedStyle(element, "::before").willChange)).toBe("transform");
 });
 
 test("moves nothing by itself under reduced motion", async ({ page }) => {

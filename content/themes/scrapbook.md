@@ -108,9 +108,7 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 
 - Do let every loose thing be picked up, and give the same move to the keyboard.
 - Do give each piece an edge that says how it was made: torn, toothed, notched, or forked.
-- Do cut pictures from flat paper in layers, and write on paper with the pen colour.
 - Don't turn a field, a row, or a table.
-- Don't set more than a few lines in handwriting.
 - Don't use hard black shadows, heavy frames, or a grid of tilted boxes.
 
 ## Checks
@@ -118,7 +116,6 @@ To swap the shape, tell your agent: "Replace the body of shape() with (your shap
 - [ ] Can each loose thing be dragged, or moved with the keyboard alone, and does tape hold it?
 - [ ] On a touch screen, does the page still scroll when a finger starts on a piece away from its pin?
 - [ ] Is every picture cut paper, its layers edged and shadowed?
-- [ ] Does the sheet of stickers overlap the envelope without covering any key?
 - [ ] Does the postcard turn over, with the hidden side not focusable?
 - [ ] Does a sticker leave its outline on the sheet and appear on the envelope, and come off again?
 - [ ] Is paper written on in pen colour, and readable on every base tone?
