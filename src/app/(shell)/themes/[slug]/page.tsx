@@ -18,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/themes/[slug]">): Promise<Metadata> {
   const theme = themeBySlug((await params).slug);
-  return theme ? { title: `${theme.name} · Rupa`, description: theme.summary } : {};
+  return theme ? { title: theme.name, description: theme.summary } : {};
 }
 
 export default async function ThemePage({ params }: PageProps<"/themes/[slug]">) {

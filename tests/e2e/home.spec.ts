@@ -17,7 +17,9 @@ const white = [235, 231, 223];
 
 test("shows the logo, the name, the headline, and what Rupa is", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Rupa");
+  await expect(page).toHaveTitle("Rupa | Theme Gallery");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Rupa | Theme Gallery");
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Rupa");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Rupa", { exact: true })).toBeVisible();

@@ -1,7 +1,7 @@
 // An address that matches no route. With two root layouts, this page has neither.
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Page not found" };
+export const metadata: Metadata = { title: "Page not found | Rupa" };
 
 export default function NotFound() {
   return (

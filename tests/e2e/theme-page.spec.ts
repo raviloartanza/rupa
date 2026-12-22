@@ -5,7 +5,7 @@ import { themes } from "../../src/themes";
 for (const theme of themes) {
   test(`${theme.name}: says who it is and shows both views in its frame`, async ({ page }) => {
     await page.goto(`/themes/${theme.slug}`);
-    await expect(page).toHaveTitle(`${theme.name} · Rupa`);
+    await expect(page).toHaveTitle(`${theme.name} | Rupa`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(theme.name);
     await expect(page.getByRole("main")).toContainText(theme.summary);
     const frame = page.locator("iframe");
@@ -29,4 +29,5 @@ for (const theme of themes) {
 test("an unknown theme is not found", async ({ page }) => {
   const response = await page.goto("/themes/no-such-theme");
   expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found | Rupa");
 });

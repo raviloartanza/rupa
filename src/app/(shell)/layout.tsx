@@ -6,12 +6,14 @@ import "../globals.css";
 
 const description =
   "A free gallery of complete app themes: alter one to fit, then give your coding agent the prompt that builds it.";
+/** The name and what it is; every page under this one puts its own name before the name. */
+const title = "Rupa | Theme Gallery";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Rupa",
+  title: { default: title, template: "%s | Rupa" },
   description,
-  openGraph: { type: "website", siteName: "Rupa", title: "Rupa", description, url: "/" },
+  openGraph: { type: "website", siteName: "Rupa", title, description, url: "/" },
 };
 
 const faces = [antonio, anybody, instrument, martian].map((face) => face.variable).join(" ");
