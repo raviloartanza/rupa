@@ -54,7 +54,8 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 `object.js` is one plain module, at most 220 lines, with its parts in this order: `shape(THREE)` returns the geometry; `finish(THREE, tokens)` returns materials and lights; `mount(container, tokens)` starts it and returns `{ update(tokens), start(), stop(), dispose() }`. Swapping the shape touches the first function only (FR-21). The sentence that says how to swap the shape is written in each theme's own prose, in that object's terms.
 
 - A still stands in its place first. The live object is fetched when the page is idle and starts at the visitor's first movement, touch, scroll, or key press. It compiles with `renderer.compileAsync()`, so the first interaction is not blocked.
-- It stops when it is out of view or the page is hidden. Under reduced motion it draws one frame and stops.
+- It stops when it is out of view or the page is hidden. Under reduced motion it never animates: it draws one frame, and one more for each change a visitor or the page makes.
+- A landing page and its object talk only through the container: the page may set data attributes on it (Hardware: `data-turn`), and the object may set its own (Japandi: `data-rocking` while the top stone rocks).
 - On a phone the pixel ratio is at most 1.5 and the geometry is lighter; the theme names the lighter values.
 - Without WebGL the still stays.
 
@@ -86,14 +87,14 @@ type Tokens = Record<TokenName, string>             // the same names in every t
 type Fitting = { slug: string; settings: Settings } // only what differs from the default cut is stored
 ```
 
-- **Tokens** carry the same names in every theme, so the app screen and the prompt can rely on them. A theme adds names of its own under its slug.
+- **Tokens** carry the same names in every theme, so the app screen and the prompt can rely on them. A theme adds names of its own under its slug. A token of its own named `<slug>-font-*` is a third face; the design document and the prompt name it with the display and body faces.
 - **Accent.** The visitor's colour is brought into sRGB by lowering its chroma, then the engine derives `accent`, `on-accent` (the darker or lighter text colour, whichever contrasts more), `accent-text` (the accent moved in lightness until it reaches 4.5:1 on the ground), and `accent-soft`. Contrast is computed, never guessed (FR-12).
-- **A fitting is stored** under `rupa.fitting.<slug>` in `localStorage`, the mode under `rupa.mode`, the arrangement under `rupa.arrangement`.
+- **A fitting is stored** under `rupa.fitting.<slug>` in `localStorage`, the mode under `rupa.mode`, the arrangement under `rupa.arrangement`. Where the visitor left the rail (its search and filters, and the scroll) is kept under `rupa.left` in `sessionStorage`.
 
 ## Data Flow
 
 1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes. Tokens a theme never reads are listed there and left out of its prompt.
-2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched when the page is idle, so copying is instant.
+2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched as the room opens, so copying is instant.
 3. **Change a setting.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root; styles follow without a reload, and `update()` tells the object.
 4. **Prompt.** The engine puts the tokens into the document. Only token lines depend on settings, so the changed lines are those that differ from the default cut's document.
 5. **Take away.** Copy writes the prompt to the clipboard; download makes a file in the browser; the link is the fitting room's own address.

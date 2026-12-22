@@ -19,6 +19,7 @@ Rupa holds no data about anyone. What is worth protecting is **the prompt**: peo
 | --- | --- |
 | Address to shell, address to frame | `parseSettings`, and the gallery's own parser |
 | `localStorage` to shell | The same parser: storage is as untrusted as an address |
+| `sessionStorage` (`rupa.left`) to shell | The search is read by the gallery's parser, and the scroll must be a finite number above zero |
 | Shell to frame, frame to shell | `postMessage` names the shell's own origin as target; the receiver checks `event.origin` and `event.source`, then the shape; the frame parses the settings again |
 | Shell to clipboard and file | Only the text `prompt()` and `designDocument()` made |
 
@@ -28,7 +29,7 @@ None: every page is public and there is nothing to sign in to. Staging is closed
 
 ## Data Protection
 
-No personal data is collected, sent, or kept on a server, and no cookie is set. The mode, the arrangement, and the fittings stay in the visitor's own `localStorage`. Typefaces are self-hosted, so no visit is reported to another party.
+No personal data is collected, sent, or kept on a server, and no cookie is set. The mode, the arrangement, and the fittings stay in the visitor's own `localStorage`, and where they left the rail in their `sessionStorage`. Typefaces are self-hosted, so no visit is reported to another party.
 
 ## Secrets Management
 

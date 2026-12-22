@@ -36,7 +36,7 @@ Moods and the last column are our own.
 | Glassmorphism | Futuristic | Translucent glass over a vivid ground | Layers in depth | Glass flexes and materialises | The glass takes its tint from what passes beneath it |
 | Terminal | Technical | Character cells on black | Fixed cell grid | Output line by line, blinking cursor | The page can be driven by typed commands |
 | Blueprint | Technical | White line on Prussian blue | Drawing sheet with a title block | Lines draw themselves, then dimensions appear | Dimension lines are live: they show the real size of elements |
-| Hardware | Technical | Machined metal, lamps, engraved labels | Rack of panels | Knobs turn, switches snap, needles sweep | Controls are real: a knob sets the chart's range, a meter shows a value |
+| Hardware | Technical | Machined metal, lamps, engraved labels | Rack of panels | Knobs turn, switches snap, needles sweep | Controls are real: a knob redraws a curve and turns the object, a meter shows a value |
 
 ### The closest pairs that stay, and what keeps them apart
 

@@ -45,7 +45,7 @@ A theme is a garment. You see it on the rail, try it on, have it altered, and le
 
 The room is drawn, not photographed: flat colour, lines, and light. One thing in it is solid: the rail with its hooks and hangers, real metal in 3D that catches the light of the room. It is Rupa's own object, and the only one, so it never competes with the objects of the themes. **Pushed:** weight, elastic type, measuring lines, the moment of cutting. **Softened:** texture, which is a faint weave on cloth only. **Left out:** photographs of fabric, mannequins, sewing machines, buttons as decoration, script lettering, and a vintage or luxury tone.
 
-It must not be mistaken for two of its own themes: Scrapbook has torn paper, tape, and stickers, and Rupa has none; Japandi is still and tonal, and Rupa moves and draws lines.
+It must not be mistaken for two of its own themes: Scrapbook has torn paper, tape, and stickers, and Rupa has none; Japandi is quiet and tonal, without rules, and Rupa moves and draws lines.
 
 The gallery is a stage and may be spectacular. The fitting room is quiet: there the theme is the spectacle, and the shell moves only in answer to the visitor.
 
@@ -107,9 +107,9 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: 2 px on
 
 ### Fitting room
 
-- **Laptop.** A 56 px bar: back to the rail, the theme's name and mood, view and width switches, previous and next. The frame fills the left; alterations stand on the right, 360 px wide, with the six settings, the reset, and at their foot, always in view, "Copy prompt", "Download DESIGN.md", and "Copy link". The laptop view is a true 1440 px page, scaled to fit. The pattern sheet unrolls from the right edge over half of the frame, so a change is seen in both.
+- **Laptop.** A 56 px bar: back to the rail, the theme's name and mood, view and width switches, "Full size", previous and next, and the mode cord. The frame fills the left; alterations stand on the right, 360 px wide, with the six settings, the reset, and a foot that is always in view. The foot is low, so that a 768 px window still shows two settings whole: "Copy prompt" over the full width, and one row under it with "Read prompt", "Download DESIGN.md", and "Copy link". Alterations come before the frame in the page's order, so that the keyboard reaches them first. The laptop view is a true 1440 px page, scaled to fit. The pattern sheet unrolls from the right edge over half of the frame, so a change is seen in both.
 - **Tablet.** The frame on top, alterations below in two columns, the pattern sheet over the full width.
-- **Phone.** The frame fills the width in phone view. Alterations are a sheet at the bottom, 40% of the height, one setting at a time with six tabs, so the frame stays in sight while a value changes. "Copy prompt" is fixed under it. The pattern sheet is full screen.
+- **Phone.** The bar takes two rows. The frame fills the width in phone view. Alterations are a sheet at the bottom, 40% of the height, one setting at a time with six tabs ("Base tone" is "Tone" on its tab), so the frame stays in sight while a value changes. "Reset all" stands at the top of the sheet. "Copy prompt" is fixed under it, with "Read prompt" to its left and "Download DESIGN.md" and "Copy link" to its right, those three as icons. The pattern sheet is full screen.
 
 Every feature is on all three devices.
 
@@ -176,14 +176,15 @@ Motion is what people should remember of Rupa. It speaks with five gestures, eac
 | Let-out headline | "Try it on. Alter it. Take the pattern." Letters near the pointer let themselves out and the others take themselves in, while the line keeps its length | Gallery, display line | Width 50 to 150, reach 220 px, drawn in to 30% of a short line, spring as Swing. On arrival the line fits itself once, in `scene` | The tilt of the swipe on the rail drives it; at rest the three phrases take turns once |
 | Tape measure | A yellow tape under the headline is pulled out to the pointer and shows its true distance in pixels; let go, it snaps back | Gallery, under the display line | Out with the pointer, back in `small` with one bounce at the end | Pulled by a finger; otherwise it lies at the width of the screen and shows it |
 | Lift off the rail | The chosen panel leaves its clips, its hanger swings empty, and the cloth travels and grows until it is the frame of the fitting room. Going back, it hangs itself up again in its place | Between gallery and fitting room | `scene`, `settle`; the neighbours close the gap in `sheet` | The same |
+| Theme beside | The room slides out and the previous or next theme's slides in from its side | Fitting room, previous and next | `sheet`, `shears` | The same |
 | Curtain | Two halves of a loden curtain stand closed over the frame and draw aside in folds as soon as the theme is ready | Fitting room, on opening and when the view changes | `scene`, `shears`; opens on the frame's ready message; on a change of view it closes and opens in 600 ms in all | One half, drawn to the side |
-| Chalk pass | When a setting changes, a chalk line runs once across the frame, and the theme is new behind it | Over the frame | `sheet`; while a slider or picker is being dragged it does not run and the change is direct | The same |
+| Chalk pass | When a setting changes, a chalk line runs once across the frame, and the theme is new behind it. Where the browser takes over 100 ms to start it twice in a row, the change is made at once and the line runs over it | Over the frame | `sheet`; while a slider or picker is being dragged it does not run and the change is direct | The same |
 | Chalk mark | A small tailor's cross is drawn beside a setting that was changed, and beside each line it changed in the pattern sheet; on reset it is brushed off | Alterations, pattern sheet, "Altered" tag | Two strokes, `small`; brushed off with a short smear | The same |
 | Running stitch | A stitch sews itself around what has focus and under what is selected; the seam of a lock is a cross stitch that tugs when it is tried | Whole shell | `small`; a tug of 3 px, twice | On touch, for selection and locks |
 | Rearranging | Changing between rail and wall, searching, or filtering: a panel that stays on its rail slides along it; one that changes rails is lifted off, hanger and all, and hung on the other from above; those that leave drop off their clips; those that return are hung up. No panel is stretched or flown across the others | Gallery | `sheet`, 25 ms apart: taken off in its first part, hung in the rest, `settle`; lift of 40 px and drop with `gather` | The same, for the panels in view |
 | Pick for me | The rail runs, slows like a wheel, and stops with one theme in the middle, which steps forward | Gallery | 1.6 s, ends in Swing; any input stops it | The same |
 | Unrolling | The pattern sheet rolls out like paper, its curl running ahead of the text | Fitting room | `sheet`; the curl is a gradient and a scale | It comes up from the bottom |
-| Cut the pattern | On "Copy prompt" shears run along the dashed line around the sheet; the piece comes free, folds twice, and slips into the button, which now says "Pattern copied". When the sheet is closed, the cut runs around the button | Fitting room | 900 ms, `shears`; the prompt is on the clipboard before the first frame of it | Around the button, 600 ms |
+| Cut the pattern | On "Copy prompt" shears run along the dashed line around the sheet; the piece comes free, folds twice, and slips into the button, which now says "Prompt copied". When the sheet is closed, the shears cut the whole foot of the alterations free, large enough to be seen, and it folds into the button | Fitting room | 900 ms, `shears`; the prompt is on the clipboard before the first frame of it | Around the button, 600 ms |
 | Pull cord | Pulled, the cord stretches and swings, and the light of the whole room changes from the cord outward | Top bar, mode | The new mode opens as a circle from the cord in `sheet`; drag or press | The same, in the menu bar |
 | Seam | A thread runs down through the three steps as the page is scrolled and sews each step's drawing together: a hanger, a chalk line, a cut pattern | Gallery, below the first screen | Tied to the scroll; the needle leads by 24 px | The same, along the left edge |
 
@@ -205,8 +206,9 @@ A tailor who knows the trade and does not show off: short, concrete, a little dr
 | Right | Wrong | Why |
 | --- | --- | --- |
 | Copy prompt | Take home your pattern | The main action is named plainly |
+| Read prompt | Read pattern | What a visitor presses, copies, or is told about is the prompt; "pattern" is the image around it and heads the sheet, with "This is your prompt" beneath |
 | Try it on. Alter it. Take the pattern. | Discover stunning themes for your next project | Ours, not everyone's |
-| Pattern copied. Paste it into your coding agent. | Success! | Says what to do next |
+| Prompt copied. Paste it into your coding agent. | Success! | Says what to do next |
 | Square corners are what makes this one Neobrutalism. | This option is unavailable. | A lock gives its reason |
 | Nothing on the rail fits that. | No results found | Same length, more character |
 | Your browser would not let us copy. The text is selected: press Ctrl+C. | Clipboard error | Honest, with a way out |
