@@ -25,6 +25,14 @@ test("turns the horizon with the wheel", async ({ page }) => {
   await expect.poll(() => left(hills)).toBeGreaterThan(before + 30);
 });
 
+test("keeps the beacon and its line above the dashboard on the first screen", async ({ page, isMobile }) => {
+  // A short laptop window is the tight case; a phone and a tablet keep their own size.
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page);
+  const line = (await page.locator(".hint").boundingBox())!;
+  expect(line.y + line.height).toBeLessThanOrEqual(await top(page.locator(".dash")));
+});
+
 test("steers by a drag across the road, and straightens when let go", async ({ page }) => {
   await open(page);
   const road = page.locator(".road");
