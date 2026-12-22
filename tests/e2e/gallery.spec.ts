@@ -486,27 +486,25 @@ test.describe("the let-out headline", () => {
 
   test("gives each phrase its turn on touch, once it has arrived", async ({ page, hasTouch }) => {
     test.skip(!hasTouch, "the pointer drives it instead");
-    // How often each phrase has had a letter let right out, after all were nearly at rest.
+    // The turns seen, in order. The arrival runs along all three at once, and the last
+    // phrase is on the longest line, so only its own turn lets the second one out while
+    // the first stays nearly at rest, and only after that does the third's count.
     await page.addInitScript(() => {
-      const turns = [0, 0, 0];
-      const out = [false, false, false];
-      Object.assign(window, { turns });
-      new MutationObserver((changes) => {
-        for (const { target } of changes) {
-          const phrase = (target as HTMLElement).closest("h1 .phrase");
-          if (!phrase) continue;
-          const i = [...document.querySelectorAll("h1 .phrase")].indexOf(phrase);
-          const widest = Math.max(...[...phrase.querySelectorAll<HTMLElement>("div div")].map((letter) => parseFloat(letter.style.fontStretch) || 0));
-          if (!out[i] && widest > 135) {
-            out[i] = true;
-            turns[i]++;
-          } else if (widest < 115) out[i] = false;
-        }
+      const seen = { turns: 0 };
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        const widest = [...document.querySelectorAll("h1 .phrase")].map((phrase) =>
+          Math.max(...[...phrase.querySelectorAll<HTMLElement>("div div")].map((letter) => parseFloat(letter.style.fontStretch) || 0)),
+        );
+        if (widest.length < 3) return;
+        const [first, second, third] = widest;
+        const its = [first > 125 && third < 115, second > 125 && first < 115, third > 125 && first < 115 && second < 115];
+        if (its[seen.turns]) seen.turns++;
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] });
     });
     await open(page);
-    const least = () => page.evaluate(() => Math.min(...(window as unknown as { turns: number[] }).turns));
-    await expect.poll(least, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+    const turns = () => page.evaluate(() => (window as unknown as { seen: { turns: number } }).seen.turns);
+    await expect.poll(turns, { timeout: 20_000 }).toBe(3);
   });
 
   test("keeps its name for a screen reader, and stays as it is under reduced motion", async ({ page }) => {
