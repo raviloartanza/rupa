@@ -17,8 +17,12 @@ export function mostChroma(l: number, h: number): number {
   return low;
 }
 
-/** `x` and `y` are shares of the field, from its top left. */
-export const fromField = (x: number, y: number, h: number): string => oklchToHex([1 - y, x * mostChroma(1 - y, h), h]);
+/**
+ * `x` and `y` are shares of the field, from its top left. The most chroma is the same all
+ * along a row, so what paints the whole field finds it once a row and hands it over.
+ */
+export const fromField = (x: number, y: number, h: number, most = mostChroma(1 - y, h)): string =>
+  oklchToHex([1 - y, x * most, h]);
 
 export function toField(hex: string): { x: number; y: number; h: number } {
   const [l, c, h] = hexToOklch(hex);

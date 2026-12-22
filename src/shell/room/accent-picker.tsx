@@ -9,7 +9,7 @@ import { accentTokens } from "../../engine/accent";
 import { contrast, formatOklch, hexToOklch, parseOklch } from "../../engine/colour";
 import type { BaseTone } from "../../engine/types";
 import { Stitch } from "../stitch";
-import { fromField, readHex, toField } from "./colour-field";
+import { fromField, mostChroma, readHex, toField } from "./colour-field";
 
 const WIDE = 64;
 const HIGH = 40;
@@ -19,8 +19,10 @@ function paint(canvas: HTMLCanvasElement, hue: number) {
   const context = canvas.getContext("2d")!;
   const picture = context.createImageData(WIDE, HIGH);
   for (let row = 0; row < HIGH; row++) {
+    const y = row / (HIGH - 1);
+    const most = mostChroma(1 - y, hue);
     for (let column = 0; column < WIDE; column++) {
-      const hex = fromField(column / (WIDE - 1), row / (HIGH - 1), hue);
+      const hex = fromField(column / (WIDE - 1), y, hue, most);
       const at = (row * WIDE + column) * 4;
       for (let channel = 0; channel < 3; channel++) picture.data[at + channel] = parseInt(hex.slice(1 + channel * 2, 3 + channel * 2), 16);
       picture.data[at + 3] = 255;
