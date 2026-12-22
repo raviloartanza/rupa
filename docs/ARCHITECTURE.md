@@ -98,7 +98,7 @@ type Fitting = { slug: string; settings: Settings } // only what differs from th
 ## Data Flow
 
 1. **Build.** For each theme the build reads its files as text, renders both views, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no setting changes. Tokens a theme never reads are listed there and left out of its prompt. The prompt outlines each view's markup; a drawing (an `svg` marked `data-drawing`) is written out whole.
-2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched as the room opens, so copying is instant.
+2. **Open a fitting room.** Settings come from the address if it has any, else from `localStorage`, else from the default cut. The frame's address carries them, so its first paint is right. The pattern file is fetched as the room opens, so copying is instant. A room is fetched when the pointer or the focus reaches its panel, not for every panel in view, which weighed on the gallery's first load.
 3. **Change a setting.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root; styles follow without a reload, and `update()` tells the object.
 4. **Prompt.** The engine puts the tokens into the document. Only token lines depend on settings, so the changed lines are those that differ from the default cut's document.
 5. **Take away.** Copy writes the prompt to the clipboard; download makes a file in the browser; the link is the fitting room's own address.
