@@ -1,0 +1,16 @@
+// The code a theme runs in the browser, each module fetched only by its own frame.
+import type { Tokens } from "../engine/types";
+
+/** motion.js: moves the pieces under root; returns what stops it. */
+type Motion = { start: (root: HTMLElement) => () => void };
+
+export type LiveObject = { update: (tokens: Tokens) => void; start: () => void; stop: () => void; dispose: () => void };
+/** object.js, as far as a frame uses it. */
+type ObjectModule = { mount: (container: HTMLElement, tokens: Tokens) => LiveObject };
+
+export const modules: Record<string, { motion: () => Promise<Motion>; object: () => Promise<ObjectModule> }> = {
+  claymorphism: {
+    motion: () => import("./claymorphism/motion.js"),
+    object: () => import("./claymorphism/object.js"),
+  },
+};

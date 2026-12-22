@@ -23,9 +23,9 @@ export function shape(THREE) {
   }
 
   // The cloud: puffs that melt into one another on a flat base. Each is x, y, z, radius.
-  const puffs = [[0, 0.1, 0, 0.92], [-0.95, -0.2, 0.05, 0.6], [1, -0.18, 0, 0.64], [-0.48, 0.46, 0.08, 0.6], [0.45, 0.5, -0.05, 0.54], [0.3, -0.18, 0.45, 0.62], [-0.45, -0.22, 0.4, 0.55]];
+  const puffs = [[0.02, -0.12, 0, 0.78], [-0.34, 0.42, 0, 0.66], [0.56, 0.2, 0.02, 0.54], [-1.02, -0.2, 0.05, 0.5], [1.12, -0.22, 0, 0.46], [0.42, -0.2, 0.34, 0.54], [-0.56, -0.22, 0.32, 0.52]];
   const melt = (a, b, k) => Math.min(a, b) - Math.max(k - Math.abs(a - b), 0) ** 2 / (4 * k);
-  const distance = ({ x, y, z }) => -melt(-puffs.reduce((d, [px, py, pz, r]) => melt(d, Math.hypot(x - px, y - py, z - pz) - r, 0.22), 9), y + 0.62, 0.34);
+  const distance = ({ x, y, z }) => -melt(-puffs.reduce((d, [px, py, pz, r]) => melt(d, Math.hypot(x - px, y - py, z - pz) - r, 0.16), 9), y + 0.62, 0.34);
   // Each corner walks in from outside until it meets the cloud.
   const probe = new THREE.Vector3();
   for (const point of points) {

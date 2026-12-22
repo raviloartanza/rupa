@@ -16,7 +16,7 @@ const policy = [
 ].join("; ");
 
 test("sends the security headers with a page, a file, and an unknown address", async ({ request }) => {
-  for (const path of ["/", "/favicon.ico", "/no-such-page"]) {
+  for (const path of ["/", "/favicon.ico", "/no-such-page", "/frame/claymorphism/landing", "/frame/claymorphism/app", "/frame-boot.js"]) {
     const headers = (await request.get(path)).headers();
     expect(headers["content-security-policy"], path).toBe(policy);
     expect(headers["permissions-policy"], path).toBe("camera=(), microphone=(), geolocation=(), payment=()");

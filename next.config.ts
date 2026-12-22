@@ -25,6 +25,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["three"],
   // The standalone build is what the host runs.
   output: "standalone",
   // The agent files `next dev` would write are documents, which no build tool may change.

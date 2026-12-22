@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:perf": "LH_PRESET=mobile lhci autorun --config=tests/perf/lighthouserc.cjs && LH_PRESET=desktop lhci autorun --config=tests/perf/lighthouserc.cjs",
-    "icons": "node --import ./scripts/source.mts scripts/icons.mts"
+    "icons": "node --import ./scripts/source.mts scripts/icons.mts",
+    "stills": "node --import ./scripts/source.mts scripts/stills.mts"
   },
   "dependencies": {
     "next": "16.5.3",

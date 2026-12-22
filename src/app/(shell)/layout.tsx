@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { anybody, antonio, instrument, martian } from "@/shell/fonts";
 import { SITE_URL } from "@/site";
-import "./globals.css";
+import "../globals.css";
 
 const description =
   "A free gallery of complete app themes: alter one to fit, then give your coding agent the prompt that builds it.";

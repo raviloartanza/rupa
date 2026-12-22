@@ -63,7 +63,7 @@ export async function buildIcons() {
     "src/app/icon.svg": Buffer.from(favicon()),
     "src/app/favicon.ico": await ico([16, 32, 48]),
     "src/app/apple-icon.png": await tile(180, 180, 112),
-    "src/app/opengraph-image.png": await tile(1200, 630, 320),
+    "src/app/(shell)/opengraph-image.png": await tile(1200, 630, 320),
   };
 }
 

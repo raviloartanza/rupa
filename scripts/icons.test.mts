@@ -59,7 +59,7 @@ describe("icons made from the logo files", () => {
   });
 
   it("makes the link preview 1200 by 630, loden with the white logo in the middle", async () => {
-    const png = icons["src/app/opengraph-image.png"];
+    const png = icons["src/app/(shell)/opengraph-image.png"];
     expect(await sharp(png).metadata()).toMatchObject({ width: 1200, height: 630 });
     expect((await pixel(png, 0, 0)).hex).toBe(loden);
     expect((await pixel(png, 480, 435)).hex).toBe(white);

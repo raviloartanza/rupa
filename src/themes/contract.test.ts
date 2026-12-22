@@ -20,7 +20,7 @@ it("has themes to check", () => {
 describe.each(themes)("$name", (theme: Theme) => {
   const file = (name: string) => read(`src/themes/${theme.slug}/${name}`);
   const css = file("recipes.css");
-  const code = ["theme.ts", "landing.tsx", "fonts.ts", "motion.js", "object.js"].map((name) => [name, file(name)] as const);
+  const code = ["theme.ts", "landing.tsx", "slots.tsx", "fonts.ts", "motion.js", "object.js"].map((name) => [name, file(name)] as const);
   const tokens = resolve(theme, defaultSettings(theme));
 
   it("is complete, with 3 or 4 options to a setting and at most two locks", () => {
@@ -107,6 +107,7 @@ describe.each(themes)("$name", (theme: Theme) => {
       "fonts.ts": /^next\/font\/google$/,
       "theme.ts": /^\.\.\/\.\.\/engine\//,
       "landing.tsx": /^(?:react|\.\/[\w.-]+)$/,
+      "slots.tsx": /^(?:react|\.\/[\w.-]+)$/,
     };
     for (const [name, source] of code) for (const path of imports(source)) expect(path, `${name} imports ${path}`).toMatch(allowed[name]);
   });
@@ -137,5 +138,12 @@ describe.each(themes)("$name", (theme: Theme) => {
     const at = ["export function shape(THREE)", "export function finish(THREE, tokens)", "export function mount(container, tokens)"].map((part) => object.indexOf(part));
     expect(at.every((position) => position >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it("is listed where its page and its frame look for it", () => {
+    const views = read("src/themes/views.ts");
+    for (const path of ["fonts", "landing", "slots"]) expect(views).toContain(`"./${theme.slug}/${path}"`);
+    const modules = read("src/themes/modules.ts");
+    for (const path of ["motion.js", "object.js"]) expect(modules).toContain(`import("./${theme.slug}/${path}")`);
   });
 });
