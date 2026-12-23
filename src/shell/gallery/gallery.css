@@ -26,17 +26,20 @@
 }
 /* The rail is sized by the room left to it; a wall is as long as it is. A window too low
    for the smallest panel scrolls. */
-.gallery[data-arrangement="rail"] .gallery-main {
-  min-height: calc(var(--rail-at) - var(--top-bar) + 12rem * 1.1125 + 3px);
-}
 .gallery[data-arrangement="rail"] .rail-room {
-  position: absolute;
-  top: calc(var(--rail-at) - var(--top-bar));
-  right: 0;
-  bottom: 0;
-  left: 0;
+  position: relative;
+  flex: 1 0 calc(12rem * 1.1125 + 3px);
   /* Its size is what the page leaves it, whatever hangs in it. */
   contain: size;
+}
+/* The rail hangs at its height, and lower where the headline and its tape are taller than
+   that, as at a large text size: the hooks above it stay clear of the tape. */
+@media (min-width: 768px) {
+  .gallery[data-arrangement="rail"] .lede {
+    min-height: calc(var(--rail-at) - var(--top-bar));
+    /* The hooks reach this far above the rail; the tape's own box has some of it. */
+    padding-bottom: max(0px, var(--panel-width) * 0.06 - 0.5rem);
+  }
 }
 /* Under 1280 px the labels cannot share a row with the count, the switch, and the pick,
    so those three get one of their own. */
@@ -67,13 +70,8 @@
        panel is seen whole: its hanger and cloth are 1.55 times its width high. */
     --panel-width: min(68vw, max(10rem, (var(--room, 100dvh - 25.5rem) - 4px) / 1.5433));
   }
-  .gallery[data-arrangement="rail"] .gallery-main {
-    min-height: 0;
-  }
   .gallery[data-arrangement="rail"] .rail-room {
-    position: relative;
-    top: 0;
-    flex: 1 0 calc(10rem * 1.5433 + 4px);
+    flex-basis: calc(10rem * 1.5433 + 4px);
     margin-top: 0.75rem;
   }
 }

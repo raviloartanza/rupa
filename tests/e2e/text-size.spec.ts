@@ -1,4 +1,4 @@
-// The fitting room, its prompt, and Not found at a large default text size, which is the
+// The fitting room, its prompt, Not found, and the gallery at a large default text size, which is the
 // browser's setting and not its zoom, and at twice the zoom: every control lies inside the
 // window and covers no other (DESIGN.md, Accessibility).
 import { expect, test, type Page } from "@playwright/test";
@@ -137,3 +137,27 @@ test("at twice the zoom, every control of the room lies inside the window and co
     await everySetting(page, width, false, `${width}x${height}`);
   }
 });
+
+// The rail hangs under the headline and its tape, however tall a large text size makes them.
+for (const percent of [150, 200]) {
+  test(`at ${percent}% text, the gallery's headline ends above the rail`, async ({ page }, { project }) => {
+    test.skip(project.name === "phone", "there the rail always follows the headline");
+    await textSize(page, percent);
+    for (const [width, height] of [...SIZES[project.name], ...(project.name === "tablet" ? [[768, 1024] as Size] : [[1024, 768] as Size])]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await page.waitForLoadState("networkidle");
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const edge = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+              const written = Math.max(...[".display-line", ".tape-case", ".tape-window"].map((selector) => edge(selector).bottom));
+              return Math.round(Math.min(edge(".rail-line").top, edge(".hung .hanger").top) - written);
+            }),
+          `${width}x${height}`,
+        )
+        .toBeGreaterThanOrEqual(0);
+    }
+  });
+}
