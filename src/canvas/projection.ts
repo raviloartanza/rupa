@@ -11,7 +11,8 @@ export const TURN = (22 * Math.PI) / 180;
 /** The vertical field of view. A long lens: the sphere reads, and nothing is distorted. */
 const FIELD = (30 * Math.PI) / 180;
 
-export type Pose = { x: number; y: number; z: number; rx: number; ry: number };
+/** Where a slab stands and how it is turned; `scale` where it is not its own size. */
+export type Pose = { x: number; y: number; z: number; rx: number; ry: number; scale?: number };
 export type Camera = {
   /** The distance at which one unit of the room is one pixel. */
   focal: number;
@@ -45,7 +46,9 @@ export function bend(dx: number, dy: number, radius: number, turn = 1): Pose {
 }
 
 /** A point of a slab, given from its centre, as a point of the room. */
-function corner(pose: Pose, x: number, y: number) {
+function corner(pose: Pose, ownX: number, ownY: number) {
+  const x = ownX * (pose.scale ?? 1);
+  const y = ownY * (pose.scale ?? 1);
   // As three.js applies a rotation in the order XYZ: about y first, then about x.
   const cy = Math.cos(pose.ry);
   const sy = Math.sin(pose.ry);
@@ -86,12 +89,25 @@ export function inside(quad: Quad, { x, y }: Point) {
 }
 
 /**
- * Where a flat slab and the camera stand when the slab covers the window exactly, as a
- * video with `object-fit: cover` would in a page.
+ * Where a flat slab and the camera stand when the slab covers the window, as a video with
+ * `object-fit: cover` and `object-position: top center` would in a page: the theme's page
+ * shows its preview from the top, as the theme under it starts.
  */
 export function cover(layout: Layout) {
   const scale = Math.max(layout.width / layout.slab.width, layout.height / layout.slab.height);
-  return { distance: focalOf(layout) / scale, y: (layout.centre - layout.height / 2) / scale };
+  return { distance: focalOf(layout) / scale, y: layout.centre / scale - layout.slab.height / 2 };
+}
+
+/** A slab standing flat in a box of the window, seen from the focal distance. */
+export function boxPose(box: { left: number; top: number; width: number; height: number }, layout: Layout): Pose & { scale: number } {
+  return {
+    x: box.left + box.width / 2 - layout.width / 2,
+    y: layout.centre - (box.top + box.height / 2),
+    z: 0,
+    rx: 0,
+    ry: 0,
+    scale: box.width / layout.slab.width,
+  };
 }
 
 /** The margin a name keeps from the window's edges, and the narrowest it is set. */

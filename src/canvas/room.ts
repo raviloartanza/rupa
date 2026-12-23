@@ -267,9 +267,13 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       shadow,
       uniforms,
       shade,
-      place(pose: Pose, strength: number) {
+      /** `depth` flattens the thickness: 0 a picture, 1 the slab. */
+      place(pose: Pose, strength: number, depth = 1) {
+        const scale = pose.scale ?? 1;
         mesh.position.set(pose.x, pose.y, pose.z);
         mesh.rotation.set(pose.rx, pose.ry, 0);
+        mesh.scale.set(scale, scale, Math.max(0.001, depth * scale));
+        shadow.scale.set(scale, scale, 1);
         shadow.position.set(pose.x, pose.y, pose.z - THICKNESS - 2);
         shadow.rotation.copy(mesh.rotation);
         shade.uStrength.value = strength * shadowStrength.value;

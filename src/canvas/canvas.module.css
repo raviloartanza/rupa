@@ -104,3 +104,22 @@
   flex: none;
   color: var(--canvas-ink-soft);
 }
+
+/* The keyboard's focus, around the panel in front: the outline of the shell's controls. */
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border: 2px solid var(--canvas-ink);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px var(--canvas-ground),
+    inset 0 0 0 2px var(--canvas-ground);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.ring[data-shown] {
+  opacity: 1;
+}

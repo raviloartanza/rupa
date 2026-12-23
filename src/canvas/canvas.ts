@@ -12,11 +12,11 @@ import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
 import { createMedia, type Media } from "./media";
 import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
-import { cover, focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
+import { boxPose, cover, focalOf, inside, quadOf, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
-import { clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
+import { boxOf, clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
-import type { CanvasHandle, CanvasOptions, Direction, Mode, Place } from "./types";
+import type { Box, CanvasHandle, CanvasOptions, Direction, Mode, Place } from "./types";
 
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
@@ -54,7 +54,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   if (!options.panels.length || canvasRefusal()) return null;
   registerEases();
 
+  /** The panels as they were given, and as they are now named (setMarks). */
   const panels = options.panels;
+  let named = panels;
   const accents = panels.map((panel) => rgbOf(panel.accent));
 
   const root = document.createElement("div");
@@ -68,6 +70,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   container.append(root);
   const frontLabel = createLabel(root);
   const pointedLabel = createLabel(root);
+  const ring = document.createElement("div");
+  ring.className = styles.ring;
+  root.append(ring);
+  let ringed = false;
 
   let room: ReturnType<typeof createRoom>;
   try {
@@ -117,6 +123,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const dive = { e: 0 };
   let diving: { slab: Standing; towards: 0 | 1; done(arrived: boolean): void } | null = null;
   let target: Standing | null = null;
+  /** The way into the grid's boxes: 0 on the canvas, 1 when the panels stand in them. */
+  const line = { e: 0 };
+  const boxes = new Map<Standing, Box>();
+  let lining: ((arrived: boolean) => void) | null = null;
 
   const slabs = new Map<string, Standing>();
   const spare: Slab[] = [];
@@ -269,7 +279,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   /** The endless canvas holds only the slabs in view and a ring around them. */
   function fill() {
-    if (gathered || dive.e > 0) return;
+    if (gathered || dive.e > 0 || line.e > 0) return;
     const { x, y } = reach();
     // A little ahead of where it is going, and never more than a place: a long flight
     // passes what lies further on too fast for it to be missed.
@@ -427,7 +437,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /* -------------------------------------------------------------- frames */
 
   const isMoving = () =>
-    !!(drag?.moved || run || chase || travel || diving) || Math.hypot(velocity.x, velocity.y) > 40;
+    !!(drag?.moved || run || chase || travel || diving || lining) || Math.hypot(velocity.x, velocity.y) > 40;
 
   /** `seconds` smooths; `elapsed` is the time that in truth has passed, for speeds. */
   function advance(seconds: number, elapsed: number, now: number) {
@@ -456,7 +466,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     }
 
     drifting =
-      !paused && !reduced && !gathered && dive.e === 0 && !drag && !run && !chase && !travel && now - touched > DRIFT.after * 1000;
+      !paused && !reduced && !gathered && dive.e === 0 && line.e === 0 && !drag && !run && !chase && !travel && now - touched > DRIFT.after * 1000;
     if (drifting) {
       // It gathers its speed over two seconds, along a gentle slant.
       const speed = DRIFT.speed * smooth(0, 2000, now - touched - DRIFT.after * 1000);
@@ -485,6 +495,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function camera(): Camera {
     const focal = focalOf(layout);
     let distance = focal * zoom.value * (1 + PULL * pull);
+    // Lined up, a unit of the room is a pixel of the window, as the grid's boxes are.
+    if (line.e > 0) distance = Math.exp(lerp(Math.log(distance), Math.log(focal), line.e));
     if (dive.e > 0) distance = Math.exp(lerp(Math.log(distance), Math.log(cover(layout).distance), dive.e));
     return { focal, distance, width: layout.width, centre: layout.centre };
   }
@@ -517,6 +529,32 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       pointed,
       tilt,
     });
+    if (line.e > 0) flatten(view);
+  }
+
+  /** Takes every slab on towards its box of the grid, or into the mist where it has none. */
+  function flatten(view: Camera) {
+    const e = line.e;
+    for (const slab of slabs.values()) {
+      const box = boxes.get(slab);
+      if (!box) {
+        slab.light *= 1 - e;
+        continue;
+      }
+      const flatPose = boxPose(box, layout);
+      const from = slab.pose;
+      slab.pose = {
+        x: lerp(from.x, flatPose.x, e),
+        y: lerp(from.y, flatPose.y, e),
+        z: lerp(from.z, 0, e),
+        rx: lerp(from.rx, 0, e),
+        ry: lerp(from.ry, 0, e),
+        scale: lerp(1, flatPose.scale, e),
+      };
+      slab.quad = quadOf(slab.pose, layout.slab, view);
+      slab.light = lerp(slab.light, 1, e);
+      slab.seen = true;
+    }
   }
 
   /** The uniforms of each slab, and the lamps they throw. */
@@ -532,9 +570,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       uniforms.uCrop.value.copy(own.crop);
       uniforms.uMiddle.value = slab.far;
       const flatness = slab === target ? dive.e : 0;
-      uniforms.uFlat.value = flatness;
-      uniforms.uRadius.value = RADIUS * (1 - flatness);
-      uniforms.uShown.value = shownOf(slab, { dive: dive.e, target });
+      const lined = boxes.has(slab) ? line.e : 0;
+      uniforms.uFlat.value = Math.max(flatness, lined);
+      // The corners keep their 12 px on screen, whatever size the slab is drawn at.
+      uniforms.uRadius.value = (RADIUS * (1 - flatness)) / (slab.pose.scale ?? 1);
+      uniforms.uShown.value = shownOf(slab, { dive: dive.e, target }) * (boxes.has(slab) ? 1 : 1 - line.e);
       uniforms.uAnswer.value = Math.min(1, slab.answer + slab.flare);
       uniforms.uSheen.value = slab.sheen;
       if (!texture && slab.seen) invalidate();
@@ -551,9 +591,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       slab.throwing = alone ? approach(slab.throwing, throwing, seconds, DURATION.light / 3) : 1;
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
       slab.room.show(slab.seen);
-      slab.room.place(slab.pose, slab.light * (slab === target ? 1 - dive.e : 1));
+      slab.room.place(slab.pose, slab.light * (slab === target ? 1 - dive.e : 1) * (1 - line.e), 1 - lined);
     }
-    return lampsOf(standing, { dive: dive.e }, (theme) => !!sampled[theme]);
+    // The grid stands in the room without its light on the walls.
+    return lampsOf(standing, { dive: Math.max(dive.e, line.e) }, (theme) => !!sampled[theme]);
   }
 
   /** Which previews play: those in view, nearest the middle first, as many as are held. */
@@ -563,6 +604,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     const wanted = new Set<number>();
     if (!paused && !asleep && !document.hidden && opened) {
       if (dive.e >= 1 && target) wanted.add(target.theme);
+      else if (boxes.size) {
+        for (const slab of boxes.keys()) if (wanted.size < most) wanted.add(slab.theme);
+      }
       else {
         const near = [...slabs.values()].filter((slab) => slab.seen && !slab.ghost).sort((a, b) => a.middle - b.middle);
         for (const slab of near) {
@@ -620,11 +664,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       floorTop: layout.floorTop,
       ground,
       accent,
-      accentShown: accentShown.value * (1 - dive.e),
+      accentShown: accentShown.value * (1 - Math.max(dive.e, line.e)),
       light: mix,
-      floor: 1 - smooth(0, 0.6, dive.e),
+      floor: 1 - smooth(0, 0.6, Math.max(dive.e, line.e)),
       mirrored: QUALITY[step].mirrored,
-      shade: 1 - dive.e,
+      shade: 1 - Math.max(dive.e, line.e),
       time: (now - started) / 1000,
       fog: { x: layout.pitch.x * zoom.value, y: layout.pitch.y * zoom.value },
       lamps,
@@ -648,10 +692,17 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function name(now: number) {
     const speed = Math.hypot(velocity.x, velocity.y);
     const window_ = { width: layout.width, height: layout.height };
-    const quiet = dive.e === 0 && speed < 500 && opened && (!holding || moved) && now - started > 300;
-    frontLabel.show(quiet && front && front.lit > 0.9 ? panels[front.theme] : null, front?.quad, window_);
+    const quiet = dive.e === 0 && line.e === 0 && speed < 500 && opened && (!holding || moved) && now - started > 300;
+    frontLabel.show(quiet && front && front.lit > 0.9 ? named[front.theme] : null, front?.quad, window_);
     const other = pointed && pointed !== front && !pointed.ghost ? pointed : null;
-    pointedLabel.show(quiet && other ? panels[other.theme] : null, other?.quad, window_);
+    pointedLabel.show(quiet && other ? named[other.theme] : null, other?.quad, window_);
+    const around = ringed && front && !front.ghost && dive.e === 0 && line.e === 0 ? boxOf(front.quad) : null;
+    ring.toggleAttribute("data-shown", !!around);
+    if (around) {
+      ring.style.width = `${around.right - around.left + 12}px`;
+      ring.style.height = `${around.bottom - around.top + 12}px`;
+      ring.style.transform = `translate3d(${around.left - 6}px, ${around.top - 6}px, 0)`;
+    }
   }
 
   function tick(_time: number, delta: number) {
@@ -735,7 +786,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   function down(event: PointerEvent) {
-    if (!event.isPrimary || event.button > 0 || dive.e > 0 || diving) return;
+    if (!event.isPrimary || event.button > 0 || dive.e > 0 || diving || line.e > 0) return;
     const at = local(event);
     stop();
     touched = performance.now();
@@ -764,6 +815,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (Math.hypot(dx, dy) < 6) return;
       drag.moved = true;
       root.dataset.dragging = "";
+      options.onDrag?.();
       if (drag.under) tween(drag.under, { press: 0, duration: DURATION.small, overwrite: false });
       answer(null);
       touch();
@@ -807,13 +859,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     // A pinch on a trackpad arrives as a wheel with Control: the page's own zoom keeps it.
     if (event.ctrlKey) return;
     event.preventDefault();
-    if (dive.e > 0 || diving || drag) return;
+    if (dive.e > 0 || diving || drag || line.e > 0) return;
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? layout.height : 1;
     const view = camera();
     const scale = (unit * view.distance) / view.focal;
     if (!wheelFrom) {
       stop();
       wheelFrom = { ...place };
+      options.onDrag?.();
     }
     const aim = chase ?? place;
     const next = held(aim.x + event.deltaX * scale, aim.y + event.deltaY * scale);
@@ -988,6 +1041,92 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     void travelTo(left, DURATION.fly, EASE.travel);
   }
 
+  /* ---------------------------------------------------------------- grid */
+
+  /**
+   * Gives each box the standing panel of its theme that is nearest to it, or one from the
+   * mist. A box outside the window needs none.
+   */
+  function assign(asked: readonly Box[]) {
+    boxes.clear();
+    for (const box of asked) {
+      const theme = indexOf(box.slug);
+      if (theme < 0 || box.top > layout.height || box.top + box.height < 0) continue;
+      const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      let slab: Standing | null = null;
+      let nearest = Infinity;
+      for (const one of slabs.values()) {
+        if (one.theme !== theme || one.ghost || boxes.has(one)) continue;
+        const [a, , c] = one.quad;
+        const distance = Math.hypot((a.x + c.x) / 2 - middle.x, (a.y + c.y) / 2 - middle.y);
+        if (distance < nearest) [nearest, slab] = [distance, one];
+      }
+      if (!slab) {
+        const at = { x: place.x + middle.x - layout.width / 2, y: place.y + middle.y - layout.centre };
+        slab = stand(`line:${theme}`, theme, at);
+        slab.now = { x: at.x, y: at.y, depth: -900, dim: 0 };
+        slab.from = { ...slab.now };
+        slab.depth = -900;
+        slab.dim = 0;
+        slab.ghost = false;
+      }
+      boxes.set(slab, box);
+    }
+  }
+
+  function finishLine(arrived: boolean) {
+    const done = lining;
+    lining = null;
+    done?.(arrived);
+  }
+
+  function lineTo(towards: 0 | 1): Promise<boolean> {
+    finishLine(false);
+    gsap.killTweensOf(line);
+    return new Promise((resolve) => {
+      lining = resolve;
+      const arrive = () => {
+        if (towards === 0) {
+          // Panels stood only for a box go with it.
+          for (const slab of boxes.keys()) if (slab.key.startsWith("line:")) remove(slab);
+          boxes.clear();
+        }
+        scheduled = 0;
+        invalidate();
+        finishLine(true);
+      };
+      if (reduced) {
+        fade(() => {
+          line.e = towards;
+        });
+        arrive();
+        return;
+      }
+      tween(line, { e: towards, duration: DURATION.fly, ease: EASE.travel, onComplete: arrive });
+    });
+  }
+
+  function lineUp(asked: readonly Box[]): Promise<boolean> {
+    if (dive.e > 0) return Promise.resolve(false);
+    stop();
+    drag = null;
+    answer(null);
+    if (line.e === 0) assign(asked);
+    return lineTo(1);
+  }
+
+  function spread(asked: readonly Box[]): Promise<boolean> {
+    if (dive.e > 0) return Promise.resolve(false);
+    stop();
+    // Drawn standing in the boxes before it is seen, so that nothing jumps.
+    assign(asked);
+    line.e = 1;
+    wake();
+    render(0, performance.now());
+    void resurface();
+    return lineTo(0);
+  }
+
   /* -------------------------------------------------------------- flights */
 
   const indexOf = (slug: string) => panels.findIndex((panel) => panel.slug === slug);
@@ -1111,12 +1250,19 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return fly(1, slab);
   }
 
-  function back(): Promise<boolean> {
+  function resurface(): Promise<void> {
     wake();
     gsap.killTweensOf(root);
     tweened.add(root);
-    if (root.style.opacity !== "") gsap.to(root, { opacity: 1, duration: reduced ? 0 : DURATION.small });
     root.style.pointerEvents = "";
+    if (root.style.opacity === "" || root.style.opacity === "1") return Promise.resolve();
+    return new Promise((resolve) => {
+      gsap.to(root, { opacity: 1, duration: reduced ? DURATION.fade : DURATION.small, ease: "none", onComplete: () => resolve(), onInterrupt: () => resolve() });
+    });
+  }
+
+  function back(): Promise<boolean> {
+    void resurface();
     touched = performance.now();
     if (!target) return Promise.resolve(false);
     scheduled = 0;
@@ -1191,6 +1337,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     layout = layoutFor(width, height);
     stop();
     drag = null;
+    finishLine(false);
+    gsap.killTweensOf(line);
+    boxes.clear();
+    line.e = 0;
     for (const slab of [...slabs.values()]) remove(slab);
     if (view !== layout.view) {
       for (const own of media) own?.dispose();
@@ -1325,6 +1475,18 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     enter,
     back,
     reveal,
+    resurface,
+    lineUp,
+    spread,
+    setMarks(slugs, word) {
+      const marked = new Set(slugs);
+      named = panels.map((panel) => (marked.has(panel.slug) ? { ...panel, mark: word } : panel));
+      invalidate();
+    },
+    setRing(shown) {
+      ringed = shown;
+      invalidate();
+    },
     setMatches,
     setPaused,
     setMode(mode: Mode) {

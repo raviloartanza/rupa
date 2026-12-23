@@ -23,6 +23,9 @@ export type CanvasPanel = {
   mobile: Preview;
 };
 
+/** A box of the window, in CSS pixels of the container, where a theme's panel is to stand flat. */
+export type Box = { slug: string; left: number; top: number; width: number; height: number };
+
 export type Mode = "light" | "dark";
 export type Direction = "left" | "right" | "up" | "down";
 
@@ -38,6 +41,8 @@ export type CanvasEvents = {
   onPress?(slug: string): void;
   /** The visitor moved the canvas for the first time: the opening is over. */
   onMove?(): void;
+  /** A hand has taken the room: a drag or a turn of the wheel began. */
+  onDrag?(): void;
   /**
    * The panel now covers the window exactly, playing. A page can stand under it with the
    * same preview and call `reveal`, or take the video element over.
@@ -126,6 +131,12 @@ export type CanvasHandle = {
   back(): Promise<boolean>;
   /** Fades the canvas out over the page under it, then sleeps. */
   reveal(): Promise<void>;
+  /** Wakes and fades the canvas back over the page, as it was left. */
+  resurface(): Promise<void>;
+  /** The room flattens and its panels slide into these boxes. Resolves false if turned back. */
+  lineUp(boxes: readonly Box[]): Promise<boolean>;
+  /** Out of these boxes and back into the round, from a canvas that was away or lined up. */
+  spread(boxes: readonly Box[]): Promise<boolean>;
   /** Gathers these panels; null brings the endless canvas back where it was left. */
   setMatches(slugs: readonly string[] | null): void;
   setPaused(paused: boolean): void;
@@ -133,6 +144,10 @@ export type CanvasHandle = {
   setReducedMotion(reduced: boolean): void;
   setPlace(place: Place): void;
   getPlace(): Place;
+  /** The panels that carry this word beside their names, such as "Yours". */
+  setMarks(slugs: readonly string[], word: string): void;
+  /** A ring around the panel in front, for a keyboard's focus that is on the owner's list. */
+  setRing(shown: boolean): void;
   front(): string | null;
   /** Ends the opening as a movement would. */
   release(): void;

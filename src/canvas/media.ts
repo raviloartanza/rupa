@@ -31,6 +31,9 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
   let callback = 0;
   let gone = false;
 
+  /** A page has taken the element over (docs/ARCHITECTURE.md, Flight): until it lets go, it is the page's. */
+  const taken = () => !!video && video.isConnected && video.parentElement !== holder;
+
   const media = {
     row,
     crop: cropOf(preview, aspect),
@@ -74,6 +77,7 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     },
     play(on: boolean) {
       wanted = on;
+      if (taken()) return;
       if (!on) {
         video?.pause();
         return;
@@ -93,7 +97,7 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     },
     dispose() {
       gone = true;
-      if (video) {
+      if (video && !taken()) {
         video.pause();
         video.cancelVideoFrameCallback?.(callback);
         video.removeAttribute("src");

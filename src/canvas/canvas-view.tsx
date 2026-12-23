@@ -20,6 +20,7 @@ const EVENTS: (keyof CanvasEvents)[] = [
   "onFront",
   "onPress",
   "onMove",
+  "onDrag",
   "onEntered",
   "onLeft",
   "onPlayRefused",
