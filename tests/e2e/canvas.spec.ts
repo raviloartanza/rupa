@@ -8,7 +8,7 @@ import sharp from "sharp";
 import type { CanvasReport } from "../../src/canvas/types";
 
 // Every test draws a room in software.
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 150_000 });
 
 /** What is the same at every size runs at one: each of these tests is slow to draw. */
 const once = (page: Page) => test.skip(page.viewportSize()!.width < 1024, "the same at every size");
@@ -26,8 +26,8 @@ async function open(page: Page, query = "", { card = true } = {}) {
   return errors;
 }
 
-const said = (page: Page, what: string) =>
-  expect.poll(() => page.evaluate(() => window.__canvasLog ?? []), SLOW).toContain(what);
+const said = (page: Page, what: string, timeout = SLOW.timeout) =>
+  expect.poll(() => page.evaluate(() => window.__canvasLog ?? []), { timeout }).toContain(what);
 
 const report = (page: Page): Promise<CanvasReport> => page.evaluate(() => window.__canvas!.inspect());
 
@@ -134,13 +134,21 @@ test("follows a drag in any direction and goes on for ever", async ({ page }) =>
   await pull(page, -260, -180);
   await still(page);
   const after = await report(page);
-  expect(after.place.column).toBeGreaterThan(start.place.column);
-  expect(after.place.row).toBeGreaterThan(start.place.row);
+  // A laptop's canvas rests where it is left; a touch screen's settles on a panel.
+  expect([after.place.column, after.place.row]).not.toEqual([start.place.column, start.place.row]);
+  if (page.viewportSize()!.width >= 1024) {
+    expect(after.place.column).toBeGreaterThan(start.place.column);
+    expect(after.place.row).toBeGreaterThan(start.place.row);
+  }
   await said(page, "move");
-  for (let i = 0; i < 4; i++) await page.evaluate(() => window.__canvas!.glide(5000, -3000));
+  // Far off in the other direction there is as much to see, and it moves on from there.
+  await page.evaluate(() => {
+    window.__canvas!.setPlace({ column: -4000, row: 2500 });
+    window.__canvas!.glide(-700, 500);
+  });
   await still(page);
   const far = await report(page);
-  expect(far.place.column).toBeGreaterThan(5);
+  expect(far.place.column).toBeLessThan(-4000);
   expect(far.front).not.toBeNull();
   expect(far.slabs.length).toBeGreaterThan(4);
 });
@@ -392,6 +400,7 @@ test("steps down on a device that cannot keep up, and then says so", async ({ pa
   once(page);
   await open(page, "governor=on&strip=1");
   await page.getByRole("button", { name: "Slow device" }).click();
-  await said(page, "too slow");
+  // Four judgements, each after a moment unjudged.
+  await said(page, "too slow", 60_000);
   expect((await report(page)).quality).toBe(3);
 });

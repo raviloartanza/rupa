@@ -78,7 +78,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return null;
   }
 
-  const size = () => ({ width: Math.max(1, root.clientWidth), height: Math.max(1, root.clientHeight) });
+  // A container not yet given a size is laid out as a small window until it has one.
+  const size = () => ({ width: Math.max(240, root.clientWidth), height: Math.max(240, root.clientHeight) });
   let layout: Layout = layoutFor(size().width, size().height);
   let media: Media[] = [];
 
@@ -266,7 +267,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function fill() {
     if (gathered || dive.e > 0) return;
     const { x, y } = reach();
-    const lead = { x: velocity.x * 0.12, y: velocity.y * 0.12 };
+    // A little ahead of where it is going, and never more than a place: a long flight
+    // passes what lies further on too fast for it to be missed.
+    const lead = {
+      x: clamp(velocity.x * 0.12, -layout.pitch.x, layout.pitch.x),
+      y: clamp(velocity.y * 0.12, -layout.pitch.y, layout.pitch.y),
+    };
     const cells = cellsAround(layout, place.x + lead.x, place.y + lead.y, x + Math.abs(lead.x), y + Math.abs(lead.y));
     const wanted = new Set<string>();
     for (const { column, row } of cells) {

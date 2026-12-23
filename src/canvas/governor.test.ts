@@ -43,6 +43,13 @@ describe("governor", () => {
     expect(gaveUp()).toBe(0);
   });
 
+  it("judges a device that takes more than a second over a frame", () => {
+    const { governor, steps, gaveUp } = watch();
+    run(governor, 0, 60, 1400);
+    expect(steps).toEqual([1, 2, 3]);
+    expect(gaveUp()).toBe(1);
+  });
+
   it("does not count the time the room rested", () => {
     const { governor, steps } = watch();
     let now = run(governor, 0, 3, 1000 / 60);

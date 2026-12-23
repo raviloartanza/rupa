@@ -14,6 +14,8 @@ type Options = {
 const WANTED = 45;
 /** Unjudged after a start and after each step: shaders compile and videos begin. */
 const GRACE = 1500;
+/** A gap longer than this is not a frame but the machine asleep: the slowest of frames are. */
+const AWAY = 5000;
 
 export function createGovernor({ lowest, refresh, onStep, onGiveUp }: Options) {
   // A screen held to 30 frames a second (a phone saving power) is not a slow device.
@@ -29,7 +31,7 @@ export function createGovernor({ lowest, refresh, onStep, onGiveUp }: Options) {
     frame(now: number) {
       const took = last ? now - last : 0;
       last = now;
-      if (done || !took || took > 1000) return;
+      if (done || !took || took > AWAY) return;
       if (grace > 0) {
         grace -= took;
         return;
