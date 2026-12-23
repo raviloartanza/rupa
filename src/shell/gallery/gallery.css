@@ -37,6 +37,15 @@ html:has(.gallery[data-view="canvas"]) {
   padding: clamp(112px, 17vh, 176px) 24px clamp(32px, 6vh, 64px);
   text-align: center;
 }
+/* With no theme yet the sentence is all there is, and stands in the middle of the window. */
+.gallery[data-empty] .opening {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-block: 24px;
+}
 .opening > * {
   margin: 0 auto;
   text-wrap: balance;
