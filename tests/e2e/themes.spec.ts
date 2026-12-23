@@ -40,6 +40,8 @@ for (const { slug, name } of [fixture, ...themes]) {
     });
 
     test("keeps its scene whole when its files are refused", async ({ page }) => {
+      // The one test here that draws the scene, in software: a rich one takes longer than most.
+      test.slow();
       await withGraphics(page);
       await page.route(`**/files/${slug}/*`, (route) => route.abort());
       const seen = await open(page, slug);

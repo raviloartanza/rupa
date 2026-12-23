@@ -8,6 +8,8 @@ import samples from "../fixtures/samples/samples.json" with { type: "json" };
 export const SENTENCE = "Pick a look. Your agent builds it.";
 /** Every theme the gallery of such a build shows. */
 export const COUNT = themes.length + samples.length;
+/** The one before the first: the last theme, or where there is none yet the last sample. */
+export const LAST = themes.at(-1)?.slug ?? samples.at(-1)!.slug;
 export const SLOW = { timeout: 30_000 };
 
 /** What went wrong on the page, from here on. */

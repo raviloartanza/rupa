@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { front, frontBox, openBar, openCanvas, report, SENTENCE, SLOW, still } from "./gallery-page";
+import { front, frontBox, LAST, openBar, openCanvas, report, SENTENCE, SLOW, still } from "./gallery-page";
 
 // Every test draws a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -140,7 +140,7 @@ test("moves by one panel with the arrow keys", async ({ page }) => {
   await page.keyboard.press("ArrowLeft");
   await front(page).toBe("sample-aurora");
   await page.keyboard.press("ArrowLeft");
-  await front(page).toBe("sample-stage");
+  await front(page).toBe(LAST);
 });
 
 test("moves with a wheel", async ({ page }) => {
