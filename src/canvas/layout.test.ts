@@ -2,32 +2,32 @@ import { describe, expect, it } from "vitest";
 import { cellAt, cellsAround, layoutFor, placeOf } from "./layout";
 
 describe("layoutFor", () => {
-  it("gives a laptop of 1440 by 900 the panel of 800 by 500, 48 apart, on a floor of 14%", () => {
+  it("gives a laptop of 1440 by 900 the panel of 720 by 450, 43 apart, on a floor of 14%", () => {
     const layout = layoutFor(1440, 900);
     expect(layout.device).toBe("laptop");
     expect(layout.view).toBe("desktop");
-    expect(layout.slab).toEqual({ width: 800, height: 500 });
-    expect(layout.pitch).toEqual({ x: 848, y: 548 });
+    expect(layout.slab).toEqual({ width: 720, height: 450 });
+    expect(layout.pitch).toEqual({ x: 763, y: 493 });
     expect(layout.floorTop).toBe(774);
     // The front slab and the line under it stand whole above the floor.
     expect(layout.centre + layout.slab.height / 2 + 24).toBeLessThanOrEqual(layout.floorTop);
   });
 
-  it("gives a tablet panels of 78% of its width, three rows in view", () => {
+  it("gives a tablet panels of 70% of its width, three rows in view", () => {
     const layout = layoutFor(820, 1180);
     expect(layout.device).toBe("tablet");
     expect(layout.view).toBe("desktop");
-    expect(layout.slab.width).toBe(640);
-    expect(layout.slab.height).toBe(400);
+    expect(layout.slab.width).toBe(574);
+    expect(layout.slab.height).toBe(359);
     expect(layout.centre - layout.pitch.y + layout.slab.height / 2).toBeGreaterThan(0);
     expect(layout.centre + layout.pitch.y - layout.slab.height / 2).toBeLessThan(layout.floorTop);
   });
 
-  it("stands a phone's panels upright, 72% of its width, with its neighbours at all four edges", () => {
+  it("stands a phone's panels upright, 65% of its width, with its neighbours at all four edges", () => {
     const layout = layoutFor(390, 844);
     expect(layout.device).toBe("phone");
     expect(layout.view).toBe("mobile");
-    expect(layout.slab).toEqual({ width: 281, height: 608 });
+    expect(layout.slab).toEqual({ width: 254, height: 550 });
     expect(layout.floorTop).toBe(776);
     const { slab, pitch, centre, width, floorTop } = layout;
     expect(width / 2 - pitch.x + slab.width / 2).toBeGreaterThan(0);
@@ -52,9 +52,9 @@ describe("places", () => {
   it("shifts every row by part of a column", () => {
     expect(placeOf(layout, 0, 0)).toEqual({ x: 0, y: 0 });
     const below = placeOf(layout, 0, 1);
-    expect(below.y).toBe(548);
+    expect(below.y).toBe(493);
     expect(below.x).toBeGreaterThan(0);
-    expect(below.x).toBeLessThan(848);
+    expect(below.x).toBeLessThan(763);
   });
 
   it("finds the cell that stands at or nearest a point", () => {

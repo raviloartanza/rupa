@@ -319,7 +319,7 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
     padding: 0 16px 72px;
   }
   .picture-box {
-    aspect-ratio: 540 / 1168;
+    aspect-ratio: 390 / 844;
   }
 }
 

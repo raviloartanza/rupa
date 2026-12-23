@@ -18,6 +18,7 @@ import { promisify } from "node:util";
 import { chromium, type Page } from "@playwright/test";
 import ffmpeg from "ffmpeg-static";
 import sharp from "sharp";
+import { PREVIEWS } from "../src/previews.ts";
 import { homeOf } from "../src/themes/home.ts";
 import { allThemes, themeBySlug } from "../src/themes/index.ts";
 import { framesOf, shares, type Act } from "./tour.mts";
@@ -29,10 +30,16 @@ declare global {
   }
 }
 
-// A preview at most this heavy (PRD, NFR-08); its size and rate as the Architecture says.
+/** Each view's window, in which the page is laid out, and the preview taken of it. */
+const view = (viewport: { width: number; height: number }, preview: (typeof PREVIEWS)[keyof typeof PREVIEWS], touch: boolean) => ({
+  viewport,
+  scale: preview.width / viewport.width,
+  touch,
+  ...preview,
+});
 const VIEWS = {
-  desktop: { viewport: { width: 1280, height: 800 }, scale: 1, width: 1280, height: 800, fps: 60, touch: false, most: 3 * 1024 ** 2 },
-  mobile: { viewport: { width: 390, height: 844 }, scale: 540 / 390, width: 540, height: 1168, fps: 30, touch: true, most: 1.5 * 1024 ** 2 },
+  desktop: view({ width: 1280, height: 800 }, PREVIEWS.desktop, false),
+  mobile: view({ width: 390, height: 844 }, PREVIEWS.mobile, true),
 };
 type View = (typeof VIEWS)[keyof typeof VIEWS];
 
@@ -165,13 +172,15 @@ async function apart(first: string, second: string) {
   return differ / (a.length / 3);
 }
 
-/** H.264 with its index at the front, no heavier than allowed: coarser until it fits. */
+/** H.264 with its index at the front, no heavier than allowed: coarser until it fits.
+    Fine enough at the start that flat colour and the edges of small text stay clean, and
+    tuned for drawn pictures, with more of the bits for dark gradients, which band first. */
 async function encode(view: View, folder: string, count: number, out: string) {
-  for (let quality = 23; quality <= 38; quality += 3) {
+  for (let quality = 18; quality <= 36; quality += 3) {
     await run(ffmpeg!, [
       "-y", "-framerate", String(view.fps), "-i", join(folder, "%05d.png"), "-frames:v", String(count),
       "-vf", `crop=${view.width}:${view.height}:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`,
-      "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", String(quality),
+      "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", String(quality), "-tune", "animation", "-x264-params", "aq-mode=3",
       "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
       "-movflags", "+faststart", "-an", out,
     ]);

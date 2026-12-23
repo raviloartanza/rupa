@@ -32,7 +32,7 @@ async function pull(page: Page, dx: number, dy: number) {
 }
 
 /** One panel's size at the three widths (DESIGN.md, Layout: Gallery canvas). */
-const PANEL: Record<number, [number, number]> = { 1440: [800, 500], 820: [640, 400], 390: [281, 608] };
+const PANEL: Record<number, [number, number]> = { 1440: [720, 450], 820: [574, 359], 390: [254, 550] };
 
 /** A size as it should be, or a little larger: a slab that answers stands nearer. */
 function expectSize(measured: number, size: number) {

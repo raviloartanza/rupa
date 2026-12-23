@@ -31,6 +31,11 @@ export const focalOf = ({ height }: Pick<Layout, "height">) => height / 2 / Math
 /** The radius of the sphere: a neighbour in the row turns by the whole 22 degrees. */
 export const radiusOf = ({ pitch, width, height }: Layout) => Math.max(pitch.x * 2.7, width * 1.5, height * 1.2);
 
+/** How near the sides of a row come, as a share of what the sphere itself would bring them.
+    All of it draws a neighbour so large that less of it is seen. The rows above and below
+    come as near as ever: brought less, they would close on the name under the panel in front. */
+const NEAR = 0.25;
+
 /** Where a slab stands for an offset from the middle, in pixels of the lattice (y down). */
 export function bend(dx: number, dy: number, radius: number, turn = 1): Pose {
   // Past a right angle's half the sphere would fold over; what is that far is in the mist.
@@ -39,7 +44,7 @@ export function bend(dx: number, dy: number, radius: number, turn = 1): Pose {
   return {
     x: turn ? radius * Math.sin(across) + (dx - across * radius) : dx,
     y: turn ? -(radius * Math.sin(down) + (dy - down * radius)) : -dy,
-    z: turn * radius * (2 - Math.cos(across) - Math.cos(down)),
+    z: turn * radius * (NEAR * (1 - Math.cos(across)) + (1 - Math.cos(down))),
     rx: -clamp(dy / radius, TURN) * turn,
     ry: -clamp(dx / radius, TURN) * turn,
   };

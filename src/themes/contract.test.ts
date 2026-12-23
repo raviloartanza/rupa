@@ -9,6 +9,7 @@ import { coloursOf, PAIRS } from "../engine/palette";
 import { sections } from "../engine/prose";
 import { prompt } from "../engine/prompt";
 import { resolve } from "../engine/resolve";
+import { PREVIEWS } from "../previews";
 import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Pattern, type Theme } from "../engine/types";
 import { theme as fixture } from "../../tests/fixtures/theme/theme";
 import { buildPattern, markupOf } from "../pattern/build";
@@ -26,7 +27,7 @@ const GOOGLE_FONTS = Object.keys(JSON.parse(read("node_modules/next/dist/compile
 const all: Theme[] = [...themes, fixture];
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
-const MOST = { desktop: 3 * 1024 ** 2, mobile: 1.5 * 1024 ** 2, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
+const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
 const PROMPT_MOST = 75_000;
 
 const looks = (theme: Theme): Look[] => [

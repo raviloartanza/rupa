@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Theme } from "../../engine/types";
 import { theme as fixture } from "../../../tests/fixtures/theme/theme";
+import { PREVIEWS } from "../../previews";
 import { entriesOf } from "./entries";
 
 const preview = (view: string) => ({ video: `/previews/a-${view}.mp4`, still: `/previews/a-${view}.avif` });
@@ -18,8 +19,8 @@ describe("what the gallery is given of a theme", () => {
       kinds: ["work-tools", "developer-tools"],
       tone: "light",
       accent: "oklch(0.52 0.17 262)",
-      desktop: { ...preview("desktop"), width: 1280, height: 800 },
-      mobile: { ...preview("mobile"), width: 540, height: 1168 },
+      desktop: { ...preview("desktop"), width: PREVIEWS.desktop.width, height: PREVIEWS.desktop.height },
+      mobile: { ...preview("mobile"), width: PREVIEWS.mobile.width, height: PREVIEWS.mobile.height },
     });
   });
 

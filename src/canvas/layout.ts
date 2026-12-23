@@ -3,6 +3,8 @@
 // workspace's three: a phone below 768 px, a tablet below 1024 px, then a laptop.
 // Everything is in CSS pixels at the plane of the slab in front.
 
+import { PREVIEWS } from "../previews";
+
 export type Device = "laptop" | "tablet" | "phone";
 export type View = "desktop" | "mobile";
 export type Cell = { column: number; row: number };
@@ -25,8 +27,11 @@ export type Layout = {
   floorTop: number;
 };
 
-/** A preview's width over its height (docs/ARCHITECTURE.md, Previews). */
-export const ASPECT: Record<View, number> = { desktop: 1280 / 800, mobile: 540 / 1168 };
+/** A preview's width over its height. */
+export const ASPECT: Record<View, number> = {
+  desktop: PREVIEWS.desktop.width / PREVIEWS.desktop.height,
+  mobile: PREVIEWS.mobile.width / PREVIEWS.mobile.height,
+};
 
 export function layoutFor(width: number, height: number): Layout {
   const device: Device = width < 768 ? "phone" : width < 1024 ? "tablet" : "laptop";
@@ -34,9 +39,9 @@ export function layoutFor(width: number, height: number): Layout {
   const floorTop = Math.round(height * (device === "phone" ? 0.92 : 0.86));
 
   let slabWidth: number;
-  if (device === "laptop") slabWidth = Math.min(width * (800 / 1440), height * (500 / 900) * ASPECT.desktop);
-  else if (device === "tablet") slabWidth = Math.min(width * 0.78, height * 0.55 * ASPECT.desktop);
-  else slabWidth = Math.min(width * 0.72, (floorTop - 72) * ASPECT.mobile);
+  if (device === "laptop") slabWidth = Math.min(width * 0.5, height * 0.5 * ASPECT.desktop);
+  else if (device === "tablet") slabWidth = Math.min(width * 0.7, height * 0.55 * ASPECT.desktop);
+  else slabWidth = Math.min(width * 0.65, (floorTop - 72) * ASPECT.mobile);
   slabWidth = Math.round(slabWidth);
   const slab = { width: slabWidth, height: Math.round(slabWidth / ASPECT[view]) };
 

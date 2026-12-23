@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutFor } from "./layout";
-import { bend, boxPose, cover, focalOf, inside, quadOf, TURN, underneath, type Quad } from "./projection";
+import { bend, boxPose, cover, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
 
 const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 
@@ -35,23 +35,39 @@ describe("quadOf", () => {
 
   it("shows the flat slab in the middle at its size, pixel for pixel", () => {
     const quad = quadOf(flat, layout.slab, camera);
-    expect(quad[0].x).toBeCloseTo(320);
-    expect(quad[0].y).toBeCloseTo(layout.centre - 250);
-    expect(quad[2].x).toBeCloseTo(1120);
-    expect(quad[2].y).toBeCloseTo(layout.centre + 250);
+    expect(quad[0].x).toBeCloseTo(360);
+    expect(quad[0].y).toBeCloseTo(layout.centre - 225);
+    expect(quad[2].x).toBeCloseTo(1080);
+    expect(quad[2].y).toBeCloseTo(layout.centre + 225);
   });
 
   it("shows it smaller from further back", () => {
     const quad = quadOf(flat, layout.slab, { ...camera, distance: camera.focal * 2 });
-    expect(quad[1].x - quad[0].x).toBeCloseTo(400);
+    expect(quad[1].x - quad[0].x).toBeCloseTo(360);
   });
 
   it("knows whether a point is on a slab", () => {
     const quad = quadOf(flat, layout.slab, camera);
     expect(inside(quad, { x: 720, y: layout.centre })).toBe(true);
-    expect(inside(quad, { x: 321, y: layout.centre - 249 })).toBe(true);
-    expect(inside(quad, { x: 319, y: layout.centre })).toBe(false);
-    expect(inside(quad, { x: 720, y: layout.centre + 251 })).toBe(false);
+    expect(inside(quad, { x: 361, y: layout.centre - 224 })).toBe(true);
+    expect(inside(quad, { x: 359, y: layout.centre })).toBe(false);
+    expect(inside(quad, { x: 720, y: layout.centre + 226 })).toBe(false);
+  });
+});
+
+describe("the neighbours of the panel in front, at rest", () => {
+  /** How much of what a panel beside the front one is drawn as stands inside the window. */
+  function seen(width: number, height: number) {
+    const layout = layoutFor(width, height);
+    const focal = focalOf(layout);
+    const beside = quadOf(bend(layout.pitch.x, 0, radiusOf(layout)), layout.slab, { focal, distance: focal, width, centre: layout.centre });
+    const left = (beside[0].x + beside[3].x) / 2;
+    return (width - left) / ((beside[1].x + beside[2].x) / 2 - left);
+  }
+
+  it("shows two fifths of each on a laptop, and a fifth on a phone", () => {
+    expect(seen(1440, 900)).toBeGreaterThan(0.4);
+    expect(seen(390, 844)).toBeGreaterThan(0.2);
   });
 });
 

@@ -3,6 +3,7 @@
 import { formatOklch } from "../../engine/colour";
 import type { Kind, Mood, Theme, Tone } from "../../engine/types";
 import type { Preview, Previews } from "../../themes";
+import { PREVIEWS } from "../../previews";
 
 export type Picture = Preview & { width: number; height: number };
 
@@ -21,9 +22,6 @@ export type Entry = {
   mobile: Picture;
 };
 
-/** The sizes the recorder draws each view in (docs/ARCHITECTURE.md, Previews). */
-export const SIZES = { desktop: { width: 1280, height: 800 }, mobile: { width: 540, height: 1168 } } as const;
-
 /** A theme stands in the gallery once both its previews are recorded. */
 export function entriesOf(themes: readonly Theme[], previewsOf: (slug: string) => Previews): Entry[] {
   return themes.flatMap((theme) => {
@@ -41,8 +39,8 @@ export function entriesOf(themes: readonly Theme[], previewsOf: (slug: string) =
         mood,
         tone: palette.tone,
         accent: formatOklch(palette.colours.accent),
-        desktop: { ...desktop, ...SIZES.desktop },
-        mobile: { ...mobile, ...SIZES.mobile },
+        desktop: { ...desktop, width: PREVIEWS.desktop.width, height: PREVIEWS.desktop.height },
+        mobile: { ...mobile, width: PREVIEWS.mobile.width, height: PREVIEWS.mobile.height },
       },
     ];
   });
