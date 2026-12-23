@@ -340,6 +340,20 @@ test("has the not-found page for a theme there is not", async ({ page }) => {
   await expect(page.getByText("This page does not exist.")).toBeVisible();
 });
 
+// The dock that came with the page was built for a wide window: a phone must not see it move.
+test("moves nothing as the script takes the dock over", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { shifted: number };
+    seen.shifted = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as { value: number }[]) seen.shifted += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await open(page);
+  // A browser may paint the page before all of it has arrived, which counts a little.
+  expect(await page.evaluate(() => (window as unknown as { shifted: number }).shifted)).toBeLessThan(0.02);
+});
+
 test.describe("before the script has run", () => {
   test.use({ javaScriptEnabled: false });
 

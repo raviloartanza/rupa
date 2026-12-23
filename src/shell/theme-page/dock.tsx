@@ -20,6 +20,8 @@ type Props = {
   theme: Theme;
   /** The dock came with the page, before the script ran. */
   served: boolean;
+  /** What only the browser knows has been read: the dock now has its own shape. */
+  ready: boolean;
   look: Look;
   isDefault: boolean;
   phone: boolean;
@@ -43,8 +45,8 @@ const at = (place: number) => ({ "--place": place }) as CSSProperties;
 
 const VIEWS = { desktop: ["Desktop", Monitor], mobile: ["Mobile", Smartphone] } as const;
 
-export function Dock({ theme, served, look, isDefault, phone, view, paused, hidden, copying, ...on }: Props) {
-  const dock = useCapsule(hidden, served);
+export function Dock({ theme, served, ready, look, isDefault, phone, view, paused, hidden, copying, ...on }: Props) {
+  const dock = useCapsule(hidden, served, ready);
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;

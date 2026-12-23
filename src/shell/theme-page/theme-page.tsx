@@ -313,6 +313,7 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
         <Dock
           theme={theme}
           served={served}
+          ready={!!look}
           look={look ?? defaultLook(theme)}
           isDefault={!look || isDefault}
           phone={phone}

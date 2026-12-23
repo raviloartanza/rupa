@@ -8,13 +8,14 @@ import { useLayoutEffect, useRef } from "react";
 
 const BUTTON = 44;
 
-/** `served`: the dock stood open before the script ran, so it has no drop to grow from. */
-export function useCapsule(hidden: boolean, served: boolean) {
+/** `served`: the dock stood open before the script ran, so it has no drop to grow from.
+    `ready`: it has its shape for this window, and can be measured. */
+export function useCapsule(hidden: boolean, served: boolean, ready: boolean) {
   const dock = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const element = dock.current;
-    if (!element) return;
+    if (!element || !ready) return;
     const [start, middle, end] = element.querySelectorAll<HTMLElement>(".capsule i");
 
     const place = (state: "open" | "button" | "seed") => {
@@ -60,7 +61,7 @@ export function useCapsule(hidden: boolean, served: boolean) {
       watch.disconnect();
       window.removeEventListener("resize", settle);
     };
-  }, [hidden, served]);
+  }, [hidden, served, ready]);
 
   return dock;
 }
