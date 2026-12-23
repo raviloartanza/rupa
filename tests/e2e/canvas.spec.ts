@@ -148,7 +148,8 @@ test("moves with a wheel", async ({ page }) => {
   await open(page);
   const { place } = await report(page);
   await page.mouse.move(720, 450);
-  await page.mouse.wheel(424, 0);
+  // Half a panel and half its gap, which is 6% of the panel.
+  await page.mouse.wheel(Math.round((PANEL[1440][0] * 1.06) / 2), 0);
   await expect.poll(async () => (await report(page)).place.column, SLOW).toBeCloseTo(place.column + 0.5, 1);
 });
 
