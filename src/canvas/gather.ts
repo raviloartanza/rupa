@@ -27,7 +27,8 @@ export function gather(count: number, layout: Layout): Gathering {
   const rows = Math.ceil(count / columns);
 
   // The least room a name and its kinds need, one under the other on a narrow panel.
-  const gap = Math.max(48, pitch.y - slab.height);
+  // And a few pixels more: the turned columns at the sides are drawn a little taller.
+  const gap = Math.max(48, pitch.y - slab.height) + 5;
   const groupWidth = (columns - 1) * pitch.x + slab.width;
   const furthest = device === "phone" && rows === 2 ? TWO_ROWS : FURTHEST[device];
   // The share of the height above the floor that the group may take. A phone keeps more

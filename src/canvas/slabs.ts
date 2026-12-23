@@ -101,7 +101,8 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
       dx += clamp(velocity.x * behind, -80, 80);
       dy += clamp(velocity.y * behind, -80, 80);
     }
-    const pose = bend(dx, dy, radius);
+    // Gathered, the rows stand flat: every name keeps the room that was left for it.
+    const pose = bend(dx, dy, radius, 1, 1 - frame.gathered);
     pose.z += now.depth + slab.answer * 24 - slab.press * 10;
     if (!frame.reduced) {
       const turned = frame.pointed === slab;

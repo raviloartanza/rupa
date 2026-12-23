@@ -36,16 +36,18 @@ export const radiusOf = ({ pitch, width, height }: Layout) => Math.max(pitch.x *
     come as near as ever: brought less, they would close on the name under the panel in front. */
 const NEAR = 0.25;
 
-/** Where a slab stands for an offset from the middle, in pixels of the lattice (y down). */
-export function bend(dx: number, dy: number, radius: number, turn = 1): Pose {
+/** Where a slab stands for an offset from the middle, in pixels of the lattice (y down).
+    `turn` is how much of the curve is left; `rows` the same for the curve from row to row,
+    which draws the rows closer on screen than they stand. */
+export function bend(dx: number, dy: number, radius: number, turn = 1, rows = turn): Pose {
   // Past a right angle's half the sphere would fold over; what is that far is in the mist.
   const across = clamp(dx / radius, 0.9);
   const down = clamp(dy / radius, 0.9);
   return {
     x: turn ? radius * Math.sin(across) + (dx - across * radius) : dx,
-    y: turn ? -(radius * Math.sin(down) + (dy - down * radius)) : -dy,
-    z: turn * radius * (NEAR * (1 - Math.cos(across)) + (1 - Math.cos(down))),
-    rx: -clamp(dy / radius, TURN) * turn,
+    y: rows ? -(radius * Math.sin(down) + (dy - down * radius)) : -dy,
+    z: radius * (turn * NEAR * (1 - Math.cos(across)) + rows * (1 - Math.cos(down))),
+    rx: -clamp(dy / radius, TURN) * rows,
     ry: -clamp(dx / radius, TURN) * turn,
   };
 }
