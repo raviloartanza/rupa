@@ -212,6 +212,10 @@ test("the object's library is read once the page has been quiet, and at once at 
   const other = await context.newPage();
   const pressed = library(other);
   await other.goto(`/frame/${themes[0].slug}/landing`);
-  await other.keyboard.press("Tab");
-  await expect.poll(() => pressed.length, { timeout: 1500 }).toBeGreaterThan(0);
+  // A key pressed before the page listens is not heard, so it is pressed again. Within less
+  // than the quiet, so that only the key can have asked.
+  await expect(async () => {
+    await other.keyboard.press("Tab");
+    expect(pressed.length).toBeGreaterThan(0);
+  }).toPass({ timeout: 2500, intervals: [100, 200, 300] });
 });
