@@ -653,8 +653,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (Math.abs(accentShown.value - shownTo) > 0.01) invalidate();
 
     const mix = light.value;
-    if (now < changing) {
+    // Read until the window has passed, and once after it: a slow frame may be the only one.
+    if (changing) {
       ground = rgbOf(getComputedStyle(root).backgroundColor);
+      if (now >= changing) changing = 0;
       invalidate();
     }
     room.draw({
@@ -681,7 +683,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       frontSlug = slug;
       options.onFront?.(slug);
     }
-    if (!ready && front && mediaOf(front.theme).texture()) {
+    // The first picture: the theme in front is drawn, or nothing matches and the room is dark.
+    if (!ready && (front ? mediaOf(front.theme).texture() : gathered?.slugs.length === 0)) {
       ready = true;
       options.onReady?.();
     }
