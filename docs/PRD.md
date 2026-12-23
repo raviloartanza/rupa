@@ -91,14 +91,14 @@ A theme is one page of one invented application of its own kind, made as if that
 
 One document, written in English, in this order. The parts from Overview to Do's and Don'ts are the design document and follow the section order of the [DESIGN.md format](https://github.com/google-labs-code/design.md).
 
-1. **Task.** Read the project first, its stack and its content; save the design document as `DESIGN.md` at the root of the project, so later sessions keep the look; download the theme's files; design the project's own screens with it; ask nothing the document answers. No framework is imposed. Names, texts, and figures of the preview are never carried over.
-2. **Tokens.** The exact values of the look: colours, type, spacing, corners, borders, shadows, motion.
+1. **Task.** Read the project first, its stack and its content, or, where the project is still empty, what its owner asked for; save the design document as `DESIGN.md` at the root of the project, so later sessions keep the look; download the theme's files; design the project's own screens with it; ask nothing the document answers. No framework is imposed. Names, texts, and figures of the preview are never carried over.
+2. **Tokens.** The exact values of the look: colours, type, spacing, corners, borders, shadows, motion. Every name that the styles, the motion, and the scene ask for is there, with the weights and the stand-in faces of the typefaces.
 3. **Overview.** The character of the theme, what it is, and what it is not.
 4. **Colors, Typography, Layout, Elevation, Shapes.** How the tokens are applied; how a hero of this theme is composed, and how any other screen follows from it, in measures, at laptop, tablet, and phone width.
 5. **Motion.** Every movement: its trigger, what moves, distance, duration, easing, order, and its reduced form.
 6. **Voice.** How the interface speaks, briefly.
 7. **Components.** A recipe for each core component with its states, and the rule by which a component that is not listed is made.
-8. **The scene.** Where the theme has one: its source, its files, its still form, and how to choose, for the project at hand, what stands in it. Where the scene is meant to look real, also the techniques that make it so: what each one shows, its form on a large screen, and its lighter form on a phone.
+8. **The scene.** Where the theme has one: its source, its files, and the code that starts it, rests it, and makes it lighter; how its still is photographed from the scene itself; how to choose, for the project at hand, what stands in it; and which of its controls go along: one that belongs to the scene (its light) always does, one that belonged to the preview's application only where the project has a choice of that kind. Where the scene is meant to look real, also the techniques that make it so: what each one shows, its form on a large screen, and its lighter form on a phone.
 9. **Do's and Don'ts.** What keeps the theme itself, and the mistakes agents make with it.
 10. **Build order and checklist.** The order to build in, and at least 20 checks with a yes or no answer that the agent runs before it says it is done.
 
@@ -111,7 +111,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 | NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
 | NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
-| NFR-06 | Prompt size | At most 75,000 characters, about 20,000 tokens |
+| NFR-06 | Prompt size | At most 90,000 characters, about 24,000 tokens, and no part an agent has no use for |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with the grid in place of the canvas and stills in place of live 3D |
 | NFR-08 | Weight | A preview at most 3.5 MB for the desktop view and 2.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
 | NFR-09 | Privacy | No account, no cookie, no advertisement. Visits are counted by Cloudflare Web Analytics, which sets no cookie and tells no one person from another; nothing else is requested from another party |

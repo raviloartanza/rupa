@@ -65,14 +65,13 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
   | Roughness map, normal mapping | The grain of metal and wood | Maps of at most 1024 px | Maps of 512 px, one value of roughness |
   | Solid noise and pattern from position | The stone foot as one block of travertine; the fine knurl of the dial | Computed | The same |
   | Clearcoat | Lacquer over the metal | Yes | A smoother surface instead |
-  | Subsurface scattering | Light inside the opal shade | Computed | An emissive light that wraps the shade |
+  | Subsurface scattering | Light inside the opal shade | An emissive light that wraps the shade | The same |
   | Soft shadows | The only light throws them | 1024 | 512 |
   | Contact shadow | Things rest on the table | A blurred blob under each | The same |
-  | Ambient occlusion | Corners darken | Computed, half size | The blobs alone |
   | Emissive bloom | The filament glows | Computed | A halo sprite |
   | Depth of field | The workshop lies behind | Computed | A plain wall; nothing sharp far off |
 
-  Left out: caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them.
+  Left out: caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; computed ambient occlusion and computed subsurface scattering, because beside a picture without them nobody sees the difference, and they cost frames.
 
 ### Toy World
 
