@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { hexToOklch } from "../../src/engine/colour";
 import { designDocument } from "../../src/engine/document";
 import { prompt } from "../../src/engine/prompt";
 import { resolve } from "../../src/engine/resolve";
@@ -184,6 +185,38 @@ test("gives the design document as a file, and the address of the look", async (
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${address}?palette=sage`, page.url()).href);
 });
 
+// Safari throws on the hundredth write of the address within a few seconds.
+test("follows a drag over the own colour without writing the address at every move", async ({ page }) => {
+  await page.addInitScript(() => {
+    const write = history.replaceState.bind(history);
+    const counted = window as unknown as { writes: number };
+    counted.writes = 0;
+    history.replaceState = (...args) => {
+      counted.writes++;
+      write(...args);
+    };
+  });
+  await open(page);
+  if (phone(page)) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+  await page.getByRole("button", { name: "Your own colour" }).click();
+  const field = page.getByRole("slider", { name: "Lightness and strength" });
+  // The menu slides into place: it is aimed at once it has stopped.
+  await field.click({ trial: true });
+  const box = (await field.boundingBox())!;
+  const writes = () => page.evaluate(() => (window as unknown as { writes: number }).writes);
+  const before = await writes();
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20, { steps: 120 });
+  await page.mouse.up();
+  const hex = await page.getByRole("textbox", { name: "Hex" }).inputValue();
+  // The address and the theme arrive at where the drag ended.
+  await expect(page).toHaveURL(`${address}?own=${hex.slice(1)}`);
+  await expect.poll(() => token(page, "color-accent")).toBe(resolve(theme, { palette: { own: hexToOklch(hex) }, pair: "plain" })["color-accent"]);
+  // A write for the press, one for where it ended, and Next.js writes once after each.
+  expect((await writes()) - before).toBeLessThan(20);
+});
+
 test("shows the desktop view and the mobile view, and on a phone the mobile view alone", async ({ page }) => {
   await open(page);
   const views = dock(page).getByRole("group", { name: "View" });
@@ -288,6 +321,13 @@ test("reaches every control by keyboard, each with a ring around it", async ({ p
   expect([...reached]).toEqual(expect.arrayContaining(["Back to the gallery", "Copy prompt"]));
 });
 
+// A theme has many controls of its own: the page's come before all of them.
+test("reaches the dock by keyboard before the theme", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("Tab");
+  await expect(dock(page).getByRole("link", { name: "Back to the gallery" })).toBeFocused();
+});
+
 test("moves nothing by itself for a visitor who asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
@@ -298,4 +338,22 @@ test("has the not-found page for a theme there is not", async ({ page }) => {
   const answer = await page.goto("/themes/no-such-theme");
   expect(answer!.status()).toBe(404);
   await expect(page.getByText("This page does not exist.")).toBeVisible();
+});
+
+test.describe("before the script has run", () => {
+  test.use({ javaScriptEnabled: false });
+
+  // The page's largest words are the dock's: a slow phone must not wait for the script to see them.
+  test("stands with its dock already there", async ({ page }) => {
+    await page.goto(address);
+    const copy = dock(page).getByRole("button", { name: "Copy prompt" });
+    await expect(copy).toBeVisible();
+    await expect(dock(page).getByRole("link", { name: "Back to the gallery" })).toBeVisible();
+    const { width } = page.viewportSize()!;
+    const box = (await copy.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(await dock(page).evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+  });
 });

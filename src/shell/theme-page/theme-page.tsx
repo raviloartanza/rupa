@@ -1,8 +1,9 @@
 "use client";
 
 // The page of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
-// and the dock over it. The look is the address's and this browser's storage's; the frame is
-// told of each change by message and never loaded again (docs/ARCHITECTURE.md, Data Flow).
+// and the dock over it. The look is read from the address, else from this browser's storage,
+// and written back to both; the frame is told of each change by message and never loaded
+// again (docs/ARCHITECTURE.md, Data Flow).
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
@@ -14,7 +15,7 @@ import { prompt } from "../../engine/prompt";
 import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
-import { announce, useClient } from "../use-client";
+import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
 import { reachedFromInside, releasePreview, takePreview } from "./handoff";
 import { addressOf, initialLook, lookKey, stored } from "./look";
@@ -27,6 +28,9 @@ const SERVER = "server";
 const PATIENCE = 4000;
 /** How long the cover takes to give way, and how long a message stays. */
 const [GIVES_WAY, STAYS] = [240, 4000];
+/** A change that follows the last one this soon is written to the address once the changes
+    stop: Safari refuses a hundred writes within a few seconds. */
+const QUIET = 250;
 
 const kept = (slug: string) => {
   try {
@@ -41,8 +45,14 @@ type Note = { text: string; error?: boolean; times: number };
 export function ThemePage({ theme, previews }: { theme: Theme; previews: Previews }) {
   const router = useRouter();
   const read = useClient<string>(() => `${window.location.search}\n${kept(theme.slug) ?? ""}`, SERVER);
-  const [search, storage] = read.split("\n");
-  const look = read === SERVER ? undefined : initialLook(theme, search, storage || null);
+  // The page is built without knowing either, so its dock comes with it in the default look.
+  const [served] = useState(() => read === SERVER);
+  const [look, setLook] = useState<Look>();
+  // Both are read once: from then on the page holds the look and writes it back to them.
+  if (!look && read !== SERVER) {
+    const [search, storage] = read.split("\n");
+    setLook(initialLook(theme, search, storage || null));
+  }
   const tokens = look && resolve(theme, look);
   const isDefault = !!look && stored(theme, look) === null;
 
@@ -67,6 +77,8 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
   const fetching = useRef<Promise<Pattern>>(undefined);
   /** The next look comes in from the dock upward, rather than at once. */
   const spread = useRef(false);
+  /** When the look last changed, and the write of the address that waits. */
+  const address = useRef({ changed: -QUIET, later: 0 });
 
   // The frame is given the look of the first reading; later ones reach it by message.
   if (look && source === undefined) {
@@ -76,10 +88,10 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
 
   const tell = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, window.location.origin), []);
 
-  /** Keeps a look: in the address, without a history entry, and in storage. */
+  /** Keeps a look: in storage, and in the address without a history entry. */
   const keep = useCallback(
     (next: Look) => {
-      window.history.replaceState(null, "", addressOf(theme, next));
+      setLook(next);
       try {
         const value = stored(theme, next);
         if (value) window.localStorage.setItem(lookKey(theme.slug), value);
@@ -87,10 +99,22 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
       } catch {
         // Refused storage: the address still holds the look.
       }
-      announce();
+      // A drag changes the look many times a second; one change by itself is written at once.
+      const write = () => window.history.replaceState(null, "", addressOf(theme, next));
+      const now = performance.now();
+      const soon = now - address.current.changed < QUIET;
+      address.current.changed = now;
+      window.clearTimeout(address.current.later);
+      if (soon) address.current.later = window.setTimeout(write, QUIET);
+      else write();
     },
     [theme],
   );
+  // A write that waits must not land on the page that comes after this one.
+  useEffect(() => {
+    const waiting = address.current;
+    return () => window.clearTimeout(waiting.later);
+  }, []);
 
   // What the page opened with is written to both, so that they say the same.
   const written = useRef(false);
@@ -110,9 +134,9 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
 
   useEffect(() => {
     if (look) tell({ type: "rupa:look", look, spread: spread.current && !calm });
-    // The look is read anew on each render; what it was read from is what changes it.
+    // A change of the motion preference alone sends nothing anew.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [read, tell]);
+  }, [look, tell]);
   useEffect(() => {
     tell({ type: "rupa:pause", paused });
   }, [paused, tell]);
@@ -284,6 +308,29 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
       <p className="sr-only">
         A theme for your application, shown on an invented one: {theme.application}. {theme.traits.join(", ")}.
       </p>
+      {/* The page's own controls come before the theme's in the order of the keyboard. */}
+      {(served || look) && (
+        <Dock
+          theme={theme}
+          served={served}
+          look={look ?? defaultLook(theme)}
+          isDefault={!look || isDefault}
+          phone={phone}
+          view={chosenView}
+          paused={paused}
+          hidden={hidden}
+          copying={copying}
+          onLook={choose}
+          onDefault={() => choose(defaultLook(theme), true)}
+          onView={chooseView}
+          onPause={() => setPaused((was) => !was)}
+          onHide={setHidden}
+          onBack={onBack}
+          onCopy={copyPrompt}
+          onLink={copyLink}
+          onDownload={download}
+        />
+      )}
       <div className="stage">
         {source && <iframe ref={frame} src={source} title={`${theme.name}, ${view} view`} />}
         {covered && (
@@ -311,27 +358,6 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
           </div>
         )}
       </div>
-      {look && (
-        <Dock
-          theme={theme}
-          look={look}
-          isDefault={isDefault}
-          phone={phone}
-          view={chosenView}
-          paused={paused}
-          hidden={hidden}
-          copying={copying}
-          onLook={choose}
-          onDefault={() => choose(defaultLook(theme), true)}
-          onView={chooseView}
-          onPause={() => setPaused((was) => !was)}
-          onHide={setHidden}
-          onBack={onBack}
-          onCopy={copyPrompt}
-          onLink={copyLink}
-          onDownload={download}
-        />
-      )}
       <p className="note" role="status" data-error={note?.error || undefined} data-shown={!!note?.text || undefined}>
         {note?.text}
       </p>

@@ -69,6 +69,13 @@
   border-radius: 28px;
   box-shadow: 0 30px 80px -30px light-dark(oklch(0.17 0.008 50 / 0.45), oklch(0 0 0 / 0.7));
 }
+/* Named too, so that they stay over the stage while it moves. */
+.dock {
+  view-transition-name: theme-dock;
+}
+.note {
+  view-transition-name: theme-note;
+}
 ::view-transition-group(theme-stage) {
   animation-duration: var(--transition-duration-breathe);
   animation-timing-function: var(--ease-settle);
@@ -92,6 +99,16 @@
 }
 .dock[data-hidden] {
   pointer-events: none;
+}
+/* Until the script has measured the capsule, a dock that came with the page stands on a
+   plain one of the same shape. */
+.dock[data-served]:not([data-placed]) {
+  border-radius: 999px;
+  background: var(--color-raised);
+  box-shadow: 0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
+}
+.dock[data-served]:not([data-placed]) .capsule {
+  display: none;
 }
 .capsule {
   position: absolute;
@@ -153,7 +170,7 @@
     visibility 0s;
 }
 .dock[data-hidden] .dock-row > *,
-.dock:not([data-placed]) .dock-row > * {
+.dock:not([data-placed], [data-served]) .dock-row > * {
   opacity: 0;
   translate: 0 4px;
   visibility: hidden;
@@ -768,6 +785,16 @@
   }
   [data-tip]::after {
     display: none;
+  }
+  /* A dock that came with the page was built for a wide window: it shows what the bar of a
+     phone has, and holds the room of the two buttons that come with the script. */
+  .dock[data-served]:not([data-placed]) :is(.dock-name, .divide, .row-break, .views, .part-extras) {
+    display: none;
+  }
+  .dock[data-served]:not([data-placed]) :is(.part-palette, .part-last) {
+    width: 44px;
+    overflow: hidden;
+    visibility: hidden;
   }
 }
 

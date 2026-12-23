@@ -18,6 +18,8 @@ export type Copying = { state: "ready" | "copying" | "copied"; times: number };
 
 type Props = {
   theme: Theme;
+  /** The dock came with the page, before the script ran. */
+  served: boolean;
   look: Look;
   isDefault: boolean;
   phone: boolean;
@@ -41,8 +43,8 @@ const at = (place: number) => ({ "--place": place }) as CSSProperties;
 
 const VIEWS = { desktop: ["Desktop", Monitor], mobile: ["Mobile", Smartphone] } as const;
 
-export function Dock({ theme, look, isDefault, phone, view, paused, hidden, copying, ...on }: Props) {
-  const dock = useCapsule(hidden);
+export function Dock({ theme, served, look, isDefault, phone, view, paused, hidden, copying, ...on }: Props) {
+  const dock = useCapsule(hidden, served);
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;
@@ -76,7 +78,7 @@ export function Dock({ theme, look, isDefault, phone, view, paused, hidden, copy
 
   return (
     <>
-      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-hidden={hidden || undefined}>
+      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined}>
         <div className="capsule" aria-hidden="true">
           <i />
           <i />
@@ -90,7 +92,7 @@ export function Dock({ theme, look, isDefault, phone, view, paused, hidden, copy
             {!phone && <span className="dock-name">{theme.name}</span>}
           </div>
           {!phone && divide}
-          <div className="part" style={at(1)}>
+          <div className="part part-palette" style={at(1)}>
             {phone ? (
               <button type="button" className="quiet" popoverTarget="palette" aria-label={`Palette: ${paletteName}`}>
                 <span className="disc-mark" style={discOf(theme, look.palette)} />
@@ -120,7 +122,7 @@ export function Dock({ theme, look, isDefault, phone, view, paused, hidden, copy
                 })}
               </fieldset>
               {divide}
-              <div className="part" style={at(4)}>
+              <div className="part part-extras" style={at(4)}>
                 {extras}
               </div>
               {divide}
@@ -134,7 +136,7 @@ export function Dock({ theme, look, isDefault, phone, view, paused, hidden, copy
               {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
             </button>
           </div>
-          <div className="part" style={at(6)}>
+          <div className="part part-last" style={at(6)}>
             {phone ? (
               <button type="button" className="quiet" popoverTarget="more" aria-label="More">
                 <Ellipsis size={18} strokeWidth={1.5} aria-hidden="true" />

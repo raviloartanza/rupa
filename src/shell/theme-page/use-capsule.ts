@@ -8,7 +8,8 @@ import { useLayoutEffect, useRef } from "react";
 
 const BUTTON = 44;
 
-export function useCapsule(hidden: boolean) {
+/** `served`: the dock stood open before the script ran, so it has no drop to grow from. */
+export function useCapsule(hidden: boolean, served: boolean) {
   const dock = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -40,7 +41,7 @@ export function useCapsule(hidden: boolean) {
     const settle = () => place(hidden ? "button" : "open");
     let frame = 0;
     if (element.dataset.placed === undefined) {
-      place("seed");
+      place(served ? "open" : "seed");
       frame = requestAnimationFrame(() => {
         element.dataset.placed = "";
         settle();
@@ -59,7 +60,7 @@ export function useCapsule(hidden: boolean) {
       watch.disconnect();
       window.removeEventListener("resize", settle);
     };
-  }, [hidden]);
+  }, [hidden, served]);
 
   return dock;
 }
