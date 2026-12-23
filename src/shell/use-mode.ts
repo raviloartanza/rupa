@@ -2,12 +2,18 @@
 import { MODE_KEY, readMode, type Mode } from "./mode";
 import { announce, useClient } from "./use-client";
 
-/** What the root wears now, which stays right when storage is refused. */
-const worn = (): Mode => readMode(document.documentElement.dataset.mode);
+/** The last choice made here, which stands before the root has changed to it. */
+let chosen: Mode | undefined;
 
-export const useMode = (): Mode => useClient(worn, "system");
+/** The choice, or what the root wears, which stays right when storage is refused. */
+const current = (): Mode => chosen ?? readMode(document.documentElement.dataset.mode);
+
+export const useMode = (): Mode => useClient(current, "system");
 
 export function setMode(mode: Mode) {
+  // Said at once: a radio whose value waits for the transition springs back under the finger.
+  chosen = mode;
+  announce();
   const apply = () => {
     if (mode === "system") delete document.documentElement.dataset.mode;
     else document.documentElement.dataset.mode = mode;
@@ -17,7 +23,6 @@ export function setMode(mode: Mode) {
     } catch {
       // A browser that refuses storage still works; it just forgets.
     }
-    announce();
   };
   // The light of the whole room changes over time where the browser can, and at once where
   // it cannot or the visitor asks for less motion.

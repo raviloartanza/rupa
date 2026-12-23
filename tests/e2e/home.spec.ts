@@ -66,6 +66,18 @@ test("wears the mode the visitor chooses, keeps it, and goes back to the system'
   expect(await page.evaluate(() => localStorage.getItem("rupa.mode"))).toBeNull();
 });
 
+// The colours change in a view transition, whose callback runs a frame or more later. The
+// choice itself has to stand at once, or the pressed radio springs back under the finger.
+test("keeps the chosen mode on while the light is still changing", async ({ page }) => {
+  await page.addInitScript(() => {
+    document.startViewTransition = ((apply: () => void) => void setTimeout(apply, 2000)) as never;
+  });
+  await page.goto("/");
+  const radio = page.getByRole("group", { name: "Mode" }).getByRole("radio", { name: "Dark" });
+  await radio.click();
+  expect(await radio.isChecked()).toBe(true);
+});
+
 test("sets its text in Antonio and Instrument Sans, self-hosted", async ({ page }) => {
   await page.goto("/");
   const font = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
