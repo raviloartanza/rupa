@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { SettingName } from "../../src/engine/types";
 import { themes } from "../../src/themes";
-import { openRoom, sheet, TITLES, turnTo } from "./room";
+import { dye, openRoom, sheet, TITLES, turnTo } from "./room";
 
 /** A theme with a lock, so that the sewn-shut setting is measured with the rest. */
 const locked = themes.find((theme) => theme.locks.corners)!;
@@ -161,3 +161,93 @@ for (const percent of [150, 200]) {
     }
   });
 }
+
+// What makes room for large text moves nothing at the usual size (DESIGN.md, Layout:
+// Fitting room).
+test.describe("at the usual text size", () => {
+  const boxes = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((all) =>
+      all.map((el) => {
+        const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      }),
+    );
+
+  test("beside the frame the foot says its three buttons in words, in one row", async ({ page }, { project }) => {
+    test.skip(project.name !== "laptop", "the foot beside the frame");
+    for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768]]) {
+      await page.setViewportSize({ width, height });
+      await openRoom(page, `/themes/${locked.slug}`);
+      for (const words of ["Read prompt", "Download DESIGN.md", "Copy link"]) {
+        await expect(page.locator(".alterations .take-label", { hasText: words }), `${width}x${height}`).toBeVisible();
+      }
+      const found = await page.locator(".alterations .take-beside .button").evaluateAll((all) =>
+        all.map((button) => {
+          const own = button.getBoundingClientRect();
+          const foot = button.closest(".take")!.getBoundingClientRect();
+          const words = button.querySelector(".take-label")!;
+          const written = words.getBoundingClientRect();
+          return {
+            top: Math.round(own.top),
+            // Whole: on one line, within its button, and the button within the foot.
+            whole:
+              words.getClientRects().length === 1 &&
+              written.left >= own.left && written.right <= own.right && written.top >= own.top && written.bottom <= own.bottom &&
+              own.left >= foot.left && own.right <= foot.right,
+          };
+        }),
+      );
+      expect(new Set(found.map((button) => button.top)).size, `${width}x${height}`).toBe(1);
+      expect(found.filter((button) => !button.whole), `${width}x${height}`).toEqual([]);
+    }
+  });
+
+  test("the bar is 56 px, with its switches and words as drawn", async ({ page }, { project }) => {
+    test.skip(project.name === "phone", "there the bar takes two rows");
+    await openRoom(page, `/themes/${locked.slug}`);
+    expect((await boxes(page, ".room-bar"))[0].height).toBe(56);
+    if (project.name === "tablet") {
+      expect((await boxes(page, ".alterations .copy-button"))[0].height).toBe(44);
+      return;
+    }
+    expect((await boxes(page, ".room-bar .switch-option")).map((option) => option.height)).toEqual([36, 36, 36, 36]);
+    for (const [width, fullSize, mood] of [[1280, true, true], [1279, false, true], [1024, false, true], [1000, false, false]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(page.locator(".room-full .bar-label"), `${width}`).toBeVisible({ visible: fullSize });
+      await expect(page.locator(".room-name p"), `${width}`).toBeVisible({ visible: mood });
+    }
+  });
+
+  test("a phone keeps its six tabs in one row, and its bar in two where it can", async ({ page }, { project }) => {
+    test.skip(project.name !== "phone", "a phone's room");
+    for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await openRoom(page, `/themes/${locked.slug}`);
+      expect(new Set((await boxes(page, ".setting-tab")).map((tab) => tab.top)).size, `${width}`).toBe(1);
+      // At 320 px the bar's controls do not fit two rows without one leaving the screen.
+      const full = (await boxes(page, ".room-bar .room-full"))[0];
+      const back = (await boxes(page, ".room-bar .room-back"))[0];
+      expect(full.right, `${width}`).toBeLessThanOrEqual(width);
+      if (width > 320) expect(full.top - back.top, `${width}`).toBeLessThan(60);
+    }
+  });
+
+  test("a phone's sheet and foot keep what they said, and where", async ({ page }, { project }) => {
+    test.skip(project.name !== "phone", "a phone's room");
+    // On its side, a phone still says what to do next.
+    await page.setViewportSize({ width: 667, height: 331 });
+    await openRoom(page, `/themes/${locked.slug}`);
+    expect((await boxes(page, ".alterations .take-said"))[0].height).toBeGreaterThan(1);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openRoom(page, `/themes/${locked.slug}`);
+    await dye(page, "#2266cc");
+    const [tabs, reset] = await Promise.all([boxes(page, ".setting-tabs"), boxes(page, ".reset-all")]);
+    expect(Math.round(reset[0].top - tabs[0].bottom)).toBe(3);
+
+    await page.getByRole("button", { name: "Read prompt" }).click();
+    await expect(sheet(page).locator(".line").first()).toBeVisible();
+    const [title, measure] = await Promise.all([boxes(page, ".pattern-title"), boxes(page, ".pattern-measure")]);
+    expect(measure[0].left).toBeGreaterThan(title[0].right);
+  });
+});

@@ -57,16 +57,23 @@
 }
 .room-bar .switch-option {
   min-width: var(--target);
-  min-height: var(--target);
+  min-height: min(2.25rem, max(36px, 1.5rem));
+}
+@media (pointer: coarse) {
+  .room-bar .switch-option {
+    min-height: var(--target);
+  }
 }
 .room-others {
   display: flex;
   grid-area: others;
   gap: 0.25rem;
 }
+/* It hangs over the bar's rule, and so adds nothing to the bar's 56 px. */
 .room-bar .cord {
   grid-area: cord;
   height: var(--bar);
+  margin-bottom: -1px;
 }
 .bar-link {
   position: relative;
@@ -1036,9 +1043,10 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     display: none;
   }
 }
-/* Where the three words would take rows of their own, each as large as "Copy prompt", as at
-   a large text size beside the frame, the signs say it, as on the phone. */
-@container take (width < 22rem) {
+/* The three words need 20.25 rem of one row. With less, as at a large text size beside the
+   frame, they would take rows of their own, each as large as "Copy prompt": there the
+   signs say it, as on the phone. */
+@container take (width < 20.5rem) {
   .take .take-beside .button svg {
     display: inline;
   }
@@ -1145,7 +1153,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 }
 /* A narrow sheet, or a large text size: the count goes under the name, and the way out
    keeps its corner. */
-@container sheet (width < 22rem) {
+@container sheet (width < 19.5rem) {
   .pattern-head {
     grid-template-areas:
       "names names close"
@@ -1427,7 +1435,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 /* ---- a bar with less room for its words --------------------------------------------- */
 
 /* By the bar's width in text, so that it holds on a narrow window and at a large text size.
-   78rem of bar is a 1280 px window at the usual size. */
+   78rem of bar, inside its padding, is a 1280 px window at the usual size. */
 @container room-bar (width < 78rem) {
   .room-full .bar-label,
   .room-others .bar-label {
@@ -1491,7 +1499,6 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   .take .copy-button {
     flex: 0 0 13rem;
     order: 1;
-    min-height: var(--touch);
   }
   .take-said {
     flex: 1 1 calc(100% - 14rem);
@@ -1620,7 +1627,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     align-self: start;
     justify-self: end;
     z-index: 2;
-    margin-right: 0.5rem;
+    margin: min(0.1875rem, 3px) 0.5rem 0 0;
     padding: 0;
   }
   .alterations-head h2 {
@@ -1634,7 +1641,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   .reset-all[aria-disabled="true"] {
     display: none;
   }
-  /* Six across, and two rows of three where a word would not fit its sixth. */
+  /* Six across. At a large text size, where a word would not fit its sixth, they take rows. */
   .setting-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -1646,10 +1653,17 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
     flex: 1 0 calc(100% / 6);
     justify-content: center;
     align-items: center;
+    min-width: 0;
     min-height: var(--target);
-    padding-inline: 0.125rem;
     font-size: min(0.875rem, 7vw);
     cursor: pointer;
+  }
+  /* 20rem is a 320 px screen at the usual size, where six still stand across. */
+  @container alterations (width < 20rem) {
+    .setting-tab {
+      min-width: auto;
+      padding-inline: 0.125rem;
+    }
   }
   .setting-tab[aria-selected="true"] {
     background: var(--color-calico);
@@ -1749,6 +1763,14 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
   }
 }
 
+/* A phone under 370 px at the usual size: the views' words stand closer, so that both
+   switches and "Full size" share a row without one leaving the screen. */
+@container room-bar (width < 22.125rem) {
+  .room-bar .switch-option {
+    padding-inline: 0.625rem;
+  }
+}
+
 /* A phone at a large text size: the neighbours move under the switches, and the name and
    the view's words take a little less, so that the bar stays in three rows. */
 @container room-bar (width < 18rem) {
@@ -1774,7 +1796,7 @@ html[data-travel="previous"]::view-transition-image-pair(lift) {
 
 /* Where the text is large for the window, the line that only says what comes next gives its
    room to the settings. It is still read out. */
-@media (max-width: 767px) and (max-height: 22rem) {
+@media (max-width: 767px) and (max-height: 22rem) and (orientation: portrait) {
   .take-said:not([data-news]),
   .pattern-changes > .text-ink-soft {
     position: absolute;
