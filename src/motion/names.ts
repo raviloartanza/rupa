@@ -12,3 +12,6 @@ export const CURVE = {
 
 /** The contents of a breathing bar fade in this far apart (DESIGN.md, Effects). */
 export const BREATHE_EACH = 0.03;
+
+/** Gathering: each thing starts this long after the one before, and the last no later. */
+export const GATHER = { each: 0.025, most: 0.4 };

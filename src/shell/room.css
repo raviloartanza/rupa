@@ -1,0 +1,37 @@
+/* Where the canvas stands: the whole window, behind the shell's pages. */
+
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  /* The canvas takes its colours and typefaces from the shell (canvas.module.css). */
+  --canvas-ground: var(--color-ground);
+  --canvas-ink: var(--color-ink);
+  --canvas-ink-soft: var(--color-ink-soft);
+  --canvas-font: var(--face-instrument);
+  --canvas-mono: var(--face-geist-mono);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    visibility 0s var(--transition-duration-small);
+}
+.room[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+/* In front of a theme's page for a moment, on the way back to the gallery. */
+.room[data-cover] {
+  z-index: 40;
+}
+.room-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    transition: none;
+  }
+}

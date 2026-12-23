@@ -3,6 +3,7 @@
 // software. There the grid and its stills stay.
 
 import { drawnInSoftware } from "../frame/capability";
+import type { CanvasHandle } from "./types";
 
 export type Refusal = "no-webgl" | "saves-data" | "forced-colours" | "software";
 
@@ -27,6 +28,10 @@ export function refusal({ webgl, savesData, forcedColours, trusted }: Facts): Re
 declare global {
   interface Window {
     __rupaGraphicsCard?: boolean;
+    /** Off where a test draws in software, so that slow frames do not send it to the grid. */
+    __rupaGovernor?: boolean;
+    /** The canvas, for such a test to look at. */
+    __rupaCanvas?: CanvasHandle;
   }
 }
 

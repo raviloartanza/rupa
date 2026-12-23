@@ -5,6 +5,8 @@ import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { CURVE as NAMED_CURVES, DURATION as NAMED } from "../motion/names";
 
+export { GATHER } from "../motion/names";
+
 export const DURATION = {
   ...NAMED,
   /** "Pick for me": the room rushes past and slows like a wheel. */
@@ -27,9 +29,6 @@ export const FLARE = { strength: 0.9, ease: "power2.inOut" };
 
 /** How hard the spring of a glide pulls: to a panel after a touch, and where a throw was aimed. */
 export const SPRING = { snap: 8, free: 9 };
-
-/** Gathering: each panel starts this long after the one before, and the last no later. */
-export const GATHER = { each: 0.025, most: 0.4 };
 
 /** The opening: panels light one after another from the middle out, 1.5 s in all. While the
     sentence stands, those behind it are held at this light, and the one directly behind it

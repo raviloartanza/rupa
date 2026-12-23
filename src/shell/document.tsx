@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { antonio, geistMono, instrument } from "./fonts";
+import { comingScript } from "./gallery/arrangement";
 import { MODE_SCRIPT } from "./mode";
 
 const faces = [antonio, instrument, geistMono].map((face) => face.variable).join(" ");
@@ -17,6 +18,9 @@ export function ShellDocument({ children }: { children: ReactNode }) {
         {/* A chosen mode has to be in place before the first paint. The script is a constant of our own. */}
         {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+        {/* The served grid waits where the canvas is about to take over. A constant of our own too. */}
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
+        <script dangerouslySetInnerHTML={{ __html: comingScript }} />
       </head>
       <body className="type-body bg-ground text-ink antialiased">{children}</body>
     </html>

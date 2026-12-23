@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShellDocument } from "@/shell/document";
+import { RoomProvider } from "@/shell/room";
 import { SITE_URL } from "@/site";
 import "../globals.css";
 
@@ -16,5 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <ShellDocument>{children}</ShellDocument>;
+  // The room stands behind every page of the shell, so that the canvas outlives the trip
+  // into a theme's page.
+  return (
+    <ShellDocument>
+      <RoomProvider>{children}</RoomProvider>
+    </ShellDocument>
+  );
 }

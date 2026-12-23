@@ -15,6 +15,7 @@ import { prompt } from "../../engine/prompt";
 import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
+import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
 import { reachedFromInside, releasePreview, takePreview } from "./handoff";
@@ -44,6 +45,7 @@ type Note = { text: string; error?: boolean; times: number };
 
 export function ThemePage({ theme, previews }: { theme: Theme; previews: Previews }) {
   const router = useRouter();
+  const room = useRoom();
   const read = useClient<string>(() => `${window.location.search}\n${kept(theme.slug) ?? ""}`, SERVER);
   // The page is built without knowing either, so its dock comes with it in the default look.
   const [served] = useState(() => read === SERVER);
@@ -141,11 +143,22 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
     tell({ type: "rupa:pause", paused });
   }, [paused, tell]);
 
-  const back = useCallback(() => (reachedFromInside() ? window.history.back() : router.push("/")), [router]);
+  // The canvas sleeps under this page, ready for the way back.
+  const visit = room?.visit;
+  useEffect(() => visit?.(theme.slug), [visit, theme.slug]);
+  // It comes back over the page before the page goes, so that nothing is cut.
+  const cover = room?.cover;
+  const leaving = useRef(false);
+  const retrace = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    void (cover?.() ?? Promise.resolve()).then(() => window.history.back());
+  }, [cover]);
+  const back = useCallback(() => (reachedFromInside() ? retrace() : router.push("/")), [router, retrace]);
   const onBack = (event: MouseEvent) => {
     if (!reachedFromInside() || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    window.history.back();
+    retrace();
   };
 
   // --- What the frame says, and the two keys, wherever they are pressed.

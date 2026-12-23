@@ -1,16 +1,11 @@
-import { Brand } from "@/shell/brand";
-import { ModeSwitch } from "@/shell/mode-switch";
+import type { Metadata } from "next";
+import { entriesOf } from "@/shell/gallery/entries";
+import { Gallery } from "@/shell/gallery/gallery";
+import { previewsOf, shown } from "@/themes";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** The gallery: served as the grid, with every theme a link with its still (PRD, FR-03). */
 export default function Home() {
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-6 py-5">
-        <Brand />
-        <ModeSwitch />
-      </header>
-      <main className="flex flex-1 items-center justify-center px-6 pb-28">
-        <h1 className="type-display max-w-[clamp(20rem,54vw,50rem)] text-center text-balance">Pick a look. Your agent builds it.</h1>
-      </main>
-    </div>
-  );
+  return <Gallery entries={entriesOf(shown, previewsOf)} />;
 }

@@ -1,0 +1,958 @@
+/* The gallery (DESIGN.md, Gallery canvas and grid, Navbar, Interface Components): the
+   sentence, the grid, the capsule that floats over both, and its menus and sheets. The
+   canvas itself stands behind, in the room (shell/room.css). */
+
+/* The accent of the theme in front, which the room takes slowly (DESIGN.md, Color). */
+@property --light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.gallery {
+  /* Over the room, which is behind every page. */
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  /* What floats casts a shadow in mode Light alone. */
+  --float: 0 0 0 1px var(--color-line), 0 16px 32px -12px light-dark(oklch(0.17 0.008 50 / 0.22), transparent);
+  transition: --light var(--transition-duration-light) var(--ease-settle);
+}
+/* The grid stands in the same room, faintly lit by the theme that is rested on. */
+.gallery:is([data-view="served"], [data-view="grid"])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(70% 46% at 50% -6%, color-mix(in oklab, var(--light) 20%, transparent), transparent 72%);
+}
+html:has(.gallery[data-view="canvas"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* --- The opening sentence ------------------------------------------------------------ */
+.opening {
+  padding: clamp(112px, 17vh, 176px) 24px clamp(32px, 6vh, 64px);
+  text-align: center;
+}
+.opening > * {
+  margin: 0 auto;
+  text-wrap: balance;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+.opening h1 {
+  max-width: clamp(20rem, 62vw, 60rem);
+}
+.opening p {
+  max-width: 34rem;
+  margin-top: 20px;
+  color: var(--color-ink-soft);
+}
+
+/* While the canvas is what is seen, the sentence of a first visit stands in the middle of
+   the dark room; at other times it is for those who do not see the room. */
+html[data-canvas="coming"] .gallery[data-view="served"] .opening,
+.gallery:is([data-view="coming"], [data-view="canvas"]) .opening {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+.gallery:is([data-view="coming"], [data-view="canvas"]) .opening > * {
+  text-shadow: 0 0 28px var(--color-ground), 0 0 8px var(--color-ground);
+}
+html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .opening > *,
+.gallery:is([data-view="coming"], [data-view="canvas"], [data-view="to-canvas"][data-ready]):not([data-first]) .opening > * {
+  opacity: 0;
+}
+/* Under the open sheet of a tablet or a phone, the sentence moves down to where it is read. */
+@media (max-width: 1023px) {
+  html[data-canvas="coming"] .gallery[data-view="served"] .opening,
+  .gallery:is([data-view="coming"], [data-view="canvas"]) .opening {
+    transition: translate var(--transition-duration-breathe) var(--ease-settle);
+  }
+  .gallery[data-sheet]:is([data-view="coming"], [data-view="canvas"]) .opening,
+  .gallery[data-sheet][data-view="canvas"] .nothing {
+    translate: 0 14dvh;
+  }
+}
+@media (max-width: 767px) {
+  .gallery[data-sheet]:is([data-view="coming"], [data-view="canvas"]) .opening,
+  .gallery[data-sheet][data-view="canvas"] .nothing {
+    translate: 0 28dvh;
+  }
+}
+
+/* At the first movement it dissolves into light. */
+.gallery[data-dissolve][data-view="canvas"] .opening > * {
+  animation: dissolve var(--transition-duration-light) var(--ease-settle) both;
+}
+.gallery[data-dissolve][data-view="canvas"] .opening::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(90vw, 960px);
+  aspect-ratio: 2 / 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ink) 24%, transparent), color-mix(in oklab, var(--light) 16%, transparent) 55%, transparent);
+  animation: flare var(--transition-duration-light) var(--ease-settle) both;
+}
+@keyframes dissolve {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* --- Nothing found -------------------------------------------------------------------- */
+.nothing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 24px 112px;
+  text-align: center;
+  animation: rise var(--transition-duration-light) var(--ease-settle) both;
+}
+.nothing p {
+  margin: 0;
+}
+.gallery[data-view="canvas"] .nothing {
+  position: fixed;
+  inset: 0;
+  justify-content: center;
+  padding-bottom: 24px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+/* --- The grid -------------------------------------------------------------------------- */
+/* Centred, so that a row that is not full, and a gallery of one or three themes, stand in
+   the middle of the room. */
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  --columns: 3;
+  gap: 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 32px 112px;
+  list-style: none;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+.themes li {
+  width: calc((100% - (var(--columns) - 1) * var(--between, 32px)) / var(--columns));
+}
+.themes li[data-out] {
+  display: none;
+}
+.themes a {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-panel);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+/* The light a theme throws when it is rested on. */
+.themes a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 12%;
+  right: 8%;
+  left: 8%;
+  height: 62%;
+  border-radius: 50%;
+  background: var(--accent);
+  filter: blur(44px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-duration-light) var(--ease-settle);
+}
+.picture-box {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 12px;
+  border-radius: var(--radius-panel);
+  /* The dark slab that stands while a picture loads. */
+  background: color-mix(in oklab, var(--color-black) 90%, var(--color-white));
+  box-shadow: 0 22px 40px -24px light-dark(oklch(0.17 0.008 50 / 0.55), transparent);
+  transition:
+    transform var(--transition-duration-small) var(--ease-settle),
+    opacity var(--transition-duration-light) var(--ease-settle);
+}
+.picture-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--color-white) 10%, transparent) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: sheen 2.4s var(--ease-travel) 4;
+}
+@keyframes sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+/* The lit edge of a slab. */
+.picture-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-white) 14%, transparent);
+  pointer-events: none;
+}
+.picture-box picture,
+.picture-box img,
+.picture-box video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.picture-box picture {
+  position: relative;
+}
+.picture-box video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+.picture-box video[data-moving] {
+  opacity: 1;
+}
+.themes a:focus-visible .picture-box,
+.themes li[data-picked] .picture-box {
+  transform: translateY(-4px);
+}
+.themes a:focus-visible::before,
+.themes li[data-picked] a::before {
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .themes a:hover .picture-box {
+    transform: translateY(-4px);
+  }
+  .themes a:hover::before {
+    opacity: 0.6;
+  }
+  /* The others give the room to the one that is pointed at. */
+  .themes:has(a:hover) a:not(:hover) .picture-box {
+    opacity: 0.6;
+  }
+}
+.themes a:active .picture-box {
+  transform: translateY(-1px) scale(0.99);
+}
+.panel-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 550 1rem/1.3 var(--face-instrument);
+}
+.mark {
+  padding: 0 8px;
+  border: 1px solid var(--color-edge);
+  border-radius: 999px;
+}
+.panel-kinds {
+  margin-top: 4px;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 1023px) {
+  .themes {
+    --columns: 2;
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 767px) {
+  .themes {
+    --between: 16px;
+    gap: 24px 16px;
+    padding: 0 16px 72px;
+  }
+  .picture-box {
+    aspect-ratio: 540 / 1168;
+  }
+}
+
+/* Where the canvas is coming, the served grid waits out of sight; it comes back by itself
+   if the canvas never does. */
+html[data-canvas="coming"] .gallery[data-view="served"] .themes,
+.gallery[data-view="coming"] .themes {
+  opacity: 0;
+  pointer-events: none;
+  animation: appear 0s linear 8s forwards;
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* While the canvas stands, the list is kept for the keyboard and for who does not see. */
+.gallery[data-view="canvas"] .themes {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  padding-top: 112px;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Where the canvas stands, a hand on the room goes through the page to it: only what is
+   drawn over the room is pressed. */
+.gallery:is([data-view="canvas"], [data-view="to-grid"], [data-view="to-canvas"][data-ready]) {
+  pointer-events: none;
+}
+.gallery[data-view="canvas"] .nothing button,
+.gallery .sheet {
+  pointer-events: auto;
+}
+/* The panels are flying to the grid's places, or out of them. */
+.gallery[data-view="to-grid"] .themes {
+  opacity: 0;
+  transition: none;
+}
+/* The sentence comes to its place above them once they have landed. */
+.gallery[data-view="to-grid"] .opening > * {
+  opacity: 0;
+}
+.gallery[data-view="to-canvas"][data-ready] .themes {
+  opacity: 0;
+}
+
+/* --- Controls -------------------------------------------------------------------------- */
+.pill,
+.chip,
+.nav-icon,
+.nav-small {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: 500 0.9375rem/1.3 var(--face-instrument);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-duration-press),
+    color var(--transition-duration-press),
+    scale var(--transition-duration-press) var(--ease-settle);
+}
+.pill,
+.nav-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+}
+.nav-icon {
+  width: 44px;
+  padding: 0;
+}
+.pill:hover:not(:disabled),
+.nav-icon:hover,
+.chip:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.pill:active:not(:disabled),
+.nav-icon:active,
+.chip:active:not(:disabled) {
+  background-color: color-mix(in oklab, var(--color-ink) 16%, transparent);
+  scale: 0.96;
+}
+.pill:disabled,
+.chip:disabled {
+  color: var(--color-ink-soft);
+  opacity: 0.5;
+  cursor: default;
+}
+.pill-main {
+  padding: 0 20px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+.pill-main:hover:not(:disabled) {
+  background-color: var(--color-ink-hover);
+}
+.pill-main:active:not(:disabled) {
+  background-color: var(--color-ink-active);
+}
+/* The thin line of the theme's light, under what is at work. */
+.navbar .pill[data-on]::after,
+.navbar .pill:has(+ :popover-open)::after,
+.nav-search:focus-within::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  left: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--light);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+.chip .type-label {
+  color: var(--color-ink-soft);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: none;
+}
+.chip:disabled {
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+/* --- The navbar ------------------------------------------------------------------------ */
+.navbar {
+  position: fixed;
+  top: 20px;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  height: 56px;
+  color: var(--color-ink);
+  pointer-events: none;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    visibility var(--transition-duration-small);
+}
+.gallery[data-flying] .navbar {
+  visibility: hidden;
+  opacity: 0;
+}
+/* The capsule: two round ends and a middle, which grow and shrink by transforms alone. */
+.nav-capsule {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 1px var(--color-line)) drop-shadow(0 12px 20px light-dark(oklch(0.17 0.008 50 / 0.16), transparent));
+}
+.nav-capsule > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  background: var(--color-raised);
+  transform-origin: 0 0;
+}
+.nav-capsule > i:first-child,
+.nav-capsule > i:last-child {
+  border-radius: 50%;
+}
+.nav-capsule > i:nth-child(2) {
+  width: 1px;
+}
+.navbar[data-placed] .nav-capsule > i {
+  transition: transform var(--transition-duration-breathe) var(--ease-settle);
+}
+.nav-small,
+.nav-full {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+.nav-small {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle) 120ms,
+    visibility 0s;
+}
+.navbar[data-open="true"] .nav-small {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--transition-duration-press),
+    visibility 0s var(--transition-duration-press);
+}
+.mode-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-edge);
+}
+.mode-dot[data-mode="light"] {
+  background: var(--color-white);
+}
+.mode-dot[data-mode="dark"] {
+  background: var(--color-black);
+}
+.mode-dot[data-mode="system"] {
+  background: linear-gradient(90deg, var(--color-white) 50%, var(--color-black) 50%);
+}
+.nav-full {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 56px;
+  padding: 0 6px 0 20px;
+  border-radius: 999px;
+}
+/* The contents come as there is room for them, a moment apart, and leave at once. */
+.nav-full > * {
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle) calc(90ms + var(--i, 0) * 30ms),
+    transform var(--transition-duration-small) var(--ease-settle) calc(90ms + var(--i, 0) * 30ms);
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.nav-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 208px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+.nav-search:has(.nav-clear) {
+  padding-right: 0;
+}
+.nav-search:focus-within {
+  outline: 2px solid var(--color-ink);
+  box-shadow: 0 0 0 4px var(--color-ground);
+}
+.nav-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink);
+  /* Under 16 px a phone enlarges the page when the field is touched. */
+  font: 500 1rem/1.3 var(--face-instrument);
+}
+.nav-search input::placeholder {
+  color: var(--color-ink-soft);
+}
+.nav-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.nav-search .type-label {
+  color: var(--color-ink-soft);
+}
+.nav-filters,
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.nav-reset {
+  color: var(--color-ink-soft);
+}
+.arrange {
+  display: flex;
+  margin: 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+.arrange label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+.arrange input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+.arrange input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.arrange label:hover {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.arrange label:has(:checked) {
+  border-color: var(--color-ink);
+  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  color: var(--color-ink);
+}
+.arrange label:has(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+.arrange label:has(:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  box-shadow: 0 0 0 4px var(--color-ground);
+}
+.sheet-name {
+  display: none;
+}
+/* The names beside the icons stand where there is room for one row with them. */
+@media (max-width: 1359px) and (min-width: 1024px) {
+  .navbar .wide {
+    display: none;
+  }
+  .nav-search {
+    width: 168px;
+  }
+  .nav-full {
+    gap: 6px;
+  }
+}
+
+/* The served page, before the script places the capsule: the open bar on a laptop, the
+   small one elsewhere, each on a ground of its own. */
+.navbar[data-open="served"] .nav-capsule {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .navbar[data-open="served"] .nav-full {
+    background: var(--color-raised);
+    box-shadow: var(--float);
+  }
+  .navbar[data-open="served"] .nav-small {
+    display: none;
+  }
+  .navbar[data-open="false"] .nav-full {
+    pointer-events: none;
+  }
+  .navbar[data-open="false"] .nav-full > * {
+    opacity: 0;
+    transform: scale(0.94);
+    transition:
+      opacity var(--transition-duration-press),
+      transform var(--transition-duration-press);
+  }
+}
+
+/* A tablet and a phone: open, the bar is a sheet that grows out of the capsule. */
+@media (max-width: 1023px) {
+  .navbar[data-open="served"] .nav-small {
+    background: var(--color-raised);
+    box-shadow: var(--float);
+  }
+  .nav-full {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 24px));
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    border-radius: var(--radius-sheet);
+    background: var(--color-raised);
+    box-shadow: var(--float);
+    transform-origin: 50% 0;
+    transition:
+      transform var(--transition-duration-breathe) var(--ease-settle),
+      opacity var(--transition-duration-small) var(--ease-settle);
+  }
+  .navbar:is([data-open="false"], [data-open="served"]) .nav-full {
+    opacity: 0;
+    transform: scale(0.34, 0.12);
+    pointer-events: none;
+  }
+  .navbar[data-open="false"] .nav-full > * {
+    opacity: 0;
+    transition: opacity var(--transition-duration-press);
+  }
+  .nav-brand {
+    padding: 0 4px;
+  }
+  .nav-search {
+    width: auto;
+  }
+  .nav-filters {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+  .nav-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-row > .type-label {
+    color: var(--color-ink-soft);
+  }
+  /* A row of labels runs on to the side; the room around it is for their focus rings. */
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: -5px;
+    padding: 5px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  .chips > :last-child {
+    margin-right: 20px;
+  }
+  .nav-reset {
+    align-self: flex-start;
+  }
+  .nav-actions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line);
+  }
+  .nav-actions .pill,
+  .nav-actions .nav-icon {
+    justify-content: flex-start;
+    gap: 12px;
+    width: auto;
+    padding: 0 12px;
+  }
+  .nav-actions .sheet-name {
+    display: inline;
+  }
+  .nav-actions .arrange {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+  }
+  .nav-actions .arrange label {
+    flex: 1;
+  }
+  .nav-actions > fieldset:not(.arrange) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 4px;
+  }
+}
+
+/* --- Menus and sheets ------------------------------------------------------------------ */
+.menu {
+  --wide: 264px;
+  position: fixed;
+  inset: auto;
+  top: var(--over, 90px);
+  left: clamp(8px, calc(var(--at, 50vw) - var(--wide) / 2), calc(100vw - var(--wide) - 8px));
+  box-sizing: border-box;
+  width: var(--wide);
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-sheet);
+  background: var(--color-raised);
+  box-shadow: var(--float);
+  color: var(--color-ink);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  transform-origin: 50% 0;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    transform var(--transition-duration-small) var(--ease-settle),
+    display var(--transition-duration-small) allow-discrete,
+    overlay var(--transition-duration-small) allow-discrete;
+}
+.menu:popover-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+#mode-menu {
+  --wide: 156px;
+  padding: 8px;
+}
+
+.sheet {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  opacity: 0;
+  transform: translateY(20px) scale(0.96);
+  transition:
+    opacity var(--transition-duration-breathe) var(--ease-settle),
+    transform var(--transition-duration-breathe) var(--ease-settle),
+    display var(--transition-duration-breathe) allow-discrete,
+    overlay var(--transition-duration-breathe) allow-discrete;
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+}
+.sheet::backdrop {
+  background: color-mix(in oklab, var(--color-ground) 74%, transparent);
+}
+.sheet > div {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 5vw, 40px);
+}
+.how h2,
+.how h3,
+.how p {
+  margin: 0;
+}
+.how ol {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.how li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 16px;
+}
+.how li > span {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+.how h3 {
+  font: 600 1.0625rem/1.5 var(--face-instrument);
+}
+.how li > p {
+  color: var(--color-ink-soft);
+}
+.how form {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery,
+  .gallery *,
+  .gallery *::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+  .gallery .picture-box::before,
+  .gallery .opening::before,
+  .gallery .opening > *,
+  .gallery .nothing {
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .nav-capsule {
+    display: none;
+  }
+  .navbar[data-open="true"] .nav-full,
+  .navbar[data-open="false"] .nav-small,
+  .menu {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .chip[aria-pressed="true"],
+  .arrange label:has(:checked) {
+    border: 2px solid Highlight;
+  }
+}

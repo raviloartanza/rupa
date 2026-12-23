@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openBar, SENTENCE as sentence } from "./gallery-page";
 
-const sentence = "Pick a look. Your agent builds it.";
+/** The mode switch: in the sheet of a tablet or a phone, under its button on a laptop. */
+async function modes(page: Page) {
+  await openBar(page);
+  if (page.viewportSize()!.width >= 1024) await page.getByRole("button", { name: "Mode" }).click();
+  return page.getByRole("group", { name: "Mode" });
+}
 
 /** A computed colour as red, green, blue, whatever form the browser reports it in. */
 async function rgb(page: Page, property: "color" | "backgroundColor") {
@@ -23,10 +29,11 @@ test("shows the logo, the name, and what Rupa is for", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Rupa", { exact: true })).toBeVisible();
-  const logo = banner.locator("img:visible");
+  const logo = banner.locator(".nav-brand img:visible");
   await expect(logo).toHaveCount(1);
-  // The logo stays sharp at a multiple of 4 px.
-  expect((await logo.boundingBox())!.width % 4).toBe(0);
+  // The logo stays sharp at a multiple of 4 px. Measured as laid out: a sheet that opens
+  // is drawn smaller while it grows.
+  expect(await logo.evaluate((img: HTMLImageElement) => img.offsetWidth % 4)).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(sentence);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /coding agent/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -43,7 +50,7 @@ for (const [mode, colorScheme, ground, ink, logo] of [
       await page.goto("/");
       expect(await rgb(page, "backgroundColor")).toEqual(ground);
       expect(await rgb(page, "color")).toEqual(ink);
-      const source = await page.getByRole("banner").locator("img:visible").evaluate((img: HTMLImageElement) => img.currentSrc);
+      const source = await page.getByRole("banner").locator(".nav-brand img:visible").evaluate((img: HTMLImageElement) => img.currentSrc);
       expect(source).toContain(logo);
     });
   });
@@ -52,13 +59,14 @@ for (const [mode, colorScheme, ground, ink, logo] of [
 test("wears the mode the visitor chooses, keeps it, and goes back to the system's", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const group = page.getByRole("group", { name: "Mode" });
+  const group = await modes(page);
   await expect(group.getByRole("radio", { name: "System" })).toBeChecked();
   await group.getByRole("radio", { name: "Dark" }).check();
   await expect.poll(() => rgb(page, "backgroundColor")).toEqual(black);
   // Chosen, it is in place before the first paint of the next visit.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  await modes(page);
   await expect(group.getByRole("radio", { name: "Dark" })).toBeChecked();
   expect(await rgb(page, "backgroundColor")).toEqual(black);
   await group.getByRole("radio", { name: "System" }).check();
@@ -73,7 +81,7 @@ test("keeps the chosen mode on while the light is still changing", async ({ page
     document.startViewTransition = ((apply: () => void) => void setTimeout(apply, 2000)) as never;
   });
   await page.goto("/");
-  const radio = page.getByRole("group", { name: "Mode" }).getByRole("radio", { name: "Dark" });
+  const radio = (await modes(page)).getByRole("radio", { name: "Dark" });
   await radio.click();
   expect(await radio.isChecked()).toBe(true);
 });
@@ -81,7 +89,7 @@ test("keeps the chosen mode on while the light is still changing", async ({ page
 test("sets its text in Antonio and Instrument Sans, self-hosted", async ({ page }) => {
   await page.goto("/");
   const font = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
-  expect(await font("header span")).toContain("Antonio");
+  expect(await font("header .type-name")).toContain("Antonio");
   expect(await font("h1")).toContain("Instrument Sans");
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
