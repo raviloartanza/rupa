@@ -64,7 +64,7 @@ public/files/<slug>/ ─────┘
 - It stops when it is out of view, when the page is hidden, and when the shell's pause is on. Under reduced motion it draws one frame, and one more for each change.
 - **It judges its frame rate** second by second: under 45 frames a second it steps down (pixel ratio, shadows, then effects), as its `steps` name them, for the rest of the visit (NFR-03). On a phone the pixel ratio is at most 1.5.
 - **A scene meant to look real** falls back from WebGPU to WebGL 2 by itself. A phone takes the lighter form of each technique and textures of 512 px, a large screen at most 1024 px. Its `steps` give up resolution first, then the heaviest effect.
-- Text is always in the DOM. A scene draws no word.
+- Text is always in the DOM. A scene draws no word. Where a scene moves the camera with the story, it marks a screen `data-away` until the camera is there, and the theme's styles hold that screen's words back, so that no words stand over the picture of another place; `dispose()` clears the mark.
 - **Every file has a stand-in in code**, so the scene works, plainer, when a file does not arrive (FR-25).
 
 ### Files
