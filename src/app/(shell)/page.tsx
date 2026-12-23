@@ -9,7 +9,7 @@ export default function Home() {
         <ModeSwitch />
       </header>
       <main className="flex flex-1 items-center justify-center px-6 pb-28">
-        <h1 className="type-display max-w-[14ch] text-center text-balance">Pick a look. Your agent builds it.</h1>
+        <h1 className="type-display max-w-[clamp(20rem,54vw,50rem)] text-center text-balance">Pick a look. Your agent builds it.</h1>
       </main>
     </div>
   );

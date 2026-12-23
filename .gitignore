@@ -13,3 +13,7 @@ next-env.d.ts
 MEMORY.md
 .lighthouseci/
 public/patterns/
+
+# The fixture's files and previews, copied here for a build that asked for it.
+public/files/fixture/
+public/previews/fixture-*

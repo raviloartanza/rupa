@@ -43,12 +43,16 @@ jobs:
           semgrep scan --config p/default --error
       - run: npm run build
 
+  # These jobs and the one that measures build with the fixture theme (tests/fixtures/theme),
+  # which holds every component a theme has. No other build takes it: it is not in the gallery.
   # `npm run test:e2e`, shared out by test. Most of it runs over the list of themes, so it
   # grows with every theme: six jobs keep each near six minutes at fifteen themes.
   e2e:
     name: e2e (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      RUPA_FIXTURE: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -84,6 +88,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001 --ipc=host
     timeout-minutes: 15
+    env:
+      RUPA_FIXTURE: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -114,6 +120,8 @@ jobs:
   perf:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      RUPA_FIXTURE: "1"
     strategy:
       fail-fast: false
       matrix:
