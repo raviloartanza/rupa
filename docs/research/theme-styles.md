@@ -58,6 +58,20 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Look.** Warm near-black `oklch(0.15 0.012 60)`, ivory text `oklch(0.93 0.02 85)`, amber light `oklch(0.80 0.13 75)`. Few words, large and quiet, set far from the object. Hairlines and empty space hold the layout.
 - **Type.** Hedvig Letters Serif with Hanken Grotesk.
 - **Motion.** Slow and heavy, as a camera on rails; light always changes over time and never switches.
+- **Realism.** Tone mapping: Khronos PBR Neutral, because the visitor's own colour has to stay recognisable on the lamp. The techniques of `TOOLKIT.md` (Realistic shaders) it uses:
+
+  | Technique | Shows | Large screen | Phone |
+  | --- | --- | --- | --- |
+  | Roughness map, normal mapping | The grain of metal and wood, the relief of stone | Maps of at most 1024 px | Maps of 512 px, one value of roughness |
+  | Clearcoat | Lacquer over the metal | Yes | A smoother surface instead |
+  | Subsurface scattering | Light inside the opal shade | Computed | An emissive light that wraps the shade |
+  | Soft shadows | The only light throws them | 1024 | 512 |
+  | Contact shadow | Things rest on the table | A blurred blob under each | The same |
+  | Ambient occlusion | Corners darken | Computed, half size | The blobs alone |
+  | Emissive bloom | The filament glows | Computed | A halo sprite |
+  | Depth of field | The workshop lies behind | Computed | A plain wall; nothing sharp far off |
+
+  Left out: caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; procedural noise, because the files carry the grain.
 
 ### Toy World
 
@@ -77,7 +91,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces.
 - **Motion.** Linear and exact, on a beat: 120 beats a minute, every movement begins and ends on one.
 
-Each of the other 12 gets the same description here before it is built, once the pilots have set the standard.
+Each of the other 12 gets the same description here before it is built, once the pilots have set the standard. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.
 
 ## Files
 

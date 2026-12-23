@@ -51,7 +51,7 @@ A value that fails becomes the default. It is not repeated in a message, and it 
 ## Dependencies
 
 - `three` and `gsap` run on every gallery visit: a major version is taken only as a change of its own.
-- A theme may import nothing but `three`, and a prompt tells the user's agent to install nothing else.
+- A theme may import nothing but `three`, its `three/webgpu`, `three/tsl`, and `three/addons/...` entries included, and a prompt tells the user's agent to install nothing else.
 - `ffmpeg-static` brings a program that runs only when previews are recorded, on the Engineer's machine, on pictures we made; it is never part of a build.
 
 **Content Security Policy**, set in the Next.js configuration: `default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. The one foreign address is the script Cloudflare adds to count visits, which reports to our own address; nothing sends `Cache-Control: no-transform`, which would stop it. Inline scripts are allowed because the pages are static, so there is no server to give each one a fresh nonce; what makes that acceptable is that no visitor's text is ever written into a page as markup. `Permissions-Policy` turns off camera, microphone, geolocation, and payment. `next dev` alone adds `'unsafe-eval'` to `script-src`, because React needs it there; no build carries it.
@@ -66,6 +66,6 @@ The application logs nothing about visitors. The host's own request log is outsi
 - [ ] Every new parameter passes through its parser and has a test with hostile values.
 - [ ] Every `message` listener checks origin, source, and shape.
 - [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the two inline scripts that run before the first paint: one sets the mode, one marks the home page where the canvas is coming. Their only input is what the browser stores and says of itself, compared with known values.
-- [ ] A theme's code imports only `three` and requests only its own files under `/files/<slug>/`.
+- [ ] A theme's code imports only `three` (its WebGPU, TSL, and add-on entries included) and requests only its own files under `/files/<slug>/`.
 - [ ] Every file has its source, its licence (CC0 or ours), and its SHA-256 in `files.json`, and none is code.
 - [ ] The Content Security Policy is as written above, no looser.

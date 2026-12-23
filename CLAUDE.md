@@ -26,7 +26,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 
 ## Code conventions
 
-- **One source.** A theme's `recipes.css`, `motion.js`, and `scene.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three`, no build step, and no mention of Rupa.
+- **One source.** A theme's `recipes.css`, `motion.js`, and `scene.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three` (its `three/webgpu`, `three/tsl`, and `three/addons/...` entries are the same library), no build step, and no mention of Rupa.
 - **Design apart from content.** Nothing in a theme's styles, motion, scene, or prose names the invented application, its texts, or its figures: they live in `page.tsx` alone, so none reaches a prompt.
 - **Values come from tokens.** In a theme's files every value a look can change is a custom property. A bare colour or typeface there is a mistake, and so is a bare radius, spacing, or duration: the prompt lists them by name.
 - **The engine is pure.** `src/engine/` touches no DOM, no React, no clock, and no storage. Token values are made in `resolve()` and nowhere else.

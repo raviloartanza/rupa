@@ -189,7 +189,7 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; while the own colour is being dragged the change is direct | The same |
 | Prompt taken | On "Copy prompt" the light of the theme runs once around the button and into it, and the label says what to do next | Dock | 600 ms; the prompt is on the clipboard before it starts | The same |
 
-A theme's own scene and motion belong to the theme.
+A theme's own scene and motion belong to the theme. What makes a realistic scene look real, technique by technique, stands with the theme's direction in [docs/research/theme-styles.md](docs/research/theme-styles.md), and its settings in the theme's design document.
 
 ## Accessibility
 

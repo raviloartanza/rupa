@@ -98,7 +98,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 5. **Motion.** Every movement: its trigger, what moves, distance, duration, easing, order, and its reduced form.
 6. **Voice.** How the interface speaks, briefly.
 7. **Components.** A recipe for each core component with its states, and the rule by which a component that is not listed is made.
-8. **The scene.** Where the theme has one: its source, its files, its still form, and how to choose, for the project at hand, what stands in it.
+8. **The scene.** Where the theme has one: its source, its files, its still form, and how to choose, for the project at hand, what stands in it. Where the scene is meant to look real, also the techniques that make it so: what each one shows, its form on a large screen, and its lighter form on a phone.
 9. **Do's and Don'ts.** What keeps the theme itself, and the mistakes agents make with it.
 10. **Build order and checklist.** The order to build in, and at least 20 checks with a yes or no answer that the agent runs before it says it is done.
 
