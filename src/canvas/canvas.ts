@@ -4,6 +4,7 @@
 
 import gsap from "gsap";
 import { createJudge } from "../frame-rate";
+import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
 import { gather, type Gathering } from "./gather";
 import { approach, rubber, RUN, settleAt, spring, velocityOf, type Sample } from "./glide";
@@ -152,6 +153,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   let holding = typeof options.opening === "function" ? options.opening : null;
   let step = 0;
   let judge: ReturnType<typeof createJudge> | null = null;
+  /** The previews have a judge of their own: they fall behind while the canvas holds its rate. */
+  const videos = options.governor === false ? null : createVideoJudge(() => choose());
+  let tallied = 0;
   /** When the frame before was judged; 0 after a rest. */
   let judged = 0;
   let scheduled = 0;
@@ -600,7 +604,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** Which previews play: those in view, nearest the middle first, as many as are held. */
   function choose() {
     const quality = QUALITY[step];
-    const most = quality.videos[layout.device];
+    const most = Math.min(quality.videos[layout.device], videos?.most ?? Infinity);
     const wanted = new Set<number>();
     if (!paused && !asleep && !document.hidden && opened) {
       if (dive.e >= 1 && target) wanted.add(target.theme);
@@ -708,11 +712,25 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     }
   }
 
+  /** Twice a second, what the playing previews have dropped goes to their judge. */
+  function watch(now: number) {
+    if (!videos || now - tallied < 500) return;
+    const counts = media.flatMap((own) => own?.tally() ?? []);
+    // A long silence is a page that was away.
+    if (now - tallied > 2000) videos.rest();
+    else {
+      const frames = counts.reduce((sum, one) => sum + one.frames, 0);
+      videos.count(now - tallied, counts.length, frames, counts.reduce((sum, one) => sum + one.dropped, 0));
+    }
+    tallied = now;
+  }
+
   function tick(_time: number, delta: number) {
     const now = performance.now();
     const seconds = Math.min(0.05, delta / 1000);
     if (judged) judge?.frame(now - judged);
     judged = now;
+    watch(now);
     advance(seconds, delta / 1000, now);
     if (pointer && !drag && isMoving()) point();
     // Where nothing can be pointed at, the slab that rests in the middle is the one that answers.
@@ -733,6 +751,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     else {
       gsap.ticker.remove(tick);
       judge?.rest();
+      videos?.rest();
       judged = 0;
     }
   }

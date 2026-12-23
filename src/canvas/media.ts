@@ -30,6 +30,8 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
   let wanted = false;
   let callback = 0;
   let gone = false;
+  /** The decoder's counts as they stood when last asked. */
+  let counted = { frames: 0, dropped: 0 };
 
   /** A page has taken the element over (docs/ARCHITECTURE.md, Flight): until it lets go, it is the page's. */
   const taken = () => !!video && video.isConnected && video.parentElement !== holder;
@@ -94,6 +96,15 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
           events.refused();
         }
       });
+    },
+    /** The frames decoded and dropped since it was last asked; none while it does not play. */
+    tally() {
+      if (!media.playing) return null;
+      const quality = video!.getVideoPlaybackQuality?.();
+      if (!quality) return null;
+      const since = { frames: quality.totalVideoFrames - counted.frames, dropped: quality.droppedVideoFrames - counted.dropped };
+      counted = { frames: quality.totalVideoFrames, dropped: quality.droppedVideoFrames };
+      return since;
     },
     dispose() {
       gone = true;

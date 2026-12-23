@@ -91,4 +91,15 @@ describe("a preview's video", () => {
     expect(made[0].pause).not.toHaveBeenCalled();
     expect(made[0].remove).not.toHaveBeenCalled();
   });
+
+  it("tells what its decoder counted since it was last asked, and nothing at rest", () => {
+    const media = play();
+    let counted = { totalVideoFrames: 120, droppedVideoFrames: 3 };
+    Object.assign(made[0], { getVideoPlaybackQuality: () => counted });
+    expect(media.tally()).toEqual({ frames: 120, dropped: 3 });
+    counted = { totalVideoFrames: 180, droppedVideoFrames: 15 };
+    expect(media.tally()).toEqual({ frames: 60, dropped: 12 });
+    media.play(false);
+    expect(media.tally()).toBeNull();
+  });
 });
