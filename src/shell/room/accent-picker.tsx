@@ -62,7 +62,12 @@ export function AccentPicker({ hex, tone, locked, onTry, onChange, onSettle }: P
   }
 
   const hue = Math.round(point.h);
-  useEffect(() => paint(canvas.current!, hue), [hue]);
+  // The field is thousands of colours to work out: in a task of its own, not in the one that
+  // draws the room.
+  useEffect(() => {
+    const next = requestAnimationFrame(() => paint(canvas.current!, hue));
+    return () => cancelAnimationFrame(next);
+  }, [hue]);
 
   function put(next: { x: number; y: number; h: number }, live: boolean) {
     if (locked) return onTry();
