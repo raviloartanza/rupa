@@ -131,7 +131,9 @@ function hand(page: Page, view: View) {
 
 /** Takes the pictures of the frames from `from` to before `to`, in a browser of its own. */
 async function record(address: string, view: View, frames: Act[][], [from, to]: [number, number], folder: string) {
-  const browser = await chromium.launch();
+  // Without it a headless browser on Linux snaps each letter to whole pixels, and the text of
+  // a preview is spaced unevenly; a screen of two pixels to a point does not.
+  const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
   try {
     const context = await browser.newContext({ viewport: view.viewport, deviceScaleFactor: view.scale, isMobile: view.touch, hasTouch: view.touch });
     await context.addInitScript(hold);
