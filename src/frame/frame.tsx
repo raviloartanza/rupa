@@ -11,9 +11,9 @@ import { readToFrame, sentBy, type FromFrame } from "../engine/messages";
 import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
+import { createJudge } from "../frame-rate";
 import { thisDevice } from "./capability";
 import { heldClock, type Clock } from "./clock";
-import { governor } from "./governor";
 
 declare global {
   interface Window {
@@ -46,7 +46,7 @@ function live(theme: Theme) {
   let tokens: Tokens;
   let motion: Moving | undefined;
   let scene: Scene | undefined;
-  let judge: ReturnType<typeof governor> | undefined;
+  let judge: ReturnType<typeof createJudge> | undefined;
   let paused = false;
   let seen = true;
 
@@ -111,7 +111,8 @@ function live(theme: Theme) {
     if (signal.aborted) return made.dispose();
     scene = made;
     scene.update(tokens); // the look may have changed while it was on its way
-    judge = governor(scene.steps ?? []);
+    const steps = scene.steps ?? [];
+    judge = createJudge({ steps: steps.length, onStep: (step) => steps[step - 1]() });
     const view = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
       settle();

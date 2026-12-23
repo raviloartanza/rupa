@@ -3,10 +3,10 @@
 // (docs/ARCHITECTURE.md, The canvas).
 
 import gsap from "gsap";
+import { createJudge } from "../frame-rate";
 import styles from "./canvas.module.css";
 import { gather, type Gathering } from "./gather";
 import { approach, rubber, RUN, settleAt, spring, velocityOf, type Sample } from "./glide";
-import { createGovernor } from "./governor";
 import { createLabel } from "./labels";
 import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
@@ -139,7 +139,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   let opened = !options.opening;
   let holding = typeof options.opening === "function" ? options.opening : null;
   let step = 0;
-  let governor: ReturnType<typeof createGovernor> | null = null;
+  let judge: ReturnType<typeof createJudge> | null = null;
+  /** When the frame before was judged; 0 after a rest. */
+  let judged = 0;
   let scheduled = 0;
   let started = performance.now();
   let frames = 0;
@@ -649,7 +651,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function tick(_time: number, delta: number) {
     const now = performance.now();
     const seconds = Math.min(0.05, delta / 1000);
-    governor?.frame(now);
+    if (judged) judge?.frame(now - judged);
+    judged = now;
     advance(seconds, delta / 1000, now);
     if (pointer && !drag && isMoving()) point();
     // Where nothing can be pointed at, the slab that rests in the middle is the one that answers.
@@ -669,7 +672,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (on) gsap.ticker.add(tick);
     else {
       gsap.ticker.remove(tick);
-      governor?.rest();
+      judge?.rest();
+      judged = 0;
     }
   }
 
@@ -1244,9 +1248,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   function govern(refresh: number) {
-    governor = createGovernor({
-      lowest: QUALITY.length - 1,
+    judge = createJudge({
+      steps: QUALITY.length - 1,
       refresh,
+      grace: 1500,
+      // The slowest of frames are still frames: only a sleep of the machine is not one.
+      gap: 5000,
       onStep: (next) => {
         step = next;
         fit();
