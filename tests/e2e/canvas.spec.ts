@@ -347,11 +347,45 @@ test("lights the panels around the sentence on a first visit, and the rest once 
   await expect(sentence).toBeVisible();
   const lightOfFront = () => report(page).then((r) => Math.max(...r.slabs.filter((slab) => slab.slug === "aurora").map((slab) => slab.light)));
   await page.waitForTimeout(2000);
-  expect(await lightOfFront()).toBeLessThan(0.35);
+  // The panel directly behind the sentence is held darkest, so its words do not cross it.
+  expect(await lightOfFront()).toBeGreaterThan(0.05);
+  expect(await lightOfFront()).toBeLessThan(0.15);
   await pull(page, -40, 0);
   await said(page, "move");
   await expect.poll(lightOfFront, SLOW).toBeGreaterThan(0.75);
   await expect(sentence).toHaveCSS("opacity", "0");
+});
+
+test("takes a press on the panel the sentence stands over", async ({ page }) => {
+  once(page);
+  await open(page, "opening");
+  await page.waitForTimeout(2000);
+  const box = await frontBox(page);
+  await page.mouse.click(box.left + box.width / 2, box.top + box.height * 0.15);
+  await said(page, "press aurora");
+});
+
+test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
+  // The previews wait here, so the same stills stand above the floor in every run.
+  await open(page, "reduced");
+  await page.addStyleTag({ content: "main > button { visibility: hidden }" });
+  await page.waitForTimeout(3000);
+  const { width, height } = page.viewportSize()!;
+  // The floor takes the lowest 14% of the window, 8% on a phone; its edge has a hairline.
+  const top = Math.round(height * (width < 768 ? 0.92 : 0.86));
+  const shot = await page.screenshot({ clip: { x: 0, y: top + 3, width, height: 14 }, scale: "css" });
+  const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // A sharp mirror, or its points showing as stairs, steps hard from one pixel to the next.
+  let hardest = 0;
+  for (let y = 0; y < info.height - 1; y++) {
+    for (let x = 0; x < info.width - 1; x++) {
+      for (let channel = 0; channel < 3; channel++) {
+        const at = (y * info.width + x) * 3 + channel;
+        hardest = Math.max(hardest, Math.abs(data[at] - data[at + 3]), Math.abs(data[at] - data[at + info.width * 3]));
+      }
+    }
+  }
+  expect(hardest).toBeLessThanOrEqual(5);
 });
 
 test("opens at the place it is given back", async ({ page }) => {

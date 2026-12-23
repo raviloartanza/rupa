@@ -350,10 +350,12 @@ export const FLOOR_FRAGMENT = /* glsl */ `
     float depth = max(uSize.y - uTop, 1.0);
     float down = clamp(fromTop / depth, 0.0, 1.0);
 
-    // Below the line the wall is seen again, upside down and ever softer.
+    // Below the line the wall is seen again, upside down and ever softer. Even at the line
+    // it is blurred by more than a point of the mirror, which is drawn at a quarter of the
+    // window's size: less than that shows its points as stairs.
     vec2 at = vec2(vUv.x, vUv.y);
-    vec2 spread = vec2(1.0, 1.0) / uSize * mix(2.0, 26.0, down);
-    float lod = mix(0.3, 3.2, down);
+    vec2 spread = vec2(1.0, 1.0) / uSize * mix(7.0, 26.0, down);
+    float lod = mix(1.5, 3.2, down);
     vec3 seen = textureLod(uMirror, at, lod).rgb * 0.28;
     seen += textureLod(uMirror, at + vec2(spread.x, 0.0), lod).rgb * 0.18;
     seen += textureLod(uMirror, at - vec2(spread.x, 0.0), lod).rgb * 0.18;

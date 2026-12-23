@@ -54,6 +54,23 @@ describe("gather", () => {
     }
   });
 
+  it("shows up to four matches whole on a phone, below the bar and above the floor", () => {
+    for (const layout of [phone, layoutFor(360, 640), layoutFor(430, 932)]) {
+      for (const count of [2, 3, 4]) {
+        const { offsets, zoom, reach } = gather(count, layout);
+        const where = `${count} at ${layout.width}x${layout.height}`;
+        for (const at of offsets) {
+          // The floating bar is 56 px high and lies over the top.
+          expect(layout.centre + (at.y - layout.slab.height / 2) / zoom, where).toBeGreaterThanOrEqual(64);
+          expect(layout.centre + (at.y + layout.slab.height / 2) / zoom, where).toBeLessThanOrEqual(layout.floorTop);
+          expect(Math.abs(at.x / zoom) + layout.slab.width / zoom / 2, where).toBeLessThanOrEqual(layout.width / 2);
+        }
+        expect(reach.x, where).toBeCloseTo(0);
+        expect(reach.y, where).toBeCloseTo(0);
+      }
+    }
+  });
+
   it("ends the canvas at the group's edges: more than the window holds can be moved to, and no further", () => {
     const { offsets, zoom, reach } = gather(15, laptop);
     expect(zoom).toBeGreaterThan(1);

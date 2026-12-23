@@ -13,20 +13,28 @@ export type Gathering = {
 };
 
 /** The camera steps back no further than this: past it a panel is too small to read. */
-const FURTHEST = { laptop: 1.75, tablet: 1.7, phone: 1.6 };
+const FURTHEST = { laptop: 1.75, tablet: 1.7, phone: 1.7 };
+
+/** A phone's panel is nearly as tall as its screen, so two rows of them are taken in from
+    further back: up to four matches are then whole, and smaller. */
+const TWO_ROWS = 2.6;
 
 export function gather(count: number, layout: Layout): Gathering {
   const { device, pitch, slab, width, floorTop } = layout;
   let columns = Math.ceil(Math.sqrt(count));
-  if (device === "phone") columns = count < 3 ? 1 : 2;
+  if (device === "phone") columns = count < 2 ? 1 : 2;
   if (device === "tablet") columns = count < 3 ? 1 : count < 9 ? 2 : 3;
   const rows = Math.ceil(count / columns);
 
   // The least room a name and its kinds need, one under the other on a narrow panel.
   const gap = Math.max(48, pitch.y - slab.height);
   const groupWidth = (columns - 1) * pitch.x + slab.width;
+  const furthest = device === "phone" && rows === 2 ? TWO_ROWS : FURTHEST[device];
+  // The share of the height above the floor that the group may take. A phone keeps more
+  // back, because the floating bar lies over the top of it.
+  const share = device === "phone" ? 0.78 : 0.82;
   const back = (rowPitch: number) =>
-    Math.min(FURTHEST[device], Math.max(1, groupWidth / (width * 0.9), ((rows - 1) * rowPitch + slab.height) / (floorTop * 0.82)));
+    Math.min(furthest, Math.max(1, groupWidth / (width * 0.9), ((rows - 1) * rowPitch + slab.height) / (floorTop * share)));
   // Seen from further back the rows would close up on the names under them, so they stand
   // further apart by as much.
   const rowPitch = slab.height + gap * back(slab.height + gap * back(pitch.y));
@@ -44,7 +52,7 @@ export function gather(count: number, layout: Layout): Gathering {
 
   const reach = {
     x: Math.max(0, (groupWidth - width * zoom * 0.9) / 2),
-    y: Math.max(0, (groupHeight - floorTop * zoom * 0.82) / 2),
+    y: Math.max(0, (groupHeight - floorTop * zoom * share) / 2),
   };
   return { offsets, zoom, reach };
 }

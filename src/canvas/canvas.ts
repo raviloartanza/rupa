@@ -11,7 +11,7 @@ import { createLabel } from "./labels";
 import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
 import { createMedia, type Media } from "./media";
-import { DRIFT, DURATION, EASE, GATHER, OPENING, PULL, registerEases } from "./motion";
+import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
 import { cover, focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
 import { clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
@@ -685,7 +685,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (y > layout.floorTop) return null;
     let best: Standing | null = null;
     for (const slab of slabs.values()) {
-      if (!slab.seen || slab.ghost || slab.lit < 0.2) continue;
+      // One still dark takes no press; one held behind the sentence does.
+      if (!slab.seen || slab.ghost || slab.lit < 0.1) continue;
       if (inside(slab.quad, { x, y }) && (!best || slab.pose.z > best.pose.z)) best = slab;
     }
     return best;
@@ -702,8 +703,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         slab.sheen = 0;
         tween(slab, {
           sheen: 1,
-          duration: 0.7,
-          ease: "power1.inOut",
+          duration: SHEEN.duration,
+          ease: SHEEN.ease,
           overwrite: false,
           onComplete: () => {
             slab.sheen = -1;
@@ -781,7 +782,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       options.onPress?.(panels[ended.under.theme].slug);
     } else if (layout.device !== "laptop" && !gathered) {
       // A touch that stopped a throw between two places leaves it on one.
-      springTo(settleAt(layout, place, place), { x: 0, y: 0 }, 8);
+      springTo(settleAt(layout, place, place), { x: 0, y: 0 }, SPRING.snap);
     }
     invalidate();
   }
@@ -819,9 +820,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       const aimed = chase ?? place;
       wheelFrom = null;
       chase = null;
-      if (gathered) springTo(within(aimed), { x: 0, y: 0 }, 9);
-      else if (layout.device !== "laptop") springTo(settleAt(layout, from, aimed), { x: 0, y: 0 }, 8);
-      else springTo(aimed, { x: 0, y: 0 }, 9);
+      if (gathered) springTo(within(aimed), { x: 0, y: 0 }, SPRING.free);
+      else if (layout.device !== "laptop") springTo(settleAt(layout, from, aimed), { x: 0, y: 0 }, SPRING.snap);
+      else springTo(aimed, { x: 0, y: 0 }, SPRING.free);
     }, 160);
   }
 
@@ -848,6 +849,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     const own = root.getBoundingClientRect();
     render(0, performance.now());
     const order = [...slabs.values()].sort((a, b) => a.middle - b.middle);
+    const centre = box && { x: (box.left + box.right) / 2 - own.left, y: (box.top + box.bottom) / 2 - own.top };
+    const under = centre && !moved ? order.find((slab) => inside(slab.quad, centre)) : undefined;
     order.forEach((slab, i) => {
       const [a, b, c, d] = slab.quad;
       const behind =
@@ -858,7 +861,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         Math.max(c.y, d.y) > box.top - own.top &&
         Math.min(a.y, b.y) < box.bottom - own.top;
       tween(slab, {
-        lit: behind ? OPENING.held : 1,
+        lit: slab === under ? OPENING.under : behind ? OPENING.held : 1,
         duration: reduced ? 0 : DURATION.light,
         delay: reduced ? 0 : Math.min(i * OPENING.each, OPENING.whole - DURATION.light),
         ease: EASE.settle,
@@ -1024,8 +1027,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     const landed = standingOf(indexOf(slug));
     if (landed && !reduced) {
       // It stops in front and lights the room.
-      tween(landed, { flare: 0.9, duration: DURATION.small, ease: EASE.settle, overwrite: false });
-      tween(landed, { flare: 0, duration: DURATION.light * 2, delay: DURATION.small, ease: "power2.inOut", overwrite: false });
+      tween(landed, { flare: FLARE.strength, duration: DURATION.small, ease: EASE.settle, overwrite: false });
+      tween(landed, { flare: 0, duration: DURATION.light * 2, delay: DURATION.small, ease: FLARE.ease, overwrite: false });
     }
     return slug;
   }
@@ -1277,7 +1280,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (dive.e > 0) return;
       stop();
       touch();
-      springTo(within({ x: place.x + dx, y: place.y + dy }), { x: velocity.x, y: velocity.y }, 8);
+      springTo(within({ x: place.x + dx, y: place.y + dy }), { x: velocity.x, y: velocity.y }, SPRING.snap);
     },
     step(direction: Direction) {
       if (dive.e > 0) return;
@@ -1298,11 +1301,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
           const distance = along + Math.abs(x * move_[1] + y * move_[0]) * 2;
           if (distance < nearest) [nearest, best] = [distance, slab.at];
         }
-        if (best) springTo(within(best), speed, 9);
+        if (best) springTo(within(best), speed, SPRING.free);
         return;
       }
       const cell = cellAt(layout, aim.x, aim.y);
-      springTo(placeOf(layout, cell.column + move_[0], cell.row + move_[1]), speed, 9);
+      springTo(placeOf(layout, cell.column + move_[0], cell.row + move_[1]), speed, SPRING.free);
     },
     flyTo: (slug) => flyTo(slug),
     pick,
