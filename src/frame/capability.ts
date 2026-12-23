@@ -2,7 +2,8 @@
 // without WebGL, on a device that saves data, under forced colours, or where WebGL is
 // drawn in software, where it would freeze the page to start and crawl afterwards.
 
-export const drawnInSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+export const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+export const drawnInSoftware = (renderer: string) => SOFTWARE.test(renderer);
 
 type Device = { renderer: string | undefined; savesData: boolean; forcedColours: boolean };
 
