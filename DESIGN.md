@@ -89,11 +89,11 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: full on
 
 ### Gallery, canvas
 
-- **Laptop.** The canvas is the whole window. At 1440×900 the panel in front is 800 by 500 px (16:10, the desktop preview), 48 px from its neighbours, so that one stands whole and eight show around it. Panels stand on the inside of a sphere: away from the middle they turn towards the visitor by up to 22 degrees, dim to about 37% (64% in mode Light), and further out fade into the mist. The floor takes the lowest 14% of the window and mirrors what stands above it, blurred right up to its edge; in mode Dark it is darker than the ground. Name and kinds stand under the panel in front, and under the one that is pointed at.
-- **Tablet.** The same, with panels of 78% of the window's width, three rows in view.
-- **Phone.** Panels stand upright and play the mobile preview: 72% of the width, its neighbours showing at all four edges. The floor takes 8%.
+- **Laptop.** The canvas is the whole window. At 1440×900 the panel in front is 720 by 450 px (16:10, the desktop preview), about 45 px from its neighbours, so that one stands whole, about 44% of the panel on each side of it is in view, and eight show around it. It takes half the window's width and at most half its height. Panels stand on the inside of a sphere, the sides of a row coming a quarter as near as a true one would bring them: away from the middle they turn towards the visitor by up to 22 degrees, dim to about 37% (64% in mode Light), and further out fade into the mist. The floor takes the lowest 14% of the window and mirrors what stands above it, blurred right up to its edge; in mode Dark it is darker than the ground. Name and kinds stand under the panel in front, and under the one that is pointed at.
+- **Tablet.** The same, with panels of 70% of the window's width, three rows in view.
+- **Phone.** Panels stand upright and play the mobile preview: 65% of the width, its neighbours showing at all four edges. The floor takes 8%.
 - **Order.** The themes stand on a lattice that repeats in both directions with every row shifted, so that a theme never meets itself. The canvas opens on the first theme.
-- **Search and filters.** Panels that match gather into a compact group around the middle, the canvas ends at its edges with a soft resistance, and the others go dark and fall back into the mist. The matches stay nearly evenly lit, with at least 48 px between rows; on a phone they stand two abreast, and up to four are whole. Clearing brings the endless canvas back at the place it was left.
+- **Search and filters.** Panels that match gather into a compact group around the middle, the canvas ends at its edges with a soft resistance, and the others go dark and fall back into the mist. The matches stay nearly evenly lit in flat rows at least 48 px apart; on a phone they stand two abreast, and up to four are whole. Clearing brings the endless canvas back at the place it was left.
 
 ### Gallery, grid
 
@@ -109,9 +109,9 @@ One capsule, floating 20 px under the top edge, in the middle. Its two forms:
 | **Open**, 56 px high | Logo and name, search field, filters (Kind, Mood, Tone), "Pick for me", canvas or grid, "How it works", "Contact", GitHub, pause, mode |
 
 - It opens when the pointer comes within 24 px, when the keyboard's focus enters it, on a tap, and on the key `/`, which goes straight to the search. It shrinks 900 ms after the pointer or the focus has left, and at once when the canvas is dragged. It never shrinks while a menu is open or the search field holds the focus.
-- It is open on arrival and shrinks after 4 seconds or at the first movement of the canvas, so that a visitor knows what it holds.
+- On a laptop it is open on arrival and shrinks after 4 seconds or at the first movement of the canvas, so that a visitor knows what it holds. On a tablet and a phone it arrives small, because open it would cover the canvas.
 - **Laptop.** All in one row. The filters open as menus under their word.
-- **Tablet and phone.** Open, it is a sheet of `raised` that grows out of the capsule: the search on top, then the filters as rows of labels, then the rest as a list. A tap outside, or a drag, closes it.
+- **Tablet and phone.** Open, it is a sheet of `raised` that grows out of the capsule: the search on top, then the filters as rows of labels, then the rest as a list. A tap outside, or a drag, closes it; the tap does nothing else.
 
 ### Theme page
 
@@ -210,6 +210,7 @@ Short, concrete, friendly. Plain words for every control; no metaphor in a label
 | --- | --- | --- |
 | Pick a look. Your agent builds it. | Discover stunning themes for your next project | The opening sentence: it says what Rupa is for |
 | 15 living themes. Open one, make it yours, copy the prompt. | Unleash your creativity | The line under it: what to do |
+| The first themes are on their way. | Nothing here yet | The line under the sentence while the gallery holds no theme |
 | Copy prompt | Get started | The main action is named plainly |
 | Prompt copied. Paste it into your coding agent. | Success! | Says what to do next |
 | No theme fits that yet. | No results found | Same length, more human |

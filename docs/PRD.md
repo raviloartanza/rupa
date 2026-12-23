@@ -113,7 +113,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 | NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
 | NFR-06 | Prompt size | At most 75,000 characters, about 20,000 tokens |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with the grid in place of the canvas and stills in place of live 3D |
-| NFR-08 | Weight | A preview at most 3 MB for the desktop view and 1.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
+| NFR-08 | Weight | A preview at most 3.5 MB for the desktop view and 2.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
 | NFR-09 | Privacy | No account, no cookie, no advertisement. Visits are counted by Cloudflare Web Analytics, which sets no cookie and tells no one person from another; nothing else is requested from another party |
 | NFR-10 | Language and money | The interface is in English. The application earns nothing |
 

@@ -65,7 +65,7 @@ The application logs nothing about visitors. The host's own request log is outsi
 - [ ] No text from an address, storage, or a message can reach a prompt, a style, or the markup.
 - [ ] Every new parameter passes through its parser and has a test with hostile values.
 - [ ] Every `message` listener checks origin, source, and shape.
-- [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the one inline script that sets the mode before the first paint, which has no input but the stored mode, compared with the known values.
+- [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the two inline scripts that run before the first paint: one sets the mode, one marks the home page where the canvas is coming. Their only input is what the browser stores and says of itself, compared with known values.
 - [ ] A theme's code imports only `three` and requests only its own files under `/files/<slug>/`.
 - [ ] Every file has its source, its licence (CC0 or ours), and its SHA-256 in `files.json`, and none is code.
 - [ ] The Content Security Policy is as written above, no looser.
