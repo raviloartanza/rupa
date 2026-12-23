@@ -29,6 +29,8 @@ const all: Theme[] = [...themes, fixture];
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
 const PROMPT_MOST = 75_000;
+// The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
+const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 
 const looks = (theme: Theme): Look[] => [
   ...theme.palettes.flatMap((palette) => theme.pairs.map((pair) => ({ palette: palette.id, pair: pair.id }))),
@@ -204,7 +206,7 @@ describe.each(all)("$name", (theme) => {
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);
-    for (const path of imports(scene)) expect(path).toBe("three");
+    for (const path of imports(scene)) expect(path, path).toMatch(THREE);
     // A scene draws with three or with its own shader, never both (docs/ARCHITECTURE.md).
     if (imports(scene).length) expect(scene).not.toMatch(/getContext\(\s*["']webgl/);
     for (const path of imports(source("page.tsx"))) expect(path, "page.tsx").toMatch(/^(?:react|\.\/[\w./-]+)$/);
@@ -313,7 +315,7 @@ describe.each(all)("$name", (theme) => {
     const names = namesOf(markup);
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
-    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
+    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
     const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);

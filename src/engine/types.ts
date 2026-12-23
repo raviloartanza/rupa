@@ -140,7 +140,7 @@ export type Pattern = {
   /** Tokens nothing in the theme reads, which its prompt leaves out. */
   unused: string[];
   /** content/prompt/, the parts every prompt shares. */
-  shared: { task: string; download: string; outline: string; components: string; motion: string; scene: string; build: string; checks: string[] };
+  shared: { task: string; download: string; outline: string; components: string; motion: string; scene: string; techniques: string; build: string; checks: string[] };
   /** The page and each core component, as outlines of their markup. */
   outlines: { page: string; parts: Record<string, string> };
   /** The theme's files, as the frame runs them. */

@@ -143,7 +143,8 @@ export function outline(html: string, files?: string) {
     if (isDrawing(node)) return [pad + written(node)];
     const start = pad + selector(node, reads);
     const [only, ...rest] = inside(node);
-    if (only === undefined || VOID.has(node.tag)) return [start];
+    // A still pictures the theme's own subject: a build draws its own.
+    if (only === undefined || VOID.has(node.tag) || attribute(node, "data-still") !== undefined) return [start];
     if (rest.length === 0) {
       if (typeof only === "string") return [`${start} ${words(only)}`];
       const [first, ...more] = print(only, depth);

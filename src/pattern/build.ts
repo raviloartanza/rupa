@@ -45,6 +45,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       components: shared("components"),
       motion: shared("motion"),
       scene: shared("scene"),
+      techniques: shared("techniques"),
       build: shared("build"),
       checks: checklist(shared("checks")),
     },

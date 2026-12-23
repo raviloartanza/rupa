@@ -85,6 +85,11 @@ describe("the outline of a rendered page", () => {
     expect(frame).toBe([".row", ` ${whole("M0 0H9")}`, " (+1 more svg.thing)", ` ${whole("M0 0V9")}`].join("\n"));
   });
 
+  it("says that a still is there and nothing of what it pictures, which is the theme's own subject", () => {
+    const html = '<div class="stage" data-scene=""><svg class="still" data-still=""><g><path class="stem" d="M0 0H9"></path></g></svg></div>';
+    expect(outline(html, ".stage > canvas ~ [data-still] {}").page).toBe(".stage[data-scene] > svg.still[data-still]");
+  });
+
   it("keeps only the hooks the theme's files read, and a value only where a selector names one", () => {
     const html =
       '<ul class="jars"><li class="jar" data-jar="one" data-note="x" data-label="Customer" data-filled="true" data-scene="true" style="--value:0.3;--spare:1"><i>x</i></li></ul>';

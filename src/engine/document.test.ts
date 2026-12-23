@@ -23,6 +23,7 @@ const pattern: Pattern = {
     components: "How to make a part that is not listed.",
     motion: "How the script runs.",
     scene: "How the scene runs.",
+    techniques: "What every realistic scene does.",
     build: "Build in this order.",
     checks: ["Is this a shared check?"],
   },
@@ -41,6 +42,15 @@ const at = (text: string, part: string) => {
 
 describe("the design document", () => {
   const text = designDocument(pattern, tokens);
+
+  it("carries a realistic scene's techniques beside its code, and nothing of them where a theme has none", () => {
+    const real = designDocument({ ...pattern, prose: { ...pattern.prose, Techniques: "Soft shadows, a smaller map on a phone." } }, tokens);
+    expect(at(real, "What every realistic scene does.")).toBeGreaterThan(at(real, "## The scene"));
+    expect(at(real, "Soft shadows, a smaller map on a phone.")).toBeGreaterThan(at(real, "What every realistic scene does."));
+    expect(at(real, "export async function mount(container, tokens)")).toBeGreaterThan(at(real, "Soft shadows, a smaller map on a phone."));
+    expect(text).not.toContain("### Techniques");
+    expect(text).not.toContain("What every realistic scene does.");
+  });
 
   it("starts with front matter that states the look's values", () => {
     expect(text.startsWith("---\nversion: alpha\nname: Fixture\n")).toBe(true);
