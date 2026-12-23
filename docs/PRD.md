@@ -74,6 +74,7 @@ A designer who codes. Wants a solid base for a known style, altered to a brand's
 | FR-24 | The shell has the modes Day, Evening, and System; System is the default, and the browser remembers a choice | All | Must |
 | FR-25 | The home page explains in three steps how Rupa works: try it on, alter it, take the pattern | Dimas | Must |
 | FR-26 | An unknown address shows a page of its own that leads back to the gallery | All | Must |
+| FR-27 | A visible link leads to the contact section of the main application, `https://piloo.site/#contacts`, to report a problem (the workspace's STACK.md, Public use) | All | Must |
 
 ### The prompt
 
@@ -115,6 +116,6 @@ Rupa tracks nobody, so these are measured by trying, not by counting visitors.
 
 ## Release Scope
 
-`v1.0.0` holds every requirement above, FR-01 to FR-26.
+`v1.0.0` holds every requirement above, FR-01 to FR-27.
 
 Deferred, without a date: Editorial as the first added theme, more themes in small sets, a link preview picture per theme, several saved fittings per theme.
