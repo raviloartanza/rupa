@@ -101,7 +101,8 @@ async function held(page: Page) {
     Object.assign(window, { said });
     window.addEventListener("message", (event) => said.push(event.data));
     const iframe = document.body.appendChild(document.createElement("iframe"));
-    iframe.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
+    // Over all that the host page draws.
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
     iframe.src = source;
   }, frame);
   await expect.poll(() => page.evaluate(() => (window as unknown as { said: { type: string }[] }).said.map((message) => message.type))).toContain("rupa:ready");
