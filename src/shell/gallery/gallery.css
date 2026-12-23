@@ -258,9 +258,15 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
 .picture-box picture {
   position: relative;
 }
+/* A pixel short of its still each way: by the rounding of a fraction of a pixel a video can
+   count as larger than the picture it takes the place of, and the browser then times the
+   page's largest paint by it. Both ways, as a video is counted by what it draws, and one
+   that covers its box draws past a box that is short only one way. */
 .picture-box video {
   position: absolute;
-  inset: 0;
+  inset: 0.5px;
+  width: calc(100% - 1px);
+  height: calc(100% - 1px);
   opacity: 0;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }

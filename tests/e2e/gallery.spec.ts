@@ -39,6 +39,27 @@ test("stays the grid where WebGL is drawn in software, and says why the canvas i
   expect(errors).toEqual([]);
 });
 
+// A preview that moves takes its still's place; it is no new thing for the visitor to wait
+// for. Counted as one, the page's largest paint would be when the video starts.
+test.describe("with previews playing in the grid", () => {
+  test.use({ deviceScaleFactor: 3 });
+
+  test("keeps a still as the largest paint", async ({ page }) => {
+    await page.addInitScript(() => {
+      const painted: string[] = [];
+      Object.assign(window, { painted });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { element?: Element })[]) painted.push(entry.element?.tagName ?? "?");
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    });
+    await page.goto("/");
+    await expect(page.locator(".themes video[data-moving]").first()).toBeVisible(SLOW);
+    // The entry for a paint comes a little after it.
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => (window as unknown as { painted: string[] }).painted)).not.toContain("VIDEO");
+  });
+});
+
 test("has nothing serious for axe to find, in either mode", async ({ page }) => {
   once(page);
   for (const scheme of ["dark", "light"] as const) {
