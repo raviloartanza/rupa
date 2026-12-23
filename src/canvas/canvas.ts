@@ -18,8 +18,6 @@ import { clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Stand
 import { canvasRefusal } from "./support";
 import type { CanvasHandle, CanvasOptions, Direction, Mode, Place } from "./types";
 
-const GROUND: Record<Mode, Rgb> = { dark: [18 / 255, 14 / 255, 12 / 255], light: [235 / 255, 231 / 255, 223 / 255] };
-
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
   { ratio: 2, videos: { laptop: 6, tablet: 3, phone: 1 }, field: 6, mirrored: true },
@@ -36,9 +34,11 @@ const noQuad = (): Quad => [
   { x: 0, y: 0 },
 ];
 
+let swatch: CanvasRenderingContext2D | undefined;
+
 /** Any CSS colour as the values a page shows. */
 function rgbOf(colour: string): Rgb {
-  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const context = (swatch ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true })!);
   context.fillStyle = "#808080";
   context.fillStyle = colour;
   context.fillRect(0, 0, 1, 1);
@@ -60,7 +60,6 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const root = document.createElement("div");
   root.className = styles.root;
   root.setAttribute("aria-hidden", "true");
-  root.dataset.mode = options.mode;
   const holder = document.createElement("div");
   holder.className = styles.media;
   const stage = document.createElement("canvas");
@@ -127,6 +126,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const accentShown = { value: 0 };
 
   const light = { value: options.mode === "light" ? 1 : 0 };
+  /** The ground as the page has it now, and until when it may still be changing. */
+  let ground = rgbOf(getComputedStyle(root).backgroundColor);
+  let changing = 0;
   let paused = options.paused ?? options.reducedMotion ?? false;
   let reduced = options.reducedMotion ?? false;
   let asleep = false;
@@ -607,12 +609,16 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (Math.abs(accentShown.value - shownTo) > 0.01) invalidate();
 
     const mix = light.value;
+    if (now < changing) {
+      ground = rgbOf(getComputedStyle(root).backgroundColor);
+      invalidate();
+    }
     room.draw({
       distance: view.distance,
       focal: view.focal,
       centre: layout.centre,
       floorTop: layout.floorTop,
-      ground: [0, 1, 2].map((i) => lerp(GROUND.dark[i], GROUND.light[i], mix)) as unknown as Rgb,
+      ground,
       accent,
       accentShown: accentShown.value * (1 - dive.e),
       light: mix,
@@ -1322,7 +1328,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     setMatches,
     setPaused,
     setMode(mode: Mode) {
-      root.dataset.mode = mode;
+      // The page may be a moment late with its own colours, and changes them over time.
+      changing = performance.now() + DURATION.light * 1500;
       tween(light, { value: mode === "light" ? 1 : 0, duration: reduced ? DURATION.fade : DURATION.light, ease: EASE.settle });
       invalidate();
     },

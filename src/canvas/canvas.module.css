@@ -1,10 +1,8 @@
-/* The canvas fills what it is put in. Its colours are DESIGN.md's ground and inks, and an
-   owner can name its typefaces with --canvas-font and --canvas-mono. */
+/* The canvas fills what it is put in. Its owner names the room's colours with
+   --canvas-ground, --canvas-ink and --canvas-ink-soft, and its typefaces with
+   --canvas-font and --canvas-mono. The drawing takes its ground from this background. */
 
 .root {
-  --canvas-ground: oklch(0.17 0.008 50);
-  --canvas-ink: oklch(0.93 0.012 85);
-  --canvas-ink-soft: oklch(0.75 0.012 80);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -13,12 +11,6 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.root[data-mode="light"] {
-  --canvas-ground: oklch(0.93 0.012 85);
-  --canvas-ink: oklch(0.17 0.008 50);
-  --canvas-ink-soft: oklch(0.43 0.012 60);
 }
 
 .stage {

@@ -3,13 +3,10 @@
 
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
+import { CURVE as NAMED_CURVES, DURATION as NAMED } from "../motion/names";
 
 export const DURATION = {
-  press: 0.12,
-  small: 0.24,
-  breathe: 0.42,
-  light: 0.6,
-  fly: 0.9,
+  ...NAMED,
   /** "Pick for me": the room rushes past and slows like a wheel. */
   pick: 1.6,
   /** Under reduced motion a flight is a fade of this length. */
@@ -18,8 +15,7 @@ export const DURATION = {
 
 /** The four numbers of a cubic-bezier. `spin` is the wheel of "Pick for me". */
 export const CURVE = {
-  settle: "0.16, 1, 0.3, 1",
-  travel: "0.7, 0, 0.2, 1",
+  ...NAMED_CURVES,
   spin: "0.32, 0, 0.08, 1",
 } as const;
 
