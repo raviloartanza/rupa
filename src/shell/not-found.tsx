@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { Brand } from "./brand";
+import "./not-found.css";
 
 export function NotFoundPage() {
   return (
@@ -11,11 +12,11 @@ export function NotFoundPage() {
         <Brand />
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pb-24 text-center">
-        <div
-          tabIndex={-1}
-          aria-hidden="true"
-          className="aspect-16/10 w-full max-w-md rounded-panel border border-white/10 bg-black shadow-[0_0_0_0_transparent] transition-shadow duration-light ease-settle hover:shadow-[0_0_80px_0_var(--color-ink)]/25 focus:shadow-[0_0_80px_0_var(--color-ink)]/25"
-        />
+        {/* Nothing to read or to press: it only answers. A tap gives it the focus. */}
+        <div className="lost" aria-hidden="true">
+          <div className="lost-slab" tabIndex={-1} />
+          <div className="lost-floor" />
+        </div>
         <h1 className="type-title">This page does not exist.</h1>
         <Link
           href="/"

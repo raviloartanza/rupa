@@ -1,0 +1,64 @@
+/* One dark panel standing in the room (DESIGN.md, Interface Components), turned a little
+   away. Pointed at or tapped, it turns to the visitor and lights up. */
+.lost {
+  width: min(28rem, 100%);
+  perspective: 1100px;
+}
+.lost-slab {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-panel);
+  background: var(--color-black);
+  /* The lit edge of a slab, and its thickness. */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent),
+    12px 2px 0 -2px color-mix(in oklab, var(--color-white) 10%, var(--color-black)),
+    0 30px 60px -30px light-dark(oklch(0.17 0.008 50 / 0.6), transparent);
+  outline: 0;
+  transform: rotateY(-16deg);
+  transition: transform var(--transition-duration-light) var(--ease-settle);
+}
+.lost-slab::before,
+.lost-slab::after,
+.lost-floor {
+  opacity: 0;
+  transition: opacity var(--transition-duration-light) var(--ease-settle);
+}
+/* Its own light on its face. */
+.lost-slab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(90% 100% at 36% 30%, color-mix(in oklab, var(--color-white) 72%, transparent), color-mix(in oklab, var(--color-white) 22%, transparent) 55%, transparent);
+}
+/* And on the room around it. */
+.lost-slab::after {
+  content: "";
+  position: absolute;
+  inset: -36% -28%;
+  z-index: -1;
+  background: radial-gradient(closest-side, light-dark(oklch(0.17 0.008 50 / 0.16), oklch(0.93 0.012 85 / 0.24)), transparent);
+}
+.lost-floor {
+  height: 64px;
+  margin: 10px 6% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, light-dark(oklch(0.17 0.008 50 / 0.2), oklch(0.93 0.012 85 / 0.22)), transparent);
+}
+.lost:is(:hover, :focus-within) .lost-slab {
+  transform: rotateY(0deg);
+}
+.lost:is(:hover, :focus-within) .lost-slab::before,
+.lost:is(:hover, :focus-within) .lost-slab::after,
+.lost:is(:hover, :focus-within) .lost-floor {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost-slab,
+  .lost-slab::before,
+  .lost-slab::after,
+  .lost-floor {
+    transition-duration: 1ms;
+  }
+}
