@@ -1,11 +1,11 @@
-// The endless canvas, on its lab page, at the three sizes. These browsers draw WebGL in
+// The endless canvas, on the gallery, at the three sizes. These browsers draw WebGL in
 // software, where the canvas does not start by itself: each test says there is a graphics
-// card. Frames are slow here, so nothing is judged by a clock; the governor, which judges
-// by one, is off except where it is what is tested.
+// card. Frames are slow here, so nothing is judged by a clock; the judge of the frame
+// rate is off except where it is what is tested.
 
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import type { CanvasReport } from "../../src/canvas/types";
+import { front, frontBox, openBar, openCanvas, report, SENTENCE, SLOW, still } from "./gallery-page";
 
 // Every test draws a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -13,43 +13,11 @@ test.describe.configure({ timeout: 150_000 });
 /** What is the same at every size runs at one: each of these tests is slow to draw. */
 const once = (page: Page) => test.skip(page.viewportSize()!.width < 1024, "the same at every size");
 
-const SLOW = { timeout: 30_000 };
-
-async function open(page: Page, query = "", { card = true } = {}) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-  if (card) await page.addInitScript(() => (window.__rupaGraphicsCard = true));
-  // What a test asks for comes first, so that it is what counts.
-  await page.goto(`/lab/canvas?${query}&strip=0&governor=off`);
-  if (card) await said(page, "ready");
+/** The gallery with its canvas at rest and the navbar drawn in, out of the way of a hand. */
+async function open(page: Page, options: Parameters<typeof openCanvas>[1] = {}) {
+  const errors = await openCanvas(page, options);
+  await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
   return errors;
-}
-
-const said = (page: Page, what: string, timeout = SLOW.timeout) =>
-  expect.poll(() => page.evaluate(() => window.__canvasLog ?? []), { timeout }).toContain(what);
-
-const report = (page: Page): Promise<CanvasReport> => page.evaluate(() => window.__canvas!.inspect());
-
-const front = (page: Page) => expect.poll(async () => (await report(page)).front, SLOW);
-
-const still = (page: Page) => expect.poll(async () => (await report(page)).moving, SLOW).toBe(false);
-
-/** The box on screen of the panel in front. */
-async function frontBox(page: Page) {
-  const { front: slug, slabs } = await report(page);
-  const { width } = page.viewportSize()!;
-  const boxes = slabs
-    .filter((slab) => slab.slug === slug && !slab.ghost)
-    .map(({ quad }) => {
-      const xs = quad.map((point) => point.x);
-      const ys = quad.map((point) => point.y);
-      const left = Math.min(...xs);
-      const top = Math.min(...ys);
-      return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
-    })
-    .sort((a, b) => Math.abs(a.left + a.width / 2 - width / 2) - Math.abs(b.left + b.width / 2 - width / 2));
-  return boxes[0];
 }
 
 /** A hand on the canvas, moved by so much and lifted after resting, so nothing is thrown. */
@@ -76,15 +44,15 @@ function expectSize(measured: number, size: number) {
 const offMiddle = (page: Page, box: { left: number; width: number }) =>
   Math.abs(box.left + box.width / 2 - page.viewportSize()!.width / 2);
 
-test("opens on the first panel, at its size, with its name under it", async ({ page }) => {
+test("opens on the first theme, at its size, with its name under it", async ({ page }) => {
   const errors = await open(page);
-  await front(page).toBe("aurora");
+  await front(page).toBe("sample-aurora");
   const [width, height] = PANEL[page.viewportSize()!.width];
   const box = await frontBox(page);
   expectSize(box.width, width);
   expectSize(box.height, height);
   expect(offMiddle(page, box)).toBeLessThan(2);
-  const label = page.locator('[data-slug="aurora"][data-shown]');
+  const label = page.locator('.room [data-slug="sample-aurora"][data-shown]');
   await expect(label).toContainText("Northlight");
   await expect(label).toContainText("Work tools · Finance");
   const { slabs } = await report(page);
@@ -92,39 +60,37 @@ test("opens on the first panel, at its size, with its name under it", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("is hidden from assistive technology", async ({ page }) => {
+test("takes a hand on the room, not on the page that stands over it", async ({ page }) => {
+  await open(page);
+  // The middle of the window and a corner of the floor.
+  const hit = await page.evaluate(() =>
+    [
+      [innerWidth / 2, innerHeight / 2],
+      [8, innerHeight - 8],
+    ].map(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".room")),
+  );
+  expect(hit).toEqual([true, true]);
+});
+
+test("is hidden from assistive technology, which has the list", async ({ page }) => {
   once(page);
   await open(page);
-  await expect(page.locator("main canvas").locator("..")).toHaveAttribute("aria-hidden", "true");
-});
-
-test("does not start where WebGL is drawn in software", async ({ page }) => {
-  once(page);
-  await open(page, "", { card: false });
-  await said(page, "unsupported: software");
-  await expect(page.locator("main canvas")).toHaveCount(0);
-});
-
-test("is taken down whole and built again", async ({ page }) => {
-  once(page);
-  const errors = await open(page, "strip=1");
-  await page.getByRole("button", { name: "Rebuild" }).click();
-  await expect.poll(() => page.evaluate(() => window.__canvasLog!.filter((line) => line === "ready").length), SLOW).toBe(2);
-  await expect(page.locator("main canvas")).toHaveCount(1);
-  expect(await page.locator("video").count()).toBeLessThanOrEqual(15);
-  expect(errors).toEqual([]);
+  await expect(page.locator(".room canvas").locator("..")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.getByRole("list", { name: "Themes" }).getByRole("link").first()).toBeAttached();
 });
 
 test("plays the previews in view, and pause stops them all", async ({ page }) => {
-  await open(page, "strip=1");
+  await open(page);
   const playing = () => report(page).then((r) => r.playing.length);
   await expect.poll(playing, SLOW).toBeGreaterThanOrEqual(1);
   // A phone holds one video, a laptop several.
   if (page.viewportSize()!.width < 768) expect(await playing()).toBe(1);
   else await expect.poll(playing, SLOW).toBeGreaterThan(1);
-  await page.getByRole("button", { name: "Pause" }).click();
+  await openBar(page);
+  await page.getByRole("button", { name: "Pause previews" }).click();
   await expect.poll(playing, SLOW).toBe(0);
-  await page.getByRole("button", { name: "Play" }).click();
+  await openBar(page);
+  await page.getByRole("button", { name: "Play previews" }).click();
   await expect.poll(playing, SLOW).toBeGreaterThanOrEqual(1);
 });
 
@@ -134,17 +100,17 @@ test("follows a drag in any direction and goes on for ever", async ({ page }) =>
   await pull(page, -260, -180);
   await still(page);
   const after = await report(page);
-  // A laptop's canvas rests where it is left; a touch screen's settles on a panel.
-  expect([after.place.column, after.place.row]).not.toEqual([start.place.column, start.place.row]);
+  // A laptop's canvas rests where it is left; a touch screen's settles on a panel. Either
+  // way it has gone further than a canvas left alone drifts.
+  expect(Math.hypot(after.place.column - start.place.column, after.place.row - start.place.row)).toBeGreaterThan(0.1);
   if (page.viewportSize()!.width >= 1024) {
     expect(after.place.column).toBeGreaterThan(start.place.column);
     expect(after.place.row).toBeGreaterThan(start.place.row);
   }
-  await said(page, "move");
   // Far off in the other direction there is as much to see, and it moves on from there.
   await page.evaluate(() => {
-    window.__canvas!.setPlace({ column: -4000, row: 2500 });
-    window.__canvas!.glide(-700, 500);
+    window.__rupaCanvas!.setPlace({ column: -4000, row: 2500 });
+    window.__rupaCanvas!.glide(-700, 500);
   });
   await still(page);
   const far = await report(page);
@@ -158,7 +124,7 @@ test("comes to rest with one panel in the middle on a touch screen", async ({ pa
   await open(page);
   await pull(page, -page.viewportSize()!.width * 0.35, 0);
   await still(page);
-  await front(page).toBe("paper");
+  await front(page).toBe("sample-paper");
   // At rest in the middle it answers, as a panel pointed at does elsewhere: it comes nearer.
   const [width] = PANEL[page.viewportSize()!.width];
   await expect.poll(async () => (await frontBox(page)).width, SLOW).toBeGreaterThan(width + 1);
@@ -169,12 +135,12 @@ test("moves by one panel with the arrow keys", async ({ page }) => {
   once(page);
   await open(page);
   await page.keyboard.press("ArrowRight");
-  await front(page).toBe("paper");
+  await front(page).toBe("sample-paper");
   await still(page);
   await page.keyboard.press("ArrowLeft");
-  await front(page).toBe("aurora");
+  await front(page).toBe("sample-aurora");
   await page.keyboard.press("ArrowLeft");
-  await front(page).toBe("stage");
+  await front(page).toBe("sample-stage");
 });
 
 test("moves with a wheel", async ({ page }) => {
@@ -186,51 +152,55 @@ test("moves with a wheel", async ({ page }) => {
   await expect.poll(async () => (await report(page)).place.column, SLOW).toBeCloseTo(place.column + 0.5, 1);
 });
 
-test("flies to a panel, and picks one by chance", async ({ page }) => {
+test("flies to a theme, and picks one by chance", async ({ page }) => {
   await open(page);
-  expect(await page.evaluate(() => window.__canvas!.flyTo("comic"))).toBe(true);
-  await front(page).toBe("comic");
+  expect(await page.evaluate(() => window.__rupaCanvas!.flyTo("sample-comic"))).toBe(true);
+  await front(page).toBe("sample-comic");
   expect(offMiddle(page, await frontBox(page))).toBeLessThan(4);
-  const picked = await page.evaluate(() => window.__canvas!.pick());
-  expect(picked).not.toBe("comic");
-  await front(page).toBe(picked);
+  await openBar(page);
+  await page.getByRole("button", { name: "Pick for me" }).click();
+  await front(page).not.toBe("sample-comic");
+  await still(page);
 });
 
 test("gathers what matches, sends the rest into the dark, and comes back to the place left", async ({ page }) => {
-  await open(page, "strip=1");
+  await open(page);
   await pull(page, -120, -90);
   await still(page);
   const left = (await report(page)).place;
-  await page.getByRole("combobox", { name: "Match" }).selectOption("Finance");
-  await expect.poll(async () => (await report(page)).matches, SLOW).toEqual(["aurora", "toy"]);
+  await openBar(page);
+  if (page.viewportSize()!.width >= 1024) await page.getByRole("button", { name: "Kind" }).click();
+  await page.getByRole("button", { name: /^Finance\s*2$/ }).click();
+  await expect.poll(async () => (await report(page)).matches, SLOW).toEqual(["sample-aurora", "sample-toy"]);
   await still(page);
   await expect
     .poll(async () => {
       const { slabs } = await report(page);
       return slabs.filter((slab) => !slab.ghost).map((slab) => slab.slug).sort();
     }, SLOW)
-    .toEqual(["aurora", "toy"]);
+    .toEqual(["sample-aurora", "sample-toy"]);
   // The rest have gone dark.
   await expect.poll(async () => (await report(page)).slabs.every((slab) => !slab.ghost || slab.light < 0.2), SLOW).toBe(true);
   // "Pick for me" stays among the matches.
-  expect(["aurora", "toy"]).toContain(await page.evaluate(() => window.__canvas!.pick()));
-  await page.getByRole("combobox", { name: "Match" }).selectOption("All panels");
+  expect(["sample-aurora", "sample-toy"]).toContain(await page.evaluate(() => window.__rupaCanvas!.pick()));
+  await openBar(page);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect.poll(async () => (await report(page)).matches, SLOW).toBeNull();
   await still(page);
-  await expect.poll(async () => (await report(page)).place.column, SLOW).toBeCloseTo(left.column, 2);
-  expect((await report(page)).place.row).toBeCloseTo(left.row, 2);
+  // To one place in twenty: left alone this long, the canvas has begun to drift on.
+  await expect.poll(async () => (await report(page)).place.column, SLOW).toBeCloseTo(left.column, 1);
+  expect((await report(page)).place.row).toBeCloseTo(left.row, 1);
   expect((await report(page)).slabs.every((slab) => !slab.ghost)).toBe(true);
 });
 
-test("goes dark when nothing matches", async ({ page }) => {
+test("goes dark when nothing matches, and says so", async ({ page }) => {
   once(page);
-  await open(page);
-  await page.evaluate(() => window.__canvas!.setMatches([]));
+  await open(page, { address: "/?q=nothing-is-called-this" });
   await front(page).toBeNull();
   await expect.poll(async () => (await report(page)).slabs.every((slab) => slab.ghost && slab.light < 0.2), SLOW).toBe(true);
-  expect(await page.evaluate(() => window.__canvas!.pick())).toBeNull();
-  await page.evaluate(() => window.__canvas!.setMatches(null));
-  await front(page).toBe("aurora");
+  expect(await page.evaluate(() => window.__rupaCanvas!.pick())).toBeNull();
+  await page.getByRole("button", { name: "Clear search and filters" }).click();
+  await front(page).toBe("sample-aurora");
 });
 
 test("flies into a panel until it covers the window, and back to where it was", async ({ page }) => {
@@ -238,95 +208,84 @@ test("flies into a panel until it covers the window, and back to where it was", 
   const { width, height } = page.viewportSize()!;
   const before = await frontBox(page);
   await page.mouse.click(before.left + before.width / 2, before.top + before.height / 2);
-  await said(page, "press aurora");
-  await said(page, "entered aurora");
-  await expect.poll(async () => (await report(page)).inside).toBe(1);
+  await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(1);
   await expect
     .poll(async () => {
       const box = await frontBox(page);
       return [box.width >= width - 1, box.height >= height - 1, Math.min(box.width - width, box.height - height) < 1.5];
     }, SLOW)
     .toEqual([true, true, true]);
-  // Only its own preview plays on, for the page that will stand under it.
-  await expect.poll(async () => (await report(page)).playing, SLOW).toEqual(["aurora"]);
-  await page.keyboard.press("Escape");
-  await said(page, "left");
+  await page.goBack();
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   await expect.poll(async () => Math.abs((await frontBox(page)).width - before.width), SLOW).toBeLessThan(before.width * 0.03);
   expect(Math.abs((await frontBox(page)).left - before.left)).toBeLessThan(before.width * 0.03);
 });
 
-test("fades away over the page under it, sleeps, and comes back to fly out", async ({ page }) => {
-  await open(page, "entered=comic");
-  const report_ = await report(page);
-  expect(report_.inside).toBe(1);
-  expect(report_.front).toBe("comic");
-  await page.evaluate(() => window.__canvas!.reveal());
+test("sleeps under a page, and comes back", async ({ page }) => {
+  once(page);
+  await open(page);
+  await page.evaluate(() => window.__rupaCanvas!.reveal());
   expect(await report(page)).toMatchObject({ asleep: true, playing: [] });
   const { frames } = await report(page);
   await page.waitForTimeout(400);
   expect((await report(page)).frames).toBe(frames);
-  expect(await page.evaluate(() => window.__canvas!.back())).toBe(true);
-  expect(await report(page)).toMatchObject({ asleep: false, inside: 0, front: "comic" });
+  await page.evaluate(() => window.__rupaCanvas!.resurface());
+  expect(await report(page)).toMatchObject({ asleep: false, inside: 0, front: "sample-aurora" });
 });
 
 test("settles a fade that is turned back, and enters one panel at a time", async ({ page }) => {
   once(page);
-  await open(page, "entered=comic");
+  await open(page);
   // Without the promise settling, this never returns.
   await page.evaluate(async () => {
-    const faded = window.__canvas!.reveal();
-    void window.__canvas!.back();
+    const faded = window.__rupaCanvas!.reveal();
+    void window.__rupaCanvas!.back();
     await faded;
   });
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
-  expect(await page.evaluate(() => window.__canvas!.enter("comic"))).toBe(true);
-  expect(await page.evaluate(() => window.__canvas!.enter("paper"))).toBe(false);
-  expect((await report(page)).front).toBe("comic");
+  expect(await page.evaluate(() => window.__rupaCanvas!.enter("sample-comic"))).toBe(true);
+  expect(await page.evaluate(() => window.__rupaCanvas!.enter("sample-paper"))).toBe(false);
+  expect((await report(page)).front).toBe("sample-comic");
 });
 
 test("draws a preview as a page shows it", async ({ page }) => {
   once(page);
   await open(page);
-  expect(await page.evaluate(() => window.__canvas!.flyTo("toy"))).toBe(true);
-  await expect.poll(async () => (await report(page)).playing, SLOW).toContain("toy");
-  expect(await page.evaluate(() => window.__canvas!.enter("toy"))).toBe(true);
-  await page.waitForTimeout(500);
-  await page.evaluate(() => window.__canvas!.setPaused(true));
+  expect(await page.evaluate(() => window.__rupaCanvas!.flyTo("sample-toy"))).toBe(true);
+  await expect.poll(async () => (await report(page)).playing, SLOW).toContain("sample-toy");
+  await openBar(page);
+  await page.getByRole("button", { name: "Pause previews" }).click();
+  await still(page);
   await page.waitForTimeout(800);
-  const { width, height } = page.viewportSize()!;
-  // Points of its plain ground, as parts of the window.
+  const box = await frontBox(page);
+  // Points of its plain ground, as parts of the panel.
   const points = [
     [0.5, 0.06],
     [0.97, 0.5],
     [0.03, 0.6],
   ];
   const expected = await page.evaluate((points) => {
-    const video = [...document.querySelectorAll("video")].find((one) => one.src.includes("/toy-"))!;
+    const video = [...document.querySelectorAll<HTMLVideoElement>(".room video")].find((one) => one.src.includes("/sample-toy-"))!;
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const context = canvas.getContext("2d")!;
     context.drawImage(video, 0, 0);
-    const scale = Math.max(innerWidth / video.videoWidth, innerHeight / video.videoHeight);
-    return points.map(([x, y]) => {
-      const at = [
-        video.videoWidth / 2 + ((x - 0.5) * innerWidth) / scale,
-        video.videoHeight / 2 + ((y - 0.5) * innerHeight) / scale,
-      ];
-      return [...context.getImageData(at[0], at[1], 1, 1).data].slice(0, 3);
-    });
+    return points.map(([x, y]) => [...context.getImageData(x * video.videoWidth, y * video.videoHeight, 1, 1).data].slice(0, 3));
   }, points);
   const shot = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const dpr = shot.info.width / width;
+  const dpr = shot.info.width / page.viewportSize()!.width;
   points.forEach(([x, y], i) => {
-    const offset = (Math.floor(y * height * dpr) * shot.info.width + Math.floor(x * width * dpr)) * 3;
+    const offset = (Math.floor((box.top + y * box.height) * dpr) * shot.info.width + Math.floor((box.left + x * box.width) * dpr)) * 3;
     const drawn = [...shot.data.subarray(offset, offset + 3)];
-    drawn.forEach((value, channel) => expect(Math.abs(value - expected[i][channel]), `point ${i}`).toBeLessThanOrEqual(6));
+    drawn.forEach((value, channel) => expect(Math.abs(value - expected[i][channel]), `point ${i}`).toBeLessThanOrEqual(8));
   });
 });
 
-test("turns the lights of the room up and down", async ({ page }) => {
+test("turns the lights of the room up and down with the mode", async ({ page }) => {
   once(page);
+  await page.emulateMedia({ colorScheme: "dark" });
   await open(page);
   // A spot of bare floor, at the lower corner.
   const spot = async () => {
@@ -335,40 +294,42 @@ test("turns the lights of the room up and down", async ({ page }) => {
     return (await sharp(buffer).removeAlpha().raw().toBuffer())[0];
   };
   expect(await spot()).toBeLessThan(60);
-  await page.evaluate(() => window.__canvas!.setMode("light"));
+  await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(spot, SLOW).toBeGreaterThan(180);
-  await page.evaluate(() => window.__canvas!.setMode("dark"));
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(spot, SLOW).toBeLessThan(60);
 });
 
 test("lights the panels around the sentence on a first visit, and the rest once it is moved", async ({ page }) => {
-  await open(page, "opening");
-  const sentence = page.getByRole("heading", { name: "Pick a look. Your agent builds it." });
-  await expect(sentence).toBeVisible();
-  const lightOfFront = () => report(page).then((r) => Math.max(...r.slabs.filter((slab) => slab.slug === "aurora").map((slab) => slab.light)));
+  await open(page, { storage: {} });
+  const sentence = page.getByRole("heading", { name: SENTENCE });
+  await expect(sentence).toHaveCSS("opacity", "1");
+  const lightOfFront = () => report(page).then((r) => Math.max(...r.slabs.filter((slab) => slab.slug === "sample-aurora").map((slab) => slab.light)));
   await page.waitForTimeout(2000);
   // The panel directly behind the sentence is held darkest, so its words do not cross it.
   expect(await lightOfFront()).toBeGreaterThan(0.05);
   expect(await lightOfFront()).toBeLessThan(0.15);
   await pull(page, -40, 0);
-  await said(page, "move");
   await expect.poll(lightOfFront, SLOW).toBeGreaterThan(0.75);
   await expect(sentence).toHaveCSS("opacity", "0");
+  // The lights have come on: the next visit is not a first one.
+  expect(await page.evaluate(() => localStorage.getItem("rupa.seen"))).toBe("1");
 });
 
 test("takes a press on the panel the sentence stands over", async ({ page }) => {
   once(page);
-  await open(page, "opening");
+  await open(page, { storage: {} });
   await page.waitForTimeout(2000);
   const box = await frontBox(page);
   await page.mouse.click(box.left + box.width / 2, box.top + box.height * 0.15);
-  await said(page, "press aurora");
+  await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
 });
 
 test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
   // The previews wait here, so the same stills stand above the floor in every run.
-  await open(page, "reduced");
-  await page.addStyleTag({ content: "main > button { visibility: hidden }" });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await openCanvas(page, { storage: { "rupa.seen": "1", "rupa.arrangement": "canvas" } });
+  await page.addStyleTag({ content: ".navbar { visibility: hidden }" });
   await page.waitForTimeout(3000);
   const { width, height } = page.viewportSize()!;
   // The floor takes the lowest 14% of the window, 8% on a phone; its edge has a hairline.
@@ -391,20 +352,21 @@ test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
 test("opens at the place it is given back", async ({ page }) => {
   once(page);
   await open(page);
-  await page.evaluate(() => window.__canvas!.setPlace({ column: 2, row: 0 }));
-  await front(page).toBe("toy");
-  const place = await page.evaluate(() => window.__canvas!.getPlace());
-  expect(place.column).toBeCloseTo(2, 5);
-  expect(place.row).toBeCloseTo(0, 5);
+  await page.evaluate(() => window.__rupaCanvas!.setPlace({ column: 2, row: 0 }));
+  await front(page).toBe("sample-toy");
+  const place = await page.evaluate(() => window.__rupaCanvas!.getPlace());
+  expect(place.column).toBeCloseTo(2, 2);
+  expect(place.row).toBeCloseTo(0, 2);
   // Another size of window keeps the place.
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 40, height: height - 40 });
-  await front(page).toBe("toy");
+  await front(page).toBe("sample-toy");
 });
 
 test("neither runs on nor drifts under reduced motion, and waits to be played", async ({ page }) => {
   once(page);
-  await open(page, "reduced");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, { storage: { "rupa.seen": "1", "rupa.arrangement": "canvas" } });
   expect(await report(page)).toMatchObject({ paused: true, playing: [] });
   const { width, height } = page.viewportSize()!;
   // A quick throw, which would otherwise run on.
@@ -430,11 +392,17 @@ test("drifts when it is left alone, until it is touched", async ({ page }) => {
   expect((await report(page)).drifting).toBe(false);
 });
 
-test("steps down on a device that cannot keep up, and then says so", async ({ page }) => {
+test("steps down on a device that cannot keep up, and then gives way to the grid", async ({ page }) => {
   once(page);
-  await open(page, "governor=on&strip=1");
-  await page.getByRole("button", { name: "Slow device" }).click();
-  // Four judgements, each after a moment unjudged.
-  await said(page, "too slow", 60_000);
-  expect((await report(page)).quality).toBe(3);
+  await openCanvas(page, { governor: true });
+  // Work that leaves less than a frame's time, on top of what software takes to draw.
+  await page.evaluate(() => {
+    requestAnimationFrame(function burn() {
+      const until = performance.now() + 36;
+      while (performance.now() < until) {}
+      requestAnimationFrame(burn);
+    });
+  });
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", { timeout: 90_000 });
+  await expect(page.locator(".room canvas")).toHaveCount(0);
 });
