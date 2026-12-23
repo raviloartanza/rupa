@@ -65,6 +65,11 @@ export const found: Record<string, ThemeModules> = {
 ${lines(themes, ({ slug, from, scene }) => `  "${slug}": { motion: () => import("${from}/motion.js")${scene ? `, scene: () => import("${from}/scene.js")` : ""} },`)}
 };
 `,
+  // The typefaces alone, for a page of the shell that sets a theme's name in its pairs.
+  "fonts.gen.ts": `${lines(themes, ({ from }) => `import "${from}/fonts";`)}
+
+export {};
+`,
   "previews.gen.ts": `import type { Previews } from "./index";
 
 export const found: Record<string, Previews> = {

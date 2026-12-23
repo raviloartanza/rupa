@@ -59,6 +59,14 @@ function namesOf(markup: string) {
   return { brand, phrases: [...new Set(phrases)], proper: [...new Set(proper)] };
 }
 
+/** Whether the text holds the word by itself, not as a part of a longer one. */
+function holds(text: string, word: string) {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+    if (!/[\w-]/.test(text.charAt(at - 1) + text.charAt(at + word.length))) return true;
+  }
+  return false;
+}
+
 it("has no two themes in the same place or by the same name", () => {
   expect(new Set(all.map((theme) => theme.slug)).size).toBe(all.length);
   expect(new Set(all.map((theme) => theme.order)).size).toBe(all.length);
@@ -261,7 +269,12 @@ describe.each(all)("$name", (theme) => {
 
   it("has a preview and a still of each view, within their weight", () => {
     for (const view of ["desktop", "mobile"] as const) {
-      const of = (kind: string) => list(home.previews).filter((name) => new RegExp(`^${theme.slug}-${view}\\.[0-9a-f]{8}\\.${kind}$`).test(name));
+      // A preview is named <slug>-<view>.<8 hex of its content>.<kind>.
+      const of = (kind: string) =>
+        list(home.previews).filter((name) => {
+          const [stem, hash = "", ext, ...more] = name.split(".");
+          return stem === `${theme.slug}-${view}` && /^[0-9a-f]{8}$/.test(hash) && ext === kind && more.length === 0;
+        });
       for (const kind of ["mp4", "avif"]) expect(of(kind), `${view} ${kind}: npm run previews -- ${theme.slug}`).toHaveLength(1);
       expect(statSync(at(`${home.previews}/${of("mp4")[0]}`)).size).toBeLessThanOrEqual(MOST[view]);
     }
@@ -303,6 +316,6 @@ describe.each(all)("$name", (theme) => {
     const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);
-    for (const word of names.proper) expect(new RegExp(`(?<![\\w-])${word}(?![\\w-])`).test(own), word).toBe(false);
+    for (const word of names.proper) expect(holds(own, word), word).toBe(false);
   });
 });

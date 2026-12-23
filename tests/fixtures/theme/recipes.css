@@ -513,9 +513,10 @@ p {
   }
 }
 
-/* The page ends with room to spare under its last words. */
+/* The page ends with room to spare under its last words: nothing may stay under a bar
+   that floats over the lower edge. */
 .foot {
-  padding: var(--space-section) var(--layout-side) calc(var(--space-section) + var(--space-xl));
+  padding: var(--space-section) var(--layout-side) calc(var(--space-section) + var(--space-2xl));
   color: var(--color-ink-soft);
   font-size: var(--text-small);
   text-align: center;

@@ -1,0 +1,350 @@
+"use client";
+
+// The page of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
+// and the dock over it. The look is the address's and this browser's storage's; the frame is
+// told of each change by message and never loaded again (docs/ARCHITECTURE.md, Data Flow).
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
+import { designDocument } from "../../engine/document";
+import { defaultLook } from "../../engine/look";
+import { readFromFrame, sentBy, type ToFrame } from "../../engine/messages";
+import { paletteById } from "../../engine/palette";
+import { prompt } from "../../engine/prompt";
+import { pairById, resolve } from "../../engine/resolve";
+import type { Look, Pattern, Theme } from "../../engine/types";
+import type { Previews } from "../../themes";
+import { announce, useClient } from "../use-client";
+import { Dock, type Copying, type View } from "./dock";
+import { reachedFromInside, releasePreview, takePreview } from "./handoff";
+import { addressOf, initialLook, lookKey, stored } from "./look";
+import { useMedia } from "./use-media";
+import "./theme-page.css";
+
+/** What stands for "not read yet": the server knows neither address nor storage. */
+const SERVER = "server";
+/** The frame is shown after this long whatever it says. */
+const PATIENCE = 4000;
+/** How long the cover takes to give way, and how long a message stays. */
+const [GIVES_WAY, STAYS] = [240, 4000];
+
+const kept = (slug: string) => {
+  try {
+    return window.localStorage.getItem(lookKey(slug));
+  } catch {
+    return null; // a browser that refuses storage still works; it just forgets
+  }
+};
+
+type Note = { text: string; error?: boolean; times: number };
+
+export function ThemePage({ theme, previews }: { theme: Theme; previews: Previews }) {
+  const router = useRouter();
+  const read = useClient<string>(() => `${window.location.search}\n${kept(theme.slug) ?? ""}`, SERVER);
+  const [search, storage] = read.split("\n");
+  const look = read === SERVER ? undefined : initialLook(theme, search, storage || null);
+  const tokens = look && resolve(theme, look);
+  const isDefault = !!look && stored(theme, look) === null;
+
+  const phone = useMedia("(max-width: 599px)");
+  const calm = useMedia("(prefers-reduced-motion: reduce)");
+  const [chosenView, setChosenView] = useState<View>("desktop");
+  const [shownView, setShownView] = useState<View>("desktop");
+  const [hidden, setHidden] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [source, setSource] = useState<string>();
+  const [up, setUp] = useState(false);
+  const [covered, setCovered] = useState(true);
+  const [handed] = useState(() => takePreview(theme.slug));
+  const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
+  const [note, setNote] = useState<Note>();
+  const [spoken, setSpoken] = useState("");
+  const [byHand, setByHand] = useState<string>();
+  const [pattern, setPattern] = useState<Pattern>();
+
+  const frame = useRef<HTMLIFrameElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const fetching = useRef<Promise<Pattern>>(undefined);
+  /** The next look comes in from the dock upward, rather than at once. */
+  const spread = useRef(false);
+
+  // The frame is given the look of the first reading; later ones reach it by message.
+  if (look && source === undefined) {
+    const params = stored(theme, look);
+    setSource(`/frame/${theme.slug}${params ? `?${params}` : ""}`);
+  }
+
+  const tell = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, window.location.origin), []);
+
+  /** Keeps a look: in the address, without a history entry, and in storage. */
+  const keep = useCallback(
+    (next: Look) => {
+      window.history.replaceState(null, "", addressOf(theme, next));
+      try {
+        const value = stored(theme, next);
+        if (value) window.localStorage.setItem(lookKey(theme.slug), value);
+        else window.localStorage.removeItem(lookKey(theme.slug));
+      } catch {
+        // Refused storage: the address still holds the look.
+      }
+      announce();
+    },
+    [theme],
+  );
+
+  // What the page opened with is written to both, so that they say the same.
+  const written = useRef(false);
+  useEffect(() => {
+    if (!look || written.current) return;
+    written.current = true;
+    keep(look);
+  });
+
+  const choose = (next: Look, fromBelow: boolean) => {
+    spread.current = fromBelow;
+    if (look && JSON.stringify(next.palette) !== JSON.stringify(look.palette)) {
+      setSpoken(typeof next.palette === "string" ? `Palette: ${paletteById(theme, next.palette).name}` : "Palette from your own colour");
+    } else if (look && next.pair !== look.pair) setSpoken(`Typefaces: ${pairById(theme, next.pair).name}`);
+    keep(next);
+  };
+
+  useEffect(() => {
+    if (look) tell({ type: "rupa:look", look, spread: spread.current && !calm });
+    // The look is read anew on each render; what it was read from is what changes it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [read, tell]);
+  useEffect(() => {
+    tell({ type: "rupa:pause", paused });
+  }, [paused, tell]);
+
+  const back = useCallback(() => (reachedFromInside() ? window.history.back() : router.push("/")), [router]);
+  const onBack = (event: MouseEvent) => {
+    if (!reachedFromInside() || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    window.history.back();
+  };
+
+  // --- What the frame says, and the two keys, wherever they are pressed.
+  const latest = useRef({ look, paused });
+  useEffect(() => {
+    latest.current = { look, paused };
+  });
+  useEffect(() => {
+    const press = (key: string) => {
+      // What is open closes itself first.
+      if (document.querySelector(":popover-open, dialog[open]")) return;
+      if (key === "Escape") back();
+      else setHidden((was) => !was);
+    };
+    const heard = (event: MessageEvent) => {
+      // Checked here as well as in sentBy, where the check can be seen (docs/SECURITY.md).
+      if (event.origin !== window.location.origin) return;
+      const data = sentBy(event, window.location.origin, frame.current?.contentWindow ?? null);
+      const message = data && readFromFrame(data);
+      if (!message) return;
+      if (message.type === "rupa:key") return press(message.key);
+      // The frame may have come after the last change.
+      const { look, paused } = latest.current;
+      if (look) tell({ type: "rupa:look", look });
+      tell({ type: "rupa:pause", paused });
+      setUp(true);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "Escape") press("Escape");
+      else if ((event.key === "h" || event.key === "H") && !(event.target as Element).closest?.("input:not([type=radio]), textarea, select")) press("h");
+    };
+    // A press inside the frame reaches no document of ours: an open menu closes on it too.
+    const left = () => {
+      if (document.activeElement !== frame.current) return;
+      for (const open of document.querySelectorAll<HTMLElement>(":popover-open")) open.hidePopover();
+    };
+    window.addEventListener("message", heard);
+    window.addEventListener("keydown", key);
+    window.addEventListener("blur", left);
+    return () => {
+      window.removeEventListener("message", heard);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("blur", left);
+    };
+  }, [back, tell]);
+
+  useEffect(() => {
+    if (!source) return;
+    const late = window.setTimeout(() => setUp(true), PATIENCE);
+    return () => window.clearTimeout(late);
+  }, [source]);
+  useEffect(() => {
+    if (!up) return;
+    const gone = window.setTimeout(() => {
+      setCovered(false);
+      releasePreview(theme.slug);
+    }, GIVES_WAY);
+    return () => window.clearTimeout(gone);
+  }, [up, theme.slug]);
+
+  // --- Copy, link, and file.
+  const fetchPattern = useCallback(() => {
+    fetching.current ??= fetch(`/patterns/${theme.slug}.json`)
+      .then((answer) => (answer.ok ? (answer.json() as Promise<Pattern>) : Promise.reject(new Error(String(answer.status)))))
+      .then((found) => {
+        setPattern(found);
+        return found;
+      })
+      .catch((error: unknown) => {
+        fetching.current = undefined;
+        throw error;
+      });
+    return fetching.current;
+  }, [theme.slug]);
+  // Fetched as the page opens, so that copying is instant; a failure shows when it is asked for.
+  useEffect(() => {
+    fetchPattern().catch(() => {});
+  }, [fetchPattern]);
+
+  const say = (text: string, error = false) => setNote((was) => ({ text, error, times: (was?.times ?? 0) + 1 }));
+  useEffect(() => {
+    if (!note?.text || note.error) return;
+    const gone = window.setTimeout(() => setNote((was) => was && { ...was, text: "" }), STAYS);
+    return () => window.clearTimeout(gone);
+  }, [note]);
+  useEffect(() => {
+    if (copying.state !== "copied") return;
+    const gone = window.setTimeout(() => setCopying((was) => ({ ...was, state: "ready" })), STAYS);
+    return () => window.clearTimeout(gone);
+  }, [copying]);
+
+  const unloaded = (what: string) => say(`The ${what} did not load. Check your connection and press the button again.`, true);
+
+  const copyPrompt = async () => {
+    if (!tokens) return;
+    let text: string;
+    setCopying((was) => ({ ...was, state: "copying" }));
+    try {
+      // Already here, the clipboard is written within the press itself, which Safari asks for.
+      text = prompt(pattern ?? (await fetchPattern()), tokens);
+    } catch {
+      setCopying((was) => ({ ...was, state: "ready" }));
+      return unloaded("prompt");
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      setCopying((was) => ({ ...was, state: "ready" }));
+      return setByHand(text);
+    }
+    setCopying((was) => ({ state: "copied", times: was.times + 1 }));
+    say("Prompt copied. Paste it into your coding agent.");
+  };
+  const copyLink = async () => {
+    if (!look) return;
+    const link = new URL(addressOf(theme, look), window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(link);
+      say("Link copied.");
+    } catch {
+      setByHand(link);
+    }
+  };
+  const download = async () => {
+    if (!tokens) return;
+    try {
+      const url = URL.createObjectURL(new Blob([designDocument(pattern ?? (await fetchPattern()), tokens)], { type: "text/markdown" }));
+      const link = Object.assign(document.createElement("a"), { href: url, download: "DESIGN.md" });
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      unloaded("design document");
+    }
+  };
+
+  useEffect(() => {
+    if (byHand === undefined) return;
+    sheet.current?.showModal();
+    const text = sheet.current?.querySelector("textarea");
+    text?.focus();
+    text?.select();
+  }, [byHand]);
+
+  // --- The views. The switch answers at once; the theme moves to its place a frame later.
+  const chooseView = (view: View) => {
+    setChosenView(view);
+    if (!document.startViewTransition || calm) return setShownView(view);
+    document.startViewTransition(() => flushSync(() => setShownView(view)));
+  };
+  const view: View = phone ? "mobile" : shownView;
+  const slab = !phone && shownView === "mobile";
+  const preview = previews[view];
+
+  const vars = tokens && ({ "--light": tokens["color-accent"], "--theme-ground": tokens["color-ground"] } as CSSProperties);
+
+  return (
+    <main className="theme-page" data-slab={slab || undefined} style={vars}>
+      <h1 className="sr-only">{theme.name}</h1>
+      <p className="sr-only">
+        A theme for your application, shown on an invented one: {theme.application}. {theme.traits.join(", ")}.
+      </p>
+      <div className="stage">
+        {source && <iframe ref={frame} src={source} title={`${theme.name}, ${view} view`} />}
+        {covered && (
+          <div
+            className="cover"
+            data-testid="cover"
+            data-gone={up || undefined}
+            aria-hidden="true"
+            ref={(node) => {
+              // The preview the canvas was playing plays on here, the very element.
+              if (!node || !handed || handed.parentElement === node) return;
+              node.append(handed);
+              handed.play().catch(() => {});
+            }}
+          >
+            {!handed &&
+              isDefault &&
+              preview &&
+              (calm ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview.still} alt="" />
+              ) : (
+                <video key={preview.video} src={preview.video} poster={preview.still} autoPlay muted loop playsInline />
+              ))}
+          </div>
+        )}
+      </div>
+      {look && (
+        <Dock
+          theme={theme}
+          look={look}
+          isDefault={isDefault}
+          phone={phone}
+          view={chosenView}
+          paused={paused}
+          hidden={hidden}
+          copying={copying}
+          onLook={choose}
+          onDefault={() => choose(defaultLook(theme), true)}
+          onView={chooseView}
+          onPause={() => setPaused((was) => !was)}
+          onHide={setHidden}
+          onBack={onBack}
+          onCopy={copyPrompt}
+          onLink={copyLink}
+          onDownload={download}
+        />
+      )}
+      <p className="note" role="status" data-error={note?.error || undefined} data-shown={!!note?.text || undefined}>
+        {note?.text}
+      </p>
+      <div className="sr-only" aria-live="polite">
+        {spoken}
+      </div>
+      <dialog ref={sheet} className="by-hand" aria-label="Copy it by hand" onClose={() => setByHand(undefined)}>
+        <p>Your browser would not let us copy. The text is selected: press Ctrl+C.</p>
+        <textarea readOnly value={byHand ?? ""} spellCheck={false} aria-label="The text to copy" />
+        <button type="button" className="row" onClick={() => sheet.current?.close()}>
+          Close
+        </button>
+      </dialog>
+    </main>
+  );
+}

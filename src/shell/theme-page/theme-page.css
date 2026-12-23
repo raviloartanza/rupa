@@ -1,0 +1,781 @@
+/* The theme's page (DESIGN.md, Theme page): the theme is the room, and the dock floats in it. */
+
+/* The accent of the theme in front, which the room takes slowly (DESIGN.md, Color). */
+@property --light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.theme-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-ground);
+  /* What the dock takes of the lower edge, its margins and the room over it. */
+  --dock-space: 96px;
+  --gap: 20px;
+  transition: --light var(--transition-duration-light) var(--ease-settle);
+}
+
+/* --- The stage: the frame and what covers it until the theme is up --- */
+.stage {
+  position: absolute;
+  inset: 0;
+  view-transition-name: theme-stage;
+}
+.stage > iframe,
+.cover,
+.cover > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.cover {
+  background: var(--theme-ground, var(--color-ground));
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    visibility var(--transition-duration-small);
+}
+.cover > * {
+  object-fit: cover;
+  object-position: top center;
+}
+.cover[data-gone] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The Mobile view: a slab of a phone's size in the middle of the room, lit by the theme. */
+.theme-page[data-slab] {
+  background:
+    radial-gradient(48% 56% at 50% 44%, color-mix(in oklab, var(--light) 26%, transparent), transparent 100%),
+    radial-gradient(70% 18% at 50% 100%, color-mix(in oklab, var(--light) 16%, transparent), transparent 100%),
+    var(--color-ground);
+}
+.theme-page[data-slab] .stage {
+  --height: min(844px, calc(100dvh - var(--dock-space) - 24px));
+  inset: auto;
+  top: calc((100dvh - var(--dock-space) - var(--height)) / 2 + 3px);
+  left: calc(50% - 196px);
+  /* The theme sees 390 px: the edge lies outside them. */
+  box-sizing: content-box;
+  width: 390px;
+  height: var(--height);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 28px;
+  box-shadow: 0 30px 80px -30px light-dark(oklch(0.17 0.008 50 / 0.45), oklch(0 0 0 / 0.7));
+}
+::view-transition-group(theme-stage) {
+  animation-duration: var(--transition-duration-breathe);
+  animation-timing-function: var(--ease-settle);
+}
+::view-transition-old(theme-stage),
+::view-transition-new(theme-stage) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* --- The dock --- */
+.dock {
+  position: fixed;
+  bottom: var(--gap);
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gap));
+  translate: -50% 0;
+}
+.dock[data-hidden] {
+  pointer-events: none;
+}
+.capsule {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: drop-shadow(0 0 1px var(--color-line)) drop-shadow(0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45)));
+}
+.capsule > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--color-raised);
+  transform-origin: 0 0;
+}
+.capsule > i:first-child,
+.capsule > i:last-child {
+  border-radius: 50%;
+}
+.capsule > i:nth-child(2) {
+  width: 1px;
+}
+.dock[data-placed] .capsule > i {
+  transition: transform var(--transition-duration-breathe) var(--ease-settle);
+}
+/* Drawing in, the capsule waits for its contents to have gone. */
+.dock[data-hidden] .capsule > i {
+  transition-delay: 80ms;
+}
+/* Hidden, the drop gives way to the button that stands where it has gone. */
+.dock .capsule {
+  transition: opacity var(--transition-duration-press);
+}
+.dock[data-hidden] .capsule {
+  opacity: 0;
+  transition-delay: 360ms;
+}
+
+.dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+}
+.part {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* The contents come as there is room for them, a moment apart and from the side the capsule
+   reaches first, and leave at once. */
+.dock-row > * {
+  --after: calc(140ms + (6 - var(--place, 3)) * 30ms);
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle) var(--after),
+    translate var(--transition-duration-small) var(--ease-settle) var(--after),
+    visibility 0s;
+}
+.dock[data-hidden] .dock-row > *,
+.dock:not([data-placed]) .dock-row > * {
+  opacity: 0;
+  translate: 0 4px;
+  visibility: hidden;
+  transition:
+    opacity 80ms linear,
+    translate 80ms linear,
+    visibility 0s 80ms;
+}
+.divide {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--color-line);
+}
+.row-break,
+.divide-wide {
+  display: none;
+}
+.dock-name {
+  max-width: 11rem;
+  margin: 0 4px;
+  overflow: hidden;
+  font: 500 0.9375rem/1.3 var(--face-instrument);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --- Controls, all of them 44 px to touch --- */
+.quiet,
+.disc,
+.view,
+.show {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-duration-press),
+    color var(--transition-duration-press),
+    scale var(--transition-duration-press) var(--ease-settle);
+}
+.quiet:hover:not(:disabled),
+.view:hover,
+.disc:hover {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.quiet:active:not(:disabled),
+.view:active,
+.disc:active {
+  background: color-mix(in oklab, var(--color-ink) 16%, transparent);
+  scale: 0.94;
+}
+.quiet:disabled {
+  color: var(--color-ink-soft);
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A radio is worn by its label: the input lies over it, unseen. */
+.disc > input,
+.view > input,
+.pair > input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  margin: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.disc > input:focus-visible,
+.view > input:focus-visible,
+.pair > input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.disc:has(:focus-visible),
+.view:has(:focus-visible),
+.pair:has(:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  box-shadow: 0 0 0 4px var(--color-ground);
+}
+/* What is chosen: a fill and a border of ink, seen without colour. */
+.view:has(:checked),
+.disc:has(:checked),
+.disc-own[data-on] {
+  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+.palettes,
+.views,
+.pairs {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.palettes {
+  display: flex;
+}
+.disc > span,
+.disc-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-edge);
+  pointer-events: none;
+  transition: scale var(--transition-duration-small) var(--ease-settle);
+}
+.disc:hover > span {
+  scale: 1.14;
+}
+.disc-own[data-on] > span {
+  color: transparent;
+}
+.disc-own:not([data-on]) > span {
+  border: 1px dashed var(--color-ink-soft);
+  box-shadow: none;
+}
+.pair-button {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* The name of a control, over it, for a pointer and for the keyboard. */
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font: 500 0.8125rem/1.4 var(--face-instrument);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 4px;
+  transition:
+    opacity var(--transition-duration-press),
+    translate var(--transition-duration-small) var(--ease-settle);
+}
+[data-tip]:focus-visible::after,
+[data-tip]:has(:focus-visible)::after {
+  opacity: 1;
+  translate: -50% 0;
+}
+@media (hover: hover) {
+  [data-tip]:hover::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+/* Its menu says it better than its name. */
+[data-tip]:has(+ :popover-open)::after,
+.show:not([data-shown])::after {
+  display: none;
+}
+
+/* --- Copy prompt, the main action --- */
+.part-copy {
+  margin: 0 2px;
+}
+.copy {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 9.5rem;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font: 550 0.9375rem/1 var(--face-instrument);
+  white-space: nowrap;
+  cursor: pointer;
+  /* The light of the theme, behind the button. */
+  box-shadow: 0 6px 26px -6px color-mix(in oklab, var(--light) 80%, transparent);
+  transition:
+    background-color var(--transition-duration-press),
+    box-shadow var(--transition-duration-light) var(--ease-settle),
+    scale var(--transition-duration-press) var(--ease-settle);
+}
+.copy:hover {
+  background: var(--color-ink-hover);
+  box-shadow: 0 8px 34px -4px var(--light);
+}
+.copy:active {
+  background: var(--color-ink-active);
+  scale: 0.97;
+}
+.copy[data-state="copied"] {
+  animation: taken 600ms var(--ease-settle);
+}
+/* It runs into the button: the glow swells as the ring ends. */
+@keyframes taken {
+  55% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--light) 45%, transparent), 0 0 36px 2px var(--light);
+  }
+}
+.ring {
+  position: absolute;
+  inset: -4px;
+  padding: 2px;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.ring::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 110%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 0 55%, var(--light) 92%, var(--color-ground) 98%, transparent);
+  animation: run 600ms var(--ease-travel) both;
+}
+@keyframes run {
+  from {
+    rotate: 0deg;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    rotate: 360deg;
+    opacity: 0;
+  }
+}
+
+/* --- The round button the dock leaves behind --- */
+.show {
+  position: fixed;
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 11;
+  background: var(--color-raised);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.8;
+  transition:
+    opacity var(--transition-duration-press),
+    scale var(--transition-duration-small) var(--ease-settle),
+    visibility 0s var(--transition-duration-small);
+}
+.show[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition:
+    opacity var(--transition-duration-small) 240ms,
+    scale var(--transition-duration-breathe) var(--ease-settle) 240ms,
+    visibility 0s 240ms;
+}
+.show[data-shown]:hover {
+  scale: 1.06;
+}
+.show[data-shown]:active {
+  scale: 0.94;
+}
+.show::after {
+  left: auto;
+  right: 0;
+  translate: 0 4px;
+}
+.show:hover::after,
+.show:focus-visible::after {
+  translate: 0 0;
+}
+
+/* --- Menus above the dock, sheets from the lower edge --- */
+.popover {
+  position: fixed;
+  inset: auto;
+  bottom: var(--under, 96px);
+  left: clamp(12px, calc(var(--at, 50vw) - var(--width) / 2), calc(100vw - var(--width) - 12px));
+  width: var(--width);
+  max-height: calc(100dvh - var(--under, 96px) - 16px);
+  margin: 0;
+  padding: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow: 0 20px 50px light-dark(oklch(0.17 0.008 50 / 0.22), oklch(0 0 0 / 0.5));
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    translate var(--transition-duration-breathe) var(--ease-settle),
+    overlay var(--transition-duration-small) allow-discrete,
+    display var(--transition-duration-small) allow-discrete;
+}
+.popover:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  .popover:popover-open {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.pairs {
+  display: grid;
+  gap: 4px;
+}
+.pair {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  transition: background-color var(--transition-duration-press);
+}
+.pair:hover {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.pair:has(:checked) {
+  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+.pair-name {
+  overflow: hidden;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pair-faces {
+  color: var(--color-ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+/* --- The visitor's own colour --- */
+.own {
+  display: grid;
+  gap: 10px;
+}
+.own-field {
+  position: relative;
+  height: 132px;
+  border-radius: var(--radius-panel);
+  cursor: crosshair;
+  touch-action: none;
+}
+.own-field > canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.own-thumb {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid oklch(1 0 0);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.5);
+  pointer-events: none;
+}
+.own-hue {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  --hues: linear-gradient(
+    to right,
+    oklch(0.68 0.17 0),
+    oklch(0.68 0.17 60),
+    oklch(0.68 0.17 120),
+    oklch(0.68 0.17 180),
+    oklch(0.68 0.17 240),
+    oklch(0.68 0.17 300),
+    oklch(0.68 0.17 359)
+  );
+}
+.own-hue::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--hues);
+}
+.own-hue::-moz-range-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--hues);
+}
+.own-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -6px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-raised);
+}
+.own-hue::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-raised);
+}
+.own-hex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 0.75rem/1.4 var(--face-geist-mono);
+}
+.own-hex > input,
+.by-hand textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: 999px;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font: 400 0.875rem/1.4 var(--face-geist-mono);
+}
+.own-hex > input {
+  height: 44px;
+  padding: 0 14px;
+}
+.own-hex > input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.own-wrong {
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+/* A row of a sheet: an icon and its name. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-panel);
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.row:active:not(:disabled) {
+  background: color-mix(in oklab, var(--color-ink) 16%, transparent);
+}
+.row:disabled {
+  color: var(--color-ink-soft);
+  opacity: 0.45;
+}
+
+/* --- One line above the dock --- */
+.note {
+  position: fixed;
+  bottom: var(--dock-space);
+  left: 50%;
+  z-index: 9;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-raised);
+  text-align: center;
+  font: 500 0.9375rem/1.3 var(--face-instrument);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 8px;
+  transition:
+    opacity var(--transition-duration-small),
+    translate var(--transition-duration-small) var(--ease-settle),
+    visibility 0s var(--transition-duration-small);
+}
+.note[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  translate: -50% 0;
+  transition:
+    opacity var(--transition-duration-small),
+    translate var(--transition-duration-breathe) var(--ease-settle);
+}
+.note[data-error] {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.by-hand {
+  width: min(36rem, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.by-hand[open] {
+  display: grid;
+  gap: 12px;
+}
+.by-hand::backdrop {
+  background: oklch(0.17 0.008 50 / 0.6);
+}
+.by-hand textarea {
+  height: min(20rem, 50dvh);
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  resize: none;
+}
+
+/* --- Tablet: the dock in two rows --- */
+@media (max-width: 1179px) {
+  .theme-page {
+    --dock-space: 144px;
+  }
+  .dock-row {
+    flex-wrap: wrap;
+    max-width: 640px;
+    padding: 8px 24px;
+  }
+  .row-break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .row-break + .divide-wide + .views {
+    margin-left: 0;
+  }
+}
+
+/* --- Phone: a bar at the lower edge, and sheets --- */
+@media (max-width: 599px) {
+  .theme-page {
+    --dock-space: 88px;
+    --gap: 12px;
+  }
+  .dock {
+    width: calc(100vw - 2 * var(--gap));
+  }
+  .dock-row {
+    flex-wrap: nowrap;
+    gap: 2px;
+    max-width: none;
+    padding: 8px;
+  }
+  .part-copy {
+    flex: 1;
+    margin: 0;
+  }
+  .copy {
+    width: 100%;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .popover {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 40dvh;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    translate: 0 100%;
+  }
+  .popover:popover-open {
+    translate: 0 0;
+  }
+  @starting-style {
+    .popover:popover-open {
+      translate: 0 100%;
+    }
+  }
+  .popover .palettes {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  #more {
+    max-height: 70dvh;
+  }
+  [data-tip]::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-page *,
+  .theme-page *::before,
+  .theme-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
