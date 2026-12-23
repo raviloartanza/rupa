@@ -1,12 +1,34 @@
-// The room's shaders. Everything is drawn in the values a page would show (no colour space
-// is converted and no tone is mapped), so a preview on a slab is the preview, pixel for
-// pixel. Lengths are CSS pixels at the plane of the slab in front.
+// The room's shaders. Pictures and grounds are read and written as a page shows them and no
+// tone is mapped, so a preview on a slab is the preview, pixel for pixel. Where light is added
+// or reflected, that is done in linear colour and written back as sRGB; how far a light reaches
+// is tuned as it looks, and raised to the same weight in linear colour. Lengths are CSS pixels
+// at the plane of the slab in front.
 
 /** How many slabs throw light at once, into the mist and onto the floor. */
 export const SOURCES = 16;
 
 /** The 8 by 5 points of a preview's colour (DESIGN.md, Light from the work). */
 export const SAMPLES = { x: 8, y: 5 };
+
+const COLOUR = /* glsl */ `
+  vec3 toLinear(vec3 c) {
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+  }
+
+  vec3 toSrgb(vec3 c) {
+    return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+  }
+
+  /* How much of a light, as it looks, is this much of it in linear colour. */
+  float asLinear(float much) {
+    return pow(max(much, 0.0), 2.2);
+  }
+
+  /* Half a step of 8 bits either way, so that mist and dark areas show no bands. */
+  float noise(vec2 at) {
+    return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  }
+`;
 
 /** A preview's colour at a point of its picture, from the atlas of all of them. */
 const LAMP = /* glsl */ `
@@ -94,6 +116,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
 
   out vec4 outColour;
 
+  ${COLOUR}
   ${LAMP}
   ${ROUNDED}
 
@@ -118,6 +141,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
     // The spill of the slabs beside: each throws its own colours from where it stands.
     vec3 spill = vec3(0.0);
     float spilt = 0.0;
+    float power = 0.0;
     for (int i = 0; i < 6; i++) {
       vec4 near = uNear[i];
       if (near.w <= 0.0) continue;
@@ -127,8 +151,9 @@ export const SLAB_FRAGMENT = /* glsl */ `
       float fall = exp(-distance_ / (min(uHalf.x, uHalf.y) * 0.34)) * near.w;
       if (vSide > 0.5) fall = near.w * max(0.0, dot(vFacing, normalize(near.xy))) * 1.6;
       if (fall < 0.004) continue;
-      spill += vivid(lamp(closest / uHalf * 0.5 + 0.5, near.z), 1.55) * fall;
+      spill += toLinear(vivid(lamp(closest / uHalf * 0.5 + 0.5, near.z), 1.55)) * asLinear(fall);
       spilt += fall;
+      power += asLinear(fall);
     }
 
     if (vSide > 0.5) {
@@ -140,7 +165,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
       colour = mix(own * 0.8 + 0.07, own * 0.45 + 0.5, uLight);
       colour += top * mix(0.16, 0.2, uLight);
       colour *= 1.0 - under * 0.4;
-      colour += spill * mix(0.55, 0.12, uLight);
+      colour = toSrgb(toLinear(colour) + toLinear(toSrgb(spill) * mix(0.55, 0.12, uLight)));
     } else {
       float edge = rounded(vLocal, uHalf, uRadius);
       float soft = max(fwidth(edge), 0.001);
@@ -157,9 +182,12 @@ export const SLAB_FRAGMENT = /* glsl */ `
       }
 
       float rest = 1.0 - uFlat;
-      if (spilt > 0.0) {
-        vec3 tint = spill / spilt;
-        colour = mix(colour, mix(1.0 - (1.0 - colour) * (1.0 - tint), tint, uLight), min(spilt * mix(0.34, 0.12, uLight), mix(0.3, 0.1, uLight)) * rest);
+      float much = min(spilt * mix(0.34, 0.12, uLight), mix(0.3, 0.1, uLight)) * rest;
+      if (much > 0.0) {
+        vec3 tint = spill / power;
+        vec3 own = toLinear(colour);
+        vec3 lit = mix(1.0 - (1.0 - own) * (1.0 - tint), tint, uLight);
+        colour = toSrgb(mix(own, lit, pow(much, mix(1.5, 1.0, uLight))));
       }
 
       // The lit edge: a hairline that catches the light from above.
@@ -182,7 +210,9 @@ export const SLAB_FRAGMENT = /* glsl */ `
     // What is far is greyer before it is gone.
     float grey = dot(colour, vec3(0.299, 0.587, 0.114));
     colour = mix(vec3(grey), colour, mix(0.62, 1.0, smoothstep(0.2, 0.9, presence)));
-    outColour = vec4(mix(uGround, colour, presence), alpha * uOpacity);
+    // A slab that is dimmed is dithered; one in full is its preview, untouched.
+    float dimmed = 1.0 - step(0.999, presence);
+    outColour = vec4(mix(uGround, colour, presence) + noise(gl_FragCoord.xy) * dimmed / 255.0, alpha * uOpacity);
   }
 `;
 
@@ -227,6 +257,8 @@ export const SAMPLE_FRAGMENT = /* glsl */ `
   in vec2 vUv;
   out vec4 outColour;
 
+  ${COLOUR}
+
   void main() {
     vec2 cell = vec2(1.0 / ${SAMPLES.x}.0, 1.0 / ${SAMPLES.y}.0);
     vec2 corner = floor(vUv / cell) * cell;
@@ -234,10 +266,10 @@ export const SAMPLE_FRAGMENT = /* glsl */ `
     for (int y = 0; y < 5; y++) {
       for (int x = 0; x < 5; x++) {
         vec2 at = corner + cell * (vec2(float(x), float(y)) + 0.5) / 5.0;
-        sum += texture(uMap, at * uCrop.xy + uCrop.zw).rgb;
+        sum += toLinear(texture(uMap, at * uCrop.xy + uCrop.zw).rgb);
       }
     }
-    outColour = vec4(sum / 25.0, 1.0);
+    outColour = vec4(toSrgb(sum / 25.0), 1.0);
   }
 `;
 
@@ -258,6 +290,7 @@ export const FIELD_FRAGMENT = /* glsl */ `
   in vec2 vUv;
   out vec4 outColour;
 
+  ${COLOUR}
   ${LAMP}
 
   void main() {
@@ -278,9 +311,10 @@ export const FIELD_FRAGMENT = /* glsl */ `
       // Further out the light is broader: drawn from nearer the middle of the picture.
       point = mix(point, vec2(0.5), min(0.6, distance_ * 0.55));
       float fall = exp(-distance_ * distance_ * 3.2) * 0.8 + exp(-distance_ * 2.4) * 0.2;
-      sum += vivid(lamp(point, uLamps[i].x), 1.8) * fall * uLamps[i].y;
+      sum += toLinear(vivid(lamp(point, uLamps[i].x), 1.8)) * asLinear(fall * uLamps[i].y);
     }
-    outColour = vec4(sum * 0.5, 1.0);
+    // Written encoded, which keeps the dark parts in 8 bits.
+    outColour = vec4(toSrgb(sum) * 0.5, 1.0);
   }
 `;
 
@@ -294,18 +328,18 @@ const ROOM = /* glsl */ `
   uniform float uAccentShown;
   uniform float uLight;
 
-  /* The ground with the light on it: added in the dark, a tint of at most 12% in the light. */
-  vec3 lit(vec3 ground, vec3 light, float strength) {
-    vec3 glow = 1.0 - exp(-light * 1.5);
-    vec3 dark = ground + glow * (1.0 - ground) * 0.6 * strength;
-    float most = max(max(light.r, light.g), max(light.b, 0.001));
-    vec3 tint = light / most;
-    vec3 white = mix(ground, tint * 0.97, min(0.12, most * 0.2) * strength);
-    return mix(dark, white, uLight);
-  }
+  ${COLOUR}
 
-  float noise(vec2 at) {
-    return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  /* The ground with the light on it, as shown. The light is linear: it adds to the ground in
+     the dark, and in the white studio tints it by about 12% at most. */
+  vec3 lit(vec3 ground, vec3 light, float strength) {
+    vec3 shown = toSrgb(light);
+    vec3 base = toLinear(ground);
+    vec3 glow = toLinear((1.0 - exp(-shown * 1.7)) * 0.7 * strength);
+    vec3 dark = base + glow * (1.0 - base);
+    float most = max(max(shown.r, shown.g), max(shown.b, 0.001));
+    vec3 white = mix(base, toLinear(shown / most * 0.97), min(0.17, most * 0.28) * strength);
+    return toSrgb(mix(dark, white, uLight));
   }
 `;
 
@@ -320,10 +354,10 @@ export const MIST_FRAGMENT = /* glsl */ `
   ${ROOM}
 
   void main() {
-    vec3 light = texture(uField, vUv).rgb * 2.0;
+    vec3 light = toLinear(texture(uField, vUv).rgb * 2.0);
     // The colour of the panel in front, faint in the mist behind it and overhead.
     vec2 pool = (vUv - vec2(0.5, 0.62)) * vec2(1.5, 1.9);
-    light += uAccent * uAccentShown * exp(-dot(pool, pool) * 2.0) * 0.11;
+    light += toLinear(uAccent * uAccentShown * exp(-dot(pool, pool) * 2.0) * 0.11);
     vec3 colour = lit(uGround, light, 1.0);
     // The corners of the room fall away.
     vec2 edge = (vUv - vec2(0.5, 0.55)) * vec2(1.7, 1.55);
@@ -357,16 +391,16 @@ export const FLOOR_FRAGMENT = /* glsl */ `
     vec2 at = vec2(vUv.x, vUv.y);
     vec2 spread = vec2(1.0, 1.0) / uSize * mix(7.0, 26.0, down);
     float lod = mix(1.5, 3.2, down);
-    vec3 seen = textureLod(uMirror, at, lod).rgb * 0.28;
-    seen += textureLod(uMirror, at + vec2(spread.x, 0.0), lod).rgb * 0.18;
-    seen += textureLod(uMirror, at - vec2(spread.x, 0.0), lod).rgb * 0.18;
-    seen += textureLod(uMirror, at + vec2(spread.x * 0.4, spread.y), lod).rgb * 0.18;
-    seen += textureLod(uMirror, at - vec2(spread.x * 0.4, spread.y), lod).rgb * 0.18;
+    vec3 seen = toLinear(textureLod(uMirror, at, lod).rgb) * 0.28;
+    seen += toLinear(textureLod(uMirror, at + vec2(spread.x, 0.0), lod).rgb) * 0.18;
+    seen += toLinear(textureLod(uMirror, at - vec2(spread.x, 0.0), lod).rgb) * 0.18;
+    seen += toLinear(textureLod(uMirror, at + vec2(spread.x * 0.4, spread.y), lod).rgb) * 0.18;
+    seen += toLinear(textureLod(uMirror, at - vec2(spread.x * 0.4, spread.y), lod).rgb) * 0.18;
 
     // The light of what stands above, lying on the floor.
     vec2 above = vec2(vUv.x, 1.0 - (uTop - max(fromTop, 0.0) * 1.6) / uSize.y);
-    vec3 light = texture(uField, above).rgb * 2.0;
-    light += uAccent * uAccentShown * 0.05;
+    vec3 light = toLinear(texture(uField, above).rgb * 2.0);
+    light += toLinear(uAccent * uAccentShown * 0.05);
 
     // Darker than the wall in the dark, so that what it mirrors and the light lying on it
     // stand out of it, as on polished stone.
@@ -374,13 +408,14 @@ export const FLOOR_FRAGMENT = /* glsl */ `
     vec3 colour = lit(floor_, light, mix(1.0, 0.3, down));
     float polish = mix(mix(0.8, 0.08, pow(down, 0.8)), mix(0.34, 0.02, pow(down, 0.7)), uLight);
     // A mirror adds what it shows to the dark, and in the white studio veils the floor with it.
-    vec3 shine = mix(colour + seen * (1.0 - colour), mix(colour, seen, 1.0), uLight);
-    colour = mix(colour, shine, polish * uMirrored);
+    vec3 own = toLinear(colour);
+    vec3 shine = mix(own + seen * (1.0 - own), seen, uLight);
+    colour = toSrgb(mix(own, shine, pow(polish, mix(1.1, 0.8, uLight)) * uMirrored));
 
     // Where the floor begins, it catches what is above it.
     float line = exp(-max(fromTop, 0.0) / 1.3);
     float middle = 1.0 - smoothstep(0.15, 0.52, abs(vUv.x - 0.5));
-    vec3 catching = mix((light * 0.2 + 0.05) * middle, vec3(-0.07) * middle, uLight);
+    vec3 catching = mix((toSrgb(light) * 0.2 + 0.05) * middle, vec3(-0.07) * middle, uLight);
     colour += catching * line;
 
     float cover = clamp(fromTop + 1.0, 0.0, 1.0);
