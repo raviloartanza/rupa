@@ -4,7 +4,7 @@
 
 ## About
 
-Rupa is a gallery of complete application themes for people who build with a coding agent. Try a theme on, as a landing page and as an app screen; alter its accent, tone, type, corners, density, and motion; then copy one prompt from which Claude Code, Cursor, or Codex rebuilds that look almost 1:1. It takes the guesswork out of describing how an application should look. It is free, needs no account, and tracks nobody.
+Rupa is a gallery of 15 living application themes for people who build with a coding agent. Walk through an endless room of moving previews, open a theme and use it like a real application, choose a palette and a pair of typefaces or keep its own, then copy one prompt. Claude Code, Cursor, or Codex designs your application in that look, with your content. Rupa takes the guesswork out of describing how an application should look. It is free, with no account, no cookie, and no ads.
 
 ## Install
 
@@ -14,11 +14,11 @@ Node.js, in the major version `engines.node` of `package.json` names. The comman
 
 Open https://rupa.piloo.site.
 
-1. **Try it on.** Drag the rail, search, or filter, and open a theme. Switch between its landing and its app screen, and between laptop and phone.
-2. **Alter it.** Change any of the six settings; the theme follows at once. A stitched setting is locked, because changing it would undo the theme, and it says so.
-3. **Take the pattern.** Press "Copy prompt" and paste it into your coding agent, in an empty project or in one you have. "Download DESIGN.md" gives the specification alone, and "Copy link" shares your version.
+1. **Explore.** Drag the room in any direction, search, or filter by the kind of application you build. "Pick for me" takes you to one. A grid is one button away.
+2. **Make it yours.** Open a theme, use it, look at it on desktop and mobile, and choose one of five palettes or your own colour, and one of five pairs of typefaces.
+3. **Hand it to your agent.** Press "Copy prompt" and paste it into your coding agent, in an empty project or in one you have. "Download DESIGN.md" gives the specification alone, and "Copy link" shares your version.
 
-Every theme has a 3D object on its landing. To turn it into something of your own, tell your agent what it should be; the prompt says how to swap the shape and keep the look.
+The prompt carries the design, not the content: what your application says stays yours. Some themes bring a 3D model, a texture, or a light; the prompt has your agent download them into your project, and all of them are free to use.
 
 ## Documentation
 

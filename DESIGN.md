@@ -2,7 +2,7 @@
 
 <!-- DESIGN owns the brand identity and the design system. It starts from the visual direction the PO picked among those the Tech Lead described in words, and what the PO approves in the application at staging is recorded here, so it always describes the application as it is. Machine-readable tokens may go in YAML frontmatter at the very top of this file, in the DESIGN.md format (https://github.com/google-labs-code/design.md). -->
 
-This file describes the shell: Rupa's own interface. The 15 themes in the gallery are its content; their looks are in [docs/research/theme-styles.md](docs/research/theme-styles.md) and in `content/themes/`. Terms follow [GLOSSARY.md](GLOSSARY.md).
+This file describes the shell: Rupa's own interface. The 15 themes in the gallery are its content; their directions are in [docs/research/theme-styles.md](docs/research/theme-styles.md) and in `content/themes/`. Terms follow [GLOSSARY.md](GLOSSARY.md).
 
 ## Brand Identity
 
@@ -10,207 +10,207 @@ This file describes the shell: Rupa's own interface. The 15 themes in the galler
 
 **Rupa**, said "ROO-pah": form, appearance, in Indonesian and Sanskrit. It names what the application gives away. It is four letters, not an abbreviation, and easy to say in any language.
 
-**Category: Theme Gallery.** The home page's title is `Rupa | Theme Gallery`; every other page puts its own name first, as in `Claymorphism | Rupa` (`STACK.md`, Project conventions).
+**Category: Theme Gallery.** The home page's title is `Rupa | Theme Gallery`; every other page puts its own name first, as in `Object Stage | Rupa` (`STACK.md`, Project conventions).
 
 ### Personality
 
-- **Skilled.** It works like a good tailor: exact, quick, and sure of its hands.
-- **Warm.** Cloth, chalk, and lamplight, never a cold tool.
-- **Playful.** Things have weight and answer when touched. It is allowed to make people smile.
-- **Honest.** It says what a visitor gets, what is locked, and why.
-- **Modest beside the work.** When a theme is on, the tailor steps back.
+- **Spacious.** It opens a room and lets the visitor move in it.
+- **Alive.** Light, depth, and movement answer every gesture.
+- **Precise.** Its own interface is small, thin, and exact, like the instruments beside a stage.
+- **Plain-spoken.** Every word says what a thing does.
+- **Modest beside the work.** The themes are the light in the room. Rupa is the room.
 
 ### Logo
 
-`rupa_black.svg` on light backgrounds, `rupa_white.svg` on dark ones, supplied by the PO in the workspace's `logos/` folder and used as supplied. The mark is an R built of blocks on a grid of four by four with corners cut at 45 degrees, like pieces of a pattern; sizes that are a multiple of 4 px keep it sharp. The icons place `rupa_white.svg` on `loden` (Day value).
+`rupa_black.svg` on light backgrounds, `rupa_white.svg` on dark ones, supplied by the PO in the workspace's `logos/` folder and used as supplied. The mark is an R built of blocks on a grid of four by four with corners cut at 45 degrees; sizes that are a multiple of 4 px keep it sharp. The icons place `rupa_white.svg` on black.
 
 ## Theme and Art Direction
 
 ### Theme
 
-**Atelier**, alone: the workroom of a tailor. Its colour is calico and black with loden green, a tape measure's yellow, and chalk pink. Its type can be let out and taken in. Its shapes are paper patterns, chalk lines, stitches, and hanging cloth. Its motion has weight: what hangs swings, what is drawn draws itself, what is finished is cut. Its copy speaks like someone who measures you while chatting.
+**Room of light**, alone: a dark, deep space in which the moving themes are the only lamps. Each panel throws its colours on its neighbours, into the mist behind it, and on the polished floor in front of the visitor. When the lights of the room itself are turned on (mode Light), it is a white studio: the same panels stand in soft, real shadows and tint the white around them.
 
 ### Art Direction
 
-A theme is a garment. You see it on the rail, try it on, have it altered, and leave with the pattern so it can be made again at home. Every part of Rupa has its place in that story, and nothing is added that has none:
+- **The work is the lamp.** Every colour in the room comes from the themes. The room itself is black or white, and its only accent is the colour of the theme in front, so the whole gallery changes as the visitor moves.
+- **Depth is real.** Panels are thin slabs with an edge, standing on the inside of a wide curve around the visitor. What is far or to the side turns towards the visitor, dims, and sinks into the mist. The wall of panels moves; the floor stays under the visitor's feet.
+- **The interface floats.** One capsule at the top, one dock at the bottom, both small, both out of the way until they are wanted. Nothing else lies over the room.
+- **Pushed:** light, depth, the size of the panels, the flight into a theme. **Softened:** glass, which is the faint sheen of a slab's edge and never a surface to read on. **Left out:** decoration of Rupa's own, gradients that come from no theme, neon outlines, stars and particles, grain, and any colour that no theme gave.
 
-| In the workroom | In Rupa |
-| --- | --- |
-| The clothes rail | The gallery |
-| The fitting room and its curtain | The page of a theme and its frame |
-| Alterations | The six settings |
-| The pattern, cut along the line | The prompt, copied |
-| A chalk mark | What the visitor changed |
-| A stitched seam | What the theme does not let you change |
+It must not be mistaken for two of its own themes: Liquid Glass bends light through its surfaces, and Rupa's surfaces are solid; Object Stage lights one object, and Rupa has none.
 
-The room is drawn, not photographed: flat colour, lines, and light. One thing in it is solid: the rail with its hooks and hangers, real metal in 3D that catches the light of the room. It is Rupa's own object, and the only one, so it never competes with the objects of the themes. **Pushed:** weight, elastic type, measuring lines, the moment of cutting. **Softened:** texture, which is a faint weave on cloth only. **Left out:** photographs of fabric, mannequins, sewing machines, buttons as decoration, script lettering, and a vintage or luxury tone.
-
-It must not be mistaken for two of its own themes: Scrapbook has torn paper, tape, and stickers, and Rupa has none; Japandi is quiet and tonal, without rules, and Rupa moves and draws lines.
-
-The gallery is a stage and may be spectacular. The fitting room is quiet: there the theme is the spectacle, and the shell moves only in answer to the visitor.
+The look stands near [bricelab.dev](https://www.bricelab.dev), [jesperlandberg.com](https://jesperlandberg.com), and, in mode Light, [laxspace.co](https://www.laxspace.co).
 
 ## Design Principles
 
-1. **Everything hangs from something.** Weight is the signature: an element that moves, moves as if it had mass.
-2. **Show the measure.** Numbers, lines, and marks are part of the look and always true.
-3. **The theme wins.** Beside a frame the shell uses black, white, and calico, and one yellow button.
-4. **Every action gets an answer** within 100 ms, and the larger the decision, the larger the answer. Copying the prompt is the largest.
+1. **The themes are the show.** Whatever of Rupa is not needed now is small, dim, or gone.
+2. **One space.** Gallery, search, and theme page are places in one room; the camera travels, and nothing is cut.
+3. **Every action gets an answer** within 100 ms, and the larger the decision, the larger the answer.
+4. **Nothing is lost by moving.** Going back always returns to the place that was left.
 5. **Beauty never blocks.** No movement makes a visitor wait: each can be interrupted, and content is there before the effect is.
 
 ## Color
 
-Black and white are the workspace's two. Every other colour is Rupa's own.
+Black and white are the workspace's two. The other neutrals are drawn from them, so the room is faintly warm and no theme's colour is falsified.
 
-| Token | Day | Evening | Use |
+| Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `ground` | `oklch(0.93 0.012 85)` (white) | `oklch(0.17 0.008 50)` (black) | The room |
-| `ink` | `oklch(0.17 0.008 50)` (black) | `oklch(0.93 0.012 85)` (white) | Text, lines, the rail |
-| `calico` | `oklch(0.89 0.022 85)` | `oklch(0.23 0.012 60)` | Raised surfaces: alterations, pattern sheet, fields |
-| `ink-soft` | `oklch(0.42 0.012 60)` | `oklch(0.74 0.015 80)` | Secondary text |
-| `line` | `oklch(0.80 0.02 85)` | `oklch(0.33 0.012 60)` | Dividers and pattern lines, decoration only |
-| `edge` | `oklch(0.56 0.02 75)` | `oklch(0.56 0.015 70)` | Borders of controls |
-| `loden` | `oklch(0.42 0.06 155)` | `oklch(0.76 0.09 155)` | Links, selection, focus, the stitch |
-| `curtain` | `oklch(0.42 0.06 155)` | `oklch(0.30 0.045 155)` | The curtain and large green areas; text on it is white |
-| `tape` | `oklch(0.86 0.16 95)` | the same | The main action, the tape measure; text on it is black |
-| `chalk` | `oklch(0.80 0.09 10)` | the same | Marks of what the visitor changed; as a line only on `curtain` or black, as a fill behind black text anywhere |
-| `pin` | `oklch(0.50 0.17 27)` | `oklch(0.72 0.15 27)` | Errors |
+| `ground` | `oklch(0.93 0.012 85)` (white) | `oklch(0.17 0.008 50)` (black) | The room, the mist |
+| `ink` | `oklch(0.17 0.008 50)` (black) | `oklch(0.93 0.012 85)` (white) | Text, icons, the main action's fill |
+| `raised` | `oklch(0.97 0.006 85)` | `oklch(0.24 0.008 55)` | Navbar, dock, menus, sheets, fields |
+| `ink-soft` | `oklch(0.43 0.012 60)` | `oklch(0.75 0.012 80)` | Secondary text |
+| `line` | `oklch(0.84 0.012 85)` | `oklch(0.33 0.008 60)` | Dividers, decoration only |
+| `edge` | `oklch(0.57 0.012 70)` | `oklch(0.58 0.01 70)` | Borders of controls |
+| `danger` | `oklch(0.50 0.17 27)` | `oklch(0.74 0.14 27)` | Errors |
+| `light` | the accent of the theme in front | the same | The tint of mist and floor, the thin line under the navbar's active control, the glow behind "Copy prompt". Never text, never a border that has to be seen |
 
-- Every text pair reaches at least 4.5:1 and every control border at least 3:1 in both modes; the lowest are `pin` on `calico` in Day, 4.71:1, and `edge` on `calico` in Day, 3.35:1.
-- `tape` is light on a light ground, so its shape is always held by a 1.5 px `ink` border.
-- Hover raises or lowers the lightness of a token by 0.04, active by 0.08, and disabled halves its chroma and uses `ink-soft` for text.
-- One `tape` area per view. If two things are yellow, one is wrong.
+- Every text pair reaches at least 4.5:1 (lowest: `danger` on `ground` in Light, 5.33:1) and every control border at least 3:1 (lowest: `edge` on `ground` in Light, 3.64:1).
+- `light` changes over 600 ms when another theme comes to the front. Without a theme in front it is `ink` at 0.
+- The main action is `ground` on `ink`. There is one per view.
+- Hover moves the lightness of a token by 0.04, active by 0.08; disabled uses `ink-soft` on `raised`.
+- Selection inside a control is a fill of `ink` at 12% and a 1.5 px `ink` border, so it is seen without colour.
 
 ## Typography
 
-| Role | Typeface | Size and line height | Weight and width |
+| Role | Typeface | Size and line height | Weight |
 | --- | --- | --- | --- |
-| The name | Antonio, black or white only, written "Rupa" | 28 px / 1 | 600 |
-| Display | Anybody | `clamp(3.25rem, 9.5vw, 8.125rem)` / 0.98 | 800, width 50 to 150, set by the effect |
-| Title | Anybody | `clamp(2rem, 3.6vw, 3.5rem)` / 0.95 | 750, width 85 |
-| Heading | Anybody | 1.375rem / 1.15 | 700, width 95 |
+| The name | Antonio, black or white only, written "Rupa" | 20 px / 1 | 600 |
+| Display | Instrument Sans | `clamp(2.75rem, 7vw, 6.5rem)` / 0.98, tracking -0.03em | 550 |
+| Title | Instrument Sans | `clamp(1.5rem, 2.4vw, 2.25rem)` / 1.1, tracking -0.02em | 550 |
 | Body | Instrument Sans | 1.0625rem / 1.55 | 400 |
-| Interface | Instrument Sans | 0.9375rem / 1.3 | 550 |
-| Measure | Martian Mono | 0.75rem / 1.4 | 400, width 87.5, tabular figures |
-| Prompt text | Martian Mono | 0.8125rem / 1.65 | 350, width 87.5 |
+| Interface | Instrument Sans | 0.9375rem / 1.3 | 500 |
+| Label | Geist Mono | 0.75rem / 1.4 | 400, tabular figures |
 
-All are variable, under the OFL, and self-hosted. The display line breaks into two lines on the laptop, one per phrase on the tablet, and four on the phone. Its size stops at 8.125rem so that a visitor who zooms still gets it at 200%. In the laptop gallery it also gives way to a low window, `clamp(3.25rem, min(9.5vw, (40vh - 8.5rem) / 1.96), 8.125rem)`, so that its two lines and the tape end above the rail; at 1440×900 it is 114 px. Body lines run at most 65. Martian Mono is for things that are measured or copied, never for ornament.
+All are variable, under the OFL, and self-hosted. Geist Mono is for what is counted or named by kind: the number of results, the kinds under a panel's name, keys, and the prompt text when it is shown. No other text is set in it.
 
 ## Layout and Spacing
 
-Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: 2 px on controls and sheets, as cut cloth and paper are square; full rounding only on the hook of a hanger and on switches. No soft shadow in the drawn room; a hanging panel casts one flat, offset shape of `ink` at 10%, which moves with its swing.
+Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: full on the navbar, the dock, and their controls; 20 px on sheets and menus; 12 px on panels. Shadows exist only in mode Light and only under panels and floating bars.
 
-### Gallery
+### Gallery, canvas
 
-- **Laptop.** The first screen is the whole gallery. The top bar is 64 px: the name on the left, search in the middle, the mode cord on the right. The display line stands top left over two lines. The rail crosses the full width at 40% of the height, never less than 16rem down, and lower where the headline and its tape reach further, as at a large text size; they never overlap. It runs past both edges. Panels are 300 by 400 px at 1440×900 and keep to 44% of the window's height, 28 px apart, so four and a half are in view and the bar below never leaves the screen. A bar at the bottom holds the filters, the count, the arrangement, and "Pick for me", with "Clear" by the count once a filter is chosen. The filters take two rows from 1360 px and three from 1280 px; from 1360 to 1439 px the labels stand closer, so that the counts of a full rail keep them on two; under 1280 px they take two rows, and the count, the arrangement, and "Pick for me" stand on a row of their own below them. The panels shrink to the room really left above the bar, whatever its height, down to 12rem; on a window too low for that, the page scrolls. The wall takes the room of the rail with five columns and scrolls down the page. Below: the three steps, then the footer.
-- **Tablet.** The same, with panels of 360 by 480 px at 820×1180, so that two stand whole and a third shows its edge; the filters open as a sheet from the bottom; the wall has three columns. The panels shrink in the same way on a low window.
-- **Phone.** The display line, then the rail with panels of 68% of the width (narrower on a low window or at 200% zoom, so that a panel is seen whole), one centred at a time and its neighbours showing. Search and filters are one bar fixed at the bottom. While the visitor types in the search, the field is let out across the bar with the number found on its upper edge; Enter puts the keyboard away. The wall has two columns.
+- **Laptop.** The canvas is the whole window. At 1440×900 the panel in front is 800 by 500 px (16:10, the desktop preview), 48 px from its neighbours, so that one stands whole and eight show around it. Panels stand on the inside of a sphere: away from the middle they turn towards the visitor by up to 22 degrees, dim to 35%, and sink into the mist. The floor takes the lowest 14% of the window and mirrors what stands above it, blurred. Name and kinds stand under the panel in front, and under the one that is pointed at.
+- **Tablet.** The same, with panels of 78% of the window's width, three rows in view.
+- **Phone.** Panels stand upright and play the mobile preview: 72% of the width, its neighbours showing at all four edges. The floor takes 8%.
+- **Order.** The themes stand on a lattice that repeats in both directions with every row shifted, so that a theme never meets itself. The canvas opens on the first theme.
+- **Search and filters.** Panels that match gather into a compact group around the middle, the canvas ends at its edges with a soft resistance, and the others go dark and fall back into the mist. Clearing brings the endless canvas back at the place it was left.
 
-### Fitting room
+### Gallery, grid
 
-- **Laptop.** A 56 px bar: back to the rail, the theme's name and mood, view and width switches, "Full size", previous and next, and the mode cord. The frame fills the left; alterations stand on the right, 360 px wide, with the six settings, the reset, and a foot that is always in view. The foot is low, so that a 768 px window still shows two settings whole: "Copy prompt" over the full width, and one row under it with "Read prompt", "Download DESIGN.md", and "Copy link". Alterations come before the frame in the page's order, so that the keyboard reaches them first. The laptop view is a true 1440 px page, scaled to fit. The pattern sheet unrolls from the right edge over half of the frame, so a change is seen in both.
-- **Tablet.** The frame on top, alterations below in two columns, the pattern sheet over the full width.
-- **Phone.** The bar takes two rows; on a screen narrower than about 355 px it takes three, so that "Full size" stays on the screen. The frame fills the width in phone view. Alterations are a sheet at the bottom, 40% of the height, one setting at a time with six tabs ("Base tone" is "Tone" on its tab), so the frame stays in sight while a value changes. "Reset all" stands at the top of the sheet. "Copy prompt" is fixed under it, with "Read prompt" to its left and "Download DESIGN.md" and "Copy link" to its right, those three as icons. The pattern sheet is full screen.
-- **Low window.** On a window lower than 576 px (a phone on its side, a page zoomed to twice its size; a large text size alone does not make a window low) the room scrolls; on a tablet or a phone the frame stops short of the head of the alterations, so that they are seen to be there.
+Laptop three columns of desktop previews, tablet two, phone two of mobile previews; 32 px apart, 16 px on the phone; name and kinds under each. The page scrolls. The grid stands in the same room, without curve, mirror, or mist.
+
+### Navbar
+
+One capsule, floating 20 px under the top edge, in the middle. Its two forms:
+
+| Form | Holds |
+| --- | --- |
+| **Small**, 44 px high | The logo, a search icon, the mode as a dot. While a search or a filter is on, the number found stands beside the search icon |
+| **Open**, 56 px high | Logo and name, search field, filters (Kind, Mood, Tone), "Pick for me", canvas or grid, "How it works", "Contact", GitHub, pause, mode |
+
+- It opens when the pointer comes within 24 px, when the keyboard's focus enters it, on a tap, and on the key `/`, which goes straight to the search. It shrinks 900 ms after the pointer or the focus has left, and at once when the canvas is dragged. It never shrinks while a menu is open or the search field holds the focus.
+- It is open on arrival and shrinks after 4 seconds or at the first movement of the canvas, so that a visitor knows what it holds.
+- **Laptop.** All in one row. The filters open as menus under their word.
+- **Tablet and phone.** Open, it is a sheet of `raised` that grows out of the capsule: the search on top, then the filters as rows of labels, then the rest as a list. A tap outside, or a drag, closes it.
+
+### Theme page
+
+- **Laptop.** The theme fills the window. In the Mobile view it stands as a slab of 390 by 844 px (less on a low window) in the middle of the room, which takes the theme's colour. The dock floats 20 px above the lower edge, in the middle, 60 px high, in one row: back, the theme's name; five palettes and the own colour; the pair in use, which opens the list of five above it; Desktop or Mobile; "Copy link", "Download DESIGN.md"; "Copy prompt". Hidden, it leaves one round button of 44 px in the lower right corner that brings it back, as does the key `H`.
+- **Tablet.** The same in two rows.
+- **Phone.** The dock is a bar at the lower edge: back, palette, type, "Copy prompt", and a button for the rest. Palette and type open as a sheet of at most 40% of the height, so the theme stays in sight while it changes.
+- A theme leaves room for the dock at the end of its page, so that nothing lies under it for good.
 
 Every feature is on all three devices.
 
 ## Interface Components
 
-Every one has hover, focus, active, and disabled states. Focus is the running stitch (Effects) plus a solid 2 px `loden` outline, so it never depends on motion.
+Every one has hover, focus, active, and disabled states. Focus is a solid 2 px `ink` outline with a 2 px `ground` line around it, so it is seen on any theme. Touch targets are at least 44 px.
 
 | Component | Variants and notes |
 | --- | --- |
-| Button | Main (`tape`, `ink` border), plain (`calico`, `edge` border), quiet (text with a stitch under it). At least 44 px high on touch. "Copy prompt" has the states ready, copying, copied, and refused |
-| Panel | Hanger, two clips, still, name, mood; an "Altered" tag in `chalk` when the visitor has a fitting. Loading: plain calico cloth, already hanging |
-| Mode cord | A pull cord with a small weight: Day, Evening, System; also a labelled button for keyboard and screen reader. Where its word would not fit in the top bar, a phone at a large text size, it keeps its sign and drops its word |
-| Search field | Grows as a tape measure pulled out; shows the count as its reading; clear button |
-| Filter | Cloth label, pressed or not, with its count; a label that would match nothing is disabled. Where the labels no longer fit beside each other, at a large text size too, the "Filters" button takes their place |
-| Segmented switch | Landing or App screen, Laptop or Phone, Rail or Wall |
-| Accent picker | A chalk block: a field of lightness and chroma, a hue strip, and a hex field. Arrow keys move both |
-| Swatch options | Base tone: folded squares of cloth |
-| Label options | Type: sewn labels, each set in its own pair |
-| Tape slider | Corners, density, motion: a tape measure with 3 or 4 stops, each named |
-| Lock | The setting closed with a cross stitch, and its reason in one sentence; a press on it is answered by "Sewn shut" sewn across the control |
-| Pattern sheet | Dashed cut line around it, line numbers as measures, changed lines on a `chalk` fill, a list of its sections to jump by |
-| Message | One line at the foot of the view, `ink` on `calico`; error with `pin` and a next step |
-| Empty gallery | An empty rail, still swinging, with one sentence and "Clear search and filters" |
-| Not found | The rail and one empty hanger that keeps swinging and can be flicked along the rail by pointer or touch (still under reduced motion), "This page does not exist.", "Nothing hangs at this address.", and "Back to the rail" |
+| Button | Main (`ink` fill), plain (`raised`, `edge` border), quiet (text or icon alone, a fill of `ink` at 8% on hover). "Copy prompt" has the states ready, copying, copied, and refused |
+| Panel | A link with its still, preview, name, and kinds. A mark in Geist Mono, "Yours", when the visitor has a look of this theme. Loading: a dark slab with a slow sheen |
+| Search field | Clear button, number found; Enter flies to the first result |
+| Filter menu | Labels that can be on or off, each with its count; one that would match nothing is disabled |
+| Arrangement switch | Canvas or Grid, as two icons with their names for assistive technology |
+| Mode switch | Light, Dark, System |
+| Pause | Stops and starts every preview; states which it does |
+| Palette option | A disc of three segments: ground, ink, accent; its name on hover and focus |
+| Own colour | A disc with a plus; opens a field of lightness and chroma, a hue strip, and a hex field. Arrow keys move both |
+| Pair option | The theme's name set in the pair, with the names of both typefaces |
+| Sheet | "How it works", the phone's menus, and the prompt when the clipboard is refused |
+| Message | One line above the dock or under the navbar, gone after 4 seconds; an error stays and gives a next step |
+| Nothing found | The dark room with one sentence and "Clear search and filters" |
+| Not found | One dark panel standing in the room that lights up when it is pointed at or tapped, "This page does not exist.", and "Back to the gallery" |
 
 ## Motion
 
-Motion is what people should remember of Rupa. It speaks with five gestures, each with one meaning, and nothing moves outside them:
+Four gestures, each with one meaning, and nothing moves outside them:
 
 | Gesture | Means | How |
 | --- | --- | --- |
-| **Swing** | It has weight | A damped spring on rotation about the point it hangs from: stiffness 90, damping 9, mass 1, at most 14 degrees |
-| **Let out, take in** | It fits itself | The width axis of Anybody, 50 to 150, the line keeping its length |
-| **Chalk** | Something was marked or measured | A line draws itself in its direction of travel, with a faint grain at its edge |
-| **Stitch** | This is held | A running stitch, 8 px on and 5 px off, sewn along a path |
-| **Cut** | It is done | A cut runs along the dashed line and the piece comes free |
+| **Glide** | The visitor moves the room | The canvas follows the hand 1:1 and runs on with inertia; panels lag by depth, and the camera draws back by up to 8% at speed and returns at rest |
+| **Light** | Something is chosen or let go | A panel brightens or dims, and the room follows |
+| **Fly** | The visitor is taken somewhere | The camera travels on one curve, slow at both ends |
+| **Breathe** | The interface makes room | The navbar and the dock grow and shrink as one body, their contents fading in as there is space |
 
 | Duration | Value | For |
 | --- | --- | --- |
 | `press` | 120 ms | The answer to a press or a hover |
-| `small` | 240 ms | A control, a stitch, a message |
-| `sheet` | 480 ms | Sheets, chalk lines, filters |
-| `scene` | 900 ms | Lifting a panel, the carry between rail and wall, the curtain, the cut |
+| `small` | 240 ms | A control, a message |
+| `breathe` | 420 ms | Navbar, dock, sheets |
+| `light` | 600 ms | Lighting and dimming, the room's colour, the mode |
+| `fly` | 900 ms | Into a theme and out, to a result, between canvas and grid |
 
 | Curve | Value | For |
 | --- | --- | --- |
-| `settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arriving |
-| `gather` | `cubic-bezier(0.7, 0, 0.84, 0)` | Leaving |
-| `shears` | `cubic-bezier(0.65, 0, 0.15, 1)` | Cutting, the curtain |
+| `settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arriving, breathing |
+| `travel` | `cubic-bezier(0.7, 0, 0.2, 1)` | Flying |
 
-- Groups start 40 ms apart, never more than 400 ms in all.
 - Every movement can be interrupted and goes on from where it is. No input waits for a movement to end.
-- Only transforms and opacity move, with three exceptions the budget is made for: the width axis in the display line, the drawn lines, and the rail scene.
-- Nothing loops beside a frame. In the gallery only one thing may move by itself: the rail, breathing under 1 degree until it is first touched.
-- **Reduced motion.** Swing, width, travel, and curtain are gone; changes are a 120 ms fade; chalk lines and stitches appear whole; the rail moves by whole panels. Nothing is lost but the movement.
+- Only transforms and opacity move in the DOM; the rest is drawn by the canvas.
+- Left alone for 6 seconds, the canvas drifts at 6 px a second until it is touched. The previews and this drift are the only movements without a cause, and "Pause" stops both.
+- **Reduced motion.** The gallery opens as the grid with stills, and the previews wait for the pause switch. The canvas can still be chosen: it moves without inertia, drift, or tilt, and a flight is a 120 ms fade. Nothing is lost but the movement.
 
 ## Effects
 
 | Effect | What the visitor sees | Where it is used | Settings | Tablet and phone |
 | --- | --- | --- | --- | --- |
-| Swinging rail | Themes hang as sheets of cloth from 3D metal hangers whose hooks slide along a 3D steel rail. Dragged or thrown, the hook leads, the hanger tips and turns on it, and the cloth lags behind, bends, and swings to rest, each panel a little after its neighbour; the pointer passing over one gives it a nudge | Gallery, rail | Throw with inertia; bend up to 18% of the width at full speed; the Swing gesture on the hanger, which also turns up to 10 degrees about its hook; 30 ms lag per panel; the flat shadow follows | The same, driven by the swipe. The phone draws three panels, and a device that is too slow keeps the drawn rail and gets rotation without the bend |
-| Metal in the light | The rail and hangers are satin steel. Highlights run along them as they move and as the pointer passes, and the metal takes the light of the room: calico by Day, one warm lamp in the Evening | Gallery, rail | Roughness 0.35; reflections from a small light set made in code, no picture; the highlight follows the pointer within 400 px; the light changes with the pull cord, in `sheet` | The highlight follows the swipe |
-| Drawn to real | At first the rail and hangers are a chalk drawing. At the visitor's first movement the drawing fills with light and turns into solid metal, and everything on it swings once | Gallery, once per visit | `scene`; the drawing and the metal share one outline, so nothing jumps | At the first touch or scroll |
-| Let-out headline | "Try it on. Alter it. Take the pattern." Letters near the pointer let themselves out and the others take themselves in, while the line keeps its length | Gallery, display line | Width 50 to 150, reach 220 px, drawn in to 30% of a short line, spring as Swing. On arrival the line fits itself once, in `scene` | The tilt of the swipe on the rail drives it; at rest the three phrases take turns once |
-| Tape measure | A yellow tape under the headline is pulled out to the pointer and shows its true distance in pixels; let go, it snaps back | Gallery, under the display line | Out with the pointer, back in `small` with one bounce at the end | Pulled by a finger; otherwise it lies at the width of the screen and shows it |
-| Lift off the rail | The chosen panel leaves its clips, its hanger swings empty, and the cloth travels and grows until it is the frame of the fitting room. Going back, it hangs itself up again in its place | Between gallery and fitting room | `scene`, `settle`; the neighbours close the gap in `sheet` | The same |
-| Theme beside | The room slides out and the previous or next theme's slides in from its side | Fitting room, previous and next | `sheet`, `shears` | The same |
-| Curtain | Two halves of a loden curtain stand closed over the frame and draw aside in folds as soon as the theme is ready | Fitting room, on opening and when the view changes | `scene`, `shears`; opens on the frame's ready message; on a change of view it closes and opens in 600 ms in all | One half, drawn to the side |
-| Chalk pass | When a setting changes, a chalk line runs once across the frame, and the theme is new behind it. Where the browser takes over 100 ms to start it twice in a row, the change is made at once and the line runs over it | Over the frame | `sheet`; while a slider or picker is being dragged it does not run and the change is direct | The same |
-| Chalk mark | A small tailor's cross is drawn beside a setting that was changed, and beside each line it changed in the pattern sheet; on reset it is brushed off | Alterations, pattern sheet, "Altered" tag | Two strokes, `small`; brushed off with a short smear | The same |
-| Running stitch | A stitch sews itself around what has focus and under what is selected; the seam of a lock is a cross stitch that tugs when it is tried; a try also sews crosses across the pressed control under the label "Sewn shut", lights the reason and brings it into view, all gone after 2.4 s (under reduced motion it stands whole, then fades) | Whole shell | `small`; a tug of 3 px, twice | On touch, for selection and locks |
-| Rearranging | Searching or filtering: a panel that stays on its rail slides along it; one that changes rails is lifted off, hanger and all, and hung on the other from above; those that leave drop off their clips; those that return are hung up. Changing between rail and wall is a carry: the row in view, which both arrangements share, is unhooked, carried and hooked again in its order, larger or smaller as a whole; the rows below come off from the bottom up or are hung from the top down, and land with the same swing as the carried row; the more rows there are, the closer they follow, so that the whole stays within `scene`. No panel is stretched or flown across the others | Gallery | Search and filters: `sheet`, 25 ms apart, `settle`. Between rail and wall: `scene`, travel with `shears`. Lift of 40 px and drop with `gather` | The same, for the panels in view |
-| Pick for me | The rail runs, slows like a wheel, and stops with one theme in the middle, which steps forward | Gallery | 1.6 s, ends in Swing; any input stops it | The same |
-| Unrolling | The pattern sheet rolls out like paper, its curl running ahead of the text | Fitting room | `sheet`; the curl is a gradient and a scale | It comes up from the bottom |
-| Cut the pattern | On "Copy prompt" shears run along the dashed line around the sheet; the piece comes free, folds twice, and slips into the button, which now says "Prompt copied". When the sheet is closed, the shears cut the whole foot of the alterations free, large enough to be seen, and it folds into the button | Fitting room | 900 ms, `shears`; the prompt is on the clipboard before the first frame of it | Around the button, 600 ms |
-| Pull cord | Pulled, the cord stretches and swings, and the light of the whole room changes from the cord outward | Top bar, mode | The new mode opens as a circle from the cord in `sheet`; drag or press | The same, in the menu bar |
-| Seam | A thread runs down through the three steps as the page is scrolled and sews each step's drawing together: a hanger, a chalk line, a cut pattern | Gallery, below the first screen | Tied to the scroll; the needle leads by 24 px | The same, along the left edge |
+| Endless canvas | Large slabs, each playing a theme, on the inside of a wide sphere that goes on in every direction. Dragged, the room turns around the visitor, near slabs faster than far ones | Gallery | Inertia as Glide; curve up to 22 degrees; slabs 12 px thick with a lit edge | Swipe in every direction; one slab whole at a time, settled into the middle at rest |
+| Light from the work | Each preview throws its own moving colours on the slabs beside it, into the mist, and on the floor; the slab in front the most | Gallery | Colour sampled from the playing video at 8 by 5 points; reach one panel; in mode Light a tint of at most 12% under soft shadows | The floor and the mist take the colour of the slab in front only |
+| Lights on | The room is dark. The sentence stands in it, and the slabs light up one after another from the middle outward. At the first movement the sentence dissolves into light and the slab behind it comes to full brightness | Gallery, first visit | 1.5 s in all, 90 ms apart, each in `light`; the slabs behind the sentence stay at 30% until it is gone | The same |
+| Answer of a slab | The slab under the pointer brightens, turns up to 4 degrees towards the pointer, and comes 24 px nearer; its name and kinds appear | Gallery | `small`, `settle`; a sheen crosses its edge once | The slab in the middle is the one that answers |
+| Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all | The same |
+| Pick for me | The room rushes past, slows like a wheel, and one slab stops in front and lights the room | Gallery | 1.6 s; any input stops it | The same |
+| Into the theme | The camera flies at the slab until its picture is the whole window, and the picture becomes the living theme. Going back, the theme becomes a slab again and the room comes into sight around it | Between gallery and theme page | `fly`, `travel`; the preview runs on until the theme is ready, then gives way in `small` | The same |
+| Canvas to grid | The sphere flattens, and the slabs slide into columns | Gallery | `fly` | The same |
+| Breathing bar | The capsule swells to show its contents and draws itself in to give the room back | Navbar, dock | `breathe`, `settle`; contents fade in 30 ms apart | It grows into a sheet |
+| Lights of the room | Changing the mode turns the light of the whole room up or down, and shadows and mirror come and go with it | Everywhere | `light` | The same |
+| New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; while the own colour is being dragged the change is direct | The same |
+| Prompt taken | On "Copy prompt" the light of the theme runs once around the button and into it, and the label says what to do next | Dock | 600 ms; the prompt is on the clipboard before it starts | The same |
 
-Beside these, the object of the theme in the frame is live; it belongs to the theme.
+A theme's own scene and motion belong to the theme.
 
 ## Accessibility
 
 - WCAG 2.2 level AA. Contrast as under Color.
-- The gallery is a list of links in reading order. Arrow keys move along the rail and scroll the focused panel into the middle; Home and End go to its ends. The canvas is hidden from assistive technology.
+- The gallery is a list of links in reading order, whatever the arrangement; the canvas is hidden from assistive technology. The arrow keys move the canvas by one panel and bring the focused one to the middle; Enter opens it; Escape goes back.
 - Every drag has another way: arrow keys, buttons, or a typed value.
-- A changed setting is announced once ("Corners: round"). So is a copied prompt.
-- The frame has a title that names the theme and the view. Focus moves into it only when the visitor goes there.
-- Touch targets are at least 44 px. The page works at 200% zoom and at a width of 320 px.
-- At a large default text size every control of the fitting room stays in the window: the bar wraps into rows, things to press grow only as far as their words need, the frame gives up height, and where the three smaller buttons of the foot would need rows of their own they keep their signs alone.
+- "Pause" stops every movement that starts by itself. A theme's scene stops with it.
+- What the shrunken navbar hides is reached by the keyboard without the pointer, in the same order as it is seen.
+- The number of results, a changed palette or pair, and a copied prompt are announced once.
+- The frame has a title that names the theme and the view.
+- The page works at 200% zoom, at a large default text size, and at a width of 320 px.
 
 ## Voice and Tone
 
-A tailor who knows the trade and does not show off: short, concrete, a little dry. The workroom gives the words where they are clear at once; where they are not, the plain word wins. Buttons say what they do.
+Short, concrete, friendly. Plain words for every control; no metaphor in a label.
 
 | Right | Wrong | Why |
 | --- | --- | --- |
-| Copy prompt | Take home your pattern | The main action is named plainly |
-| Read prompt | Read pattern | What a visitor presses, copies, or is told about is the prompt; "pattern" is the image around it and heads the sheet, with "This is your prompt" beneath |
-| Try it on. Alter it. Take the pattern. | Discover stunning themes for your next project | Ours, not everyone's |
+| Pick a look. Your agent builds it. | Discover stunning themes for your next project | The opening sentence: it says what Rupa is for |
+| 15 living themes. Open one, make it yours, copy the prompt. | Unleash your creativity | The line under it: what to do |
+| Copy prompt | Get started | The main action is named plainly |
 | Prompt copied. Paste it into your coding agent. | Success! | Says what to do next |
-| A module is cut square: a rounded corner would break the line it shares with the next. | This option is unavailable. | A lock gives its reason |
-| Nothing on the rail fits that. | No results found | Same length, more character |
+| No theme fits that yet. | No results found | Same length, more human |
 | Your browser would not let us copy. The text is selected: press Ctrl+C. | Clipboard error | Honest, with a way out |

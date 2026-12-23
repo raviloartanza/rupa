@@ -4,30 +4,35 @@
 
 | Term | Meaning | Avoid |
 | --- | --- | --- |
-| Theme | One complete look and feel in the gallery, such as Swiss or Terminal | Style, template, skin |
+| Theme | One complete look and feel in the gallery, shown as an invented application of its own, such as Object Stage | Style, template, skin |
 | Shell | Rupa's own interface, everything around a theme | Site, chrome, app |
-| Mode | The shell's light: Day, Evening, or System | Theme mode, dark theme |
-| Rail | The gallery arrangement in which themes hang side by side and are dragged | Carousel, slider |
-| Wall | The gallery arrangement in which every theme is visible at once | Grid, list view |
-| Panel | One theme as it hangs in the gallery: its still, its name, and its mood | Card, tile, thumbnail |
-| Mood | The feeling a theme belongs to; each theme has exactly one | Category, nuance |
-| Fitting room | The page of one theme, where it is previewed, altered, and taken away | Detail page, editor |
-| Frame | The part of the fitting room that shows the theme itself, apart from the shell | Preview window, iframe |
-| Landing | The view of a theme as a marketing page, composed for that theme alone | Homepage, website |
-| App screen | The view of a theme as a working application, with the same content in every theme | Dashboard, admin page |
-| Setting | One of the six things a visitor may change: accent, base tone, type, corners, density, motion | Control, property, parameter |
-| Option | One curated choice of a setting | Preset, variant |
-| Lock | A setting a theme does not let the visitor change, with the reason | Disabled setting |
-| Alterations | The place in the fitting room that holds the six settings | Customization panel, sidebar |
-| Default cut | A theme with the settings it ships with | Original, base theme |
-| Fitting | A theme with a visitor's own settings | Custom theme, variation |
+| Mode | The shell's light: Light, Dark, or System | Theme mode |
+| Gallery | The page on which themes are explored, as canvas or as grid | Home, catalogue |
+| Canvas | The endless arrangement of the gallery in three dimensions | Rail, wall, carousel |
+| Grid | The flat arrangement of the same panels | List view |
+| Panel | One theme in the gallery: its preview, its name, and the kind of application it suits | Card, tile, thumbnail |
+| Preview | The looping video of a theme at its default look, one per view | Clip, demo |
+| Still | A picture of a theme, shown until its preview plays or its page is ready | Screenshot, poster |
+| Kind | What sort of application a theme suits, such as shops or work tools; two or three per theme | Category, goodFor |
+| Mood | The feeling a theme belongs to; each theme has exactly one | Nuance |
+| Tone | Whether a palette is light or dark; a theme's native tone is that of its default look | Base tone |
+| Navbar | The one floating bar of the gallery, small at rest | Header, top bar |
+| Dock | The one floating bar of a theme's page | Toolbar, sidebar |
+| Theme page | The page of one theme, where it fills the screen | Detail page, fitting room |
+| Frame | The page inside the theme page that holds the theme itself, apart from the shell | Preview window, iframe |
+| View | The width a theme is seen at: Desktop or Mobile | Screen, device |
+| Hero | The first screen of a theme, which can be used | Landing, header |
+| Core components | The interface parts every theme shows below its hero | App screen, kit |
+| Palette | One full set of a theme's colours: one of its five, or the one made from the visitor's own colour | Accent, colour scheme |
+| Own colour | The one colour a visitor may enter, from which a palette is made | Brand colour, custom colour |
+| Pair | Two typefaces for headings and for text, one of a theme's five | Font set |
+| Look | A theme with a palette and a pair | Fitting, variation |
+| Default look | The palette and the pair a theme ships with | Default cut, original |
 | Token | One named value of a theme, such as a colour, a size, or a duration | Variable, constant |
 | Recipe | How one interface part of a theme is built: its markup and its styles | Component spec, snippet |
-| Object | The one 3D object a theme carries on its landing | 3D element, model, asset |
-| Shape | The geometry of an object, which a user may swap | Mesh, form |
-| Finish | The material, light, and motion of an object, which belong to the theme | Skin, texture |
-| Still | A picture of a theme or an object, shown until the live one is wanted | Screenshot, poster, thumbnail |
-| Design document | The specification of a fitting, in the DESIGN.md format | Spec, style guide |
+| Scene | The live 3D or shader drawing of a theme's hero | Object, canvas, model |
+| File | Something a theme needs beside its code: a 3D model, a texture, a light | Asset, resource |
+| Pilot | One of the three themes built first to set the standard | Sample, prototype |
+| Design document | The specification of a look, in the DESIGN.md format | Spec, style guide |
 | Prompt | The task for a coding agent followed by the whole design document | Instructions, export |
-| Pattern sheet | The place in the fitting room where the prompt is read, copied, and downloaded | Prompt drawer, export panel |
-| Fidelity check | Building a theme from its prompt alone, then comparing the result with the frame | 1:1 test |
+| Prompt check | Building an application of another kind from a prompt alone, then judging whether it is plainly of the same theme | Fidelity check, 1:1 test |

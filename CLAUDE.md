@@ -19,22 +19,22 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
 | Icons from the logo | `npm run icons` |
-| Stills, after a change of a theme's look (build first) | `npm run stills` |
+| Previews and stills, after a change of a theme's look (build first) | `npm run previews -- <slug>` |
 | A theme's whole prompt | `npm run --silent prompt -- <slug>` |
 
 `test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
 
 ## Code conventions
 
-- **One source.** A theme's `recipes.css`, `motion.js`, and `object.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three`, no build step, and no mention of Rupa.
-- **Values come from tokens.** In a theme's files every value a setting can change is a custom property. A bare colour, radius, spacing, or duration there is a mistake.
+- **One source.** A theme's `recipes.css`, `motion.js`, and `scene.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three`, no build step, and no mention of Rupa.
+- **Design apart from content.** Nothing in a theme's styles, motion, scene, or prose names the invented application, its texts, or its figures: they live in `page.tsx` alone, so none reaches a prompt.
+- **Values come from tokens.** In a theme's files every value a look can change is a custom property. A bare colour or typeface there is a mistake, and so is a bare radius, spacing, or duration: the prompt lists them by name.
 - **The engine is pure.** `src/engine/` touches no DOM, no React, no clock, and no storage. Token values are made in `resolve()` and nowhere else.
 - **A frame does not know the shell, and a theme does not know another theme.** Neither imports from the other; the shell reaches a frame by message only.
-- **The app screen's markup is shared.** To make a theme possible, change its styles or fill a slot; a change to the markup is made for all themes at once.
-- **Shell motion goes through `src/motion/`.** Durations, curves, and the swing are named there as in `DESIGN.md`. No component calls GSAP with numbers of its own.
+- **Time comes from the frame's clock.** A theme's motion and scene read the time they are given, never the browser's, so that the recorder can hold it.
+- **Shell motion goes through `src/motion/`.** Durations and curves are named there as in `DESIGN.md`. No component calls GSAP with numbers of its own.
 - **WebGL is always the second drawing.** The DOM or a still is there first, is what assistive technology reads, and stays when WebGL fails.
 - **Untrusted values fall back in silence.** Parsers never throw and never pass on what they did not recognise (`docs/SECURITY.md`, Input Validation).
-- **Motion runs on both views.** The frame calls a theme's `start(root)` on the landing page and on the application screen: `motion.js` guards every part it reaches for.
 - **A measure of text is given in rem, not in ch.** `ch` changes when the typeface arrives, and the line rewraps.
 - **Names.** A folder or file is named by the term of `GLOSSARY.md`; a theme's slug is its name in lower case with hyphens.
 

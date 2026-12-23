@@ -8,26 +8,28 @@ Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 A person who builds an application with a coding agent has to describe how it should look. Most cannot: they write "modern" or "elegant", the agent reads those words differently each time, and the result looks like every other generated page. Choosing a look first needs a place to see complete looks, and carrying it over needs exact values and rules, which few people can write.
 
-Products that come close solve one half each: they re-skin one shared page, so every look feels alike, or they show pages made per style that cannot be altered. Motion is the thinnest part of all of them. The comparison is in [research/existing-theme-galleries.md](research/existing-theme-galleries.md).
+Products that come close show stills, or re-skin one shared page so that every look feels alike ([research/existing-theme-galleries.md](research/existing-theme-galleries.md), [research/gallery-and-previews.md](research/gallery-and-previews.md)). None lets a visitor walk among complete, moving applications and step into one.
 
-Rupa shows complete themes, lets a visitor alter one live, and hands over a prompt from which a coding agent rebuilds it almost 1:1.
+Rupa does. A visitor explores the themes, finds the one that suits their application, opens it, changes its palette and typography or keeps them, and takes a prompt away. **The prompt carries design, never content:** what the application says and does is its owner's.
 
 ## Goals
 
-1. A visitor finds a theme that fits, among 15 that are clearly different from one another.
-2. A visitor makes a theme their own with six settings and cannot break its character.
-3. A visitor takes the look away in one press, without writing a word about visual direction.
-4. What a coding agent builds from the prompt has the look and feel of the frame, almost 1:1: colour, type, shape, depth, composition, motion, and the object. The content is the user's own.
-5. Using Rupa is itself memorable: it moves, answers every action, and looks like nothing else.
+1. A visitor finds a theme that suits the application they want to build, among 15 that are clearly different from one another.
+2. Every theme feels like a real application with a personality of its own, not like a template: its hero works, moves from the moment it opens, and stays smooth.
+3. A visitor makes a theme their own with a palette and a pair of typefaces, and cannot break it.
+4. A visitor takes the look away in one press, without writing a word about visual direction.
+5. A coding agent given the prompt designs a wholly different application so that it is plainly of the same theme, with that application's own content.
+6. Exploring Rupa is itself memorable: modern, in three dimensions, and answering every movement.
 
 ## Non-Goals
 
 - Accounts, sign-in, or anything stored on a server.
 - Themes made or uploaded by visitors, voting, or comments.
+- Content for the visitor's application: texts, page structures, features.
 - Native mobile applications, slides, or print.
-- A promise of 1:1 in AI builders such as v0 or Lovable. The prompt may be pasted there.
+- A promise of the same result in AI builders such as v0 or Lovable. The prompt may be pasted there.
 - Generating anything with AI inside Rupa.
-- Editing single components, free CSS, or more than the six settings.
+- Settings beyond palette and typography, single components, free CSS, or a free choice of typeface.
 - Interface languages other than English.
 
 ## User Personas
@@ -42,52 +44,61 @@ A freelance developer. Wants to show a client three directions within an hour an
 
 ### Kenji, who knows what he wants
 
-A designer who codes. Wants a solid base for a known style, altered to a brand's accent and type. Held back by galleries that only offer colour swaps.
+A designer who codes. Wants a solid base for a known style, in a brand's colour. Held back by galleries that only offer colour swaps.
 
 ## Functional Requirements
 
 | ID | Requirement | Persona | Priority |
 | --- | --- | --- | --- |
-| FR-01 | The rail shows every theme as a panel with its still, name, and mood. It moves by drag, swipe, wheel, and arrow keys, and a panel opens the theme's fitting room | All | Must |
-| FR-02 | The gallery switches between the rail and the wall, and the browser remembers the choice | Mara, Kenji | Must |
-| FR-03 | Search finds themes as the visitor types, by name, by the other names of a style (such as "wabi-sabi" or "outrun"), by mood, and by trait (such as "serif", "neon", "paper") | All | Must |
-| FR-04 | Filters narrow the gallery by mood, by tone (light or dark, as the theme hangs there: its default cut), and by what it is best for (marketing, product, portfolio, commerce, events; two or three of them per theme). No label matches every theme. They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
-| FR-05 | "Pick for me" sends the rail running and stops it at one theme among those that match | Dimas | Should |
-| FR-06 | When nothing matches, the gallery says so and offers to clear the search and filters | All | Must |
-| FR-07 | Every theme has a fitting room at an address of its own, whose frame shows the landing and the app screen. The landing is composed for that theme alone. The app screen has the same content in every theme, so themes can be compared | All | Must |
-| FR-08 | The frame switches between laptop and phone width, and opens at full size in a tab of its own | Mara, Kenji | Must |
-| FR-09 | Alterations offers exactly six settings: accent (any colour), base tone, type, corners, density, and motion (3 or 4 options each). Light and dark are options of base tone where the theme carries both | All | Must |
-| FR-10 | A changed setting shows in the frame at once, without a reload and without losing the scroll position | All | Must |
-| FR-11 | A theme may lock a setting that would break its character. A lock is visible and says why. At most two settings of a theme are locked | All | Must |
-| FR-12 | Whatever accent is chosen, text and controls in the theme keep the contrast of NFR-04 without the visitor doing anything | Dimas | Must |
-| FR-13 | One setting, or all of them, returns to the default cut in one press | All | Must |
-| FR-14 | The browser keeps one fitting per theme and restores it on return. The gallery marks themes that have one | Mara | Must |
-| FR-15 | "Copy link" gives an address that opens the same fitting for someone else | Mara | Must |
-| FR-16 | The fitting room leads to the previous and the next theme, within the current search and filters | All | Should |
-| FR-17 | Every prompt follows one standard (The prompt, below) | All | Must |
-| FR-18 | The pattern sheet shows the whole prompt beside the frame, follows the settings live, and marks the lines the visitor's settings changed | Kenji | Must |
-| FR-19 | "Copy prompt" is the main action of the fitting room, reachable at any time, and confirms what to do next. When the browser refuses the clipboard, the text is selected for copying by hand | All | Must |
-| FR-20 | "Download DESIGN.md" gives the design document as a file | Mara, Kenji | Must |
-| FR-21 | Every theme carries one object on its landing, as listed in [research/theme-styles.md](research/theme-styles.md). The prompt holds its source with the shape apart from the finish, and a sentence the user can give their agent to swap the shape | All | Must |
-| FR-22 | The gallery opens with the 15 themes of [research/theme-styles.md](research/theme-styles.md). Each follows the practice recorded there and carries the idea of our own named there | All | Must |
-| FR-23 | A frame shows nothing the prompt cannot carry as text: no photograph, no model file, no picture. Imagery is type, CSS, SVG, or code, and every typeface is on Google Fonts under an open licence. The one exception is the still of the object, a picture of what the object's own code draws, shown until the object runs | All | Must |
-| FR-24 | The shell has the modes Day, Evening, and System; System is the default, and the browser remembers a choice | All | Must |
-| FR-25 | The home page explains in three steps how Rupa works: try it on, alter it, take the pattern | Dimas | Must |
-| FR-26 | An unknown address shows a page of its own that leads back to the gallery | All | Must |
-| FR-27 | A visible link leads to the contact section of the main application, `https://piloo.site/#contacts`, to report a problem (the workspace's STACK.md, Public use) | All | Must |
+| FR-01 | The gallery is an endless canvas in three dimensions: large panels, each playing the preview of a theme, that the visitor drags, swipes, scrolls, or moves with the arrow keys in every direction. It never ends, and the same theme is never next to itself once the gallery holds more than a few | All | Must |
+| FR-02 | A preview is a video of the theme, 8 to 12 seconds, that plays by itself and repeats without a visible seam. It shows the hero alive, the scroll, and the core components, at the default look. Only panels in view play | All | Must |
+| FR-03 | The same panels can be arranged as a flat grid and back by one button, with a movement between the two; the browser remembers the choice. The grid is also what a device too weak for the canvas gets, and what is there before the canvas has loaded | Mara, Kenji | Must |
+| FR-04 | Search finds themes as the visitor types: by name, by the other names of a style, by mood, by the kind of application it suits, and by trait (such as "3D", "serif", "dark") | All | Must |
+| FR-05 | Filters narrow the gallery by the kind of application a theme suits (two or three per theme), by mood, and by tone (light or dark, at the default look). No label matches every theme. They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
+| FR-06 | Search and filters move the canvas: the panels that match gather, the camera flies to them, and the others lose their light | All | Must |
+| FR-07 | "Pick for me" flies the camera to one random theme among those that match | Dimas | Must |
+| FR-08 | When nothing matches, the gallery says so and offers to clear the search and filters | All | Must |
+| FR-09 | One floating navbar holds everything of the gallery: logo, name, search, filters, "Pick for me", canvas or grid, "How it works", "Contact", the link to the repository on GitHub, the switch that pauses the previews, and the mode. At rest it shrinks so that the canvas has the screen; it opens on hover, on keyboard focus, and on a tap. While a search or a filter is on, the small form shows the number found | All | Must |
+| FR-10 | On the first visit the panels light up one after another, in about 1.5 seconds, around one large sentence that says what Rupa is. The sentence dissolves once the canvas is moved | Dimas | Must |
+| FR-11 | Pressing a panel flies the camera into it, and it becomes the theme's page, without a cut. Going back flies out to the place on the canvas that was left | All | Must |
+| FR-12 | Every theme has a page at an address of its own, where the theme fills the screen like a real application: a hero that can be used, and below it the core components (The theme, below) | All | Must |
+| FR-13 | A theme is seen in two views, Desktop and Mobile. On a phone the theme is always in its mobile view, and there is no switch | Mara, Kenji | Must |
+| FR-14 | One floating dock on the theme's page holds everything else: back, the theme's name, palette, typography, the views, "Copy prompt", "Download DESIGN.md", "Copy link", and a button that hides the dock | All | Must |
+| FR-15 | Palette: five palettes designed for the theme, and one colour of the visitor's own, from which a full palette is made. The theme has one native tone; one of the five has the opposite tone only where the style bears it | All | Must |
+| FR-16 | Typography: five pairs of typefaces, for headings and for text, chosen for the theme | All | Must |
+| FR-17 | A changed palette or pair shows in the theme at once, its 3D included, without a reload and without losing the place on the page. One press returns to the default look | All | Must |
+| FR-18 | Whatever colour is chosen, text and controls in the theme keep the contrast of NFR-04 without the visitor doing anything | Dimas | Must |
+| FR-19 | The browser keeps the last look per theme and restores it on return | Mara | Must |
+| FR-20 | "Copy link" gives an address that opens the same look for someone else | Mara | Must |
+| FR-21 | "Copy prompt" is the main action of the theme's page, reachable at any time, and confirms what to do next. When the browser refuses the clipboard, the text is shown selected, for copying by hand | All | Must |
+| FR-22 | "Download DESIGN.md" gives the design document as a file | Mara, Kenji | Must |
+| FR-23 | Every prompt follows one standard (The prompt, below) | All | Must |
+| FR-24 | The gallery opens with the 15 themes of [research/theme-styles.md](research/theme-styles.md), each in the direction given there. A theme has 3D where its style carries it, and then in full; where it does not, something else carries the hero as far | All | Must |
+| FR-25 | A theme may bring files beside its code: a 3D model, a texture, a light. They are free of any claim (CC0) or our own, stand at a fixed address under Rupa, and the prompt has the agent download them into the user's project. The theme still works, plainer, when a file is missing | All | Must |
+| FR-26 | The shell has the modes Light, Dark, and System; System is the default, and the browser remembers a choice | All | Must |
+| FR-27 | "How it works" explains in three steps: explore, make it yours, hand it to your agent | Dimas | Must |
+| FR-28 | "Contact" leads to the contact section of the main application, `https://piloo.site/#contacts`, to report a problem (the workspace's `STACK.md`, Public use) | All | Must |
+| FR-29 | An unknown address shows a page of its own that leads back to the gallery | All | Must |
+
+### The theme
+
+A theme is one page of one invented application of its own kind, made as if that application were real. The page has two parts:
+
+1. **The hero** fills the first screen and is used, not only looked at: at least one task of the application can be done in it (choose a finish, open a place, move a window). It moves from the moment it opens and answers the pointer, the touch, and the scroll.
+2. **The core components** follow in the same style, arranged as that application would use them, so that a coding agent never has to guess them: navigation, button, link, form (input, select, checkbox, switch), card, list with statuses, tabs, dialog, message, and empty state, each with its states.
 
 ### The prompt
 
 One document, written in English, in this order. The parts from Overview to Do's and Don'ts are the design document and follow the section order of the [DESIGN.md format](https://github.com/google-labs-code/design.md).
 
-1. **Task.** Read the project's stack first; save the design document as `DESIGN.md` at the root of the project, so later sessions keep the look; build with it; ask nothing the document answers. No framework is imposed.
-2. **Tokens.** The exact values of the fitting, light and dark where the theme has both: colours, type, spacing, corners, borders, shadows, motion.
+1. **Task.** Read the project first, its stack and its content; save the design document as `DESIGN.md` at the root of the project, so later sessions keep the look; download the theme's files; design the project's own screens with it; ask nothing the document answers. No framework is imposed. Names, texts, and figures of the preview are never carried over.
+2. **Tokens.** The exact values of the look: colours, type, spacing, corners, borders, shadows, motion.
 3. **Overview.** The character of the theme, what it is, and what it is not.
-4. **Colors, Typography, Layout, Elevation, Shapes.** How the tokens are applied, with the composition of the landing and of the app screen, in measures, at laptop, tablet, and phone width.
+4. **Colors, Typography, Layout, Elevation, Shapes.** How the tokens are applied; how a hero of this theme is composed, and how any other screen follows from it, in measures, at laptop, tablet, and phone width.
 5. **Motion.** Every movement: its trigger, what moves, distance, duration, easing, order, and its reduced form.
 6. **Voice.** How the interface speaks, briefly.
-7. **Components.** A recipe for each: navigation, button, link, input, select, checkbox, switch, tabs, card, figure, chart, table, status, dialog, toast, empty state, footer; each with its states.
-8. **The object.** Its source, its still form, and how to swap the shape.
+7. **Components.** A recipe for each core component with its states, and the rule by which a component that is not listed is made.
+8. **The scene.** Where the theme has one: its source, its files, its still form, and how to choose, for the project at hand, what stands in it.
 9. **Do's and Don'ts.** What keeps the theme itself, and the mistakes agents make with it.
 10. **Build order and checklist.** The order to build in, and at least 20 checks with a yes or no answer that the agent runs before it says it is done.
 
@@ -95,27 +106,27 @@ One document, written in English, in this order. The parts from Overview to Do's
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the home page and on all 15 fitting rooms, frame included |
-| NFR-02 | Settings feel immediate | A changed setting is painted in the frame within 100 ms on a laptop and 200 ms on a phone |
-| NFR-03 | Motion is smooth | Dragging the rail holds 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets the lighter form of the effect by itself |
-| NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for both views of every theme at its default cut; no serious or critical finding by axe in `test:e2e`; every action works by keyboard |
-| NFR-05 | Fidelity | In a fidelity check of one theme, at least 90% of the prompt's checklist holds, and the PO finds the two side by side to be the same theme. The other 14 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
+| NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the gallery and on all 15 theme pages |
+| NFR-02 | A change feels immediate | A changed palette or pair is painted within 100 ms on a laptop and 200 ms on a phone |
+| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself |
+| NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
+| NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
 | NFR-06 | Prompt size | At most 75,000 characters, about 20,000 tokens |
-| NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with stills in place of live 3D |
-| NFR-08 | Privacy | No account, no cookie, no tracking, no request to another party from the shell or a frame |
-| NFR-09 | Language and money | The interface is in English. The application earns nothing: no payments and no advertisements |
+| NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with the grid in place of the canvas and stills in place of live 3D |
+| NFR-08 | Weight | A preview at most 3 MB for the desktop view and 1.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
+| NFR-09 | Privacy | No account, no cookie, no advertisement. Visits are counted by Cloudflare Web Analytics, which sets no cookie and tells no one person from another; nothing else is requested from another party |
+| NFR-10 | Language and money | The interface is in English. The application earns nothing |
 
 ## Success Metrics
 
-Rupa tracks nobody, so these are measured by trying, not by counting visitors.
-
-- Fidelity: NFR-05 holds at the first release, and a theme a user reports as different from its frame is treated as a bug of its prompt.
-- Speed to value: someone who has never seen Rupa copies the prompt of an altered theme within two minutes, without help.
-- Difference: shown the app screens of the 15 themes without their names, a person tells every pair apart.
-- Impression: the PO would show it to a stranger unprompted.
+- Impression: the PO says "wah" to each of the three pilot themes at staging, and would show Rupa to a stranger unprompted.
+- The prompt: NFR-05 holds at the first release, and a result a user reports as unlike its preview is treated as a bug of its prompt.
+- Speed to value: someone who has never seen Rupa copies the prompt of a changed theme within two minutes, without help.
+- Difference: shown the 15 heroes without their names, a person tells every pair apart.
+- Use: the visits Cloudflare counts.
 
 ## Release Scope
 
-`v1.0.0` holds every requirement above, FR-01 to FR-27.
+`v1.0.0` holds every requirement above, FR-01 to FR-29, with all 15 themes. It is built in this order: the gallery and the theme's page; the three pilot themes, Object Stage, Toy World, and Kinetic Type, until the PO approves their standard at staging; then the other 12 to that standard.
 
-Deferred, without a date: Editorial as the first added theme, more themes in small sets, a link preview picture per theme, several saved fittings per theme.
+Deferred, without a date: more themes in small sets, a link preview picture per theme, several saved looks per theme.
