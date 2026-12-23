@@ -11,7 +11,7 @@
   background: var(--color-black);
   /* The lit edge of a slab, and its thickness. */
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-white) 24%, transparent),
     12px 2px 0 -2px color-mix(in oklab, var(--color-white) 10%, var(--color-black)),
     0 30px 60px -30px light-dark(oklch(0.17 0.008 50 / 0.6), transparent);
   outline: 0;
@@ -23,6 +23,10 @@
 .lost-floor {
   opacity: 0;
   transition: opacity var(--transition-duration-light) var(--ease-settle);
+}
+/* At rest a little of its light is left on the floor, so that the dark panel is seen. */
+.lost-floor {
+  opacity: 0.45;
 }
 /* Its own light on its face. */
 .lost-slab::before {
