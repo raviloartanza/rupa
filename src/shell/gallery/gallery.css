@@ -516,6 +516,10 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
 .navbar[data-placed] .nav-capsule > i {
   transition: transform var(--transition-duration-breathe) var(--ease-settle);
 }
+/* Drawing in, what it holds leaves first: the shape would otherwise pass over it. */
+.navbar[data-placed][data-open="false"] .nav-capsule > i {
+  transition-delay: var(--transition-duration-press);
+}
 .nav-small,
 .nav-full {
   position: absolute;

@@ -229,6 +229,17 @@ test.describe("the navbar", () => {
     }
   });
 
+  test("lets what it holds leave before its shape draws in", async ({ page }) => {
+    once(page);
+    await page.goto("/");
+    const delay = () => page.locator(".nav-capsule > i").first().evaluate((piece) => getComputedStyle(piece).transitionDelay);
+    await expect(bar(page)).toHaveAttribute("data-open", "true");
+    await expect(page.locator(".navbar[data-placed]")).toBeAttached();
+    expect(await delay()).toBe("0s");
+    await expect(bar(page)).toHaveAttribute("data-open", "false", { timeout: 8_000 });
+    expect(await delay()).toBe("0.12s");
+  });
+
   test("is reached by the keyboard when it is small", async ({ page }) => {
     once(page);
     await page.goto("/");
