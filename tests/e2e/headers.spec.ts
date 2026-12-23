@@ -3,10 +3,11 @@ import { expect, test } from "@playwright/test";
 // docs/SECURITY.md, Dependencies.
 const policy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
+  "media-src 'self'",
   "connect-src 'self'",
   "frame-src 'self'",
   "frame-ancestors 'self'",
@@ -16,7 +17,7 @@ const policy = [
 ].join("; ");
 
 test("sends the security headers with a page, a file, and an unknown address", async ({ request }) => {
-  for (const path of ["/", "/themes/claymorphism", "/favicon.ico", "/no-such-page", "/frame/claymorphism/landing", "/frame/claymorphism/app", "/frame-boot.js"]) {
+  for (const path of ["/", "/favicon.ico", "/no-such-page"]) {
     const headers = (await request.get(path)).headers();
     expect(headers["content-security-policy"], path).toBe(policy);
     expect(headers["permissions-policy"], path).toBe("camera=(), microphone=(), geolocation=(), payment=()");

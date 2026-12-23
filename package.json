@@ -13,17 +13,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:perf": "LH_PRESET=mobile lhci autorun --config=tests/perf/lighthouserc.cjs && LH_PRESET=desktop lhci autorun --config=tests/perf/lighthouserc.cjs",
-    "icons": "node --import ./scripts/source.mts scripts/icons.mts",
-    "stills": "node --import ./scripts/source.mts scripts/stills.mts",
-    "prompt": "node --import ./scripts/source.mts scripts/prompt.mts",
-    "prepare": "node src/themes/register.mts",
-    "predev": "node src/themes/register.mts && node --import ./scripts/source.mts scripts/patterns.mts",
-    "prebuild": "node src/themes/register.mts && node --import ./scripts/source.mts scripts/patterns.mts",
-    "pretypecheck": "node src/themes/register.mts",
-    "pretest": "node src/themes/register.mts",
-    "pretest:e2e": "node src/themes/register.mts",
-    "prestills": "node src/themes/register.mts",
-    "preprompt": "node src/themes/register.mts"
+    "icons": "node --import ./scripts/source.mts scripts/icons.mts"
   },
   "dependencies": {
     "gsap": "^3.15.1",
@@ -41,8 +31,10 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
+    "ffmpeg-static": "^5.3.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
@@ -50,5 +42,8 @@
   },
   "overrides": {
     "playwright-core": "1.66.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
   }
 }

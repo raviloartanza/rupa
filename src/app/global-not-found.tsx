@@ -2,7 +2,7 @@
 // document and styles.
 import type { Metadata } from "next";
 import { ShellDocument } from "@/shell/document";
-import { NotFoundPage } from "@/shell/not-found/not-found";
+import { NotFoundPage } from "@/shell/not-found";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Page not found | Rupa" };

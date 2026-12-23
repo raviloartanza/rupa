@@ -2,10 +2,10 @@
 // paint. Its two roots are its pages' layout and the page for an unknown address.
 
 import type { ReactNode } from "react";
-import { anybody, antonio, instrument, martian } from "./fonts";
+import { antonio, geistMono, instrument } from "./fonts";
 import { MODE_SCRIPT } from "./mode";
 
-const faces = [antonio, anybody, instrument, martian].map((face) => face.variable).join(" ");
+const faces = [antonio, instrument, geistMono].map((face) => face.variable).join(" ");
 
 export function ShellDocument({ children }: { children: ReactNode }) {
   return (

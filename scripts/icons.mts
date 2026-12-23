@@ -1,5 +1,5 @@
 // Makes every icon from the logo file, so a replaced logo renews them all: npm run icons
-// The white logo sits on loden, in its Day value, read from the shell's tokens.
+// The white logo sits on black, read from the shell's tokens (DESIGN.md, Logo).
 import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { oklchToHex, parseOklch } from "./colour.mts";
@@ -7,9 +7,9 @@ import { oklchToHex, parseOklch } from "./colour.mts";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 function background(): string {
-  const day = read("src/shell/tokens.css").match(/--color-loden:\s*light-dark\((oklch\([^)]*\))/);
-  if (!day) throw new Error("src/shell/tokens.css has no --color-loden");
-  return oklchToHex(parseOklch(day[1]));
+  const black = read("src/shell/tokens.css").match(/--color-black:\s*(oklch\([^)]*\))/);
+  if (!black) throw new Error("src/shell/tokens.css has no --color-black");
+  return oklchToHex(parseOklch(black[1]));
 }
 
 /** The logo's shapes, untouched, as a square of the given size at x and y. */

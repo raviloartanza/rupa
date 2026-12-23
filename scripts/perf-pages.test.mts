@@ -4,7 +4,7 @@ import { pagesOf, shardOf } from "./perf-pages.mts";
 const routes = { "/": {}, "/_not-found": {}, "/apple-icon.png": {}, "/themes/b": {}, "/themes/a": {}, "/frame/a/app": {} };
 
 describe("the pages the performance checks measure", () => {
-  it("are the gallery and the fitting room of every theme the build made", () => {
+  it("are the gallery and the page of every theme the build made", () => {
     expect(pagesOf({ routes })).toEqual(["/", "/themes/a", "/themes/b"]);
   });
 
@@ -18,8 +18,12 @@ describe("the pages the performance checks measure", () => {
     expect(shardOf(["/", "/themes/a"], undefined)).toEqual(["/", "/themes/a"]);
   });
 
-  it("refuse a share that would leave a job with nothing to say", () => {
-    expect(() => shardOf(["/"], "2/2")).toThrow(/no page/);
+  it("give a job without a page of its own one to measure again", () => {
+    expect(shardOf(["/"], "2/2")).toEqual(["/"]);
+    expect(shardOf(["/", "/themes/a"], "4/4")).toEqual(["/themes/a"]);
+  });
+
+  it("refuse a share that is not one", () => {
     expect(() => shardOf(["/"], "3/2")).toThrow(/share/);
     expect(() => shardOf(["/"], "half")).toThrow(/share/);
   });

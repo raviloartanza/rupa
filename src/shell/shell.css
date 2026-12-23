@@ -1,342 +1,50 @@
-/* What every page of the shell shares: the margins, focus and the running stitch, the
-   logo, the top bar with its mode cord, buttons, switches, and the footer. */
+/* What every page of the shell shares: focus, the logo, and the change of mode. */
 
-:root {
-  --pad: 1rem;
-}
-@media (min-width: 768px) {
-  :root {
-    --pad: 2rem;
-  }
-}
-@media (min-width: 1024px) {
-  :root {
-    --pad: 3rem;
-  }
-}
-
-/* Focus is a solid outline, and the stitch sewn around it. */
+/* A solid ink outline with a ground line around it, so that it is seen on any theme. */
 :focus-visible {
-  outline: 2px solid var(--color-loden);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--color-ground);
 }
 
-@property --sewn {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
-}
-.stitch {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-}
-.stitch svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
-  stroke: var(--color-loden);
-  stroke-width: 1.5;
-  stroke-dasharray: 8 5;
-}
-.stitch-around {
-  inset: -8px;
-  padding: 1px;
-  mask: conic-gradient(from 225deg, #000 var(--sewn), #0000 0);
-}
-.stitch-under {
-  right: 8px;
-  bottom: 3px;
-  left: 8px;
-  height: 2px;
-}
-:focus-visible > .stitch-around,
-.search:has(input:focus-visible) > .stitch-around {
-  opacity: 1;
-  animation: sew-around var(--transition-duration-small) var(--ease-settle) both;
-}
-[aria-pressed="true"] > .stitch-under {
-  opacity: 1;
-  animation: sew-across var(--transition-duration-small) var(--ease-settle) both;
-}
-@keyframes sew-around {
-  from {
-    --sewn: 0deg;
-  }
-}
-@keyframes sew-across {
-  from {
-    clip-path: inset(-4px 100% -4px 0);
-  }
-  to {
-    clip-path: inset(-4px 0 -4px 0);
-  }
+::selection {
+  background: var(--color-ink);
+  color: var(--color-ground);
 }
 
-/* The logo: the black file on the Day ground, the white one on the Evening ground. */
-/* The mark counts toward the width of the name beside it: the reset's `max-width: 100%` would
-   count it as nothing, and what follows in the bar would reach over the name. */
-.logo-day,
-.logo-evening {
+/* The logo: the black file on the light ground, the white one on the dark ground. */
+.logo-light,
+.logo-dark {
+  /* Without it the reset counts the mark as nothing in the width beside the name. */
   max-width: none;
 }
-.logo-evening {
+.logo-dark {
   display: none;
 }
 @media (prefers-color-scheme: dark) {
-  .logo-day {
+  .logo-light {
     display: none;
   }
-  .logo-evening {
+  .logo-dark {
     display: block;
   }
 }
-:root[data-mode="day"] .logo-day,
-:root[data-mode="evening"] .logo-evening {
+:root[data-mode="light"] .logo-light,
+:root[data-mode="dark"] .logo-dark {
   display: block;
 }
-:root[data-mode="day"] .logo-evening,
-:root[data-mode="evening"] .logo-day {
+:root[data-mode="light"] .logo-dark,
+:root[data-mode="dark"] .logo-light {
   display: none;
 }
 
-.top-bar {
-  position: relative;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 28rem) 1fr;
-  align-items: center;
-  /* 1rem, and no more of it on a narrow screen at a large text size. */
-  gap: min(1rem, 2vw);
-  height: 4rem;
-  padding-inline: var(--pad);
-  container: top / inline-size;
-}
-.top-bar > :last-child {
-  justify-self: end;
-}
-.brand-link {
-  position: relative;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-
-/* The pull cord hangs from the top edge of the page, its name beside it. */
-.cord {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 4rem;
-  padding: 0 2.25rem 0 0.5rem;
-  border-radius: var(--radius-cut);
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-}
-.cord-name {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 6rem;
-}
-/* Where the cord's word would push it off the screen, a phone at a large text size, it
-   keeps its sign and drops its word, as in the fitting room. */
-@container top (width < 15.5rem) {
-  .cord {
-    padding: 0 2rem 0 0;
-  }
-  .cord-name {
-    min-width: 0;
-    font-size: 0;
-  }
-}
-.cord-drop {
-  position: absolute;
-  top: 0;
-  right: 0.75rem;
-  width: 0.75rem;
-  transform-origin: 50% 0;
-}
-.cord-string {
-  position: absolute;
-  top: 0;
-  left: calc(50% - 0.75px);
-  width: 1.5px;
-  height: 36px;
-  background: var(--color-ink);
-  transform: scaleY(var(--stretch, 1));
-  transform-origin: top;
-}
-.cord-weight {
-  position: absolute;
-  top: 34px;
-  left: 0;
-  width: 0.75rem;
-  height: 1.125rem;
-  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
-  background: var(--color-ink);
-  translate: 0 var(--pulled, 0);
-}
-.cord:active .cord-weight {
-  background: var(--color-loden);
-}
-
-/* A new light opens as a circle from the cord. */
-html.mode-spread::view-transition-old(root),
-html.mode-spread::view-transition-new(root) {
-  mix-blend-mode: normal;
-  animation: none;
-}
-html.mode-fade::view-transition-old(root),
-html.mode-fade::view-transition-new(root) {
-  animation-duration: var(--transition-duration-press);
+/* The lights of the room turn up or down (DESIGN.md, Effects). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--transition-duration-light);
+  animation-timing-function: var(--ease-settle);
 }
 /* No input waits for it. */
 ::view-transition {
   pointer-events: none;
-}
-
-.button {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-cut);
-  background: var(--color-calico);
-  font-family: var(--face-instrument);
-  font-size: 0.9375rem;
-  font-weight: 550;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    scale var(--transition-duration-press) var(--ease-settle),
-    background-color var(--transition-duration-press);
-}
-.button:hover:not(:disabled) {
-  background-color: var(--color-calico-hover);
-}
-.button:active:not(:disabled) {
-  background-color: var(--color-calico-active);
-  scale: 0.97;
-}
-.button:disabled {
-  border-style: dashed;
-  color: var(--color-ink-soft);
-  cursor: default;
-}
-/* Quiet: text with a stitch under it. */
-.button-quiet {
-  padding-inline: 0.25rem;
-  border-color: transparent;
-  background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 13px) bottom 6px left / 100% 1.5px no-repeat;
-}
-
-/* Two of a kind, one pressed: rail or wall, landing or app screen. */
-.switch {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
-  border: 1px solid var(--color-edge);
-  border-radius: 999px;
-}
-.switch-option {
-  position: relative;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 2.75rem;
-  min-height: 2.25rem;
-  padding: 0 0.875rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    scale var(--transition-duration-press) var(--ease-settle),
-    background-color var(--transition-duration-press);
-}
-.switch-option:hover {
-  background: var(--color-calico-hover);
-}
-.switch-option:active {
-  scale: 0.96;
-}
-.switch-option[aria-pressed="true"] {
-  background: var(--color-calico);
-}
-
-@media (pointer: coarse) {
-  .button,
-  .switch-option {
-    min-height: 2.75rem;
-  }
-}
-
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 1.5rem var(--pad);
-  border-top: 1px solid var(--color-line);
-}
-.footer ul {
-  display: flex;
-  gap: 1.5rem;
-}
-.footer a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--color-loden);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-/* An address with nothing behind it: the rail across the page, one bare hanger on it, and
-   the way back (not-found/not-found.tsx). */
-.missing {
-  --panel-width: min(18rem, 64vw);
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-.missing-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  /* The rail hangs a quarter of the way down, as the gallery's hangs towards the middle. */
-  padding: clamp(1rem, 16vh, 12rem) var(--pad) 3rem;
-  text-align: center;
-  text-wrap: balance;
-}
-.missing-rail {
-  position: relative;
-  display: flex;
-  align-self: stretch;
-  justify-content: center;
-  margin-inline: calc(-1 * var(--pad));
-  margin-bottom: 1.5rem;
-}
-.missing-main .button {
-  margin-top: 0.75rem;
-}
-/* It never quite comes to rest. */
-@media (prefers-reduced-motion: no-preference) {
-  .missing .loose-breath {
-    animation: breathe 3.2s ease-in-out infinite alternate;
-  }
 }

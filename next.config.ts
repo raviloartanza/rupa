@@ -3,14 +3,16 @@ import type { NextConfig } from "next";
 // Only `next dev`: React needs eval() there for its stack traces, never in a build.
 const devOnly = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
-// Inline scripts are allowed because the pages are static, with no server to give
-// each one a nonce.
+// docs/SECURITY.md, Dependencies. Inline scripts are allowed because the pages are static,
+// with no server to give each one a nonce. The one foreign address is the script
+// Cloudflare adds to count visits, which reports to our own.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${devOnly}`,
+  `script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${devOnly}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
+  "media-src 'self'",
   "connect-src 'self'",
   "frame-src 'self'",
   "frame-ancestors 'self'",

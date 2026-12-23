@@ -4,7 +4,7 @@ import { SITE_URL } from "@/site";
 import "../globals.css";
 
 const description =
-  "A free gallery of complete app themes: alter one to fit, then give your coding agent the prompt that builds it.";
+  "A free gallery of living app themes: open one, make it yours, and give your coding agent the prompt that builds it.";
 /** The name and what it is; every page under this one puts its own name before the name. */
 const title = "Rupa | Theme Gallery";
 

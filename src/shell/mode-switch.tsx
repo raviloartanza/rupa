@@ -1,0 +1,31 @@
+"use client";
+
+import { Monitor, Moon, Sun } from "lucide-react";
+import { MODES } from "./mode";
+import { setMode, useMode } from "./use-mode";
+
+const LOOKS = { light: ["Light", Sun], dark: ["Dark", Moon], system: ["System", Monitor] } as const;
+
+/** The three modes, one of them on. Radios, so that the arrow keys move between them. */
+export function ModeSwitch() {
+  const mode = useMode();
+  return (
+    <fieldset className="inline-flex rounded-full border border-line bg-raised p-0.5">
+      <legend className="sr-only">Mode</legend>
+      {MODES.map((value) => {
+        const [name, Icon] = LOOKS[value];
+        return (
+          <label
+            key={value}
+            title={name}
+            className="relative grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-transparent text-ink-soft transition-colors duration-press hover:bg-ink/8 has-checked:border-ink has-checked:bg-ink/12 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink"
+          >
+            <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="absolute inset-0 cursor-pointer appearance-none rounded-full" />
+            <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+            <span className="sr-only">{name}</span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}

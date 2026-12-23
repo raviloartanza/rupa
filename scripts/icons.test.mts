@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { oklchToHex, parseOklch } from "./colour.mts";
 import { buildIcons } from "./icons.mts";
 
-const loden = oklchToHex(parseOklch("oklch(0.42 0.06 155)"));
+const black = oklchToHex(parseOklch("oklch(0.17 0.008 50)"));
 const white = "#ebe7df";
 
 let icons: Awaited<ReturnType<typeof buildIcons>>;
@@ -31,10 +31,10 @@ function entries(ico: Buffer) {
 }
 
 describe("icons made from the logo files", () => {
-  it("draws the SVG favicon: the white logo, unchanged, on a loden square with 20% corners", () => {
+  it("draws the SVG favicon: the white logo, unchanged, on a black square with 20% corners", () => {
     const svg = icons["src/app/icon.svg"].toString();
     expect(svg).toContain('viewBox="0 0 1600 1600"');
-    expect(svg).toContain(`<rect width="1600" height="1600" rx="320" fill="${loden}"/>`);
+    expect(svg).toContain(`<rect width="1600" height="1600" rx="320" fill="${black}"/>`);
     const logo = readFileSync("src/assets/rupa_white.svg", "utf8");
     expect(svg).toContain(logo.match(/<svg\b[^>]*>([\s\S]*)<\/svg>/)![1].trim());
   });
@@ -45,25 +45,25 @@ describe("icons made from the logo files", () => {
     for (const { size, png } of images) {
       expect(await sharp(png).metadata()).toMatchObject({ width: size, height: size, format: "png" });
       expect((await pixel(png, 0, 0)).alpha).toBeLessThan(64);
-      expect((await pixel(png, size / 2, 1)).hex).toBe(loden);
+      expect((await pixel(png, size / 2, 1)).hex).toBe(black);
     }
   });
 
-  it("makes the iOS icon opaque, loden to the edges, with the white logo", async () => {
+  it("makes the iOS icon opaque, black to the edges, with the white logo", async () => {
     const png = icons["src/app/apple-icon.png"];
     expect(await sharp(png).metadata()).toMatchObject({ width: 180, height: 180, hasAlpha: false });
-    expect((await pixel(png, 0, 0)).hex).toBe(loden);
+    expect((await pixel(png, 0, 0)).hex).toBe(black);
     // The logo is 112 px at 34: its bottom-left block is filled, the cell to its right is not.
     expect((await pixel(png, 48, 132)).hex).toBe(white);
-    expect((await pixel(png, 90, 132)).hex).toBe(loden);
+    expect((await pixel(png, 90, 132)).hex).toBe(black);
   });
 
-  it("makes the link preview 1200 by 630, loden with the white logo in the middle", async () => {
+  it("makes the link preview 1200 by 630, black with the white logo in the middle", async () => {
     const png = icons["src/app/(shell)/opengraph-image.png"];
     expect(await sharp(png).metadata()).toMatchObject({ width: 1200, height: 630 });
-    expect((await pixel(png, 0, 0)).hex).toBe(loden);
+    expect((await pixel(png, 0, 0)).hex).toBe(black);
     expect((await pixel(png, 480, 435)).hex).toBe(white);
-    expect((await pixel(png, 600, 435)).hex).toBe(loden);
+    expect((await pixel(png, 600, 435)).hex).toBe(black);
   });
 
   it("matches the committed files, so a replaced logo cannot go unnoticed", async () => {

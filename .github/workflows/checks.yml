@@ -10,6 +10,9 @@ permissions:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
+  # ffmpeg-static would fetch its encoder at every install; no job records previews, so the
+  # install is told one is already there.
+  FFMPEG_BIN: /bin/true
 
 # The jobs run side by side, so the workflow takes as long as the longest of them. Chromium
 # runs on the runner itself, which has the system libraries and the fonts of a Linux
