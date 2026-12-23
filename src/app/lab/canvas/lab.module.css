@@ -1,0 +1,115 @@
+.lab {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: oklch(0.93 0.012 85);
+}
+
+.lab[data-mode="light"] {
+  color: oklch(0.17 0.008 50);
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+}
+
+.sentence {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  width: min(92vw, 64rem);
+  margin: 0;
+  font-size: clamp(2.75rem, 7vw, 6.5rem);
+  font-weight: 550;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 40px oklch(0.17 0.008 50 / 0.8);
+  pointer-events: none;
+  translate: -50% -50%;
+  transition: opacity 600ms, filter 600ms, scale 600ms;
+}
+
+.lab[data-mode="light"] .sentence {
+  text-shadow: 0 0 40px oklch(0.93 0.012 85 / 0.8);
+}
+
+/* It dissolves into light. */
+.sentence[data-gone] {
+  opacity: 0;
+  filter: blur(14px) brightness(2.4);
+  scale: 1.04;
+}
+
+.strip,
+.opener {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: calc(100vw - 16px);
+  padding: 8px;
+  border-radius: 12px;
+  background: oklch(0.24 0.008 55);
+  color: oklch(0.93 0.012 85);
+  font-size: 0.75rem;
+}
+
+.strip[hidden] {
+  display: none;
+}
+
+.strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.strip button,
+.strip select,
+.strip a,
+.opener {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid oklch(0.58 0.01 70);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.strip a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.opener {
+  background: oklch(0.24 0.008 55);
+  color: oklch(0.93 0.012 85);
+}
+
+.strip option {
+  color: oklch(0.17 0.008 50);
+}
+
+.strip button[aria-pressed="true"] {
+  border-width: 2px;
+  background: oklch(0.93 0.012 85 / 0.12);
+}
+
+.status {
+  overflow: hidden;
+  font-family: var(--face-geist-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
