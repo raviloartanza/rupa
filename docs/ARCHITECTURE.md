@@ -55,7 +55,7 @@ src/themes/<slug>/ ───────┼─► engine ─► design document,
 
 `object.js` is one plain module, at most 220 lines, with its parts in this order: `shape(THREE)` returns the geometry; `finish(THREE, tokens)` returns materials and lights; `mount(container, tokens)` starts it and returns `{ update(tokens), start(), stop(), dispose() }`. Swapping the shape touches the first function only (FR-21). The sentence that says how to swap the shape is written in each theme's own prose, in that object's terms.
 
-- A still stands in its place first. The live object is fetched when the page is idle and starts at the visitor's first movement, touch, scroll, or key press. It compiles with `renderer.compileAsync()`, so the first interaction is not blocked.
+- A still stands in its place first. The live object starts at the visitor's first movement, touch, scroll, or key press. Its code, with `three`, is fetched four seconds after the page has loaded, or at that first input if it comes sooner, so that the library is not read while the page is settling. It compiles with `renderer.compileAsync()`, so the first interaction is not blocked.
 - It stops when it is out of view or the page is hidden. Under reduced motion it never animates: it draws one frame, and one more for each change a visitor or the page makes.
 - A landing page and its object talk only through the container: the page may set data attributes on it (Hardware: `data-turn`), and the object may set its own (Japandi: `data-rocking` while the top stone rocks).
 - On a phone the pixel ratio is at most 1.5 and the geometry is lighter; the theme names the lighter values.
@@ -121,7 +121,7 @@ type Fitting = { slug: string; settings: Settings } // only what differs from th
 As the Hosting and Deployment sections of the workspace's `STACK.md`, with no variable and no secret in either environment. Staging: `https://staging-rupa.piloo.site`. Production: `https://rupa.piloo.site`.
 
 - The frame pages, and the staging address, tell search engines to stay out; the gallery and the fitting rooms are in the sitemap.
-- The Lighthouse runs are split over eight parallel jobs (two presets, four shares of the pages), because 16 pages in two presets and three runs would take too long in one. The pages are read from the build's prerender manifest (`scripts/perf-pages.mts`), so a new theme is measured without a change.
+- The Lighthouse runs are split over eight parallel jobs (two presets, four shares of the pages), because 16 pages in two presets and three runs would take too long in one. The pages are read from the build's prerender manifest (`scripts/perf-pages.mts`), so a new theme is measured without a change. Each job prints every page's blocking time, largest paint, layout shift, and score (`scripts/perf-figures.mts`), so that a page near a limit is seen before it fails.
 - The end-to-end tests run as six parallel jobs on the runner (Chromium; laptop, tablet, phone). Two more jobs run `tests/e2e/browsers.spec.ts` in Firefox and WebKit, as a laptop and as a phone, in Playwright's image, whose version follows `@playwright/test`.
 
 **Stills** are pictures of the frames and the objects, made by `npm run stills` with Playwright from the built application, in AVIF at the widths the gallery uses, and committed under `public/stills/`. Whoever changes a theme's look runs it for that theme in the same commit.
