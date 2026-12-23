@@ -43,8 +43,8 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 	color: var(--color-ink); font: var(--weight-strong) var(--text-small) / 1.2 var(--font-body); text-decoration: none;
 	transition: var(--duration-quick) var(--ease-out); transition-property: translate, box-shadow, color, background-color, border-color;
 }
-.button:hover, .segment:hover, .round:hover { border-color: var(--color-ink); color: var(--color-ink); }
-.button:active, .segment:active, .round:active, .swatch:active { translate: 0 1px; box-shadow: var(--shadow-pressed); }
+:is(.button, .segment, .round):hover { border-color: var(--color-ink); color: var(--color-ink); }
+:is(.button, .segment, .round, .swatch):active { translate: 0 1px; box-shadow: var(--shadow-pressed); }
 button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: default; translate: none; box-shadow: none; }
 .button-main, .button-main:hover {
 	border-color: transparent; background: var(--color-accent); color: var(--color-on-accent);
@@ -73,13 +73,15 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 .step {
 	position: relative; z-index: 1; display: grid; align-content: center; min-height: 100svh;
 	padding: var(--space-2xl) var(--layout-side); pointer-events: none;
-	& > * { pointer-events: auto; }
+	& > * { pointer-events: auto; transition: opacity var(--duration-quick) var(--ease-out); }
+	/* Until the camera arrives, unless focused. */
+	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
 .name {
 	align-self: end; margin-bottom: var(--space-md); white-space: nowrap; pointer-events: none;
 	color: color-mix(in oklab, var(--color-ink) calc(46% + var(--level) * 54%), var(--color-ground));
-	font-size: var(--text-display); font-weight: var(--weight-display); transition: color var(--duration-move) var(--ease-out);
+	font-size: var(--text-display); font-weight: var(--weight-display); transition: color var(--duration-move) var(--ease-out), opacity var(--duration-quick) var(--ease-out);
 }
 .say, .head, .tabs, .work, .messages { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }

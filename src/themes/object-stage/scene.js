@@ -1,7 +1,7 @@
 // One lamp on a workbench, lit by its own bulb. The container says what to show: data-level (0 to 100), data-shade,
 // data-finish, data-turn (radians). Scroll moves the camera between STATIONS; a drag turns the lamp.
 import * as THREE from "three/webgpu";
-import { emissive, lights, materialColor, mrt, normalView, output, pass, positionLocal, positionViewDirection, renderOutput, saturation, texture, uniform, uv, vec4 } from "three/tsl";
+import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, normalLocal, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, renderOutput, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { boxBlur } from "three/addons/tsl/display/boxBlur.js";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
@@ -16,8 +16,8 @@ const LOOP = 12, HOME = -0.42; // seconds in which all that moves by itself come
 const JOINT = [1.55, 3.38, 0], BULB = [1.55, 2.72, 0], LEAN = 0.27; // the shade's joint, the bulb, and the head's lean
 // Each finish of the metal: [colour left, roughness, brushed grain, lacquer, relief].
 const FINISHES = { brushed: [1, 0.42, 0.7, 0.4, 1], polished: [1, 0.12, 0.01, 1, 0.1], blackened: [0.035, 0.52, 0.3, 0.16, 0.7] };
-// How far each part goes, along which axis, drawn apart.
-const PULLED = [["weight", "y", 0.62], ["collar", "y", 1.05], ["dial", "z", 0.85], ["stem", "y", 1.5], ["socket", "y", 0.7], ["bulb", "y", -0.95]];
+// How far each part rises when drawn apart; the dial comes forward.
+const PULLED = { weight: 0.62, collar: 1.05, stem: 1.5, socket: 0.7, bulb: -0.95 };
 // Each shade's profile as [radius, height].
 const SHADES = {
 	dome: [[1.12, 2.47], [1.105, 2.64], [0.99, 2.85], [0.8, 3.04], [0.52, 3.2], [0.26, 3.27], [0.2, 3.36], [0.13, 3.38]],
@@ -25,70 +25,70 @@ const SHADES = {
 	cone: [[0.7, 2.25], [0.24, 3.2], [0.13, 3.38]],
 };
 // A camera place: what it looks at, from how far round and above, what it frames [width, height] and where on the
-// screen (wide, tall), and its depth of field [sharp range, spread].
+// screen (wide, tall), and its depth of field [sharp range, spread]. As the lamp stands.
 const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[5.4, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]], focus: [5, 2] };
 const STATIONS = [
 	WHOLE,
-	{ at: [0, 0.22, 0.92], round: 0.05, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]], focus: [1.4, 3.5] }, // the dial
-	{ at: [1.5, 2.7, 0], round: 0.25, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]], focus: [3, 2.5] }, // under the shade
-	{ at: [0.85, 2.55, 0], round: -0.22, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]], focus: [9, 1] }, // apart
+	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]], focus: [1.4, 3.5] }, // the dial
+	{ at: [1.37, 2.7, 0.61], round: 0.08, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]], focus: [3, 2.5] }, // under the shade
+	{ at: [0.78, 2.55, 0.35], round: -0.39, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]], focus: [9, 1] }, // apart
 	WHOLE,
 ];
 
-const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x)), mix = (a, b, t) => a + (b - a) * t;
-const fade = (from, to, x, t = clamp((x - from) / (to - from))) => t * t * (3 - 2 * t);
+const { clamp, lerp: mix, smoothstep } = THREE.MathUtils, fade = (from, to, x) => smoothstep(x, from, to);
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const chance = (i) => Math.abs((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1);
 function colour(value) {
-	const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); paint.fillStyle = value; paint.fillRect(0, 0, 1, 1);
+	const paint = document.createElement("canvas").getContext("2d"); paint.fillStyle = value; paint.fillRect(0, 0, 1, 1);
 	const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
 	return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
 }
-// An even surface for a file that does not arrive.
-function standIn(name) {
-	const rgba = name.includes("normal") ? [128, 128, 255, 255] : name.includes("bench") ? [112, 74, 48, 255] : [128, 128, 128, 255];
-	return Object.assign(new THREE.DataTexture(new Uint8Array(rgba), 1, 1), { needsUpdate: true });
-}
-
+const tiled = (made, data) => Object.assign(made, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, colorSpace: data ? THREE.NoColorSpace : THREE.SRGBColorSpace, needsUpdate: true });
 // A texture drawn on a canvas; `data` marks gloss or relief, not colour.
 function painted(width, height, draw, data) {
 	const canvas = Object.assign(document.createElement("canvas"), { width, height }); draw(canvas.getContext("2d"));
-	const made = Object.assign(new THREE.CanvasTexture(canvas), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
-	if (!data) made.colorSpace = THREE.SRGBColorSpace;
-	return made;
+	return tiled(new THREE.CanvasTexture(canvas), data);
 }
-// Travertine, painted for colour and again for relief.
-const stone = (base, pit, strength, data) =>
-	painted(512, 256, (g) => {
-		g.fillStyle = base; g.fillRect(0, 0, 512, 256);
-		for (let i = 0; i < 3000; i++) {
-			const band = i < 300, y = chance(i + 0.5) * 256;
-			if (!band && chance(Math.floor(y / 14)) < 0.4) continue;
-			Object.assign(g, { fillStyle: band ? "black" : pit, globalAlpha: band ? 0.06 : strength }); g.beginPath();
-			g.ellipse(chance(i) * 512, y, band ? 60 : 2 + chance(i + 0.7) ** 3 * 9, band ? 3 : 1 + chance(i + 0.9) * 0.6, 0, 0, 7); g.fill();
-		}
-	}, data);
-// A working drawing in pencil.
-const drawing = () =>
-	painted(512, 374, (g) => {
-		g.fillStyle = "white"; g.fillRect(0, 0, 512, 374); Object.assign(g, { strokeStyle: "black", globalAlpha: 0.4 });
-		g.stroke(new Path2D("M80 293h140v-27H80z M150 266V127l17-33 53-15 43 11 7 23 M200 167h140a70 53 0 0 0-140 0 M60 333h407 M270 40v280"));
-	});
-// Contact shadows on the bench (x -6 to 6, z -4 to 3): [x, z, half width, half depth, how dark].
-const footprints = (list) =>
-	painted(512, 299, (g) => {
-		g.fillStyle = "black"; g.fillRect(0, 0, 512, 299);
-		for (const [x, z, w, d, dark] of list) {
-			g.setTransform(w * 43, 0, 0, d * 43, (x + 6) * 43, (z + 4) * 43); const soft = g.createRadialGradient(0, 0, 0.35, 0, 0, 1);
-			soft.addColorStop(0, "white"); soft.addColorStop(1, "transparent"); Object.assign(g, { globalAlpha: dark, fillStyle: soft }); g.fillRect(-1, -1, 2, 2);
-		}
-	}, true);
+// Honed travertine, solid: side and top cut the same layers.
+function travertine(material) {
+	const at = positionLocal, grain = mx_noise_float(at.mul(48));
+	const depth = at.y.add(mx_noise_float(at.mul(2.8)).mul(0.03)).add(grain.mul(0.004));
+	const layers = (fine) => mx_noise_float(vec3(depth.mul(fine), at.xz.mul(2)));
+	const band = layers(28), vein = layers(95), seam = vein.abs().smoothstep(0, 0.16).oneMinus();
+	// Ragged pits along the layers, many small.
+	const flat = vec3(at.x, depth.mul(2.2), at.z), ragged = mx_noise_float(flat.mul(60)).mul(0.2);
+	const hole = (scale, from) => {
+		const shape = mx_noise_float(flat.mul(scale)).add(ragged), soft = shape.fwidth().max(0.09);
+		return shape.smoothstep(soft.negate().add(from), soft.add(from));
+	};
+	const pit = hole(34, 0.5).mul(band.smoothstep(-0.2, 0.3)).max(hole(13, 0.57));
+	const tone = band.mul(0.4).add(vein.mul(0.2)).add(grain.mul(0.09)).sub(seam.mul(0.09)).add(1);
+	const warm = vein.sub(band).smoothstep(-0.3, 0.4).mix(vec3(1), vec3(1, 0.88, 0.73));
+	material.colorNode = materialColor.mul(tone).mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26)));
+	material.roughnessNode = pit.mix(0.46, 0.95);
+}
+// A diamond knurl, 72 round a 0.165 radius, gone where too fine to see.
+function knurl(material) {
+	const at = positionLocal, around = atan(at.z, at.x).mul(36 / Math.PI), along = at.y.mul(36 / Math.PI / 0.165);
+	const one = around.add(along).fract().sub(0.5).sign(), two = around.sub(along).fract().sub(0.5).sign();
+	const slope = vec3(at.z.negate(), 0, at.x).normalize().mul(one.add(two)).add(vec3(0, one.sub(two), 0));
+	const deep = select(at.y.abs().lessThan(0.047), along.fwidth().smoothstep(0.25, 0.7).oneMinus().mul(0.25), 0);
+	material.normalNode = transformNormalToView(normalLocal.add(slope.mul(deep))).normalize();
+}
+// Enamel on spun metal: falloff, rings, the holder's shadow.
+function enamelled(material, glow) {
+	const from = positionLocal.sub(vec3(0, BULB[1], 0)), far = from.length(), out = positionLocal.xz.length();
+	const rings = out.mul(130).sin().mul(out.mul(29).sin().add(1)).mul(0.03).add(1);
+	const holder = from.y.div(far).smoothstep(0.72, 0.9).mul(0.75).oneMinus();
+	const lit = glow.mul(far.div(0.73).pow(-3.5).add(0.05)).mul(holder).mul(rings);
+	material.emissiveNode = lit; material.mrtNode = mrt({ emissive: lit.mul(0.35) }); // more bloom would level it
+}
 // What metal and glass mirror: a small map of the room.
 function surroundings(map, light, bench) {
 	const { data, width, height } = map.image;
 	for (let i = 0; i < width * height; i++) {
 		const up = ((Math.floor(i / width) + 0.5) / height - 0.5) * Math.PI, angle = (((i % width) + 0.5) / width - 0.5) * Math.PI * 2;
-		const x = Math.cos(up) * Math.cos(angle), y = Math.sin(up), z = Math.cos(up) * Math.sin(angle), round = Math.atan2(x, z);
+		const y = Math.sin(up), z = Math.cos(up) * Math.sin(angle), round = Math.atan2(Math.cos(angle), Math.sin(angle));
 		const board = (at, thin, thick) => 1 - fade(thin, thick, Math.abs(round - at));
 		const lit = 1.3 * (1 - fade(-0.3, 0.05, y)) + 0.8 * (1 - fade(0.05, 0.4, Math.abs(y))) * (1 - fade(-0.9, 0.2, z));
 		const pale = 1.7 * (1 - fade(0.3, 0.9, Math.abs(y - 0.25))) * Math.max(board(-1.15, 0.04, 0.12), 0.5 * board(1.6, 0.12, 0.24)) + fade(0.35, 0.95, y) * 0.08;
@@ -99,37 +99,41 @@ function surroundings(map, light, bench) {
 
 // What stands in the scene; `textures` in the order of `files`, `lite` for a phone.
 export function stage(textures, { lite = false } = {}) {
-	const [wood, relief, plaster] = textures, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.2, 60);
-	const v = (x, y, z) => new THREE.Vector3(x, y, z);
+	const [wood, grain, plaster] = textures, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.2, 60);
 	// What glows takes this: the light's colour times its level.
 	const glow = uniform(new THREE.Color()), facing = positionViewDirection.dot(normalView).saturate();
 	const standard = (parameters) => new THREE.MeshStandardNodeMaterial(parameters);
 	const coated = (parameters, more) => (lite ? standard(parameters) : new THREE.MeshPhysicalNodeMaterial({ ...parameters, ...more }));
 	const streaks = painted(4, 512, (g) => {
 		g.fillStyle = "white"; g.fillRect(0, 0, 4, 512); g.fillStyle = "black";
-		for (let y = 0; y < 512; y++) { g.globalAlpha = 0.45 * chance(y); g.fillRect(0, y, 4, 1); }
+		for (let y = 0; y < 512; y++) { g.globalAlpha = 0.45 * THREE.MathUtils.seededRandom(y); g.fillRect(0, y, 4, 1); }
 	}, true);
-	const veins = stone("white", "black", 0.3), pores = stone("gray", "white", 1, true);
-	for (const [map, across, along] of [[veins, 2, 1], [pores, 2, 1], [wood, 6, 3.4], [relief, 6, 3.4], [plaster, 5, 2.25]]) map.repeat.set(across, along);
+	wood.repeat.set(6, 3.4); grain.repeat.set(6, 3.4); plaster.repeat.set(5, 2.25);
+	const drawing = painted(512, 374, (g) => { // A working drawing in pencil.
+		g.fillStyle = "white"; g.fillRect(0, 0, 512, 374); Object.assign(g, { strokeStyle: "black", globalAlpha: 0.4 });
+		g.stroke(new Path2D("M80 293h140v-27H80z M150 266V127l17-33 53-15 43 11 7 23 M200 167h140a70 53 0 0 0-140 0 M60 333h407 M270 40v280"));
+	});
 	const materials = {
 		metal: coated({ metalness: 1, bumpMap: streaks, roughnessMap: lite ? null : streaks }, { anisotropy: 0.7, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
-		trim: coated({ metalness: 1 }, { clearcoat: 0.5, clearcoatRoughness: 0.15 }), steel: standard({ metalness: 1, roughness: 0.45 }),
-		bench: standard({ map: wood, normalMap: relief, roughness: 0.78 }),
+		trim: coated({ metalness: 1, roughness: lite ? 0.26 : 0.32 }, { clearcoat: 0.5, clearcoatRoughness: 0.15 }),
+		knob: standard({ metalness: 1, roughness: 0.3 }), steel: standard({ metalness: 1, roughness: 0.45 }),
+		bench: standard({ map: wood, normalMap: grain, roughness: 0.78 }),
 		block: standard({ roughness: 0.6 }),
 		wall: standard({ map: plaster, bumpMap: lite ? null : plaster, bumpScale: 2, roughness: 0.95 }),
-		stone: coated({ map: veins, bumpMap: pores, bumpScale: -0.7, roughnessMap: lite ? null : pores, roughness: lite ? 0.45 : 1 }, { clearcoat: 0.25 }),
-		enamel: standard({ roughness: 0.22, side: THREE.DoubleSide }),
-		cord: standard({ roughness: 0.75 }), paper: standard({ map: drawing(), roughness: 0.86 }),
+		stone: standard({}),
+		enamel: standard({ roughness: 0.22, side: THREE.DoubleSide }), mark: standard({ roughness: 0.22 }),
+		cord: standard({ roughness: 0.75 }), paper: standard({ map: drawing, roughness: 0.86 }),
 		// Opal glass lets the light through itself.
 		opal: lite ? standard({ roughness: 0.2 }) : new THREE.MeshSSSNodeMaterial({ roughness: 0.16, clearcoat: 0.6 }),
 		glass: standard({ roughness: 0.03, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
 		wire: standard({ roughness: 1 }), shadow: new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: "black" }),
 	};
+	travertine(materials.stone);
 	materials.bench.colorNode = saturation(materialColor, 0.66);
 	materials.block.colorNode = saturation(texture(wood, uv().mul(0.3)).rgb.mul(materialColor), 0.66); // end grain
 	materials.opal.emissiveNode = glow.mul(facing.pow(3).mul(lite ? 1.1 : 0.4).add(lite ? 0.28 : 0.09));
 	if (!lite) Object.assign(materials.opal, { thicknessColorNode: glow.mul(0.4), thicknessPowerNode: uniform(3), thicknessScaleNode: uniform(3), thicknessAttenuationNode: uniform(0.4) });
-	materials.wire.emissiveNode = glow.mul(38); materials.enamel.emissiveNode = glow.mul(positionLocal.y.smoothstep(2.4, 3.3).mul(0.55).add(0.04));
+	materials.wire.emissiveNode = glow.mul(38); enamelled(materials.enamel, glow);
 	materials.glass.emissiveNode = glow.mul(facing.pow(6).mul(2.5));
 	const { metal: finish, trim, enamel, block } = materials;
 
@@ -159,13 +163,10 @@ export function stage(textures, { lite = false } = {}) {
 	on("foot", lathe([[0, 0], [0.83, 0], [0.86, 0.03], [0.86, 0.3], [0.845, 0.33], [0.8, 0.345], [0, 0.345]], materials.stone));
 	on("weight", lathe([[0, 0.04], [0.62, 0.04], [0.62, 0.2], [0, 0.2]], materials.steel));
 	on("collar", lathe([[0.36, 0.345], [0.36, 0.375], [0.33, 0.39], [0.16, 0.42], [0.1, 0.5], [0.095, 0.62], [0.06, 0.63]], trim));
-	const dial = group(parts.dial, [0, 0.175, 0.93]), knurl = rod(0.165, 0.165, 0.13, trim, 120), teeth = knurl.geometry.attributes.position;
-	for (let i = 0; i < teeth.count; i++) {
-		const x = teeth.getX(i), z = teeth.getZ(i), groove = Math.hypot(x, z) > 0.1 && Math.floor((Math.atan2(z, x) / Math.PI) * 60 + 0.5) % 2 ? 0.955 : 1;
-		teeth.setXYZ(i, x * groove, teeth.getY(i), z * groove);
-	}
-	knurl.geometry.computeVertexNormals(); put(knurl, undefined, flat, dial); put(rod(0.115, 0.125, 0.03, finish, 64), [0, 0, 0.075], flat, dial);
-	put(slab(0.02, 0.012, 0.07, enamel, 0.003), [0, 0.04, 0.092], undefined, dial);
+	const dial = group(parts.dial, [0, 0.175, 0.93]), knob = [[0, -0.065], [0.155, -0.065], [0.165, -0.055], [0.165, 0.055], [0.155, 0.065], [0, 0.065]];
+	knurl(materials.knob); put(lathe(knob, materials.knob), undefined, flat, dial);
+	put(rod(0.115, 0.125, 0.03, finish, 64), [0, 0, 0.075], flat, dial);
+	put(slab(0.02, 0.012, 0.07, materials.mark, 0.003), [0, 0.04, 0.092], undefined, dial);
 	const arch = [[0, 0.55, 0], [0, 1.6, 0], [0.04, 2.75, 0], [0.3, 3.48, 0], [0.9, 3.85, 0], [1.43, 3.72, 0], JOINT];
 	on("stem", tube(arch, 0.055, finish)); on("stem", lathe([[0.06, 0], [0.075, 0.02], [0.075, 0.09], [0.058, 0.12]], trim), [0, 0.6, 0]);
 	inside(lathe([[0, 2.96], [0.13, 2.96], [0.16, 2.99], [0.16, 3.04], [0.145, 3.05], [0.16, 3.07], [0.16, 3.3], [0.11, 3.36], [0.06, 3.4], [0, 3.4]], trim, 64), parts.socket, up(1.55, 0, 0));
@@ -174,17 +175,17 @@ export function stage(textures, { lite = false } = {}) {
 	inside(tube(cage, 0.009, materials.wire, true), parts.bulb); // the filament
 	const shades = Object.fromEntries(Object.keys(SHADES).map((name) => [name, group(head, up(1.55, 0, 0))]));
 	const rim = (radius, thick, height, shade) => (inside(ring(radius, thick, trim), shade, [0, height, 0]).rotation.x = Math.PI / 2);
-	const dome = curved(SHADES.dome);
-	inside(lathe(dome, finish, 128), shades.dome); inside(lathe(dome.map(([r, y]) => [r * 0.975, y - 0.012]).reverse(), enamel, 128), shades.dome);
-	rim(1.112, 0.03, 2.47, shades.dome); inside(lathe([[0.13, 3.38], [0.13, 3.42], [0.075, 3.43], [0.06, 3.47], [0, 3.48]], trim, 64), shades.dome);
+	// A shade spun from metal: the finish outside, enamel within.
+	const spun = (profile, inset, shade) => [inside(lathe(profile, finish, 128), shade), inside(lathe(profile.map(([r, y]) => [r * inset, y - 0.012]).reverse(), enamel, 128), shade)];
+	spun(curved(SHADES.dome), 0.975, shades.dome); rim(1.112, 0.03, 2.47, shades.dome); inside(lathe([[0.13, 3.38], [0.13, 3.42], [0.075, 3.43], [0.06, 3.47], [0, 3.48]], trim, 64), shades.dome);
 	inside(mesh(new THREE.SphereGeometry(0.62, 96, 64), materials.opal), shades.globe, [0, 2.5, 0]);
 	inside(lathe([[0.3, 3.05], [0.28, 3.14], [0.18, 3.18], [0.13, 3.38]], trim, 64), shades.globe);
-	inside(lathe(SHADES.cone, finish, 128), shades.cone); inside(lathe(SHADES.cone.map(([r, y]) => [r * 0.96, y - 0.012]).reverse(), enamel, 128), shades.cone);
-	rim(0.695, 0.02, 2.25, shades.cone);
+	spun(SHADES.cone, 0.96, shades.cone); rim(0.695, 0.02, 2.25, shades.cone);
 
 	// The bench, the wall, and things of the work.
 	sheet(40, 22, materials.bench, [0, 0, 6.6]); put(mesh(new THREE.PlaneGeometry(40, 18), materials.wall), [0, 8, -4.4]);
-	materials.shadow.alphaMap = footprints([[0, 0, 1.3, 1.3, 0.8], [-3, -0.75, 0.95, 0.65, 0.8], [-3.8, -0.05, 0.55, 0.55, 0.8], [2.1, 1.48, 0.32, 0.32, 0.7], [2.5, 1.15, 0.32, 0.32, 0.7], [-1.7, 1.95, 0.95, 0.14, 0.5]]);
+	// Contact shadows on the bench (x -6 to 6, z -4 to 3): [x, z, half width, half depth, how dark].
+	materials.shadow.opacityNode = [[0, 0, 1.3, 1.3, 0.8], [-3, -0.75, 0.95, 0.65, 0.8], [-3.8, -0.05, 0.55, 0.55, 0.8], [2.1, 1.48, 0.32, 0.32, 0.7], [2.5, 1.15, 0.32, 0.32, 0.7], [-1.7, 1.95, 0.95, 0.14, 0.5]].reduce((sum, [x, z, w, d, dark]) => blend(sum, 1, positionWorld.xz.sub(vec2(x, z)).div(vec2(w, d)).length().remapClamp(0.35, 1, dark, 0)), float(0));
 	sheet(12, 7, materials.shadow, [0, 0.004, -0.5]).castShadow = false; sheet(2.9, 2.1, materials.paper, [-1.75, 0.012, 1.15], 0.32);
 	const pencil = group(scene, [-1.7, 0.07, 1.95]); pencil.rotation.y = 0.5;
 	for (const [piece, along] of [[rod(0.055, 0.055, 1.7, block, 6), 0], [rod(0.006, 0.055, 0.2, block, 6), -0.95], [rod(0.058, 0.058, 0.13, trim), 0.9]]) put(piece, [along, 0, 0], lying, pencil);
@@ -194,22 +195,21 @@ export function stage(textures, { lite = false } = {}) {
 	// Light: a cone from the bulb (the only shadows), a small light in the shade, a faint fill, the room's reflection.
 	const spot = Object.assign(new THREE.SpotLight(), { penumbra: 0.4, decay: 1.4, castShadow: true });
 	spot.shadow.mapSize.setScalar(lite ? 512 : 1024); Object.assign(spot.shadow, { radius: lite ? 5 : 9, blurSamples: lite ? 8 : 16, bias: -0.0002, normalBias: 0.02, autoUpdate: false });
-	Object.assign(spot.shadow.camera, { near: 0.3, far: 16 }); const inner = new THREE.PointLight(), ambient = new THREE.AmbientLight();
+	// A long depth range streaks the soft shadows' edges.
+	Object.assign(spot.shadow.camera, { near: 1, far: 9 });
+	const inner = new THREE.PointLight(), ambient = new THREE.AmbientLight();
 	scene.add(spot, spot.target, inner, ambient);
 	// Opal is lit from inside only: the cone's edge would cut a line across it.
 	if (!lite) materials.opal.lightsNode = lights([inner, ambient]);
 	const environment = new THREE.DataTexture(new Uint16Array(256 * 128 * 4), 256, 128, THREE.RGBAFormat, THREE.HalfFloatType);
 	Object.assign(environment, { mapping: THREE.EquirectangularReflectionMapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
-	scene.environment = environment; let halo;
+	scene.environment = environment;
 	if (lite) {
-		const soft = painted(128, 128, (g) => {
-			const fading = g.createRadialGradient(64, 64, 0, 64, 64, 64); fading.addColorStop(0, "white"); fading.addColorStop(1, "black");
-			g.fillStyle = fading; g.fillRect(0, 0, 128, 128);
-		});
-		halo = put(new THREE.Sprite(new THREE.SpriteNodeMaterial({ map: soft, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })), up(...BULB), undefined, head);
-		halo.scale.setScalar(1.3);
+		const halo = new THREE.SpriteNodeMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+		halo.colorNode = glow.mul(uv().distance(0.5).mul(2).oneMinus().saturate().pow(2.2).mul(0.5));
+		put(new THREE.Sprite(halo), up(...BULB), undefined, head).scale.setScalar(1.3);
 	}
-	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment, halo, arch };
+	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment, arch };
 }
 
 // Colours from the tokens; returns what sets them again.
@@ -220,7 +220,7 @@ export function light(set) {
 		const lamp = colour(tokens["color-accent"]); lamp.multiplyScalar(1 / Math.max(lamp.r, lamp.g, lamp.b, 0.05)).lerp(colour("white"), 0.5);
 		Object.assign(set, { lampColour: lamp, metalColour: token("metal") }); set.ambient.color.copy(colour(tokens["color-ground"]));
 		const paint = { // [colour, how much of it]
-			trim: [set.metalColour], steel: [ink, 0.4], bench: [token("wood"), 2.6], block: [token("wood"), 1.6], wall: [token("wall"), 1.5], stone: [token("stone")], enamel: [ink, 0.9],
+			trim: [set.metalColour], knob: [set.metalColour], steel: [ink, 0.4], bench: [token("wood"), 2.6], block: [token("wood"), 1.6], wall: [token("wall"), 1.5], stone: [token("stone"), 0.72], enamel: [ink, 0.14], mark: [ink, 0.9],
 			cord: [token("stone"), 0.07], paper: [ink, 0.34], opal: [token("glass"), 0.7], glass: [token("glass")], wire: [token("glass"), 0],
 		};
 		for (const [name, [value, much = 1]] of Object.entries(paint)) set.materials[name].color.copy(value).multiplyScalar(much);
@@ -257,26 +257,29 @@ export async function mount(container, tokens, options = {}) {
 	await renderer.init();
 	Object.assign(renderer, { toneMapping: THREE.NeutralToneMapping, dithering: true, frameAutoUpdate: false }); // each drawing is its own frame
 	Object.assign(renderer.shadowMap, { enabled: true, type: THREE.VSMShadowMap }); // soft, and without grain
-	const loader = new THREE.TextureLoader();
 	const textures = await Promise.all(
 		Object.keys(files).map(async (name) => {
-			const loaded = await loader.loadAsync(`${options.files ?? "files/"}${name}`).catch(() => standIn(name));
+			const even = name.includes("normal") ? [128, 128, 255, 255] : name.includes("bench") ? [112, 74, 48, 255] : [128, 128, 128, 255]; // An even surface for a file that does not arrive.
+			const loaded = await new THREE.TextureLoader().loadAsync(`${options.files ?? "files/"}${name}`).catch(() => new THREE.DataTexture(new Uint8Array(even), 1, 1));
 			if (lite && loaded.image.width > 512) loaded.image = painted(512, 512, (g) => g.drawImage(loaded.image, 0, 0, 512, 512)).image;
-			const space = name.includes("colour") ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-			return Object.assign(loaded, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: space, anisotropy: 8, needsUpdate: true });
+			return tiled(loaded, !name.includes("colour"));
 		}),
 	);
 	const set = stage(textures, { lite }), relight = light(set); relight(tokens);
 	const { scene, camera, materials, lamp, head, parts, shades, spot, inner } = set, film = lite ? null : passes(renderer, set);
 
-	let ratio = Math.min(window.devicePixelRatio, 1.5), width = 1, height = 1, time = 0, frame = 0, began, shadowed;
+	let ratio = Math.min(window.devicePixelRatio, 1.5), width = 1, height = 1, time = 0, frame = 0, began, shadowed, sought;
 	const story = container.closest("[data-story]") ?? container;
-	const scrolled = (box = story.getBoundingClientRect()) => clamp(-box.top / Math.max(1, box.height - window.innerHeight)) * (STATIONS.length - 1);
+	const screens = [...story.querySelectorAll(":scope > section")];
+	// Later screens count as they come in: a tall one reads at its own station.
+	const scrolled = () => screens.slice(1).reduce((sum, screen) => sum + clamp(1 - screen.getBoundingClientRect().top / window.innerHeight, 0, 1), 0);
+	// A screen's words wait for the camera; told no station, all show.
+	const wait = (at) => screens.forEach((screen, i) => screen.toggleAttribute("data-away", Math.abs(at - i) > 0.4));
 	const wanted = ({ level = 70, shade, finish, turn = 0 } = container.dataset) =>
 		({ level: Number(level) / 100, shade: shade in SHADES ? shade : "dome", finish: FINISHES[finish] ?? FINISHES.brushed, turn: Number(turn) });
 	const first = wanted();
-	const now = { level: first.level, at: scrolled(), finish: [...first.finish], turn: first.turn, dome: 0, globe: 0, cone: 0, x: 0, y: 0, [first.shade]: 1 };
-	const aim = { x: 0, y: 0, drag: 0 }, scratch = new THREE.Vector3();
+	const now = { ...first, at: scrolled(), dome: 0, globe: 0, cone: 0, x: 0, y: 0, [first.shade]: 1 };
+	const aim = { x: 0, y: 0, drag: 0 };
 
 	const draw = (seconds) => {
 		const step = clamp(seconds - time, 0, 0.1), still = calm(), goal = wanted(); time = seconds;
@@ -289,7 +292,8 @@ export async function mount(container, tokens, options = {}) {
 
 		lamp.rotation.y = HOME + now.turn * (1 - fade(0, 0.75, at) * (1 - fade(3.25, 4, at)));
 		const apart = fade(2.3, 2.95, at) * (1 - fade(3.2, 3.85, at));
-		for (const [part, axis, by] of PULLED) parts[part].position[axis] = apart * by;
+		for (const [part, by] of Object.entries(PULLED)) parts[part].position.y = apart * by;
+		parts.dial.position.z = apart * 0.85;
 		head.position.y = JOINT[1] + apart * 0.3; set.dial.rotation.z = -now.level * 4.4;
 		for (const [name, shape] of Object.entries(shades)) {
 			const grown = mix(0.7, 1, now[name]); shape.visible = now[name] > 0.01; shape.scale.setScalar(grown); shape.position.y = -JOINT[1] * grown;
@@ -298,12 +302,12 @@ export async function mount(container, tokens, options = {}) {
 
 		// The lights stand at the filament. A bulb turned down goes warm before it goes out.
 		const level = now.level ** 1.7, { r, g, b } = set.lampColour;
-		const warm = scratch.set(r, g * mix(0.5, 1, fade(0, 0.75, now.level)), b * mix(0.22, 1, fade(0, 0.8, now.level)));
-		set.glow.value.setRGB(warm.x, warm.y * mix(0.7, 0.92, now.level), warm.z * 0.7).multiplyScalar((0.012 + level) * (1 + 0.04 * Math.sin(round * 17) * Math.sin(round * 5)));
-		spot.color.setRGB(warm.x, warm.y, warm.z); inner.color.copy(spot.color); spot.intensity = level * (now.dome * 95 + now.cone * 130 + now.globe * 45); spot.angle = 1.22 - now.cone * 0.35;
+		const warm = spot.color.setRGB(r, g * mix(0.5, 1, fade(0, 0.75, now.level)), b * mix(0.22, 1, fade(0, 0.8, now.level)));
+		set.glow.value.setRGB(warm.r, warm.g * mix(0.7, 0.92, now.level), warm.b * 0.7).multiplyScalar((0.012 + level) * (1 + 0.04 * Math.sin(round * 17) * Math.sin(round * 5)));
+		inner.color.copy(warm); spot.intensity = level * (now.dome * 95 + now.cone * 130 + now.globe * 45); spot.angle = 1.22 - now.cone * 0.35;
 		inner.intensity = level * (now.dome * 2.6 + now.cone * 2 + now.globe * 7); set.ambient.intensity = 0.5 + level * 2;
-		scene.environmentIntensity = 0.015 + level * 0.75; set.halo?.material.color.copy(set.glow.value).multiplyScalar(0.5);
-		head.localToWorld(spot.position.set(BULB[0] - JOINT[0], BULB[1] - JOINT[1], 0)); head.localToWorld(spot.target.position.set(BULB[0] - JOINT[0], -6, 0));
+		scene.environmentIntensity = 0.015 + level * 0.75;
+		head.localToWorld(spot.position.set(0, BULB[1] - JOINT[1], 0)); head.localToWorld(spot.target.position.set(0, -6, 0));
 		inner.position.copy(spot.position);
 		// Shadows are redrawn only when what casts them moves.
 		const posed = `${lamp.rotation.y.toFixed(3)} ${apart.toFixed(3)} ${goal.shade} ${now.cone.toFixed(1)}`;
@@ -311,27 +315,27 @@ export async function mount(container, tokens, options = {}) {
 
 		const [much, rough, grain, lacquer, depth] = now.finish, metal = materials.metal;
 		metal.color.copy(set.metalColour).multiplyScalar(much); metal.roughness = lite ? rough * (1 - lacquer * 0.25) : rough * 1.25; metal.bumpScale = 0.5 * depth;
-		materials.trim.roughness = lite ? 0.26 : 0.32;
 		if (!lite) Object.assign(metal, { anisotropy: grain, clearcoat: lacquer });
 
 		const from = Math.min(STATIONS.length - 2, Math.floor(at)), way = fade(0.08, 0.92, at - from);
 		const tall = width < height * 0.8 ? 1 : 0, half = Math.tan((camera.fov * Math.PI) / 360);
 		const [a, c] = [from, from + 1].map((i) => {
-			const s = STATIONS[i], whole = s === WHOLE, to = new THREE.Vector3(...s.at);
-			if (!whole) to.applyAxisAngle(camera.up, HOME);
+			const s = STATIONS[i];
 			const far = Math.max(s.frame[tall][1] / 2 / half, s.frame[tall][0] / 2 / (half * (width / height)));
-			return { to, far, round: s.round + (whole ? 0 : HOME * 0.4), rise: s.rise, seen: s.seen[tall], focus: s.focus };
+			return [...s.at, Math.log(far), s.round, s.rise, ...s.seen[tall], ...s.focus];
 		});
-		const to = a.to.lerp(c.to, way), far = Math.exp(mix(Math.log(a.far), Math.log(c.far), way));
-		const swing = mix(a.round, c.round, way) + now.x * 0.06 + Math.sin(round) * 0.022, rise = mix(a.rise, c.rise, way) + now.y * 0.035 + Math.cos(round) * 0.008;
-		camera.position.set(to.x + Math.sin(swing) * Math.cos(rise) * far, Math.max(0.45, to.y + Math.sin(rise) * far), to.z + Math.cos(swing) * Math.cos(rise) * far);
+		const [x, y, z, distance, side, above, seenX, seenY, sharp, blur] = a.map((value, i) => mix(value, c[i], way));
+		const to = v(x, y, z), far = Math.exp(distance);
+		const swing = side + now.x * 0.06 + Math.sin(round) * 0.022, rise = above + now.y * 0.035 + Math.cos(round) * 0.008;
+		camera.position.setFromSphericalCoords(far, Math.PI / 2 - rise, swing).add(to); camera.position.y = Math.max(0.45, camera.position.y);
 		camera.lookAt(to);
-		camera.setViewOffset(width, height, (0.5 - mix(a.seen[0], c.seen[0], way)) * width, (0.5 - mix(a.seen[1], c.seen[1], way)) * height, width, height);
+		camera.setViewOffset(width, height, (0.5 - seenX) * width, (0.5 - seenY) * height, width, height);
 		camera.updateMatrixWorld(); renderer.updateFrame(step);
 		if (film) {
-			film.focus.value = camera.position.distanceTo(to); film.range.value = mix(a.focus[0], c.focus[0], way); film.spread.value = mix(a.focus[1], c.focus[1], way);
+			film.focus.value = camera.position.distanceTo(to); film.range.value = sharp; film.spread.value = blur;
 			film.pipeline.render();
 		} else renderer.render(scene, camera);
+		wait(at);
 		hide(at, goal.shade);
 	};
 
@@ -340,7 +344,7 @@ export async function mount(container, tokens, options = {}) {
 	const hide = (at, shade) => {
 		if (!behind.length) return;
 		const seen = (object, x, y, z) => {
-			const p = object.localToWorld(new THREE.Vector3(x, y, z)).project(camera);
+			const p = object.localToWorld(v(x, y, z)).project(camera);
 			return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
 		};
 		const turned = (object, profile) =>
@@ -363,7 +367,7 @@ export async function mount(container, tokens, options = {}) {
 	};
 	const again = () => (size(), draw(time));
 
-	const listening = new AbortController(), signal = listening.signal;
+	const listening = new AbortController(), { signal } = listening;
 	let held;
 	const moved = ({ clientX, clientY }) => {
 		aim.x = clamp((clientX / window.innerWidth) * 2 - 1, -1, 1); aim.y = clamp((clientY / window.innerHeight) * 2 - 1, -1, 1);
@@ -372,9 +376,9 @@ export async function mount(container, tokens, options = {}) {
 	window.addEventListener("pointermove", moved, { passive: true, signal });
 	container.addEventListener("pointerdown", (event) => event.isPrimary && event.button === 0 && (held = event.clientX), { signal });
 	for (const over of ["pointerup", "pointercancel"]) window.addEventListener(over, () => (held = undefined), { signal });
-	document.documentElement.addEventListener("pointerleave", () => Object.assign(aim, { x: 0, y: 0 }), { signal });
+	document.documentElement.addEventListener("pointerleave", () => (aim.x = aim.y = 0), { signal });
 
-	renderer.domElement.setAttribute("aria-hidden", "true"); size();
+	renderer.domElement.ariaHidden = "true"; size();
 	// A task of its own, so that neither half of the start blocks for long.
 	await new Promise((next) => requestAnimationFrame(next));
 	await (film ? film.scenePass.compileAsync(renderer) : renderer.compileAsync(scene, camera));
@@ -385,22 +389,22 @@ export async function mount(container, tokens, options = {}) {
 	const redraw = () => !frame && calm() && draw(time), changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
 	const resolution = (value) => () => ((ratio = Math.min(ratio, value)), again()), without = (shaded, deep) => () => (film.compose(shaded, deep), again());
-	const smallerShadows = () => (spot.shadow.mapSize.setScalar(256), spot.shadow.map?.dispose(), Object.assign(spot.shadow, { map: null }), (shadowed = ""), again());
+	const smallerShadows = () => (spot.shadow.mapSize.setScalar(256), (shadowed = ""), again());
 
 	return {
-		steps: film ? [resolution(1), resolution(0.75), without(true, false), without(false, false)] : [resolution(1), resolution(0.75), smallerShadows],
+		steps: [resolution(1), resolution(0.75), ...(film ? [without(true, false), without(false, false)] : [smallerShadows])],
 		update: (next) => (relight(next), draw(time)),
-		seek(seconds) { stop(); time = Math.min(time, seconds); draw(seconds); },
+		seek(seconds) { sought = true; stop(); time = Math.min(time, seconds); draw(seconds); },
 		start() { if (calm()) draw(time); else frame ||= requestAnimationFrame(loop); },
-		stop,
+		stop: () => (stop(), sought || wait()), // what a seek drew stays
 		dispose() {
-			stop(); listening.abort(); watch.disconnect(); changes.disconnect();
+			stop(); wait(); listening.abort(); watch.disconnect(); changes.disconnect();
 			scene.traverse((node) => {
-				for (const map of ["map", "alphaMap", "bumpMap", "normalMap"]) node.material?.[map]?.dispose();
+				for (const map of ["map", "bumpMap", "normalMap"]) node.material?.[map]?.dispose();
 				node.geometry?.dispose(); node.material?.dispose();
 			});
-			for (const each of [...textures, set.environment, spot]) each.dispose();
-			film?.dispose(); renderer.dispose(); renderer.domElement.remove();
+			[...textures, set.environment, spot, film, renderer].forEach((each) => each?.dispose());
+			renderer.domElement.remove();
 		},
 	};
 }
