@@ -17,3 +17,7 @@ public/patterns/
 # The fixture's files and previews, copied here for a build that asked for it.
 public/files/fixture/
 public/previews/fixture-*
+
+# Written by src/themes/register.mts: a route of its own for each theme.
+src/app/frame/(themes)/
+src/app/(shell)/themes/(each)/

@@ -40,7 +40,28 @@ describe("the lists of themes", () => {
     expect(list).toContain('from "./object-stage/theme"');
     expect(list).toContain('from "./toy-world/theme"');
     expect(list).not.toMatch(/drafts|fixture/);
-    expect(read("src/themes/views.gen.ts")).not.toContain("fixture");
+    expect(existsSync(join(root, "src/app/frame/(themes)/fixture"))).toBe(false);
+  });
+
+  // A route of its own is what keeps a page from loading every other theme's typefaces.
+  it("give each theme a page and a frame of its own, which import its typefaces alone", () => {
+    run(false);
+    const frame = read("src/app/frame/(themes)/toy-world/page.tsx");
+    expect(frame).toContain('import "../../../../themes/toy-world/fonts";');
+    expect(frame).toContain('import { Page } from "../../../../themes/toy-world/page";');
+    expect(frame).not.toContain("object-stage");
+    const page = read("src/app/(shell)/themes/(each)/object-stage/page.tsx");
+    expect(page).toContain('import "../../../../../themes/object-stage/fonts";');
+    expect(page).not.toContain("toy-world");
+  });
+
+  it("take a theme's routes away with its folder", () => {
+    run(false);
+    rmSync(join(root, "src/themes/toy-world"), { recursive: true });
+    run(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/toy-world"))).toBe(false);
+    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/toy-world"))).toBe(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/page.tsx"))).toBe(true);
   });
 
   it("fetch a theme's motion and scene each by itself, and no scene where there is none", () => {

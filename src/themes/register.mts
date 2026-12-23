@@ -1,12 +1,13 @@
-// Writes the lists of themes from the folders beside this file, so that a theme is added by
-// its folder alone (with content/themes/<slug>.md) and two themes are never added to the
-// same file. npm runs it after an install and before everything that reads the lists. What
-// it writes is not committed.
+// Writes the lists of themes from the folders beside this file, and each theme's two routes,
+// so that a theme is added by its folder alone (with content/themes/<slug>.md) and two themes
+// are never added to the same file. npm runs it after an install and before everything that
+// reads what it writes. What it writes is not committed.
 //
 // With RUPA_FIXTURE=1 the fixture theme (tests/fixtures/theme) is listed too, and its files
 // and previews are put where a theme's are served from, so that the tests have a theme page
 // to drive. No other build holds it.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { posix } from "node:path";
 
 const project = new URL("../../", import.meta.url);
 
@@ -52,23 +53,11 @@ ${lines(themes, ({ from }, at) => `import { theme as theme${at} } from "${from}/
 
 export const found: Theme[] = [${themes.map((_, at) => `theme${at}`).join(", ")}];
 `,
-  "views.gen.ts": `import type { ComponentType } from "react";
-${lines(themes, ({ from }, at) => `import "${from}/fonts";\nimport { Page as Page${at} } from "${from}/page";`)}
-
-export const found: Record<string, ComponentType> = {
-${lines(themes, ({ slug }, at) => `  "${slug}": Page${at},`)}
-};
-`,
   "modules.gen.ts": `import type { ThemeModules } from "./modules";
 
 export const found: Record<string, ThemeModules> = {
 ${lines(themes, ({ slug, from, scene }) => `  "${slug}": { motion: () => import("${from}/motion.js")${scene ? `, scene: () => import("${from}/scene.js")` : ""} },`)}
 };
-`,
-  // The typefaces alone, for a page of the shell that sets a theme's name in its pairs.
-  "fonts.gen.ts": `${lines(themes, ({ from }) => `import "${from}/fonts";`)}
-
-export {};
 `,
   "previews.gen.ts": `import type { Previews } from "./index";
 
@@ -79,6 +68,47 @@ ${Object.entries(recorded)
 };
 `,
 });
+
+const ROUTE = "// Written by src/themes/register.mts: a route of this theme's own, so that the page loads its typefaces alone.";
+
+/**
+ * Each theme's two routes, each with its frame's and its page's own imports: a stylesheet
+ * reaches only the routes that import it (PRD, NFR-01).
+ */
+const ROUTES: { folder: string; text: (slug: string, to: string) => string }[] = [
+  {
+    folder: "src/app/frame/(themes)",
+    text: (slug, to) => `${ROUTE}
+import "${to}/fonts";
+import { Page } from "${to}/page";
+import { FramePage, frameMetadata } from "@/frame/frame-page";
+
+export const metadata = frameMetadata("${slug}");
+
+export default function Route() {
+  return <FramePage slug="${slug}" Page={Page} />;
+}
+`,
+  },
+  {
+    folder: "src/app/(shell)/themes/(each)",
+    text: (slug, to) => `${ROUTE}
+import "${to}/fonts";
+import { ThemeRoute, themeMetadata } from "@/shell/theme-page/route";
+
+export const metadata = themeMetadata("${slug}");
+
+export default function Route() {
+  return <ThemeRoute slug="${slug}" />;
+}
+`,
+  },
+];
+
+/** Left alone when nothing changed, so that a watching server does not build again. */
+function put(file: URL, text: string) {
+  if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text);
+}
 
 export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1") {
   const home = new URL("src/themes/", root);
@@ -99,10 +129,16 @@ export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE
     }
   }
 
-  for (const [name, text] of Object.entries(lists(listed, previews(served)))) {
-    const file = new URL(name, home);
-    // Left alone when nothing changed, so that a watching server does not build again.
-    if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text);
+  for (const [name, text] of Object.entries(lists(listed, previews(served)))) put(new URL(name, home), text);
+
+  for (const { folder, text } of ROUTES) {
+    const routes = new URL(`${folder}/`, root);
+    for (const name of names(routes)) if (!listed.some(({ slug }) => slug === name)) rmSync(new URL(name, routes), { recursive: true, force: true });
+    for (const { slug, from } of listed) {
+      const route = `${folder}/${slug}`;
+      mkdirSync(new URL(`${slug}/`, routes), { recursive: true });
+      put(new URL(`${slug}/page.tsx`, routes), text(slug, posix.relative(route, posix.join("src/themes", from))));
+    }
   }
 }
 
