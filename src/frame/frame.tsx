@@ -138,6 +138,8 @@ function live(theme: Theme) {
   window.addEventListener(
     "message",
     (event) => {
+      // Checked here as well as in sentBy, where the check can be seen (docs/SECURITY.md).
+      if (event.origin !== window.location.origin) return;
       const data = sentBy(event, window.location.origin, shell);
       const message = data && readToFrame(theme, data);
       if (!message) return;
