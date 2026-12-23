@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { layoutFor } from "./layout";
+import { bend, cover, focalOf, inside, quadOf, TURN } from "./projection";
+
+const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
+
+describe("bend", () => {
+  it("leaves the middle flat", () => {
+    const pose = bend(0, 0, 2000);
+    for (const value of Object.values(pose)) expect(Math.abs(value)).toBe(0);
+  });
+
+  it("turns what is to the side towards the visitor and brings it nearer, by 22 degrees at most", () => {
+    const right = bend(600, 0, 2000);
+    expect(right.ry).toBeLessThan(0);
+    expect(right.z).toBeGreaterThan(0);
+    expect(right.x).toBeLessThan(600);
+    const far = bend(-5000, 0, 2000);
+    expect(far.ry).toBeCloseTo(TURN, 6);
+    expect(TURN).toBeCloseTo((22 * Math.PI) / 180, 6);
+  });
+
+  it("tips what is above down and what is below up", () => {
+    // Offsets are in lattice pixels, where y grows downwards; the room's y grows upwards.
+    const above = bend(0, -500, 2000);
+    expect(above.y).toBeGreaterThan(0);
+    expect(above.rx).toBeGreaterThan(0);
+    expect(bend(0, 500, 2000).rx).toBeLessThan(0);
+  });
+});
+
+describe("quadOf", () => {
+  const layout = layoutFor(1440, 900);
+  const camera = { focal: focalOf(layout), distance: focalOf(layout), width: 1440, centre: layout.centre };
+
+  it("shows the flat slab in the middle at its size, pixel for pixel", () => {
+    const quad = quadOf(flat, layout.slab, camera);
+    expect(quad[0].x).toBeCloseTo(320);
+    expect(quad[0].y).toBeCloseTo(layout.centre - 250);
+    expect(quad[2].x).toBeCloseTo(1120);
+    expect(quad[2].y).toBeCloseTo(layout.centre + 250);
+  });
+
+  it("shows it smaller from further back", () => {
+    const quad = quadOf(flat, layout.slab, { ...camera, distance: camera.focal * 2 });
+    expect(quad[1].x - quad[0].x).toBeCloseTo(400);
+  });
+
+  it("knows whether a point is on a slab", () => {
+    const quad = quadOf(flat, layout.slab, camera);
+    expect(inside(quad, { x: 720, y: layout.centre })).toBe(true);
+    expect(inside(quad, { x: 321, y: layout.centre - 249 })).toBe(true);
+    expect(inside(quad, { x: 319, y: layout.centre })).toBe(false);
+    expect(inside(quad, { x: 720, y: layout.centre + 251 })).toBe(false);
+  });
+});
+
+describe("cover", () => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1440, 700],
+    [1200, 900],
+    [820, 1180],
+    [390, 844],
+  ]) {
+    it(`brings a slab to cover a window of ${width} by ${height} exactly, centred, as object-fit cover would`, () => {
+      const layout = layoutFor(width, height);
+      const focal = focalOf(layout);
+      const end = cover(layout);
+      const quad = quadOf({ ...flat, y: end.y }, layout.slab, { focal, distance: end.distance, width, centre: layout.centre });
+      const shown = { width: quad[1].x - quad[0].x, height: quad[3].y - quad[0].y };
+      expect(shown.width).toBeGreaterThanOrEqual(width - 0.01);
+      expect(shown.height).toBeGreaterThanOrEqual(height - 0.01);
+      expect(Math.min(shown.width - width, shown.height - height)).toBeCloseTo(0, 1);
+      expect((quad[0].x + quad[2].x) / 2).toBeCloseTo(width / 2);
+      expect((quad[0].y + quad[2].y) / 2).toBeCloseTo(height / 2);
+    });
+  }
+});
