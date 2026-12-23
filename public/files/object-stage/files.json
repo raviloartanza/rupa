@@ -1,0 +1,26 @@
+[
+  {
+    "name": "bench-colour.webp",
+    "size": 163370,
+    "sha256": "f29d9bedd6a4692bd15b34bf8a6c7765e654cfb7da0b2dd260375d5636a9b993",
+    "source": "Poly Haven, wood_table_worn by Dimitrios Savva and Rico Cilliers: https://polyhaven.com/a/wood_table_worn",
+    "licence": "CC0",
+    "use": "the worn wood of the bench the lamp stands on"
+  },
+  {
+    "name": "bench-normal.webp",
+    "size": 27994,
+    "sha256": "14ad101dc5293e571b6063fb734c7b3000806544ae2d3960f327a16e769708fd",
+    "source": "Poly Haven, wood_table_worn by Dimitrios Savva and Rico Cilliers: https://polyhaven.com/a/wood_table_worn",
+    "licence": "CC0",
+    "use": "the relief of that wood, its grain and scratches"
+  },
+  {
+    "name": "plaster-colour.webp",
+    "size": 72366,
+    "sha256": "5d7cac2003944fe1df8cbbaee9e116e780fdc1b9bdcb59eec72a09d8c6263d7e",
+    "source": "Poly Haven, grey_plaster by Rob Tuytel: https://polyhaven.com/a/grey_plaster",
+    "licence": "CC0",
+    "use": "the uneven plaster of the wall behind"
+  }
+]
