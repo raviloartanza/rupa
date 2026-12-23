@@ -1,0 +1,308 @@
+// What every theme has to hold (docs/ARCHITECTURE.md, Testing Strategy), over every theme
+// in the gallery and over the fixture. A new theme is checked by its folder alone.
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { contrast, hexToOklch } from "../engine/colour";
+import { designDocument } from "../engine/document";
+import { coloursOf, PAIRS } from "../engine/palette";
+import { sections } from "../engine/prose";
+import { prompt } from "../engine/prompt";
+import { resolve } from "../engine/resolve";
+import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Pattern, type Theme } from "../engine/types";
+import { theme as fixture } from "../../tests/fixtures/theme/theme";
+import { buildPattern, markupOf } from "../pattern/build";
+import { homeOf } from "./home";
+import { themes } from ".";
+
+const project = new URL("../../", import.meta.url);
+const at = (path: string) => new URL(path, project);
+const read = (path: string) => readFileSync(at(path), "utf8");
+const list = (path: string) => (existsSync(at(path)) ? readdirSync(at(path)).sort() : []);
+
+/** Google Fonts' families, all under an open licence, as the list next/font loads from. */
+const GOOGLE_FONTS = Object.keys(JSON.parse(read("node_modules/next/dist/compiled/@next/font/dist/google/font-data.json")) as object);
+
+const all: Theme[] = [...themes, fixture];
+
+/** The largest a preview of each view may be, and a theme's files together (NFR-08). */
+const MOST = { desktop: 3 * 1024 ** 2, mobile: 1.5 * 1024 ** 2, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
+const PROMPT_MOST = 75_000;
+
+const looks = (theme: Theme): Look[] => [
+  ...theme.palettes.flatMap((palette) => theme.pairs.map((pair) => ({ palette: palette.id, pair: pair.id }))),
+  { palette: { own: hexToOklch("e11d48") }, pair: theme.pairs[0].id },
+  { palette: { own: hexToOklch("facc15") }, pair: theme.pairs[4].id },
+  { palette: { own: hexToOklch("0b1020") }, pair: theme.pairs[1].id },
+];
+
+const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+
+/** Everything a visitor reads on the page: its text nodes, and what its attributes say. */
+function wordsOf(markup: string) {
+  const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
+  const texts = [...markup.matchAll(/>([^<>]+)</g)].map(([, text]) => unescape(text));
+  const said = [...markup.matchAll(/\s(?:alt|aria-label|placeholder|title|value)="([^"]*)"/g)].map(([, text]) => unescape(text));
+  return [...texts, ...said].filter((text) => /\p{L}{3}/u.test(text));
+}
+
+/** The words that are the invented application's own: its phrases, its brand, and its proper names. */
+function namesOf(markup: string) {
+  const texts = wordsOf(markup);
+  const brand = [...markup.matchAll(/data-brand="[^"]*"[^>]*>([^<]+)</g)].map(([, name]) => name.trim());
+  const phrases = texts.filter((text) => /\s/.test(text) && !/^[\d\W]+$/.test(text));
+  // A capital inside a sentence marks a name; so does a capital word an attribute holds alone.
+  const proper = [
+    ...texts.flatMap((text) => text.split(/\s+/).slice(1).filter((word) => /^\p{Lu}\p{Ll}{3,}/u.test(word))),
+    ...[...markup.matchAll(/\svalue="(\p{Lu}\p{Ll}{3,})"/gu)].map(([, word]) => word),
+  ].map((word) => word.replace(/[^\p{L}'-]+$/u, ""));
+  return { brand, phrases: [...new Set(phrases)], proper: [...new Set(proper)] };
+}
+
+it("has no two themes in the same place or by the same name", () => {
+  expect(new Set(all.map((theme) => theme.slug)).size).toBe(all.length);
+  expect(new Set(all.map((theme) => theme.order)).size).toBe(all.length);
+});
+
+// A label that every theme matches would narrow nothing when pressed (PRD, FR-05).
+it.runIf(themes.length > 2)("has no filter label that matches every theme of the gallery", () => {
+  for (const mood of MOODS) expect(themes.filter((theme) => theme.mood === mood).length, mood).toBeLessThan(themes.length);
+  for (const kind of KINDS) expect(themes.filter((theme) => theme.kinds.includes(kind)).length, kind).toBeLessThan(themes.length);
+});
+
+describe.each(all)("$name", (theme) => {
+  const home = homeOf(theme.slug);
+  const source = (name: string) => (existsSync(at(`${home.code}/${name}`)) ? read(`${home.code}/${name}`) : "");
+  const recipes = source("recipes.css");
+  const motion = source("motion.js");
+  const scene = source("scene.js");
+  const code = [["recipes.css", recipes], ["motion.js", motion], ["scene.js", scene]] as const;
+  let markup: string;
+  let pattern: Pattern;
+
+  beforeAll(async () => {
+    markup = await markupOf(theme.slug);
+    pattern = await buildPattern(theme);
+  });
+
+  it("has its data complete", () => {
+    expect(theme.slug).toBe(theme.name.toLowerCase().replace(/ /g, "-"));
+    for (const text of [theme.name, theme.application, ...theme.otherNames, ...theme.traits]) expect(text).not.toBe("");
+    expect(theme.otherNames.length).toBeGreaterThan(0);
+    expect(theme.traits.length).toBeGreaterThan(0);
+    expect(MOODS).toContain(theme.mood);
+    expect(theme.kinds.length).toBeGreaterThanOrEqual(2);
+    expect(theme.kinds.length).toBeLessThanOrEqual(3);
+    expect(new Set(theme.kinds).size).toBe(theme.kinds.length);
+    for (const kind of theme.kinds) expect(KINDS).toContain(kind);
+    expect(theme.turn).toBeGreaterThanOrEqual(0);
+    expect(theme.turn).toBeLessThanOrEqual(1);
+  });
+
+  it("has five palettes and five pairs, and one native tone with at most one palette of the other", () => {
+    for (const options of [theme.palettes, theme.pairs]) {
+      expect(options).toHaveLength(5);
+      expect(new Set(options.map((option) => option.id)).size).toBe(5);
+      for (const option of options) {
+        expect(option.id).toMatch(/^[a-z0-9-]+$/);
+        expect(option.name).not.toBe("");
+      }
+    }
+    expect(theme.palettes.filter((palette) => palette.tone !== theme.palettes[0].tone).length).toBeLessThanOrEqual(1);
+  });
+
+  it("resolves every look to the shared names and its own, under its slug", () => {
+    for (const look of looks(theme)) {
+      const tokens = resolve(theme, look);
+      expect(Object.keys(tokens).filter((name) => !name.startsWith(`${theme.slug}-`)).sort()).toEqual([...TOKEN_NAMES].sort());
+      for (const value of Object.values(tokens)) expect(value).toBeTruthy();
+    }
+    const own = theme.palettes.map((palette) => Object.keys(palette.own ?? {}).join());
+    expect(new Set(own).size, "every palette names the same colours of its own").toBe(1);
+    for (const name of [...Object.keys(theme.palettes[0].own ?? {}), ...Object.keys(theme.tokens).filter((key) => !TOKEN_NAMES.includes(key))]) {
+      expect(name.startsWith(`${theme.slug}-`), name).toBe(true);
+    }
+  });
+
+  it("keeps every pair readable in its five palettes and with any own colour", () => {
+    const steps = ["00", "44", "88", "cc", "ff"];
+    const own = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => ({ own: hexToOklch(r + g + b) }))));
+    for (const choice of [...theme.palettes.map((palette) => palette.id), ...own]) {
+      const { colours } = coloursOf(theme, choice);
+      for (const [on, under, least] of PAIRS) {
+        expect(contrast(colours[on], colours[under]), `${JSON.stringify(choice)}: ${on} on ${under}`).toBeGreaterThanOrEqual(least);
+      }
+    }
+  });
+
+  it("shows every core component, each marked and in its states", () => {
+    for (const part of PARTS) expect(markup, part).toContain(`data-part="${part}"`);
+    const tags = [...markup.matchAll(/<[a-z][^>]*>/g)].map(([tag]) => tag);
+    const has = (part: string, state: RegExp) => tags.some((tag) => tag.includes(`data-part="${part}"`) && state.test(tag));
+    expect(has("button", /\sdisabled=""/), "a disabled button").toBe(true);
+    expect(has("input", /aria-invalid="true"/), "an input with an error").toBe(true);
+    expect(has("input", /\sdisabled=""/), "a disabled input").toBe(true);
+    expect(has("checkbox", /\schecked=""/), "a ticked checkbox").toBe(true);
+    expect(has("switch", /\schecked=""/), "a switch that is on").toBe(true);
+    expect(has("switch", /role="switch"/), "the switch is one to assistive technology").toBe(true);
+    expect(markup).toMatch(/aria-current="page"/);
+    expect(markup).toMatch(/aria-selected="true"/);
+    expect(markup).toMatch(/<dialog[^>]*data-part="dialog"/);
+    expect(new Set([...markup.matchAll(/data-status="([a-z]+)"/g)].map(([, status]) => status)).size).toBeGreaterThanOrEqual(2);
+    expect(markup, "a name of the application").toMatch(/data-brand=/);
+    for (const state of [":hover", ":focus-visible", ":active", ":disabled", "[aria-invalid", ":checked", "[aria-selected", "[aria-current", "::backdrop", "prefers-reduced-motion"]) {
+      expect(recipes, state).toContain(state);
+    }
+  });
+
+  it("notes every component, and words every section of its design document", () => {
+    const prose = sections(read(home.prose));
+    const headings = ["Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", "Do's and Don'ts", "Checks", ...(scene ? ["The scene"] : [])];
+    for (const heading of headings) expect(prose[heading], heading).toBeTruthy();
+    const notes = sections(prose.Components, 3);
+    for (const part of PARTS) expect(notes[PART_TITLES[part]], PART_TITLES[part]).toBeTruthy();
+  });
+
+  it("takes every value a look can change from a token", () => {
+    for (const [name, text] of code) {
+      expect(withoutComments(text).match(/#[0-9a-fA-F]{3,8}\b|\b0x[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?|oklab|lab|lch)\(\s*[\d.]|\boklch\(\s*[\d.]/g), name).toBeNull();
+    }
+    const styles = withoutComments(recipes);
+    // A measure of text is in rem: ch changes when the typeface arrives, and the line rewraps.
+    expect(styles.match(/[\d.]+ch\b/), "a measure in ch").toBeNull();
+    for (const [, name, value] of styles.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)[;}]/g)) {
+      const bare = value.replace(/var\([^()]*\)/g, "");
+      if (/^font-family$/.test(name)) expect(value.trim(), name).toMatch(/^var\(/);
+      if (/radius/.test(name)) expect(bare.match(/(?<![\w-])(?!50%)[\d.]+(?:px|rem|em)/), `${name}: ${value}`).toBeNull();
+      if (/^(?:padding|margin|gap|row-gap|column-gap)/.test(name)) expect(bare.match(/(?<![\w.-])(?!0(?![\d.]))[\d.]+(?:px|rem|em)/), `${name}: ${value}`).toBeNull();
+      if (/^(?:transition|animation)/.test(name) && name !== "animation-duration") {
+        // A loop of ambient movement has a length of its own; what answers a visitor takes a token.
+        if (!value.includes("infinite")) expect(bare.match(/(?<![\w-])(?!0m?s)[\d.]+m?s\b|cubic-bezier/), `${name}: ${value}`).toBeNull();
+      }
+    }
+  });
+
+  it("names no custom property that is not a token or its own", () => {
+    const tokens = resolve(theme, { palette: theme.palettes[0].id, pair: theme.pairs[0].id });
+    const sources = `${recipes}\n${motion}\n${source("page.tsx")}`;
+    const local = new Set([...sources.matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map(([, name]) => name));
+    for (const [file, text] of code) {
+      for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)/g)) expect(tokens[name.slice(2)] !== undefined || local.has(name), `${file}: ${name}`).toBe(true);
+      for (const [, name] of text.matchAll(/tokens\[["'`]([\w-]+)["'`]\]/g)) expect(tokens[name], `${file}: ${name}`).toBeTruthy();
+    }
+  });
+
+  it("uses one library at most, three, and that only for the scene", () => {
+    const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
+    expect(imports(motion)).toEqual([]);
+    for (const path of imports(scene)) expect(path).toBe("three");
+    // A scene draws with three or with its own shader, never both (docs/ARCHITECTURE.md).
+    if (imports(scene).length) expect(scene).not.toMatch(/getContext\(\s*["']webgl/);
+    for (const path of imports(source("page.tsx"))) expect(path, "page.tsx").toMatch(/^(?:react|\.\/[\w./-]+)$/);
+  });
+
+  it("asks no other party for anything, and never names the gallery", () => {
+    for (const [name, text] of [...code, ["page.tsx", source("page.tsx")] as const]) {
+      const clean = withoutComments(text).replaceAll("http://www.w3.org/2000/svg", "");
+      expect(clean.match(/https?:\/\/|XMLHttpRequest|sendBeacon|WebSocket|EventSource|@import|url\(\s*["']?\/\//), name).toBeNull();
+      expect(text, name).not.toMatch(/\brupa\b/i);
+    }
+    expect(read(home.prose)).not.toMatch(/\brupa\b/i);
+  });
+
+  it("is given its time, and reads no clock and sets no timer of its own", () => {
+    for (const [name, text] of [["motion.js", motion], ["scene.js", scene]] as const) {
+      expect(withoutComments(text).match(/\bDate\b|performance\.now|setTimeout|setInterval|getElapsedTime|THREE\.Clock/), name).toBeNull();
+      if (text) expect(text, name).toContain("seek(");
+      // A time token in milliseconds: a build may write 700ms as .7s, which a bare parseFloat reads as 0.7 ms.
+      expect(text, name).not.toMatch(/(?:parseFloat|parseInt|Number)\(\s*(?:\w+\(\s*["'`]--duration-|[\w.]+\[\s*["'`]duration-)/);
+    }
+    expect(motion).toContain("prefers-reduced-motion");
+    if (scene) expect(scene).toContain("prefers-reduced-motion");
+  });
+
+  it("sets its type in typefaces of Google Fonts, each one loaded", () => {
+    const fonts = source("fonts.ts");
+    for (const pair of theme.pairs) {
+      for (const [family, token] of [[pair.heading, "font-display"], [pair.text, "font-body"]] as const) {
+        expect(GOOGLE_FONTS).toContain(family);
+        expect(fonts, family).toContain(`${family.replace(/ /g, "_")}({`);
+        expect(pair.tokens[token]).toContain(`"${family}"`);
+      }
+    }
+  });
+
+  it.runIf(scene !== "")("keeps its scene within its length, its parts in order, its files named", async () => {
+    expect(scene.trimEnd().split("\n").length).toBeLessThanOrEqual(500);
+    const found = ["export const files", "export function stage(", "export function light(", "export async function mount(container, tokens"].map((part) => scene.indexOf(part));
+    expect(found.every((position) => position >= 0)).toBe(true);
+    expect([...found].sort((a, b) => a - b)).toEqual(found);
+    const block = scene.slice(found[0], scene.indexOf("};", found[0]));
+    expect([...block.matchAll(/["']([\w-]+\.\w+)["']\s*:/g)].map(([, name]) => name).sort()).toEqual(pattern.files.map((file) => file.name).sort());
+    // Every file has a stand-in in code, so that a missing one never breaks the scene.
+    if (pattern.files.length) expect(scene).toContain(".catch(");
+  });
+
+  it("lists every file with its source, licence, and SHA-256, and holds no other", () => {
+    const entries = JSON.parse(existsSync(at(`${home.files}/files.json`)) ? read(`${home.files}/files.json`) : "[]") as FileEntry[];
+    expect(list(home.files).filter((name) => name !== "files.json")).toEqual(entries.map((file) => file.name).sort());
+    for (const file of entries) {
+      const data = readFileSync(at(`${home.files}/${file.name}`));
+      expect(file.name).toMatch(/^[\w-]+\.(?:glb|webp|avif|hdr)$/);
+      expect(file.size, file.name).toBe(data.length);
+      expect(file.sha256, file.name).toBe(createHash("sha256").update(data).digest("hex"));
+      expect(["CC0", "ours"]).toContain(file.licence);
+      expect(file.source).not.toBe("");
+      expect(file.use).not.toBe("");
+    }
+    expect(entries.reduce((sum, file) => sum + file.size, 0)).toBeLessThanOrEqual(MOST.files);
+    expect(entries.filter((file) => file.phone !== false).reduce((sum, file) => sum + file.size, 0)).toBeLessThanOrEqual(MOST.phoneFiles);
+  });
+
+  it("has a preview and a still of each view, within their weight", () => {
+    for (const view of ["desktop", "mobile"] as const) {
+      const of = (kind: string) => list(home.previews).filter((name) => new RegExp(`^${theme.slug}-${view}\\.[0-9a-f]{8}\\.${kind}$`).test(name));
+      for (const kind of ["mp4", "avif"]) expect(of(kind), `${view} ${kind}: npm run previews -- ${theme.slug}`).toHaveLength(1);
+      expect(statSync(at(`${home.previews}/${of("mp4")[0]}`)).size).toBeLessThanOrEqual(MOST[view]);
+    }
+  });
+
+  it("has a tour of 8 to 12 seconds that ends where it began", () => {
+    const times = theme.tour.map((step) => step.at);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    const end = theme.tour.at(-1)!;
+    expect("end" in end).toBe(true);
+    expect(end.at).toBeGreaterThanOrEqual(8);
+    expect(end.at).toBeLessThanOrEqual(12);
+    const scrolls = theme.tour.flatMap((step) => ("scroll" in step ? [step] : []));
+    if (scrolls.length) expect(scrolls.at(-1)!.scroll).toBe(0);
+    for (const step of scrolls) expect(step.at + step.over).toBeLessThanOrEqual(end.at);
+  });
+
+  it("makes a prompt with every section, within its size, for every look", () => {
+    for (const look of looks(theme)) {
+      const tokens = resolve(theme, look);
+      const text = prompt(pattern, tokens);
+      expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(PROMPT_MOST);
+    }
+    const document = designDocument(pattern, resolve(theme, looks(theme)[0]));
+    for (const heading of ["Tokens", "Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", ...(scene ? ["The scene"] : []), "Do's and Don'ts"]) {
+      expect(document, heading).toContain(`\n## ${heading}\n`);
+    }
+    const text = prompt(pattern, resolve(theme, looks(theme)[0]));
+    expect(text.match(/^- \[ \] /gm)!.length).toBeGreaterThanOrEqual(20);
+    // Every property the files read is declared in the document or in the stylesheet itself.
+    for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)/g)) expect(text, name).toContain(`${name}:`);
+  });
+
+  it("carries no name and no text of its invented application into the prompt", () => {
+    const names = namesOf(markup);
+    expect(names.brand.length).toBeGreaterThan(0);
+    // Without the shared parts, which every theme's prompt has and no page wrote.
+    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
+    const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
+    for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
+    for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);
+    for (const word of names.proper) expect(new RegExp(`(?<![\\w-])${word}(?![\\w-])`).test(own), word).toBe(false);
+  });
+});

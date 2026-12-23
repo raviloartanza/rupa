@@ -121,11 +121,13 @@ export const theme: Theme = {
     { at: 3.2, scroll: "#harbours", over: 1.4 },
     { at: 4.9, press: "[data-tour=add]" },
     { at: 6, press: "[data-tour=cancel]" },
-    { at: 6.3, scroll: "#tables", over: 0.9 },
-    { at: 7.3, press: "[data-tour=week]" },
-    { at: 7.9, press: "[data-tour=today]" },
-    { at: 8.1, scroll: 0, over: 1.3 },
-    { at: 9.4, press: "[data-tour=neap]" },
+    { at: 6.1, scroll: "#tables", over: 0.8 },
+    { at: 7, press: "[data-tour=week]" },
+    { at: 7.4, press: "[data-tour=today]" },
+    // Back to the start, in time for everything that eases to come to rest.
+    { at: 7.6, scroll: 0, over: 1 },
+    { at: 8.6, press: "[data-tour=neap]" },
+    { at: 8.8, move: [-0.1, 0.5], over: 0.2 },
     { at: 10, end: true },
   ],
 };
