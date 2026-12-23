@@ -2,6 +2,8 @@
 // file in Firefox and in WebKit, laptop and phone, beside the three Chromium sizes, which
 // run it with the rest.
 import { expect, test } from "@playwright/test";
+import { themes } from "../../src/themes";
+import { theme as fixture } from "../fixtures/theme/theme";
 
 test("opens the gallery without an error", async ({ page }) => {
   const errors: string[] = [];
@@ -41,3 +43,15 @@ test("opens a theme, changes its palette, and gives its prompt and its design do
   expect((await download).suggestedFilename()).toBe("DESIGN.md");
   expect(errors).toEqual([]);
 });
+
+for (const { slug, name } of [fixture, ...themes]) {
+  test(`draws the page of ${name} without an error`, async ({ page }) => {
+    test.slow();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`/frame/${slug}`);
+    await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

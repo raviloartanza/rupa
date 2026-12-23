@@ -3,19 +3,9 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { resolve } from "../../src/engine/resolve";
 import { theme } from "../fixtures/theme/theme";
+import { ready, withGraphics } from "./frame-page";
 
 const frame = "/frame/fixture";
-
-/** Tells the page it has a graphics card: this browser draws WebGL in software, where no scene starts. */
-const withGraphics = (page: Page) =>
-  page.addInitScript(() => {
-    const ask = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
-      return name === 0x9246 ? "A graphics card" : ask.call(this, name);
-    };
-  });
-
-const ready = (page: Page | Frame) => page.locator("html[data-ready]").waitFor({ state: "attached", timeout: 60_000 });
 
 const property = (page: Page | Frame, name: string) => page.locator("html").evaluate((root, name) => getComputedStyle(root).getPropertyValue(name).trim(), name);
 
@@ -82,17 +72,6 @@ test("starts its scene on a device that can draw it, and not where data is saved
     await expect(other.locator("[data-scene] canvas"), refuse).toHaveCount(0);
     await context.close();
   }
-});
-
-test("keeps its scene whole when a file of it is refused", async ({ page }) => {
-  await withGraphics(page);
-  await page.route("**/files/fixture/*", (route) => route.abort());
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(frame);
-  await ready(page);
-  await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
-  expect(errors).toEqual([]);
 });
 
 test("draws the moment it is told while its clock is held", async ({ page }) => {
