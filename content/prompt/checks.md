@@ -1,0 +1,25 @@
+- [ ] Is `DESIGN.md` at the project's root, as given?
+- [ ] Is every name, text, and figure on screen the project's own, with placeholders declared?
+- [ ] Does the project do everything it did before the change of look?
+- [ ] Does every colour come from a `--color-` property, with none written into a rule?
+- [ ] Do corners, spacing, shadows, and durations come from the custom properties?
+- [ ] Are the named Google Fonts loaded, and is each used where Typography says?
+- [ ] Does the page keep its layout when the typefaces arrive, with a stand-in face of the same measure?
+- [ ] Is the first screen of each view composed as Layout says?
+- [ ] Does each view rearrange as Layout says at 820 and at 390 pixels, with no sideways scroll?
+- [ ] Is each view usable at 320 pixels and at 200% zoom?
+- [ ] Does text reach a contrast of 4.5:1, and do control edges and states reach 3:1?
+- [ ] Does every control work with the keyboard alone, in the order it is seen?
+- [ ] Is the focus always visible?
+- [ ] Is every target at least 44 by 44 pixels on a touch screen?
+- [ ] Does every button, link, and field have rest, hover, focus, pressed, and disabled states?
+- [ ] Does a wrong entry say under its field what to enter?
+- [ ] Does every view that can be empty say what is missing and what would fill it?
+- [ ] Does each dialog close with Escape and give the focus back to what opened it?
+- [ ] Does each movement under Motion happen with its distance, duration, and easing?
+- [ ] Under reduced motion, does nothing move by itself, while everything still works?
+- [ ] Is every component that was not listed made by the rule under Components, with no new value?
+- [ ] Is nothing added that the document lists under Don't?
+- [ ] Is no library added beyond those the document names?
+- [ ] Where there is a scene, does the still show first, and does the page work without WebGL?
+- [ ] Where there are files, did each match its SHA-256 before use?

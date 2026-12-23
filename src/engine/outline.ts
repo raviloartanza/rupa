@@ -1,13 +1,14 @@
-// The skeleton of a rendered view: its elements and the hooks styles and scripts use,
+// The outline of a rendered page: its elements and the hooks styles and scripts use,
 // without its words. The prompt carries it, so an agent builds the same composition
-// with the user's own content.
+// with the user's own content, and no word of the theme's invented application.
+import { PARTS, type Part } from "./types";
 
 type Element = { tag: string; attributes: [name: string, value: string][]; children: (Element | string)[] };
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 
 /** The attributes styles and scripts hold on to; data-* and the custom properties of a style are kept too. */
-const KEPT = new Set(["type", "role", "hidden", "aria-current", "aria-selected", "aria-sort", "aria-pressed"]);
+const KEPT = new Set(["type", "role", "hidden", "open", "disabled", "checked", "aria-current", "aria-selected", "aria-sort", "aria-pressed", "aria-invalid"]);
 
 /** Reads static markup as React writes it: every tag closed, every value quoted. */
 function parse(html: string): (Element | string)[] {
@@ -41,10 +42,10 @@ function reader(files?: string) {
   const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
   return {
     property: (name: string) => mentions(`(?:var\\(\\s*|["'])${name}(?![\\w-])`),
-    // data-object marks where the object goes, which every build has to know.
-    data: (name: string) => name === "data-object" || mentions(`${name}(?![\\w-])|dataset\\.${camel(name.slice(5))}(?!\\w)`),
+    // data-part names a core component and data-scene where the scene goes: every build has to know both.
+    data: (name: string) => name === "data-part" || name === "data-scene" || mentions(`${name}(?![\\w-])|dataset\\.${camel(name.slice(5))}(?!\\w)`),
     // A value is a hook only where a selector names one; else it is our own content.
-    value: (name: string) => mentions(`\\[${name}[~|^$*]?=`),
+    value: (name: string) => name === "data-part" || mentions(`\\[${name}[~|^$*]?=`),
   };
 }
 
@@ -91,11 +92,11 @@ function words(text: string): string {
   return `"${trimmed.split(/\s+/).length}w"`;
 }
 
-/** A place a theme may decorate, with nothing in it. */
-const isEmptySlot = (node: Element | string) => typeof node !== "string" && attribute(node, "class")?.split(" ")[0] === "slot" && !node.children.length;
+/** What an element holds, without the blanks between elements. */
+const inside = (element: Element) => element.children.filter((child) => typeof child !== "string" || child.trim());
 
-/** What an element holds, without the blanks between elements and without empty slots. */
-const inside = (element: Element) => element.children.filter((child) => (typeof child === "string" ? child.trim() : !isEmptySlot(child)));
+/** The core component an element is, if it is one. */
+const partOf = (element: Element): Part | undefined => PARTS.find((part) => part === attribute(element, "data-part"));
 
 /** The values in which the later siblings differ from the first, by attribute. */
 function differences(first: Element, others: Element[], reads: Reader): string {
@@ -106,46 +107,35 @@ function differences(first: Element, others: Element[], reads: Reader): string {
 }
 
 /**
- * The view as an outline, one element a line, children indented, an only child after ">".
- * Each part named in `lift` (name to class) is taken out once into `parts`, and its name
+ * The page as an outline, one element a line, children indented, an only child after ">".
+ * Each core component is taken out once, the first of its name, into `parts`, and its name
  * in angle brackets marks its place. With the theme's `files`, only the hooks they read
  * are written.
  */
-export function skeleton(html: string, lift: Record<string, string> = {}, files?: string) {
-  const parts: Record<string, string> = {};
+export function outline(html: string, files?: string) {
+  const parts: Partial<Record<Part, string>> = {};
   const reads = reader(files);
-
-  const isPart = (node: Element) => attribute(node, "class")?.split(" ").find((name) => Object.values(lift).includes(name));
 
   /** Two siblings with the same shape are one pattern said twice; their data may differ. A lifted part is one shape, whatever its state. */
   function shape(node: Element | string): string {
     if (typeof node === "string") return "";
     if (isDrawing(node)) return written(node);
-    const part = isPart(node);
+    const part = partOf(node);
     if (part) return `<${part}>`;
     const hooks = node.attributes.map(([name, value]) => (name === "class" || (name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
     return `${node.tag}|${hooks.join("|")}(${inside(node).map(shape).join(",")})`;
   }
 
-  /** The names a node is lifted under: all that are still free, else the first that fits. */
-  function lifted(node: Element): string[] {
-    const classes = attribute(node, "class")?.split(" ") ?? [];
-    const fits = Object.keys(lift).filter((name) => classes.includes(lift[name]));
-    const free = fits.filter((name) => parts[name] === undefined);
-    return free.length ? free : fits.slice(0, 1);
-  }
-
   function print(node: Element | string, depth: number): string[] {
     const pad = " ".repeat(depth);
     if (typeof node === "string") return [pad + words(node)];
-    const names = lifted(node);
-    if (!names.length) return element(node, depth);
-    if (parts[names[0]] === undefined) {
-      for (const name of names) parts[name] = ""; // taken, so what is inside does not take the same name
-      const own = element(node, 0).join("\n");
-      for (const name of names) parts[name] = own;
+    const part = partOf(node);
+    if (!part) return element(node, depth);
+    if (parts[part] === undefined) {
+      parts[part] = ""; // taken, so what is inside does not take the same name
+      parts[part] = element(node, 0).join("\n");
     }
-    return [`${pad}<${names.join(", ")}>`];
+    return [`${pad}<${part}>`];
   }
 
   function element(node: Element, depth: number): string[] {
@@ -156,10 +146,8 @@ export function skeleton(html: string, lift: Record<string, string> = {}, files?
     if (only === undefined || VOID.has(node.tag)) return [start];
     if (rest.length === 0) {
       if (typeof only === "string") return [`${start} ${words(only)}`];
-      if (!lifted(only).length) {
-        const [first, ...more] = element(only, depth);
-        return [`${start} > ${first.trimStart()}`, ...more];
-      }
+      const [first, ...more] = print(only, depth);
+      return [`${start} > ${first.trimStart()}`, ...more];
     }
     return [start, ...children(inside(node), depth + 1)];
   }
@@ -172,18 +160,18 @@ export function skeleton(html: string, lift: Record<string, string> = {}, files?
       if (typeof node !== "string") {
         while (next < nodes.length && shape(nodes[next]) === shape(node)) next++;
       }
-      const printed = print(node, depth);
-      lines.push(...printed);
+      lines.push(...print(node, depth));
       if (next - at > 1) {
-        // What is repeated is named: the part by its mark, any other element by its tag and classes.
+        // What is repeated is named: a part by its mark, any other element by its tag and classes.
         const first = node as Element;
-        const what = lifted(first).length && printed[0].trim().startsWith("<") ? printed[0].trim() : named(first);
-        lines.push(`${" ".repeat(depth)}(+${next - at - 1} more ${what}${differences(first, nodes.slice(at + 1, next) as Element[], reads)})`);
+        const part = partOf(first);
+        const what = part ? `<${part}>` : named(first);
+        lines.push(`${" ".repeat(depth)}(+${next - at - 1} more ${what}${part ? "" : differences(first, nodes.slice(at + 1, next) as Element[], reads)})`);
       }
       at = next;
     }
     return lines;
   }
 
-  return { frame: children(parse(html).filter((node) => typeof node !== "string" || node.trim()), 0).join("\n"), parts };
+  return { page: children(parse(html).filter((node) => typeof node !== "string" || node.trim()), 0).join("\n"), parts };
 }
