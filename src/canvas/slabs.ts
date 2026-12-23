@@ -75,6 +75,24 @@ export const shownOf = (slab: Standing, frame: Pick<Frame, "dive" | "target">) =
   slab.now.dim * slab.lit * (slab === frame.target ? 1 : 1 - smooth(0.3, 0.92, frame.dive));
 
 /**
+ * Whether slabs are on their way between the canvas and the grid, `line` of the way there.
+ * Turned as they are, those that cross would be cut through one another by depth, along a
+ * slant: on the way each is drawn whole, the farther first. At either end none crosses another.
+ */
+export const crossing = (line: number) => line > 0 && line < 1;
+
+/** A slab stood where none was, for a box of the grid to fly from or to: `line:<theme>`. */
+export const STOOD = "line:";
+
+/**
+ * How much of a slab is drawn `line` of the way to the grid. What the grid has no place for thins
+ * away: painted in the ground's colour instead, it would stand as a hole in the panels flying to
+ * their places. One stood only for its box comes as it flies, or it would stand as a dark slab.
+ */
+export const presenceOf = ({ key }: Pick<Standing, "key">, boxed: boolean, line: number) =>
+  !boxed ? 1 - line : key.startsWith(STOOD) ? line : 1;
+
+/**
  * Puts every slab where this frame has it. Returns the one in front: the nearest to the
  * middle of those that match.
  */

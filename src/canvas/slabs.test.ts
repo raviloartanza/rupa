@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gather } from "./gather";
 import { layoutFor } from "./layout";
 import { bend, focalOf, type Quad } from "./projection";
-import { poseSlabs, type Standing } from "./slabs";
+import { crossing, poseSlabs, presenceOf, type Standing } from "./slabs";
 
 /** A slab standing still at its place, lit and at rest. */
 function standing(at: { x: number; y: number }, theme: number): Standing {
@@ -75,5 +75,22 @@ describe("gathered slabs, as they are drawn", () => {
         }
       }
     }
+  });
+});
+
+// Turned as they are on the canvas, panels that cross on their way to the grid and back would be
+// cut through one another by depth, along a slant.
+describe("slabs between the canvas and the grid", () => {
+  it("are drawn whole on the way, and left to depth at either end, where none crosses another", () => {
+    expect([0, 0.01, 0.5, 0.99, 1].map(crossing)).toEqual([false, true, true, true, false]);
+  });
+
+  it("show a panel stood only for its box as it comes, not as a dark slab from the start", () => {
+    const held = { key: "3:1" };
+    const stood = { key: "line:3" };
+    expect([0, 0.5, 1].map((line) => presenceOf(stood, true, line))).toEqual([0, 0.5, 1]);
+    expect([0, 0.5, 1].map((line) => presenceOf(held, true, line))).toEqual([1, 1, 1]);
+    // What the grid has no place for thins away.
+    expect([0, 0.5, 1].map((line) => presenceOf(held, false, line))).toEqual([1, 0.5, 0]);
   });
 });

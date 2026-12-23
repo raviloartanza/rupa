@@ -15,7 +15,7 @@ import { createMedia, type Media } from "./media";
 import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
 import { boxPose, cover, focalOf, inside, quadOf, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
-import { boxOf, clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
+import { boxOf, clamp, crossing, lampsOf, lerp, poseSlabs, presenceOf, STOOD, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
 import type { Box, CanvasHandle, CanvasOptions, Direction, Mode, Place } from "./types";
 
@@ -580,9 +580,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       // The corners keep their 12 px on screen, whatever size the slab is drawn at.
       uniforms.uRadius.value = (RADIUS * (1 - flatness)) / (slab.pose.scale ?? 1);
       uniforms.uShown.value = shownOf(slab, { dive: dive.e, target });
-      // What the grid has no place for thins away. Painted in the ground's colour instead,
-      // it would stand as a hole in the panels that are flying to their places.
-      const opacity = boxes.has(slab) ? 1 : 1 - line.e;
+      const opacity = presenceOf(slab, boxes.has(slab), line.e);
       uniforms.uOpacity.value = opacity;
       uniforms.uAnswer.value = Math.min(1, slab.answer + slab.flare);
       uniforms.uSheen.value = slab.sheen;
@@ -599,6 +597,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       const throwing = !alone || slab === front ? 1 : 0;
       slab.throwing = alone ? approach(slab.throwing, throwing, seconds, DURATION.light / 3) : 1;
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
+      slab.room.whole(crossing(line.e));
       slab.room.show(slab.seen && opacity > 0);
       slab.room.place(slab.pose, slab.light * (slab === target ? 1 - dive.e : 1) * (1 - line.e), 1 - lined);
     }
@@ -1090,7 +1089,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       }
       if (!slab) {
         const at = { x: place.x + middle.x - layout.width / 2, y: place.y + middle.y - layout.centre };
-        slab = stand(`line:${theme}`, theme, at);
+        slab = stand(`${STOOD}${theme}`, theme, at);
         slab.now = { x: at.x, y: at.y, depth: -900, dim: 0 };
         slab.from = { ...slab.now };
         slab.depth = -900;
@@ -1115,7 +1114,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       const arrive = () => {
         if (towards === 0) {
           // Panels stood only for a box go with it.
-          for (const slab of boxes.keys()) if (slab.key.startsWith("line:")) remove(slab);
+          for (const slab of boxes.keys()) if (slab.key.startsWith(STOOD)) remove(slab);
           boxes.clear();
         }
         scheduled = 0;

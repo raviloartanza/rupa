@@ -279,6 +279,10 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         shadow.rotation.copy(mesh.rotation);
         shade.uStrength.value = strength * shadowStrength.value;
       },
+      /** Drawn whole, over all that stands farther off and was drawn before, not cut by depth. */
+      whole(on: boolean) {
+        material.depthTest = !on;
+      },
       show(visible: boolean) {
         mesh.visible = visible;
         shadow.visible = visible;
