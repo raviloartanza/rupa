@@ -748,12 +748,18 @@
   }
   .part-copy {
     flex: 1;
+    min-width: 0;
     margin: 0;
   }
+  /* Large text takes two lines rather than push the other buttons out of the bar. */
   .copy {
     width: 100%;
     min-width: 0;
-    padding: 0 10px;
+    height: auto;
+    min-height: 44px;
+    padding: 0 8px;
+    line-height: 1.1;
+    white-space: normal;
   }
   .popover {
     top: auto;
@@ -795,6 +801,22 @@
     width: 44px;
     overflow: hidden;
     visibility: hidden;
+  }
+}
+
+/* The narrowest phones: less room around the buttons, and the words without their mark. */
+@media (max-width: 359px) {
+  .theme-page {
+    --gap: 8px;
+  }
+  .dock-row {
+    padding: 8px 6px;
+  }
+  .copy {
+    padding: 0 2px;
+  }
+  .copy > svg {
+    display: none;
   }
 }
 

@@ -354,6 +354,33 @@ test("moves nothing as the script takes the dock over", async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { shifted: number }).shifted)).toBeLessThan(0.02);
 });
 
+// DESIGN.md, Accessibility: 320 px of width, and a large default text size.
+test("keeps the phone's bar whole in a narrow window and with large text", async ({ page }) => {
+  test.skip(!phone(page), "only a phone has the bar");
+  /** The controls that stand outside the bar or the window. */
+  const outside = () =>
+    dock(page).evaluate((bar) => {
+      const { left, right } = bar.getBoundingClientRect();
+      return [...bar.querySelectorAll<HTMLElement>(".dock-row a, .dock-row button")]
+        .filter((control) => control.checkVisibility({ visibilityProperty: true }))
+        .filter((control) => {
+          const box = control.getBoundingClientRect();
+          return box.left < Math.max(0, left) || box.right > Math.min(window.innerWidth, right) || box.width < 44 || box.height < 44;
+        })
+        .map((control) => control.getAttribute("aria-label") ?? control.textContent);
+    });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page);
+  await expect.poll(outside).toEqual([]);
+
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Page.enable");
+  await browser.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect.poll(outside).toEqual([]);
+});
+
 test.describe("before the script has run", () => {
   test.use({ javaScriptEnabled: false });
 
