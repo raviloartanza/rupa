@@ -232,6 +232,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       uHalf: { value: half },
       uRadius: { value: RADIUS },
       uShown: { value: 1 },
+      uOpacity: { value: 1 },
       uAnswer: { value: 0 },
       uFlat: { value: 0 },
       uNear: { value: Array.from({ length: 6 }, () => new Vector4()) },

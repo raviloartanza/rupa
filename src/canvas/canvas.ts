@@ -578,7 +578,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       uniforms.uFlat.value = Math.max(flatness, lined);
       // The corners keep their 12 px on screen, whatever size the slab is drawn at.
       uniforms.uRadius.value = (RADIUS * (1 - flatness)) / (slab.pose.scale ?? 1);
-      uniforms.uShown.value = shownOf(slab, { dive: dive.e, target }) * (boxes.has(slab) ? 1 : 1 - line.e);
+      uniforms.uShown.value = shownOf(slab, { dive: dive.e, target });
+      // What the grid has no place for thins away. Painted in the ground's colour instead,
+      // it would stand as a hole in the panels that are flying to their places.
+      const opacity = boxes.has(slab) ? 1 : 1 - line.e;
+      uniforms.uOpacity.value = opacity;
       uniforms.uAnswer.value = Math.min(1, slab.answer + slab.flare);
       uniforms.uSheen.value = slab.sheen;
       if (!texture && slab.seen) invalidate();
@@ -594,7 +598,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       const throwing = !alone || slab === front ? 1 : 0;
       slab.throwing = alone ? approach(slab.throwing, throwing, seconds, DURATION.light / 3) : 1;
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
-      slab.room.show(slab.seen);
+      slab.room.show(slab.seen && opacity > 0);
       slab.room.place(slab.pose, slab.light * (slab === target ? 1 - dive.e : 1) * (1 - line.e), 1 - lined);
     }
     // The grid stands in the room without its light on the walls.
@@ -1556,7 +1560,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         playing: media.flatMap((own, theme) => (own?.playing ? [panels[theme].slug] : [])),
         slabs: [...slabs.values()]
           .filter((slab) => slab.seen)
-          .map((slab) => ({ slug: panels[slab.theme].slug, quad: slab.quad, ghost: slab.ghost, light: slab.light })),
+          .map((slab) => ({ slug: panels[slab.theme].slug, quad: slab.quad, ghost: slab.ghost, light: slab.light, opacity: slab.room.uniforms.uOpacity.value })),
         draws: report.draws,
         triangles: report.triangles,
         frames,

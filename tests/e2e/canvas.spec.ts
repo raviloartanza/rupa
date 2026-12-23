@@ -300,6 +300,12 @@ test("turns the lights of the room up and down with the mode", async ({ page }) 
   await expect.poll(spot, SLOW).toBeLessThan(60);
 });
 
+test("lines the panels up in the grid's places, with none of the others drawn in their way", async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => window.__rupaCanvas!.lineUp([{ slug: "sample-aurora", left: 200, top: 200, width: 320, height: 200 }]))).toBe(true);
+  expect((await report(page)).slabs.filter((slab) => slab.opacity > 0).map((slab) => slab.slug)).toEqual(["sample-aurora"]);
+});
+
 test("lights the panels around the sentence on a first visit, and the rest once it is moved", async ({ page }) => {
   await open(page, { storage: {} });
   const sentence = page.getByRole("heading", { name: SENTENCE });

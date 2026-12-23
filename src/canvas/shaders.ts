@@ -76,6 +76,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
   uniform vec3 uGround;
   uniform float uLight;
   uniform float uShown;
+  uniform float uOpacity;
   uniform float uAnswer;
   uniform float uFlat;
   uniform vec2 uFog;
@@ -181,7 +182,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
     // What is far is greyer before it is gone.
     float grey = dot(colour, vec3(0.299, 0.587, 0.114));
     colour = mix(vec3(grey), colour, mix(0.62, 1.0, smoothstep(0.2, 0.9, presence)));
-    outColour = vec4(mix(uGround, colour, presence), alpha);
+    outColour = vec4(mix(uGround, colour, presence), alpha * uOpacity);
   }
 `;
 

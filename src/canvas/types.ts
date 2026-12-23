@@ -89,6 +89,8 @@ export type SlabReport = {
   ghost: boolean;
   /** 1 in full light, 0 gone into the ground. */
   light: number;
+  /** How much of it is drawn over what is behind it: 0 while the grid has no place for it. */
+  opacity: number;
 };
 
 export type CanvasReport = {
