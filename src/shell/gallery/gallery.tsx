@@ -15,6 +15,7 @@ import { useClient } from "../use-client";
 import { useMode } from "../use-mode";
 import { ARRANGEMENT_KEY, readArrangement, SEEN_KEY, type Arrangement } from "./arrangement";
 import { createBreath, type Breath } from "./breath";
+import { byKeys } from "./by-keys";
 import type { Entry } from "./entries";
 import { countsOf, firstOf, isOn, LABELS, matching, NOTHING, readQuery, toggle, writeQuery, type Group, type Query } from "./find";
 import { Grid } from "./grid";
@@ -143,7 +144,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const linkOf = (slug: string) => list.current?.querySelector<HTMLAnchorElement>(`a[data-slug="${CSS.escape(slug)}"]`);
   const follow = (slug: string) => {
     following.current = true;
-    linkOf(slug)?.focus({ preventScroll: true });
+    // TypeScript does not know `focusVisible`, and not every browser heeds it.
+    linkOf(slug)?.focus({ preventScroll: true, focusVisible: byKeys() } as FocusOptions);
     following.current = false;
   };
 
@@ -425,7 +427,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   const focusLink = (entry: Entry, event: FocusEvent<HTMLAnchorElement>) => {
     if (view !== "canvas" || !room.canvas) return;
-    const seen = event.target.matches(":focus-visible");
+    const seen = event.target.matches(":focus-visible") && (!following.current || byKeys());
     room.canvas.setRing(seen);
     if (seen && !following.current) {
       stepping.current = false;

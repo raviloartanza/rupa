@@ -73,6 +73,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const pointedLabel = createLabel(root);
   const ring = document.createElement("div");
   ring.className = styles.ring;
+  ring.dataset.ring = "";
   root.append(ring);
   let ringed = false;
 

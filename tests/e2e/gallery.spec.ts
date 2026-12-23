@@ -281,6 +281,8 @@ test("goes through the themes with the arrow keys, opens one, and comes back wit
   await front(page).toBe("sample-paper");
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   await expect(page.locator('a[data-slug="sample-paper"]')).toBeFocused();
+  // The keyboard brought the visitor back, and is shown where it stands.
+  await expect(page.locator(".room [data-ring]")).toHaveAttribute("data-shown");
   expect(errors).toEqual([]);
 });
 
@@ -321,7 +323,26 @@ test("flies into a theme, whose page takes the playing preview, and back to what
   expect(back.place.column).toBeCloseTo(place.column, 2);
   expect(back.place.row).toBeCloseTo(place.row, 2);
   expect(back.matches).not.toBeNull();
+  // The focus is back on the panel, and a visitor who pointed is shown no ring around it.
+  await expect(page.locator(`a[data-slug="${theme}"]`)).toBeFocused();
+  await expect(page.locator(".room [data-ring]")).not.toHaveAttribute("data-shown");
   expect(errors).toEqual([]);
+});
+
+// The browser's own way back is no key press and no press on the page: the focus it puts on
+// the panel would be ringed, on a phone too.
+test("shows a visitor who pointed no ring after the browser's way back", async ({ page }) => {
+  await openCanvas(page);
+  await still(page);
+  await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+  const box = await frontBox(page);
+  await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+  await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
+  await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
+  await page.goBack();
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+  await expect(page.locator('a[data-slug="sample-aurora"]')).toBeFocused();
+  await expect(page.locator(".room [data-ring]")).not.toHaveAttribute("data-shown");
 });
 
 test("builds the canvas on the way back from a page that was opened by its address", async ({ page }) => {
