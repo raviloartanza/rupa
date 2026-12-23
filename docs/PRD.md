@@ -63,7 +63,7 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | FR-11 | Pressing a panel flies the camera into it, and it becomes the theme's page, without a cut. Going back flies out to the place on the canvas that was left | All | Must |
 | FR-12 | Every theme has a page at an address of its own, where the theme fills the screen like a real application: a hero that can be used, and below it the core components (The theme, below) | All | Must |
 | FR-13 | A theme is seen in two views, Desktop and Mobile. On a phone the theme is always in its mobile view, and there is no switch | Mara, Kenji | Must |
-| FR-14 | One floating dock on the theme's page holds everything else: back, the theme's name, palette, typography, the views, "Copy prompt", "Download DESIGN.md", "Copy link", and a button that hides the dock | All | Must |
+| FR-14 | One floating dock on the theme's page holds everything else: back, the theme's name, palette, typography, the default look, the views, pause, "Copy prompt", "Download DESIGN.md", "Copy link", and a button that hides the dock | All | Must |
 | FR-15 | Palette: five palettes designed for the theme, and one colour of the visitor's own, from which a full palette is made. The theme has one native tone; one of the five has the opposite tone only where the style bears it | All | Must |
 | FR-16 | Typography: five pairs of typefaces, for headings and for text, chosen for the theme | All | Must |
 | FR-17 | A changed palette or pair shows in the theme at once, its 3D included, without a reload and without losing the place on the page. One press returns to the default look | All | Must |

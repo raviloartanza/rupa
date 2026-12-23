@@ -50,23 +50,24 @@ public/files/<slug>/ ─────┘
 
 - **A frame is an `iframe` of the same origin.** A theme's styles, typefaces, and width-dependent layout stay inside it, and the Mobile view is a real 390 px page. On the theme page it fills the window, and the dock floats over it.
 - **Each theme composes its own page.** The hero and the arrangement of the core components are its own. What keeps the prompt whole is a contract, not a shared markup: every core component of the PRD stands on the page and is marked `data-part="<name>"`, with its states, and the contract tests look for each.
+- **Its motion is one module.** `motion.js` exports `mount(root)`, which returns `{ start(), stop(), seek(seconds), dispose() }`.
 - **A theme is added by its folder alone.** `src/themes/<slug>/` with `content/themes/<slug>.md` is enough: `src/themes/register.mts` writes the lists of themes (`*.gen.ts`, not committed) from the folders, after an install and before `dev`, `build`, `typecheck`, `test`, `test:e2e`, `previews`, and `prompt`, and each theme's `order` gives its place.
 - **Nothing moves when a typeface arrives.** A frame page declares each typeface's stand-in face again (`src/frame/fallbacks.ts`), from Arial or a free face of the same widths.
 
 ### A scene
 
-`scene.js` is one plain module, at most 500 lines, that a stranger's agent can read. Its parts, in this order: `files`, the names and what each is for; `stage(...)`, what stands in the scene; `light(...)`, materials and lights from the tokens; `mount(container, tokens, options)`, which starts it and returns `{ update(tokens), seek(seconds), start(), stop(), dispose() }`.
+`scene.js` is one plain module, at most 500 lines, that a stranger's agent can read. Its parts, in this order: `files`, the names and what each is for; `stage(...)`, what stands in the scene; `light(...)`, materials and lights from the tokens; `mount(container, tokens, { files })`, which builds it and returns `{ update(tokens), seek(seconds), start(), stop(), dispose(), steps }`. The frame starts and rests it; `steps` are the ways it makes itself cheaper, taken one by one as the frame rate asks.
 
 - **The still comes first, the scene follows by itself.** The scene's code is fetched once the page has settled, compiled with `renderer.compileAsync()`, and started without waiting for the visitor (FR-12). On the theme page the preview keeps playing over it until it is ready.
 - **It is not started** without WebGL, on a device that saves data, under forced colours, or where WebGL is drawn in software: there the still stays, or on the theme page the preview. The tests and the recorder tell the page that it has a graphics card.
 - It stops when it is out of view, when the page is hidden, and when the shell's pause is on. Under reduced motion it draws one frame, and one more for each change.
-- **It judges its frame rate** second by second: under 45 frames a second it steps down (pixel ratio, shadows, then effects), as the theme names the steps, for the rest of the visit (NFR-03). On a phone the pixel ratio is at most 1.5.
+- **It judges its frame rate** second by second: under 45 frames a second it steps down (pixel ratio, shadows, then effects), as its `steps` name them, for the rest of the visit (NFR-03). On a phone the pixel ratio is at most 1.5.
 - Text is always in the DOM. A scene draws no word.
 - **Every file has a stand-in in code**, so the scene works, plainer, when a file does not arrive (FR-25).
 
 ### Files
 
-`public/files/<slug>/` holds what a theme needs beside its code, served at `/files/<slug>/<name>`. A changed file gets a new name, so an address never changes its content and is cached for good. `files.json` in the folder gives each file's name, size, SHA-256, source, and licence; a test compares it with the folder and refuses any licence but CC0 or our own. Formats are those `three` or the browser reads without a decoder of its own to install: GLB, WebP or AVIF, and HDR. The prompt lists address, size, and SHA-256, and has the agent download them into the user's project; no user's application ever loads from Rupa.
+`public/files/<slug>/` holds what a theme needs beside its code, served at `/files/<slug>/<name>`. A changed file gets a new name, so an address never changes its content and is cached for good. `files.json` in the folder gives each file's name, size, SHA-256, source, licence, and use, with `phone: false` on a file a phone leaves out; a test compares it with the folder and refuses any licence but CC0 or our own. Formats are those `three` or the browser reads without a decoder of its own to install: GLB, WebP or AVIF, and HDR. The prompt lists address, size, and SHA-256, and has the agent download them into the user's project; no user's application ever loads from Rupa.
 
 ### The canvas
 
@@ -79,7 +80,7 @@ public/files/<slug>/ ─────┘
 
 ### Previews
 
-`npm run previews -- <slug>` records a theme from the built application: Playwright opens the frame at its default look with the clock held (`seek`), follows the theme's own script of the tour (`tour` in `theme.ts`: hero alive, scroll, core components, and back to the start), takes one picture per frame, and encodes them. Held time makes every frame exact on a machine without a graphics card, and makes the last frame meet the first (FR-02).
+`npm run previews -- <slug>` records a theme from the built application: Playwright opens the frame at its default look with the clock held (`seek`), follows the theme's own script of the tour (`tour` in `theme.ts`: hero alive, scroll, core components, and back to the start), takes one picture per frame, and encodes them. Held time makes every frame exact on a machine without a graphics card, and makes the last frame meet the first (FR-02). Three browsers record side by side, each running the tour up to its part without drawing; it takes this machine about six minutes a theme.
 
 | | Desktop | Mobile |
 | --- | --- | --- |
@@ -100,6 +101,8 @@ type Theme = {
   application: string                            // one line: what the invented application is
   palettes: Palette[]                            // five; the first is the default
   pairs: Pair[]                                  // five; the first is the default
+  turn: number                                   // 0 to 1: the share of the way by which an own colour turns the hue of the other colours
+  tokens: Tokens                                 // what no look changes: sizes, spaces, corners, shadows, durations, and the theme's own
   tour: Step[]                                   // what the recorder does
 }
 type Palette = { id: Id; name: string; tone: 'light' | 'dark'; colours: Colours; own?: Record<string, string> }
@@ -115,7 +118,7 @@ type Tokens = Record<TokenName, string>          // the same names in every them
 
 1. **Build.** For each theme the build reads its files as text, renders its page, and writes one static file, `/patterns/<slug>.json`, with everything the prompt needs that no look changes. Tokens a theme never reads are left out of its prompt.
 2. **Open a theme.** The look comes from the address if it has any, else from `localStorage`, else it is the default. The frame's address carries it, so its first paint is right. The pattern file is fetched as the page opens, so copying is instant. The frame is fetched when the pointer or the focus rests on a panel.
-3. **Change the look.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. The frame sets the custom properties on its root, and `update()` tells the scene.
+3. **Change the look.** The shell validates it, sends it to the frame as a message, stores it, and writes it to the address without a history entry. A change that follows another within 250 ms is written to the address once the changes stop, because Safari refuses a hundred writes within a few seconds. The frame sets the custom properties on its root, and `update()` tells the scene.
 4. **Take away.** The engine puts the tokens into the document. Copy writes the prompt to the clipboard; download makes a file in the browser; the link is the page's own address.
 
 ## API Contracts
@@ -128,8 +131,8 @@ type Tokens = Record<TokenName, string>          // the same names in every them
 | `resolve(theme, look): Tokens` | Pure; the only way a token value is made |
 | `parseLook(theme, params): Look` | Never throws; a value that is missing or unknown becomes the default's |
 | `designDocument(pattern, tokens)`, `prompt(pattern, tokens): string` | Pure; the same input gives the same text |
-| Shell to frame | `{ type: 'rupa:look', look }`, `{ type: 'rupa:pause', paused }` by `postMessage` to the shell's own origin |
-| Frame to shell | `{ type: 'rupa:ready' }` once its scene, or its still where there is none, is painted; the preview gives way on it, or after 4 s |
+| Shell to frame | `{ type: 'rupa:look', look, spread? }` (`spread`: the new look comes in from the dock upward), `{ type: 'rupa:pause', paused }` by `postMessage` to the shell's own origin |
+| Frame to shell | `{ type: 'rupa:ready' }` once its scene, or its still where there is none, is painted; the preview gives way on it, or after 4 s. `{ type: 'rupa:key', key: 'h' \| 'Escape' }` when one of the dock's keys is pressed while the frame has the focus |
 
 ## Environments and Deployment
 

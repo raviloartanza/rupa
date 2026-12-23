@@ -115,7 +115,7 @@ One capsule, floating 20 px under the top edge, in the middle. Its two forms:
 
 ### Theme page
 
-- **Laptop.** The theme fills the window. In the Mobile view it stands as a slab of 390 by 844 px (less on a low window) in the middle of the room, which takes the theme's colour. The dock floats 20 px above the lower edge, in the middle, 60 px high, in one row: back, the theme's name; five palettes and the own colour; the pair in use, which opens the list of five above it; Desktop or Mobile; "Copy link", "Download DESIGN.md"; "Copy prompt". Hidden, it leaves one round button of 44 px in the lower right corner that brings it back, as does the key `H`.
+- **Laptop.** The theme fills the window. In the Mobile view it stands as a slab of 390 by 844 px (less on a low window) in the middle of the room, which takes the theme's colour. The dock floats 20 px above the lower edge, in the middle, 60 px high, in one row: back, the theme's name; five palettes and the own colour; the pair in use, which opens the list of five above it; Desktop or Mobile; "Default look", "Pause", "Copy link", "Download DESIGN.md"; "Copy prompt"; "Hide the dock". Hidden, it leaves one round button of 44 px in the lower right corner that brings it back, as does the key `H`.
 - **Tablet.** The same in two rows.
 - **Phone.** The dock is a bar at the lower edge: back, palette, type, "Copy prompt", and a button for the rest. Palette and type open as a sheet of at most 40% of the height, so the theme stays in sight while it changes.
 - A theme leaves room for the dock at the end of its page, so that nothing lies under it for good.
@@ -213,4 +213,4 @@ Short, concrete, friendly. Plain words for every control; no metaphor in a label
 | Copy prompt | Get started | The main action is named plainly |
 | Prompt copied. Paste it into your coding agent. | Success! | Says what to do next |
 | No theme fits that yet. | No results found | Same length, more human |
-| Your browser would not let us copy. The text is selected: press Ctrl+C. | Clipboard error | Honest, with a way out |
+| Your browser would not let us copy. The text is selected: copy it. | Clipboard error | Honest, with a way out on every device |

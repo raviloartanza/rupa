@@ -22,7 +22,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Previews and stills, after a change of a theme's look (build first) | `npm run previews -- <slug>` |
 | A theme's whole prompt | `npm run --silent prompt -- <slug>` |
 
-`test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
+`test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. The fixture theme (`tests/fixtures/theme/`) is in a build only with `RUPA_FIXTURE=1`: set it for `npm run dev`, for `npm run build` before `test:e2e` and `test:perf`, and for `npm run previews -- fixture`. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
 
 ## Code conventions
 
