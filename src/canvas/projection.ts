@@ -93,3 +93,21 @@ export function cover(layout: Layout) {
   const scale = Math.max(layout.width / layout.slab.width, layout.height / layout.slab.height);
   return { distance: focalOf(layout) / scale, y: (layout.centre - layout.height / 2) / scale };
 }
+
+/** The margin a name keeps from the window's edges, and the narrowest it is set. */
+const EDGE = 12;
+const NARROWEST = 180;
+
+/** Where a name stands under a slab: beneath the part of its lower edge that is in sight. */
+export function underneath(quad: Quad, window_: { width: number; height: number }) {
+  const [, , right, left] = quad;
+  const from = Math.max(EDGE, left.x);
+  const to = Math.min(window_.width - EDGE, right.x);
+  const width = Math.round(Math.max(NARROWEST, to - from));
+  const x = Math.min(Math.max(EDGE, (from + to - width) / 2), window_.width - width - EDGE);
+  // The edge of a turned slab slants: the name clears its lower end.
+  const at = (point: number) => left.y + ((right.y - left.y) * (point - left.x)) / Math.max(1, right.x - left.x);
+  const inSight = [from, Math.max(from, to)].map((point) => at(Math.min(Math.max(point, left.x), right.x)));
+  const y = Math.min(Math.max(...inSight) + 8, window_.height - 44);
+  return { x: Math.round(x), y: Math.round(y), width };
+}

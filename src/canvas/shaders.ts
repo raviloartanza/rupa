@@ -1,0 +1,386 @@
+// The room's shaders. Everything is drawn in the values a page would show (no colour space
+// is converted and no tone is mapped), so a preview on a slab is the preview, pixel for
+// pixel. Lengths are CSS pixels at the plane of the slab in front.
+
+/** How many slabs throw light at once, into the mist and onto the floor. */
+export const SOURCES = 16;
+
+/** The 8 by 5 points of a preview's colour (DESIGN.md, Light from the work). */
+export const SAMPLES = { x: 8, y: 5 };
+
+/** A preview's colour at a point of its picture, from the atlas of all of them. */
+const LAMP = /* glsl */ `
+  uniform sampler2D uAtlas;
+  uniform float uRows;
+
+  vec3 lamp(vec2 at, float row) {
+    vec2 point = clamp(at, 0.0, 1.0) * vec2(${SAMPLES.x - 1}.0, ${SAMPLES.y - 1}.0) + 0.5;
+    return texture(uAtlas, vec2(point.x / ${SAMPLES.x}.0, (row * ${SAMPLES.y}.0 + point.y) / (uRows * ${SAMPLES.y}.0))).rgb;
+  }
+
+  /* A colour as a lamp would give it: its hue kept and its grey taken out. Colour carries
+     in the room; a white or grey picture lights it only faintly, so that no preview washes
+     it out. */
+  vec3 vivid(vec3 colour, float much) {
+    float grey = dot(colour, vec3(0.299, 0.587, 0.114));
+    float chroma = max(max(colour.r, colour.g), colour.b) - min(min(colour.r, colour.g), colour.b);
+    return clamp(mix(vec3(grey), colour, much), 0.0, 1.0) * mix(0.42, 1.0, smoothstep(0.04, 0.42, chroma));
+  }
+`;
+
+const ROUNDED = /* glsl */ `
+  float rounded(vec2 point, vec2 half_, float radius) {
+    vec2 q = abs(point) - half_ + radius;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+  }
+`;
+
+/** A full picture, without a camera. */
+export const SCREEN_VERTEX = /* glsl */ `
+  out vec2 vUv;
+  void main() {
+    vUv = position.xy * 0.5 + 0.5;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+/* ------------------------------------------------------------------ slabs */
+
+export const SLAB_VERTEX = /* glsl */ `
+  in float aSide;
+  out vec2 vUv;
+  out float vSide;
+  out vec2 vFacing;
+  out vec2 vLocal;
+  out vec2 vRoom;
+
+  void main() {
+    vUv = uv;
+    vSide = aSide;
+    vFacing = normal.xy;
+    vLocal = position.xy;
+    vec4 room = modelMatrix * vec4(position, 1.0);
+    vRoom = room.xy;
+    gl_Position = projectionMatrix * viewMatrix * room;
+  }
+`;
+
+export const SLAB_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D uMap;
+  uniform float uHasMap;
+  uniform vec4 uCrop;
+  uniform vec2 uHalf;
+  uniform float uRadius;
+  uniform vec3 uGround;
+  uniform float uLight;
+  uniform float uShown;
+  uniform float uAnswer;
+  uniform float uFlat;
+  uniform vec2 uFog;
+  uniform vec2 uFogMiddle;
+  uniform vec4 uNear[6];
+  uniform float uSheen;
+  uniform float uTime;
+  uniform float uMiddle;
+
+  in vec2 vUv;
+  in float vSide;
+  in vec2 vFacing;
+  in vec2 vLocal;
+  in vec2 vRoom;
+
+  out vec4 outColour;
+
+  ${LAMP}
+  ${ROUNDED}
+
+  vec3 picture(vec2 at) {
+    return texture(uMap, at * uCrop.xy + uCrop.zw).rgb;
+  }
+
+  void main() {
+    // A slab dims with its distance from the middle, and a little across its own face
+    // towards the edges of the room. Distances are in places of the lattice.
+    vec2 away = abs(vRoom - uFogMiddle) / uFog;
+    vec2 square = away * away;
+    float reach = sqrt(sqrt(dot(square, square)));
+    float presence = mix(1.0, mix(0.37, 0.64, uLight), smoothstep(0.12, 0.95, uMiddle));
+    presence *= mix(1.0, mix(0.55, 0.7, uLight), smoothstep(1.15, 2.2, uMiddle));
+    presence *= mix(1.0, mix(0.68, 0.8, uLight), smoothstep(0.66, 1.55, reach));
+    presence = mix(presence, 1.0, uAnswer * (1.0 - uLight * 0.3));
+    presence = mix(presence * uShown, 1.0, uFlat);
+
+    vec3 colour;
+    float alpha = 1.0;
+    // The spill of the slabs beside: each throws its own colours from where it stands.
+    vec3 spill = vec3(0.0);
+    float spilt = 0.0;
+    for (int i = 0; i < 6; i++) {
+      vec4 near = uNear[i];
+      if (near.w <= 0.0) continue;
+      vec2 from = vLocal - near.xy;
+      vec2 closest = clamp(from, -uHalf, uHalf);
+      float distance_ = length(from - closest);
+      float fall = exp(-distance_ / (min(uHalf.x, uHalf.y) * 0.34)) * near.w;
+      if (vSide > 0.5) fall = near.w * max(0.0, dot(vFacing, normalize(near.xy))) * 1.6;
+      if (fall < 0.004) continue;
+      spill += vivid(lamp(closest / uHalf * 0.5 + 0.5, near.z), 1.55) * fall;
+      spilt += fall;
+    }
+
+    if (vSide > 0.5) {
+      // The thickness: lit by its own picture's edge, brightest on top.
+      vec2 edge = clamp(vUv, 0.015, 0.985);
+      vec3 own = uHasMap > 0.5 ? picture(edge) : mix(uGround, vec3(0.5), 0.2);
+      float top = max(vFacing.y, 0.0);
+      float under = max(-vFacing.y, 0.0);
+      colour = mix(own * 0.8 + 0.07, own * 0.45 + 0.5, uLight);
+      colour += top * mix(0.16, 0.2, uLight);
+      colour *= 1.0 - under * 0.4;
+      colour += spill * mix(0.55, 0.12, uLight);
+    } else {
+      float edge = rounded(vLocal, uHalf, uRadius);
+      float soft = max(fwidth(edge), 0.001);
+      alpha = clamp(0.5 - edge / soft, 0.0, 1.0);
+      if (alpha <= 0.0) discard;
+
+      if (uHasMap > 0.5) {
+        colour = picture(vUv);
+      } else {
+        // Loading: a dark slab with a slow sheen.
+        float band = fract((vUv.x * 0.8 + vUv.y * 0.35) - uTime * 0.28);
+        float glint = smoothstep(0.0, 0.18, band) * smoothstep(0.36, 0.18, band);
+        colour = mix(uGround, vec3(mix(1.0, 0.0, uLight)), 0.07 + glint * 0.06);
+      }
+
+      float rest = 1.0 - uFlat;
+      if (spilt > 0.0) {
+        vec3 tint = spill / spilt;
+        colour = mix(colour, mix(1.0 - (1.0 - colour) * (1.0 - tint), tint, uLight), min(spilt * mix(0.34, 0.12, uLight), mix(0.3, 0.1, uLight)) * rest);
+      }
+
+      // The lit edge: a hairline that catches the light from above.
+      float inner = -edge;
+      float rim = 1.0 - smoothstep(0.0, 1.7, inner);
+      float above = smoothstep(0.0, 1.0, vUv.y);
+      float catching = mix(0.07, 0.34, above * above * above);
+      if (uSheen >= 0.0) {
+        float along = (vUv.x + (1.0 - vUv.y)) * 0.5;
+        float pass = (along - (uSheen * 1.6 - 0.3)) / 0.12;
+        float flash = exp(-pass * pass);
+        catching += flash * 0.75;
+        colour += flash * 0.05;
+      }
+      colour = mix(colour, vec3(1.0), rim * catching * rest);
+      // In the white studio the lower edge is in the slab's own shade.
+      colour *= 1.0 - rim * (1.0 - above) * 0.22 * uLight * rest;
+    }
+
+    // What is far is greyer before it is gone.
+    float grey = dot(colour, vec3(0.299, 0.587, 0.114));
+    colour = mix(vec3(grey), colour, mix(0.62, 1.0, smoothstep(0.2, 0.9, presence)));
+    outColour = vec4(mix(uGround, colour, presence), alpha);
+  }
+`;
+
+/* ------------------------------------------------- soft shadows, mode Light */
+
+export const SHADOW_VERTEX = /* glsl */ `
+  out vec2 vLocal;
+  void main() {
+    vLocal = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const SHADOW_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform vec2 uHalf;
+  uniform float uStrength;
+
+  in vec2 vLocal;
+  out vec4 outColour;
+
+  ${ROUNDED}
+
+  void main() {
+    float deep = rounded(vLocal + vec2(0.0, 30.0), uHalf - 10.0, 40.0);
+    float close_ = rounded(vLocal + vec2(0.0, 7.0), uHalf - 6.0, 16.0);
+    float shade = (1.0 - smoothstep(-44.0, 62.0, deep)) * 0.24 + (1.0 - smoothstep(-6.0, 18.0, close_)) * 0.12;
+    outColour = vec4(0.2, 0.15, 0.1, shade * uStrength);
+  }
+`;
+
+/* -------------------------------------------------- the colours of a preview */
+
+/** Averages a picture down to its 8 by 5 points. */
+export const SAMPLE_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D uMap;
+  uniform vec4 uCrop;
+
+  in vec2 vUv;
+  out vec4 outColour;
+
+  void main() {
+    vec2 cell = vec2(1.0 / ${SAMPLES.x}.0, 1.0 / ${SAMPLES.y}.0);
+    vec2 corner = floor(vUv / cell) * cell;
+    vec3 sum = vec3(0.0);
+    for (int y = 0; y < 5; y++) {
+      for (int x = 0; x < 5; x++) {
+        vec2 at = corner + cell * (vec2(float(x), float(y)) + 0.5) / 5.0;
+        sum += texture(uMap, at * uCrop.xy + uCrop.zw).rgb;
+      }
+    }
+    outColour = vec4(sum / 25.0, 1.0);
+  }
+`;
+
+/* -------------------------------------------------- the light in the mist */
+
+/**
+ * The light every slab in view throws behind and around itself, at a small size: it is
+ * soft. Written at half strength, so that several lamps can add up.
+ */
+export const FIELD_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform vec2 uSize;
+  uniform vec4 uRects[${SOURCES}];
+  uniform vec2 uLamps[${SOURCES}];
+  uniform int uCount;
+
+  in vec2 vUv;
+  out vec4 outColour;
+
+  ${LAMP}
+
+  void main() {
+    vec2 at = vec2(vUv.x, 1.0 - vUv.y) * uSize;
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < ${SOURCES}; i++) {
+      if (i >= uCount) break;
+      vec4 rect = uRects[i];
+      vec2 from = at - rect.xy;
+      vec2 closest = clamp(from, -rect.zw, rect.zw);
+      vec2 out_ = from - closest;
+      // It reaches about one panel, further across than up.
+      float reach = min(rect.z, rect.w) * 1.15;
+      float distance_ = length(out_ * vec2(0.85, 1.0)) / reach;
+      if (distance_ > 1.4) continue;
+      vec2 point = closest / rect.zw * 0.5 + 0.5;
+      point.y = 1.0 - point.y;
+      // Further out the light is broader: drawn from nearer the middle of the picture.
+      point = mix(point, vec2(0.5), min(0.6, distance_ * 0.55));
+      float fall = exp(-distance_ * distance_ * 3.2) * 0.8 + exp(-distance_ * 2.4) * 0.2;
+      sum += vivid(lamp(point, uLamps[i].x), 1.8) * fall * uLamps[i].y;
+    }
+    outColour = vec4(sum * 0.5, 1.0);
+  }
+`;
+
+/* ------------------------------------------------------------- the room */
+
+const ROOM = /* glsl */ `
+  uniform sampler2D uField;
+  uniform vec2 uSize;
+  uniform vec3 uGround;
+  uniform vec3 uAccent;
+  uniform float uAccentShown;
+  uniform float uLight;
+
+  /* The ground with the light on it: added in the dark, a tint of at most 12% in the light. */
+  vec3 lit(vec3 ground, vec3 light, float strength) {
+    vec3 glow = 1.0 - exp(-light * 1.5);
+    vec3 dark = ground + glow * (1.0 - ground) * 0.6 * strength;
+    float most = max(max(light.r, light.g), max(light.b, 0.001));
+    vec3 tint = light / most;
+    vec3 white = mix(ground, tint * 0.97, min(0.12, most * 0.2) * strength);
+    return mix(dark, white, uLight);
+  }
+
+  float noise(vec2 at) {
+    return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  }
+`;
+
+export const MIST_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform float uShade;
+
+  in vec2 vUv;
+  out vec4 outColour;
+
+  ${ROOM}
+
+  void main() {
+    vec3 light = texture(uField, vUv).rgb * 2.0;
+    // The colour of the panel in front, faint in the mist behind it and overhead.
+    vec2 pool = (vUv - vec2(0.5, 0.62)) * vec2(1.5, 1.9);
+    light += uAccent * uAccentShown * exp(-dot(pool, pool) * 2.0) * 0.11;
+    vec3 colour = lit(uGround, light, 1.0);
+    // The corners of the room fall away.
+    vec2 edge = (vUv - vec2(0.5, 0.55)) * vec2(1.7, 1.55);
+    colour *= 1.0 - smoothstep(0.35, 1.45, length(edge)) * mix(0.42, 0.07, uLight) * uShade;
+    outColour = vec4(colour + noise(gl_FragCoord.xy) / 255.0, 1.0);
+  }
+`;
+
+export const FLOOR_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D uMirror;
+  uniform float uTop;
+  uniform float uShown;
+  uniform float uMirrored;
+
+  in vec2 vUv;
+  out vec4 outColour;
+
+  ${ROOM}
+
+  void main() {
+    float fromTop = (1.0 - vUv.y) * uSize.y - uTop;
+    if (fromTop < -1.0) discard;
+    float depth = max(uSize.y - uTop, 1.0);
+    float down = clamp(fromTop / depth, 0.0, 1.0);
+
+    // Below the line the wall is seen again, upside down and ever softer.
+    vec2 at = vec2(vUv.x, vUv.y);
+    vec2 spread = vec2(1.0, 1.0) / uSize * mix(2.0, 26.0, down);
+    float lod = mix(0.3, 3.2, down);
+    vec3 seen = textureLod(uMirror, at, lod).rgb * 0.28;
+    seen += textureLod(uMirror, at + vec2(spread.x, 0.0), lod).rgb * 0.18;
+    seen += textureLod(uMirror, at - vec2(spread.x, 0.0), lod).rgb * 0.18;
+    seen += textureLod(uMirror, at + vec2(spread.x * 0.4, spread.y), lod).rgb * 0.18;
+    seen += textureLod(uMirror, at - vec2(spread.x * 0.4, spread.y), lod).rgb * 0.18;
+
+    // The light of what stands above, lying on the floor.
+    vec2 above = vec2(vUv.x, 1.0 - (uTop - max(fromTop, 0.0) * 1.6) / uSize.y);
+    vec3 light = texture(uField, above).rgb * 2.0;
+    light += uAccent * uAccentShown * 0.05;
+
+    // Darker than the wall in the dark, so that what it mirrors and the light lying on it
+    // stand out of it, as on polished stone.
+    vec3 floor_ = uGround * mix(mix(0.72, 0.5, down), mix(0.95, 1.01, down), uLight);
+    vec3 colour = lit(floor_, light, mix(1.0, 0.3, down));
+    float polish = mix(mix(0.8, 0.08, pow(down, 0.8)), mix(0.34, 0.02, pow(down, 0.7)), uLight);
+    // A mirror adds what it shows to the dark, and in the white studio veils the floor with it.
+    vec3 shine = mix(colour + seen * (1.0 - colour), mix(colour, seen, 1.0), uLight);
+    colour = mix(colour, shine, polish * uMirrored);
+
+    // Where the floor begins, it catches what is above it.
+    float line = exp(-max(fromTop, 0.0) / 1.3);
+    float middle = 1.0 - smoothstep(0.15, 0.52, abs(vUv.x - 0.5));
+    vec3 catching = mix((light * 0.2 + 0.05) * middle, vec3(-0.07) * middle, uLight);
+    colour += catching * line;
+
+    float cover = clamp(fromTop + 1.0, 0.0, 1.0);
+    outColour = vec4(colour + noise(gl_FragCoord.xy) / 255.0, uShown * cover);
+  }
+`;

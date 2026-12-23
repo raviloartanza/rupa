@@ -1,0 +1,114 @@
+/* The canvas fills what it is put in. Its colours are DESIGN.md's ground and inks, and an
+   owner can name its typefaces with --canvas-font and --canvas-mono. */
+
+.root {
+  --canvas-ground: oklch(0.17 0.008 50);
+  --canvas-ink: oklch(0.93 0.012 85);
+  --canvas-ink-soft: oklch(0.75 0.012 80);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--canvas-ground);
+  transition: background-color 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.root[data-mode="light"] {
+  --canvas-ground: oklch(0.93 0.012 85);
+  --canvas-ink: oklch(0.17 0.008 50);
+  --canvas-ink-soft: oklch(0.43 0.012 60);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The drag is the canvas's; a pinch still zooms the page. */
+  touch-action: pinch-zoom;
+  cursor: grab;
+}
+
+.root[data-pointing] .stage {
+  cursor: pointer;
+}
+
+.root[data-dragging] .stage {
+  cursor: grabbing;
+}
+
+.root[data-inside] .stage {
+  cursor: default;
+}
+
+/* The videos are heard by no one and seen only as textures; they stay in the page because
+   a phone stops those that leave it. */
+.media {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  /* Under a narrow panel the kinds go below the name. */
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  color: var(--canvas-ink);
+  white-space: nowrap;
+  text-shadow: 0 0 10px var(--canvas-ground), 0 0 3px var(--canvas-ground);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), color 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.label[data-shown] {
+  opacity: 1;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-family: var(--canvas-font, var(--face-instrument, inherit));
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.mark,
+.kinds {
+  font-family: var(--canvas-mono, var(--face-geist-mono, ui-monospace, monospace));
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.mark {
+  padding: 0 6px;
+  border: 1px solid var(--canvas-ink-soft);
+  border-radius: 999px;
+}
+
+.kinds {
+  flex: none;
+  color: var(--canvas-ink-soft);
+}

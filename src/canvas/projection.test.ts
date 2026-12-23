@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutFor } from "./layout";
-import { bend, cover, focalOf, inside, quadOf, TURN } from "./projection";
+import { bend, cover, focalOf, inside, quadOf, TURN, underneath, type Quad } from "./projection";
 
 const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 
@@ -76,4 +76,37 @@ describe("cover", () => {
       expect((quad[0].y + quad[2].y) / 2).toBeCloseTo(height / 2);
     });
   }
+});
+
+describe("underneath", () => {
+  const window_ = { width: 1440, height: 900 };
+  const box = (left: number, right: number, bottomLeft: number, bottomRight = bottomLeft): Quad => [
+    { x: left, y: bottomLeft - 500 },
+    { x: right, y: bottomRight - 500 },
+    { x: right, y: bottomRight },
+    { x: left, y: bottomLeft },
+  ];
+
+  it("stands a name under a panel, as wide as the panel", () => {
+    expect(underneath(box(320, 1120, 640), window_)).toEqual({ x: 320, y: 648, width: 800 });
+  });
+
+  it("keeps it under the part in sight of a panel that reaches past the window", () => {
+    const at = underneath(box(1180, 1900, 640, 700), window_);
+    expect(at.x).toBe(1180);
+    expect(at.width).toBe(248);
+    // Under the edge where it is seen, not under its middle out of sight.
+    expect(at.y).toBeGreaterThanOrEqual(660);
+    expect(at.y).toBeLessThan(670);
+  });
+
+  it("never lets a name leave the window, however little of its panel is in sight", () => {
+    for (const quad of [box(1400, 2200, 640), box(-780, 20, 640), box(320, 1120, 1200)]) {
+      const at = underneath(quad, window_);
+      expect(at.x).toBeGreaterThanOrEqual(12);
+      expect(at.x + at.width).toBeLessThanOrEqual(window_.width - 12);
+      expect(at.width).toBeGreaterThanOrEqual(180);
+      expect(at.y).toBeLessThanOrEqual(window_.height - 44);
+    }
+  });
 });
