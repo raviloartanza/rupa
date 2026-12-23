@@ -8,6 +8,10 @@ describe("the pages the performance checks measure", () => {
     expect(pagesOf({ routes })).toEqual(["/", "/themes/a", "/themes/b"]);
   });
 
+  it("leave out the samples that fill the gallery, which are all the fixture's one page", () => {
+    expect(pagesOf({ routes: { "/": {}, "/themes/fixture": {}, "/themes/sample-paper": {} } })).toEqual(["/", "/themes/fixture"]);
+  });
+
   it("are shared out over jobs so that each is measured once", () => {
     const pages = ["/", "/themes/a", "/themes/b", "/themes/c", "/themes/d"];
     const shares = [1, 2].map((job) => shardOf(pages, `${job}/2`));

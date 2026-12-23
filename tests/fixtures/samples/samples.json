@@ -1,0 +1,17 @@
+[
+  { "slug": "sample-aurora", "name": "Northlight", "mood": "futuristic", "kinds": ["work-tools", "finance"], "tone": "dark", "accent": [0.62, 0.21, 272], "traits": ["gradient", "3D"] },
+  { "slug": "sample-paper", "name": "Quire", "mood": "refined", "kinds": ["media", "portfolios"], "tone": "light", "accent": [0.55, 0.17, 33], "traits": ["serif", "editorial"] },
+  { "slug": "sample-toy", "name": "Bop Bank", "mood": "playful", "kinds": ["finance", "learning"], "tone": "light", "accent": [0.8, 0.16, 80], "traits": ["3D", "rounded"] },
+  { "slug": "sample-terminal", "name": "Relay", "mood": "technical", "kinds": ["developer-tools", "work-tools"], "tone": "dark", "accent": [0.8, 0.2, 150], "traits": ["mono", "grid"] },
+  { "slug": "sample-motorsport", "name": "Apex GP", "mood": "bold", "kinds": ["events", "media"], "tone": "dark", "accent": [0.57, 0.22, 27], "traits": ["italic", "speed"] },
+  { "slug": "sample-comic", "name": "Inkwell", "mood": "playful", "kinds": ["media", "events"], "tone": "light", "accent": [0.66, 0.23, 2], "traits": ["halftone", "outline"] },
+  { "slug": "sample-brutal", "name": "Blockwork", "mood": "bold", "kinds": ["work-tools", "portfolios"], "tone": "light", "accent": [0.82, 0.22, 128], "traits": ["brutalist", "border"] },
+  { "slug": "sample-glass", "name": "Prism", "mood": "refined", "kinds": ["work-tools", "events"], "tone": "dark", "accent": [0.63, 0.16, 355], "traits": ["glass", "gradient"] },
+  { "slug": "sample-nature", "name": "Mossfield", "mood": "calm", "kinds": ["stays", "shops"], "tone": "dark", "accent": [0.69, 0.13, 150], "traits": ["organic", "serif"] },
+  { "slug": "sample-luxury", "name": "Maison Ore", "mood": "refined", "kinds": ["shops", "stays"], "tone": "light", "accent": [0.68, 0.09, 78], "traits": ["serif", "quiet"] },
+  { "slug": "sample-precision", "name": "Vector", "mood": "technical", "kinds": ["work-tools", "developer-tools"], "tone": "dark", "accent": [0.73, 0.12, 265], "traits": ["dense", "grid"] },
+  { "slug": "sample-desktop", "name": "Scope 95", "mood": "playful", "kinds": ["portfolios", "learning"], "tone": "light", "accent": [0.64, 0.1, 200], "traits": ["retro", "windows"] },
+  { "slug": "sample-hardware", "name": "OP-4", "mood": "technical", "kinds": ["shops", "media"], "tone": "light", "accent": [0.68, 0.2, 40], "traits": ["knobs", "industrial"] },
+  { "slug": "sample-playground", "name": "Huddle", "mood": "playful", "kinds": ["learning", "events"], "tone": "light", "accent": [0.53, 0.23, 295], "traits": ["colour", "shapes"] },
+  { "slug": "sample-stage", "name": "Lumen One", "mood": "calm", "kinds": ["shops", "portfolios"], "tone": "dark", "accent": [0.73, 0.16, 55], "traits": ["3D", "object"] }
+]

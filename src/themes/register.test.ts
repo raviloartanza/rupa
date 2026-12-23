@@ -30,6 +30,9 @@ beforeEach(() => {
   write("tests/fixtures/theme/scene.js");
   write("tests/fixtures/theme/files/grain.webp", "grain");
   write("tests/fixtures/theme/previews/fixture-desktop.12345678.mp4", "video");
+  write("tests/fixtures/samples/samples.json", JSON.stringify([{ slug: "sample-one" }, { slug: "sample-two" }]));
+  write("tests/fixtures/samples/previews/sample-one-desktop.0000000a.mp4", "one");
+  write("tests/fixtures/samples/previews/sample-two-desktop.0000000b.mp4", "two");
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -76,6 +79,32 @@ describe("the lists of themes", () => {
     expect(read("src/themes/previews.gen.ts")).toContain(
       '"toy-world": {"desktop":{"video":"/previews/toy-world-desktop.0a1b2c3d.mp4","still":"/previews/toy-world-desktop.0a1b2c3d.avif"},"mobile":{"video":"/previews/toy-world-mobile.99aabbcc.mp4","still":"/previews/toy-world-mobile.99aabbcc.avif"}}',
     );
+  });
+
+  it("fill the gallery with samples of the fixture only when asked", () => {
+    run(true);
+    expect(read("src/themes/list.gen.ts")).toContain('import { samples } from "../../tests/fixtures/samples/samples";');
+    expect(read("src/themes/list.gen.ts")).toMatch(/, \.\.\.samples\.slice\(0, 2\)\];/);
+    // A sample is the fixture under another name: its routes, modules, and files are the fixture's.
+    expect(read("src/app/frame/(themes)/sample-two/page.tsx")).toContain('import "../../../../../tests/fixtures/theme/fonts";');
+    expect(read("src/themes/modules.gen.ts")).toContain('"sample-one": { motion: () => import("../../tests/fixtures/theme/motion.js")');
+    expect(read("public/files/sample-one/grain.webp")).toBe("grain");
+    expect(read("public/previews/sample-two-desktop.0000000b.mp4")).toBe("two");
+    expect(read("src/themes/previews.gen.ts")).toContain('"sample-one"');
+    run(false);
+    expect(read("src/themes/list.gen.ts")).not.toContain("sample");
+    expect(read("src/themes/modules.gen.ts")).not.toContain("sample");
+    expect(existsSync(join(root, "public/files/sample-one"))).toBe(false);
+    expect(existsSync(join(root, "public/previews/sample-two-desktop.0000000b.mp4"))).toBe(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/sample-one"))).toBe(false);
+  });
+
+  it("can fill it with fewer samples, to see the gallery with few themes", () => {
+    register(pathToFileURL(`${root}/`), true, 1);
+    expect(read("src/themes/list.gen.ts")).toMatch(/\.\.\.samples\.slice\(0, 1\)\];/);
+    expect(existsSync(join(root, "src/app/frame/(themes)/sample-one"))).toBe(true);
+    expect(existsSync(join(root, "src/app/frame/(themes)/sample-two"))).toBe(false);
+    expect(existsSync(join(root, "public/previews/sample-two-desktop.0000000b.mp4"))).toBe(false);
   });
 
   it("hold the fixture, its files, and its previews only when asked", () => {

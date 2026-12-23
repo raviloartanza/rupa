@@ -1,10 +1,12 @@
 // The pages `npm run test:perf` measures (tests/perf/lighthouserc.cjs): the gallery and
 // the page of every theme, read from what the build made of the list of themes,
 // so that a new theme is measured without a change here. CI shares them out over jobs.
+// The samples of a build with the fixture are the fixture's page fifteen times: it is
+// measured once, as the fixture's.
 
 export function pagesOf(manifest: { routes: Record<string, unknown> }) {
   return Object.keys(manifest.routes)
-    .filter((route) => route === "/" || route.startsWith("/themes/"))
+    .filter((route) => route === "/" || (route.startsWith("/themes/") && !route.startsWith("/themes/sample-")))
     .sort();
 }
 

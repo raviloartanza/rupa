@@ -3,15 +3,23 @@
 // are never added to the same file. npm runs it after an install and before everything that
 // reads what it writes. What it writes is not committed.
 //
-// With RUPA_FIXTURE=1 the fixture theme (tests/fixtures/theme) is listed too, and its files
-// and previews are put where a theme's are served from, so that the tests have a theme page
-// to drive. No other build holds it.
+// With RUPA_FIXTURE=1 the fixture theme (tests/fixtures/theme) is listed too, with fifteen
+// samples of it under other names (tests/fixtures/samples), and their files and previews are
+// put where a theme's are served from: the tests then have a full gallery and theme pages to
+// drive. RUPA_SAMPLES=<n> lists fewer of them. No other build holds any.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { posix } from "node:path";
 
 const project = new URL("../../", import.meta.url);
 
 const FIXTURE = { slug: "fixture", folder: "tests/fixtures/theme", from: "../../tests/fixtures/theme" };
+const SAMPLES = "tests/fixtures/samples";
+
+/** The slugs of the samples, all of them or the first so many. */
+const sampleSlugs = (root: URL, most = Infinity): string[] => {
+  const list = new URL(`${SAMPLES}/samples.json`, root);
+  return existsSync(list) ? (JSON.parse(readFileSync(list, "utf8")) as { slug: string }[]).map(({ slug }) => slug).slice(0, most) : [];
+};
 
 /** The folders that hold a theme, by name. */
 const folders = (root: URL) =>
@@ -42,17 +50,24 @@ function previews(folder: URL) {
   );
 }
 
-type Listed = { slug: string; from: string; scene: boolean };
+/** `sample` where the theme's data is one of the samples', and its parts are the fixture's. */
+type Listed = { slug: string; from: string; scene: boolean; sample?: boolean };
 
 const lines = (themes: Listed[], line: (theme: Listed, at: number) => string) => themes.map(line).join("\n");
 
-/** The lists, each as the text of its file: index.ts, views.ts, and modules.ts read them. */
-const lists = (themes: Listed[], recorded: ReturnType<typeof previews>): Record<string, string> => ({
-  "list.gen.ts": `import type { Theme } from "../engine/types";
-${lines(themes, ({ from }, at) => `import { theme as theme${at} } from "${from}/theme";`)}
+function listOf(themes: Listed[]) {
+  const whole = themes.filter((theme) => !theme.sample);
+  const samples = themes.length - whole.length;
+  return `import type { Theme } from "../engine/types";
+${lines(whole, ({ from }, at) => `import { theme as theme${at} } from "${from}/theme";`)}${samples ? `\nimport { samples } from "../../${SAMPLES}/samples";` : ""}
 
-export const found: Theme[] = [${themes.map((_, at) => `theme${at}`).join(", ")}];
-`,
+export const found: Theme[] = [${[...whole.map((_, at) => `theme${at}`), ...(samples ? [`...samples.slice(0, ${samples})`] : [])].join(", ")}];
+`;
+}
+
+/** The lists, each as the text of its file: index.ts and modules.ts read them. */
+const lists = (themes: Listed[], recorded: ReturnType<typeof previews>): Record<string, string> => ({
+  "list.gen.ts": listOf(themes),
   "modules.gen.ts": `import type { ThemeModules } from "./modules";
 
 export const found: Record<string, ThemeModules> = {
@@ -110,23 +125,35 @@ function put(file: URL, text: string) {
   if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text);
 }
 
-export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1") {
+export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1", most = Number(process.env.RUPA_SAMPLES ?? Infinity)) {
   const home = new URL("src/themes/", root);
   const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: existsSync(new URL(`${slug}/scene.js`, home)) }));
   const own = new URL(`${FIXTURE.folder}/`, root);
-  if (fixture) listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene: existsSync(new URL("scene.js", own)) });
+  const samples = fixture ? sampleSlugs(root, most) : [];
+  if (fixture) {
+    const scene = existsSync(new URL("scene.js", own));
+    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene });
+    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, sample: true })));
+  }
 
-  // The fixture's files and previews, put where they are served from, or taken away.
+  // The fixture's files and previews, and the samples', put where they are served from, or
+  // taken away.
   const served = new URL("public/previews/", root);
-  rmSync(new URL(`public/files/${FIXTURE.slug}`, root), { recursive: true, force: true });
-  for (const name of names(served)) if (name.startsWith(`${FIXTURE.slug}-`)) rmSync(new URL(name, served));
+  const serve = (folder: URL, slugs: readonly string[]) => {
+    for (const name of names(folder)) {
+      if (!slugs.includes(name.match(PREVIEW)?.[1] ?? "")) continue;
+      mkdirSync(served, { recursive: true });
+      cpSync(new URL(name, folder), new URL(name, served));
+    }
+  };
+  const theirs = [FIXTURE.slug, ...sampleSlugs(root)];
+  for (const slug of theirs) rmSync(new URL(`public/files/${slug}`, root), { recursive: true, force: true });
+  for (const name of names(served)) if (theirs.includes(name.match(PREVIEW)?.[1] ?? "")) rmSync(new URL(name, served));
   if (fixture) {
     const files = new URL("files/", own);
-    if (existsSync(files)) cpSync(files, new URL(`public/files/${FIXTURE.slug}/`, root), { recursive: true });
-    for (const name of names(new URL("previews/", own))) {
-      mkdirSync(served, { recursive: true });
-      cpSync(new URL(`previews/${name}`, own), new URL(name, served));
-    }
+    if (existsSync(files)) for (const slug of [FIXTURE.slug, ...samples]) cpSync(files, new URL(`public/files/${slug}/`, root), { recursive: true });
+    serve(new URL("previews/", own), [FIXTURE.slug]);
+    serve(new URL(`${SAMPLES}/previews/`, root), samples);
   }
 
   for (const [name, text] of Object.entries(lists(listed, previews(served)))) put(new URL(name, home), text);
