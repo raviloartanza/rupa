@@ -191,3 +191,27 @@ for (const theme of themes) {
     });
   });
 }
+
+// The object's library is large: read while a page is still settling, it holds the page from
+// its visitor. The scripts a page has asked for that carry it, as they arrive.
+function library(page: Page) {
+  const arrived: string[] = [];
+  page.on("response", async (response) => {
+    if (response.url().endsWith(".js") && (await response.text().catch(() => "")).includes("WebGLRenderer")) arrived.push(response.url());
+  });
+  return arrived;
+}
+
+test("the object's library is read once the page has been quiet, and at once at an input", async ({ page, context }) => {
+  const quiet = library(page);
+  await page.goto(`/frame/${themes[0].slug}/landing`);
+  await page.waitForTimeout(2000);
+  expect(quiet).toEqual([]);
+  await expect.poll(() => quiet.length, { timeout: 10_000 }).toBeGreaterThan(0);
+
+  const other = await context.newPage();
+  const pressed = library(other);
+  await other.goto(`/frame/${themes[0].slug}/landing`);
+  await other.keyboard.press("Tab");
+  await expect.poll(() => pressed.length, { timeout: 1500 }).toBeGreaterThan(0);
+});
