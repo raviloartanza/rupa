@@ -1,0 +1,31 @@
+// On a staging address only (a host name that starts with `staging-`): a small corner with the
+// frames a second the judge of frame rate counts and the quality step taken, so that the owner
+// can see on a real device what the gallery's canvas and a theme's scene do. Production and
+// local builds never show it, and nothing of it reaches a prompt.
+
+const onStaging = (host: string) => host.startsWith("staging-");
+
+// The top left corner is under no dock, navbar, or name of the floor. It is read on any ground.
+const CORNER = "position:fixed;left:4px;top:2px;z-index:2147483647;padding:0 4px;border-radius:3px;background:#000b;color:#fff;font:11px/14px ui-monospace,monospace;pointer-events:none";
+
+export function meter(host: string, page: Document = document) {
+  if (!onStaging(host)) return undefined;
+  const corner = page.createElement("div");
+  corner.setAttribute("aria-hidden", "true");
+  corner.style.cssText = CORNER;
+  corner.textContent = "-- fps, step 0";
+  page.body.append(corner);
+  return {
+    show(rate: number, step: number) {
+      corner.textContent = `${Math.round(rate)} fps, step ${step}`;
+    },
+    /** While what it measures is not the thing on screen. */
+    hide(hidden: boolean) {
+      if (hidden) corner.remove();
+      else page.body.append(corner);
+    },
+    remove() {
+      corner.remove();
+    },
+  };
+}

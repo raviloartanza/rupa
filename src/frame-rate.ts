@@ -12,6 +12,8 @@ type Options = {
   onStep(step: number): void;
   /** Even with every step taken the rate does not hold; told once. */
   onGiveUp?(): void;
+  /** Told the rate of each second judged. */
+  onRate?(rate: number): void;
   /** The frames a second the screen can show at all. */
   refresh?: number;
   /** Unjudged at the start and after each step: shaders compile and videos begin. */
@@ -20,7 +22,7 @@ type Options = {
   gap?: number;
 };
 
-export function createJudge({ steps, onStep, onGiveUp, refresh = 60, grace = 0, gap = 250 }: Options) {
+export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, grace = 0, gap = 250 }: Options) {
   // A screen held to 30 frames a second (a phone saving power) is not a slow device.
   const floor = Math.min(WANTED, refresh * 0.75);
   let taken = 0;
@@ -42,6 +44,7 @@ export function createJudge({ steps, onStep, onGiveUp, refresh = 60, grace = 0, 
       if (spent < WINDOW) return;
       const rate = (frames * 1000) / spent;
       spent = frames = 0;
+      onRate?.(rate);
       if (rate >= floor) return;
       waiting = grace;
       if (taken < steps) onStep(++taken);

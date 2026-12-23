@@ -34,6 +34,14 @@ describe("the judge of frame rate", () => {
     expect(taken).toEqual([1, 2, 3]);
   });
 
+  it("tells each second's rate, whether or not it takes a step", () => {
+    const rates: number[] = [];
+    const { judge } = watch({ onRate: (rate) => rates.push(Math.round(rate)) });
+    run(judge, 20, 1_000);
+    run(judge, 40, 1_000);
+    expect(rates).toEqual([50, 25]);
+  });
+
   it("gives up once, under the lowest step", () => {
     const { judge, gaveUp } = watch();
     run(judge, 1000 / 30, 30_000);

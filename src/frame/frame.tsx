@@ -12,6 +12,7 @@ import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
 import { createJudge } from "../frame-rate";
+import { meter } from "../meter";
 import { thisDevice } from "./capability";
 import { heldClock, type Clock } from "./clock";
 
@@ -47,6 +48,7 @@ function live(theme: Theme) {
   let motion: Moving | undefined;
   let scene: Scene | undefined;
   let judge: ReturnType<typeof createJudge> | undefined;
+  let readout: ReturnType<typeof meter>;
   let paused = false;
   let seen = true;
 
@@ -112,7 +114,13 @@ function live(theme: Theme) {
     scene = made;
     scene.update(tokens); // the look may have changed while it was on its way
     const steps = scene.steps ?? [];
-    judge = createJudge({ steps: steps.length, onStep: (step) => steps[step - 1]() });
+    let taken = 0;
+    readout = meter(window.location.hostname);
+    judge = createJudge({
+      steps: steps.length,
+      onStep: (step) => steps[(taken = step) - 1](),
+      onRate: (rate) => readout?.show(rate, taken),
+    });
     const view = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
       settle();
@@ -173,6 +181,7 @@ function live(theme: Theme) {
     unwatch();
     motion?.dispose();
     scene?.dispose();
+    readout?.remove();
     delete window.rupaClock;
     delete root.dataset.ready;
   };

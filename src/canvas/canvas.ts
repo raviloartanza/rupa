@@ -4,6 +4,7 @@
 
 import gsap from "gsap";
 import { createJudge } from "../frame-rate";
+import { meter } from "../meter";
 import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
 import { gather, type Gathering } from "./gather";
@@ -154,6 +155,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   let holding = typeof options.opening === "function" ? options.opening : null;
   let step = 0;
   let judge: ReturnType<typeof createJudge> | null = null;
+  let readout: ReturnType<typeof meter>;
   /** The previews have a judge of their own: they fall behind while the canvas holds its rate. */
   const videos = options.governor === false ? null : createVideoJudge(() => choose());
   let tallied = 0;
@@ -1327,6 +1329,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   function sleep() {
     asleep = true;
+    readout?.hide(true);
     listen(false);
     choose();
   }
@@ -1334,6 +1337,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function wake() {
     if (gone) return;
     asleep = false;
+    readout?.hide(false);
     if (!document.hidden) listen(true);
     scheduled = 0;
     invalidate();
@@ -1430,7 +1434,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   function govern(refresh: number) {
+    readout = meter(window.location.hostname);
+    readout?.hide(asleep);
     judge = createJudge({
+      // A second's rate comes before the step it may bring, so the corner names the step it was drawn at.
+      onRate: (rate) => readout?.show(rate, step),
       steps: QUALITY.length - 1,
       refresh,
       grace: 1500,
@@ -1582,6 +1590,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       for (const object of tweened) gsap.killTweensOf(object);
       for (const own of media) own?.dispose();
       room.dispose();
+      readout?.remove();
       root.remove();
     },
   };
