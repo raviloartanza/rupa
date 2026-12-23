@@ -77,6 +77,7 @@ public/files/<slug>/ ─────┘
 - **Light.** For each playing video a target of 8 by 5 points is drawn from its texture; neighbours, mist, and floor read their colour from it. The floor mirrors the slabs at a quarter of the resolution, blurred. No shadow map: in mode Light shadows are soft quads.
 - **Flight.** The camera moves until the slab covers the window exactly; the theme page then stands under it with the same preview at the same time, and the canvas is left asleep, not thrown away, so the way back is instant. On an address opened directly the canvas is built when the visitor goes back.
 - It draws only when something moves or a video has a new frame, and sleeps when hidden.
+- **It steps down like a scene**, under 45 frames a second (22.5 on a screen held to 30 Hz): pixel ratio 2, 1.5, 1.25, 1; videos on a laptop 6, 5, 4, 4, on a tablet 3, 3, 2, 2, on a phone 1; the mirror goes at the last step. If that does not hold the rate, the grid takes over. Tests set `window.__rupaGraphicsCard` to run it on software WebGL.
 
 ### Previews
 
