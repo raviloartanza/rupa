@@ -160,7 +160,7 @@ test("shows the prompt selected where the clipboard is refused", async ({ page }
   await open(page);
   await dock(page).getByRole("button", { name: "Copy prompt" }).click();
   const sheet = page.getByRole("dialog", { name: "Copy it by hand" });
-  await expect(sheet).toContainText("Your browser would not let us copy. The text is selected: press Ctrl+C.");
+  await expect(sheet).toContainText("Your browser would not let us copy. The text is selected: copy it.");
   const text = sheet.getByRole("textbox");
   await expect(text).toBeFocused();
   const selected = await text.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd));

@@ -366,7 +366,7 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
         {spoken}
       </div>
       <dialog ref={sheet} className="by-hand" aria-label="Copy it by hand" onClose={() => setByHand(undefined)}>
-        <p>Your browser would not let us copy. The text is selected: press Ctrl+C.</p>
+        <p>Your browser would not let us copy. The text is selected: copy it.</p>
         <textarea readOnly value={byHand ?? ""} spellCheck={false} aria-label="The text to copy" />
         <button type="button" className="row" onClick={() => sheet.current?.close()}>
           Close
