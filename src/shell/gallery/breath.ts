@@ -1,5 +1,6 @@
-// When the navbar is open (DESIGN.md, Navbar): on arrival for 4 seconds, while the pointer,
-// the focus, a menu, or the search holds it, and for 900 ms after they let go.
+// When the navbar is open (DESIGN.md, Navbar): on a laptop on arrival for 4 seconds, while the
+// pointer, the focus, a menu, or the search holds it, and for 900 ms after they let go. Where
+// open it would cover the canvas, on a tablet and a phone, it arrives small.
 
 const ARRIVAL = 4000;
 const AFTER = 900;
@@ -7,7 +8,7 @@ const AFTER = 900;
 /** What can hold the navbar open. A drag overrules the first two, never the last two. */
 export type Hold = "near" | "focus" | "menu" | "search";
 
-export function createBreath(changed: (open: boolean) => void) {
+export function createBreath(changed: (open: boolean) => void, small = false) {
   const held = new Set<Hold>();
   let open = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +36,8 @@ export function createBreath(changed: (open: boolean) => void) {
     set(false);
   };
 
-  shrinkIn(ARRIVAL);
+  if (small) set(false);
+  else shrinkIn(ARRIVAL);
 
   return {
     hold(what: Hold, on: boolean) {

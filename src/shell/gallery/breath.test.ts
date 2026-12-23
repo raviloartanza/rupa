@@ -4,9 +4,9 @@ import { createBreath } from "./breath";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-function navbar() {
+function navbar(small = false) {
   const said: boolean[] = [];
-  const breath = createBreath((open) => said.push(open));
+  const breath = createBreath((open) => said.push(open), small);
   return { breath, said, open: () => said.at(-1) ?? true };
 }
 const wait = (ms: number) => vi.advanceTimersByTime(ms);
@@ -17,6 +17,18 @@ describe("the navbar", () => {
     wait(3900);
     expect(open()).toBe(true);
     wait(200);
+    expect(open()).toBe(false);
+  });
+
+  it("arrives small where, open, it would cover the canvas, and opens to what calls it", () => {
+    const { breath, said, open } = navbar(true);
+    expect(said).toEqual([false]);
+    wait(60_000);
+    expect(said).toEqual([false]);
+    breath.open();
+    wait(60_000);
+    expect(open()).toBe(true);
+    breath.close();
     expect(open()).toBe(false);
   });
 

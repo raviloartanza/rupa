@@ -206,10 +206,23 @@ test("gives way to the grid when the graphics are lost", async ({ page }) => {
 test.describe("the navbar", () => {
   const bar = (page: Page) => page.locator(".navbar");
 
-  test("is open on arrival, then draws in, and opens to what calls it", async ({ page }) => {
+  test("is open on arrival on a laptop and small elsewhere, and opens to what calls it", async ({ page }) => {
+    // Every state the bar says it is in, from its first on: an open sheet may not flash by.
+    await page.addInitScript(() => {
+      const said: string[] = ((window as { said?: string[] }).said = []);
+      new MutationObserver(() => {
+        const state = document.querySelector(".navbar")?.getAttribute("data-open");
+        if (state && said.at(-1) !== state) said.push(state);
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-open"] });
+    });
     await page.goto("/");
-    await expect(bar(page)).toHaveAttribute("data-open", "true");
-    await expect(bar(page)).toHaveAttribute("data-open", "false", { timeout: 8_000 });
+    if (laptop(page)) {
+      await expect(bar(page)).toHaveAttribute("data-open", "true");
+      await expect(bar(page)).toHaveAttribute("data-open", "false", { timeout: 8_000 });
+    } else {
+      await expect(bar(page)).toHaveAttribute("data-open", "false");
+      expect(await page.evaluate(() => (window as { said?: string[] }).said)).not.toContain("true");
+    }
     await openBar(page);
     if (laptop(page)) {
       await page.mouse.move(700, 600);

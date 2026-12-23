@@ -27,6 +27,8 @@ import "./gallery.css";
 /** What stands for "not read yet": the server knows neither address, device, nor storage. */
 const SERVER = "server";
 const MARK = "Yours";
+/** A tablet and a phone, where the open navbar is a sheet. */
+const SHEET = "(max-width: 1023px)";
 const DIRECTIONS: Partial<Record<string, Direction>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 /** The longest the grid waits for the panels to fly into its places. */
 const MORPH_AT_MOST = 2500;
@@ -87,7 +89,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   }
 
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
-  const sheet = useMedia("(max-width: 1023px)");
+  const sheet = useMedia(SHEET);
   const dark = useMedia("(prefers-color-scheme: dark)");
   const mode = useMode();
   const lit = mode === "light" || (mode === "system" && !dark);
@@ -134,7 +136,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const following = useRef(false);
 
   useEffect(() => {
-    const made = createBreath(setOpen);
+    // Asked of the window itself: `sheet` still says what the server said.
+    const made = createBreath(setOpen, window.matchMedia(SHEET).matches);
     breath.current = made;
     // Back from a theme the visitor knows what the bar holds, and the room is the thing.
     if (visited()) made.drag();
