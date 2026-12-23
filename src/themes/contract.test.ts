@@ -15,6 +15,7 @@ import { theme as fixture } from "../../tests/fixtures/theme/theme";
 import { buildPattern, markupOf } from "../pattern/build";
 import { homeOf } from "./home";
 import { themes } from ".";
+import { framesOf } from "../../scripts/tour.mts";
 
 const project = new URL("../../", import.meta.url);
 const at = (path: string) => new URL(path, project);
@@ -293,6 +294,21 @@ describe.each(all)("$name", (theme) => {
     const scrolls = theme.tour.flatMap((step) => ("scroll" in step ? [step] : []));
     if (scrolls.length) expect(scrolls.at(-1)!.scroll).toBe(0);
     for (const step of scrolls) expect(step.at + step.over).toBeLessThanOrEqual(end.at);
+  });
+
+  // A press that is not let go before the pointer goes on lands on nothing: the preview then
+  // films a page that did not answer, and only the loop's seam would tell, an hour later.
+  it("lets go of every press of its tour before the pointer goes on", () => {
+    let held = "";
+    const lost = new Set<string>();
+    for (const acts of framesOf(theme.tour, 60, false)) {
+      for (const act of acts) {
+        if (act.kind === "release") held = "";
+        else if (held && (act.kind === "press" || act.kind === "move")) lost.add(held);
+        if (act.kind === "press") held = act.selector;
+      }
+    }
+    expect([...lost]).toEqual([]);
   });
 
   it("makes a prompt with every section, within its size, for every look", () => {
