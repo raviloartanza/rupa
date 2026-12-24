@@ -2,9 +2,9 @@
 
 const WANTED = 45;
 const WINDOW = 1000;
-const SLOW = 2; // slow seconds in a row before a step: one alone is a hitch
-const STEADY = 10; // full-rate seconds in a row before a step is given back
-const FAILS = 2; // after failing this often, a step stays taken
+const SLOW = 2; // one slow second alone is a hitch
+const STEADY = 10; // full-rate seconds before a step is given back
+const FAILS = 2; // failed twice, a step stays
 
 /**
  * `onStep` hears how many of the `steps` are now taken, one more or one fewer each time; `onGiveUp`
@@ -17,7 +17,7 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
   // A screen held to 30 frames a second (a phone saving power) is not a slow device.
   const floor = Math.min(WANTED, refresh * 0.75);
   const full = Math.min(60, refresh) * 0.95;
-  const failed = Array.from({ length: steps }, () => 0);
+  const failed = new Array(steps).fill(0);
   let taken = 0;
   let spent = 0;
   let frames = 0;
@@ -26,12 +26,7 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
   let steady = 0;
   let done = false;
 
-  const move = (to) => {
-    taken = to;
-    slow = steady = 0;
-    waiting = grace;
-    onStep(taken);
-  };
+  const move = (to) => ((taken = to), (slow = steady = 0), (waiting = grace), onStep(taken));
 
   return {
     /** Call once a frame with the time since the last. @param {number} milliseconds */

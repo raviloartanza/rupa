@@ -38,7 +38,7 @@ const { clamp, lerp: mix, smoothstep } = THREE.MathUtils, fade = (from, to, x) =
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const nextFrame = () => new Promise((next) => requestAnimationFrame(next));
-// Any CSS colour, read from one canvas kept in memory: a new one each time takes seconds.
+// One canvas, kept in memory: a new one for every colour takes seconds.
 let paint;
 function colour(value) {
 	paint ??= Object.assign(document.createElement("canvas").getContext("2d", { willReadFrequently: true }), { globalCompositeOperation: "copy" });
@@ -49,7 +49,8 @@ function colour(value) {
 const tiled = (made, data) => Object.assign(made, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, colorSpace: data ? THREE.NoColorSpace : THREE.SRGBColorSpace, needsUpdate: true });
 // `data`: gloss or relief, not colour.
 function painted(width, height, draw, data) {
-	const canvas = Object.assign(document.createElement("canvas"), { width, height }); draw(canvas.getContext("2d"));
+	// Kept in memory: no waiting on the card.
+	const canvas = Object.assign(document.createElement("canvas"), { width, height }); draw(canvas.getContext("2d", { willReadFrequently: true }));
 	return tiled(new THREE.CanvasTexture(canvas), data);
 }
 function travertine(material) {
@@ -135,7 +136,7 @@ export function stage(textures, { lite = false } = {}) {
 		wire: standard({ roughness: 1 }), shadow: new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: "black" }),
 	};
 	travertine(materials.stone); brushed(materials.face);
-	// What is far is soft for nothing: each step of bias reads a picture's half-size copy.
+	// What is far is soft for free: each step of bias reads a half-size copy.
 	const far = positionWorld.z.negate().smoothstep(0.3, 3), soft = (map, by) => texture(map).bias(by);
 	materials.bench.colorNode = saturation(soft(wood, far.mul(3)).rgb.mul(materialColor), 0.66);
 	materials.bench.normalNode = normalMap(soft(grain, far.mul(3)));
@@ -243,19 +244,17 @@ export function light(set) {
 function passes(renderer, set) {
 	const { scene, camera } = set, picture = pass(scene, camera, { samples: 4 });
 	const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
-	const lampAlone = new THREE.Layers(); lampAlone.set(GLOW); emitting.setLayers(lampAlone);
+	emitting.setLayers(Object.assign(new THREE.Layers(), { mask: 1 << GLOW }));
 	const halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
+	// Blurred at a quarter, not a half, each blur is a size up: the same light, laid one lower.
+	halo.setResolutionScale(0.25); halo.bloomTintColors.forEach((tint, i) => tint.setScalar([2, 1, 1, 1, 0][i]));
 	const pipeline = new THREE.RenderPipeline(renderer, vec4(picture.getTextureNode().rgb.add(halo.rgb), 1));
 	return {
 		pipeline,
 		async compile() {
-			await picture.compileAsync(renderer);
-			camera.layers.set(GLOW); await emitting.compileAsync(renderer); camera.layers.set(0);
+			await picture.compileAsync(renderer); camera.layers.set(GLOW); await emitting.compileAsync(renderer); camera.layers.set(0);
 		},
-		// At a quarter each blur is a size up: the same light, laid one lower.
-		use({ glow, samples }) {
-			halo.setResolutionScale(glow);
-			halo.bloomTintColors.forEach((tint, i) => tint.setScalar(glow < 0.5 ? [2, 1, 1, 1, 0][i] : 1));
+		sample(samples) {
 			for (const { options, renderTarget } of [picture, emitting])
 				if (renderTarget.samples !== samples) { options.samples = renderTarget.samples = samples; renderTarget.dispose(); }
 		},
@@ -281,7 +280,7 @@ export async function mount(container, tokens, options = {}) {
 	const set = stage(textures, { lite }), relight = light(set); relight(tokens);
 	const { scene, camera, materials, lamp, head, parts, shades, spot, inner } = set, film = lite ? null : passes(renderer, set);
 
-	const quality = { scale: 1, detail: 1, glow: 0.5, samples: 4 };
+	const quality = { scale: 1, detail: 1, samples: 4 };
 	let width = 1, height = 1, time = 0, frame = 0, began, shadowed, sought;
 	const story = container.closest("[data-story]") ?? container;
 	const screens = [...story.querySelectorAll(":scope > section")];
@@ -293,7 +292,7 @@ export async function mount(container, tokens, options = {}) {
 	const now = { ...first, at: scrolled(), dome: 0, globe: 0, cone: 0, x: 0, y: 0, [first.shade]: 1 };
 	const aim = { x: 0, y: 0, drag: 0 };
 
-	const draw = (seconds) => {
+	const draw = (seconds, shown = true) => {
 		const step = clamp(seconds - time, 0, 0.1), still = calm(), goal = wanted(); time = seconds;
 		const ease = (from, to, tau) => (still || Math.abs(to - from) < 2e-4 ? to : from + (to - from) * (1 - Math.exp(-step / tau)));
 		now.level = ease(now.level, goal.level, 0.19); now.at = ease(now.at, scrolled(), 0.24);
@@ -342,6 +341,7 @@ export async function mount(container, tokens, options = {}) {
 		camera.lookAt(to);
 		camera.setViewOffset(width, height, (0.5 - seenX) * width, (0.5 - seenY) * height, width, height);
 		camera.updateMatrixWorld(); renderer.updateFrame(step);
+		if (!shown) return;
 		if (film) film.pipeline.render();
 		else renderer.render(scene, camera);
 		wait(at);
@@ -369,8 +369,9 @@ export async function mount(container, tokens, options = {}) {
 
 	renderer.domElement.ariaHidden = "true"; size();
 	// One picture a frame goes up to the card.
-	for (const map of textures) { await nextFrame(); renderer.initTexture(map); }
-	await nextFrame();
+	for (const map of textures) { renderer.initTexture(map); await nextFrame(); }
+	// Only what the camera sees compiles ahead, so place it first.
+	draw(time, false); for (const shape of Object.values(shades)) { shape.visible = true; shape.scale.setScalar(1); }
 	await (film ? film.compile() : renderer.compileAsync(scene, camera));
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);
 
@@ -379,20 +380,21 @@ export async function mount(container, tokens, options = {}) {
 	const changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
 	// The blur is in the shadow's own points: as soft at any detail.
-	const apply = () => {
+	const apply = (change) => {
+		Object.assign(quality, change);
 		const { mapSize } = spot.shadow, points = (lite ? 512 : 1024) * quality.detail;
 		if (mapSize.x !== points) {
 			mapSize.setScalar(points); Object.assign(spot.shadow, { radius: (lite ? 5 : 9) * quality.detail, blurSamples: (lite ? 8 : 16) * quality.detail });
 			shadowed = "";
 		}
-		film?.use(quality); again();
+		film?.sample(quality.samples); again();
 	};
 	const give = (change) => {
 		let before;
-		return { take: () => { before = { ...quality }; Object.assign(quality, change); apply(); }, undo: () => { Object.assign(quality, before); apply(); } };
+		return { take: () => apply(change, (before = { ...quality })), undo: () => apply(before) };
 	};
-	// Glow, shadow, pixels, smooth edges; none that would change nothing.
-	const steps = [film && give({ glow: 0.25 }), give({ detail: 0.5 }), ratio() * 0.8 > 1 && give({ scale: 0.8 }), ratio() > 1 && give({ scale: 0 }), film && give({ samples: 0 })];
+	// Shadow, pixels, smooth edges; none that would change nothing.
+	const steps = [give({ detail: 0.5 }), ratio() * 0.8 > 1 && give({ scale: 0.8 }), ratio() > 1 && give({ scale: 0 }), film && give({ samples: 0 })];
 
 	return {
 		steps: steps.filter((step) => !!step),

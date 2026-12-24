@@ -158,11 +158,11 @@ An unlit bulb, what is missing, one action.
 | Soft shadows | `VSMShadowMap` 1024, redrawn on change | 512 |
 | Things resting; light through opal | A soft blob each; wrapped emissive light | The same |
 | Lacquer on metal | `clearcoat` | Lower roughness |
-| Glow of the filament | `bloom()`, the lamp drawn apart | A halo sprite |
+| Glow of the filament | `bloom()` at a quarter size | A halo sprite |
 | Far things soft | `texture().bias()` | The same |
 | Smooth edges | Multisampled passes | `antialias` |
 
-Slow frames give up glow size, shadows, pixels (at least 1 a CSS pixel), then smooth edges.
+Slow frames give up shadows, pixels (at least 1 a CSS pixel), then smooth edges.
 
 ## The scene
 
