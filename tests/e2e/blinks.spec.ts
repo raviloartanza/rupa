@@ -528,3 +528,33 @@ test.describe("light and dark", () => {
     await expect.poll(() => ground(page)).not.toBe(light);
   });
 });
+
+test.describe("between the views", () => {
+  test.beforeEach(({ page }) => test.skip(!laptop(page), "a phone has one view"));
+
+  test("the wide view is cut to the box as it becomes the slab, not painted past it", async ({ page }) => {
+    await page.goto("/themes/fixture?palette=night");
+    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await slow(page);
+    await page.getByRole("group", { name: "Theme dock" }).getByRole("radio", { name: "Mobile" }).check({ force: true });
+    const spreading = () => page.evaluate(() => document.getAnimations().filter((one) => (one.effect as KeyframeEffect).pseudoElement?.includes("theme-stage")).length);
+    await expect.poll(spreading).toBeGreaterThan(0);
+    // Early on, while the old view is still whole: the box is already narrower than the window.
+    await page.evaluate(() =>
+      document.getAnimations().forEach((one) => {
+        if ((one.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")) one.currentTime = 40;
+      }),
+    );
+    // Beside it stands the light ground of the page, not the dark theme that was wide.
+    const shot = await page.screenshot({ clip: { x: 100, y: 450, width: 1, height: 1 } });
+    const red = await page.evaluate(async (png) => {
+      // Not fetched: the page's policy lets nothing be fetched from a data address.
+      const bytes = Uint8Array.from(atob(png), (letter) => letter.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const paper = new OffscreenCanvas(1, 1).getContext("2d")!;
+      paper.drawImage(image, 0, 0);
+      return paper.getImageData(0, 0, 1, 1).data[0];
+    }, shot.toString("base64"));
+    expect(red).toBeGreaterThan(180);
+  });
+});

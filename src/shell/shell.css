@@ -149,6 +149,20 @@
   animation-duration: var(--transition-duration-fly);
   animation-timing-function: var(--ease-travel);
 }
+/* The panel's still gives way to the theme while the box has hardly grown. The still is cut
+   to the box; the theme is shown whole in it, at the scale the still has, where the window
+   is of another shape than the panel. */
+:root[data-crossing="into"]::view-transition-old(theme-stage),
+:root[data-crossing="into"]::view-transition-new(theme-stage) {
+  width: 100%;
+  animation-duration: var(--transition-duration-small);
+}
+:root[data-crossing="into"]::view-transition-old(theme-stage) {
+  overflow: clip;
+}
+:root[data-crossing="into"]::view-transition-new(theme-stage) {
+  object-fit: contain;
+}
 :root[data-crossing]::view-transition-old(root),
 :root[data-crossing]::view-transition-new(root) {
   animation-duration: var(--transition-duration-breathe);

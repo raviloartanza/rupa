@@ -109,6 +109,22 @@
   object-fit: cover;
   object-position: top center;
 }
+/* Between the views the wide one is cut to the box as it changes its shape, or it would be
+   painted past it over the whole window; the slab is shown whole, in its own shape. */
+:root[data-view-to="mobile"]::view-transition-old(theme-stage),
+:root[data-view-to="desktop"]::view-transition-new(theme-stage) {
+  width: 100%;
+  overflow: clip;
+}
+:root[data-view-to="mobile"]::view-transition-new(theme-stage),
+:root[data-view-to="desktop"]::view-transition-old(theme-stage) {
+  width: 100%;
+  object-fit: contain;
+}
+:root[data-view-to]::view-transition-old(theme-stage),
+:root[data-view-to]::view-transition-new(theme-stage) {
+  animation-duration: var(--transition-duration-small);
+}
 
 /* --- The dock --- */
 .dock {

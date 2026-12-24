@@ -344,7 +344,11 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const chooseView = (view: View) => {
     setChosenView(view);
     if (!document.startViewTransition || calm) return setShownView(view);
-    pressThrough(document.startViewTransition(() => flushSync(() => setShownView(view))));
+    // Which way it goes, for the styles (theme-page.css).
+    document.documentElement.dataset.viewTo = view;
+    const switching = document.startViewTransition(() => flushSync(() => setShownView(view)));
+    pressThrough(switching);
+    void switching.finished.finally(() => delete document.documentElement.dataset.viewTo);
   };
   const view: View = phone ? "mobile" : shownView;
   const slab = !phone && shownView === "mobile";
