@@ -30,6 +30,7 @@ export function mount(root) {
 
 	// A closed dialog leaves as an inert, fading copy.
 	const leave = (dialog, { opacity = 1, translate = "none" } = {}) => {
+		over.delete(dialog);
 		const copy = dialog.cloneNode(true);
 		delete copy.dataset.name;
 		Object.assign(copy, { open: true, inert: true }).dataset.leaving = "";
@@ -174,7 +175,7 @@ export function mount(root) {
 				if (oldValue !== null && !target.hidden && target.matches(".message")) fold(target, true);
 			} else if (attributeName === "open") {
 				if (target.matches("dialog:modal")) over.set(target);
-				else if (!target.open && over.has(target)) leave(target, over.get(target)), over.delete(target);
+				else if (!target.open && over.has(target)) leave(target, over.get(target));
 			} else {
 				const group = target.closest("[data-marked]");
 				if (group) lay(group);

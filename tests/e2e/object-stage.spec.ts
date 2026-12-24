@@ -497,7 +497,13 @@ test.describe("nothing blinks", () => {
       )
       .toBeLessThan(12);
     expect(await place(), "opened").toEqual(before);
-    await page.keyboard.press("Escape");
+    // The close is told late: until then too, the column is as long as it was, or the page jumps.
+    const grown = await dialog.evaluate((element: HTMLDialogElement) => {
+      const column = element.parentElement!, long = column.offsetHeight;
+      element.close();
+      return column.offsetHeight - long;
+    });
+    expect(grown, "while shutting").toBe(0);
     await expect(page.locator(`${room("dialog")} dialog[open]:not(:modal)`)).toBeVisible();
     expect(await place(), "shut").toEqual(before);
   });

@@ -66,6 +66,7 @@ function wire() {
       if (!button || !dialog?.open || dialog.matches(":modal")) return;
       const stack = button.parentElement!, from = dialog.getBoundingClientRect(); // before its place is padded
       stack.style.paddingTop = `${dialog.offsetHeight + parseFloat(getComputedStyle(stack).rowGap)}px`;
+      stack.dataset.away = "";
       requestAnimationFrame(() => travel(dialog, from)); // before the first picture of it over the page
     },
     { signal, capture: true },
@@ -79,6 +80,7 @@ function wire() {
       if (dialog.dataset.name !== "ticket" || dialog.open) return;
       dialog.open = true;
       dialog.parentElement!.style.paddingTop = "";
+      delete dialog.parentElement!.dataset.away;
     },
     { signal, capture: true },
   );
