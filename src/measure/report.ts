@@ -1,0 +1,88 @@
+// What a run is told as: the rows of the table and the text that is copied, from one source.
+import { longest, type Frame, type Spread } from "./figures";
+
+export type Row = {
+  name: string;
+  /** The canvas in device pixels. */
+  canvas: string;
+  rate?: number;
+  frame?: Spread;
+  gpu?: Spread;
+  /** The time of one drawing from several a frame, where the graphics card cannot be timed. */
+  drawing?: { ms: number; under: boolean };
+  /** Draw calls of one drawing, which show that a switch took effect. */
+  calls?: number;
+  standIn?: boolean;
+  note?: string;
+  failed?: string;
+};
+
+export type Visit =
+  | { none: string }
+  | {
+      /** Milliseconds from opening the page to the first frame, and of them the building. */
+      first: number;
+      built: number;
+      /** Each step the judge took: when after the first frame, and the rate that made it. */
+      steps: { step: number; at: number; rate: number }[];
+      rates: { rate: number; step: number }[];
+      frames: Frame[];
+      watched: number;
+      /** Long blocks of the main thread since the page opened, where the browser tells. */
+      blocks?: Frame[];
+    };
+
+/** `unmeasured` says why there are no rows, where there are none. */
+export type Report = { title: string; device: [string, string][]; visit: string[]; rows: Row[]; unmeasured?: string; notes: string[] };
+
+const seconds = (ms: number) => (ms / 1000).toFixed(1);
+const figures = (spread: Spread | undefined) => (spread ? `${spread.median.toFixed(1)} / ${spread.worst.toFixed(1)}` : "-");
+const times = (frames: Frame[]) => frames.map(({ at, ms }) => `${Math.round(ms)} ms at ${seconds(at)} s`).join(", ");
+
+export function cells(row: Row) {
+  const drawn = row.drawing && `${row.drawing.under ? "under " : ""}${row.drawing.ms.toFixed(1)} by 4 drawings`;
+  return { rate: row.rate === undefined ? "-" : String(Math.round(row.rate)), frame: figures(row.frame), gpu: row.gpu ? figures(row.gpu) : (drawn ?? "-") };
+}
+
+export function visitLines(visit: Visit): string[] {
+  if ("none" in visit) return [visit.none];
+  const slow = visit.frames.filter((frame) => frame.ms > 50).length;
+  return [
+    `First frame: ${seconds(visit.first)} s after opening the page (the scene took ${seconds(visit.built)} s to build)`,
+    ...(visit.steps.length
+      ? visit.steps.map(({ step, at, rate }) => `Step ${step} taken ${seconds(at)} s after the first frame, at ${Math.round(rate)} frames a second`)
+      : ["No step was taken"]),
+    `Frames a second, each second the judge counted: ${visit.rates.map(({ rate, step }) => `${Math.round(rate)} (step ${step})`).join(", ") || "none"}`,
+    `Longest frames in the first ${Math.round(visit.watched / 1000)} s: ${times(longest(visit.frames, 5)) || "none"}`,
+    `Frames over 50 ms: ${slow} of ${visit.frames.length} in ${Math.round(visit.watched / 1000)} s`,
+    ...(visit.blocks ? [`Longest blocks of the main thread since the page opened: ${times(longest(visit.blocks, 3)) || "none over 50 ms"}`] : []),
+  ];
+}
+
+export const HEADINGS = ["Scene at rest in the hero", "Canvas", "Frames a second", "Frame ms (middle / worst 1 in 20)", "Graphics card ms (middle / worst 1 in 20)", "Draw calls"];
+
+export const rowName = (row: Row) => (row.standIn ? `${row.name} (stand-in)` : row.name);
+
+function line(row: Row) {
+  if (row.failed) return `${rowName(row)} | not measured: ${row.failed}`;
+  const { rate, frame, gpu } = cells(row);
+  return [rowName(row), row.canvas, rate, frame, gpu, row.calls ?? "-", ...(row.note ? [row.note] : [])].join(" | ");
+}
+
+export function asText({ title, device, visit, rows, unmeasured, notes }: Report): string {
+  return [
+    `Rupa scene measure: ${title}`,
+    "",
+    "DEVICE",
+    ...device.map(([name, value]) => `${name}: ${value}`),
+    "",
+    "WHAT A VISITOR GETS (started as on the real page, the judge at work)",
+    ...visit,
+    "",
+    "WHAT COSTS WHAT",
+    ...(unmeasured ? [`Not measured: ${unmeasured}`] : [HEADINGS.join(" | "), ...rows.map(line)]),
+    "",
+    "NOTES",
+    ...notes,
+  ].join("\n");
+}

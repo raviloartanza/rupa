@@ -5,6 +5,9 @@
 
 const onStaging = (host: string) => host.startsWith("staging-");
 
+/** Whether this address asks for the measuring page of a frame (src/measure/): on a staging address only. */
+export const measuring = (host: string, search: string) => onStaging(host) && new URLSearchParams(search).has("measure");
+
 // The top left corner is under no dock, navbar, or name of the floor. It is read on any ground.
 const CORNER = "position:fixed;left:4px;top:2px;z-index:2147483647;padding:0 4px;border-radius:3px;background:#000b;color:#fff;font:11px/14px ui-monospace,monospace;pointer-events:none";
 

@@ -1,0 +1,400 @@
+// The measuring page of a frame (/frame/<slug>?measure, on a staging address only). It first
+// starts the scene as the real page does and watches the judge of the frame rate; then it
+// draws the scene at rest, one row after another, each with one thing changed from outside.
+// Nothing is sent anywhere. Only that page loads this.
+import { drawnInSoftware, thisDevice } from "../frame/capability.js";
+import { readTokens, startScene } from "../frame/start-scene.js";
+import type { Scene, SceneModule } from "../themes/modules";
+import { rateOf, spoiled, spread, type Surroundings } from "./figures";
+import { createPanel } from "./panel";
+import { plan, type Config, type Found } from "./plan";
+import { deviceOf, holdShadows, reach, shadowsOf, type Device } from "./probe";
+import { asText, visitLines, type Report, type Row, type Visit } from "./report";
+
+/** How long each part lasts, in milliseconds and frames. */
+export type Pace = {
+  /** Left out after a change, while the drawing settles: at least this long and this many frames. */
+  settle: number;
+  settleFrames: number;
+  /** Counted: at least this long and this many frames. */
+  length: number;
+  lengthFrames: number;
+  /** How long the first start is watched. */
+  watch: number;
+  /** Frames a lamp that turned is given to come home. */
+  home: number;
+};
+const PACE: Pace = { settle: 500, settleFrames: 8, length: 1500, lengthFrames: 10, watch: 10_000, home: 20 };
+
+declare global {
+  interface Window {
+    /** A shorter pace, for the tests. */
+    rupaMeasure?: Partial<Pace>;
+  }
+}
+
+/** A frame that took this much over the screen's own time still counts as keeping to it. */
+const AT_LIMIT = 1.15;
+
+const LOST = "The graphics device was lost";
+
+type Probe = ReturnType<typeof reach>;
+
+/** The promise, or the reason of the halt if that comes first: a hidden tab draws no frame. */
+function unlessHalted<T>(promise: Promise<T>, halt: AbortSignal): Promise<T> {
+  return new Promise((done, fail) => {
+    const stop = () => fail(new Error(String(halt.reason)));
+    if (halt.aborted) return stop();
+    halt.addEventListener("abort", stop, { once: true });
+    promise.then(done, fail).finally(() => halt.removeEventListener("abort", stop));
+  });
+}
+
+const nextFrame = () => new Promise<number>((done) => requestAnimationFrame(done));
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Calls `draw` once a frame and returns the time each counted frame took. */
+async function sample(pace: Omit<Pace, "watch" | "home">, halt: AbortSignal, draw: (counted: boolean) => void) {
+  const gaps: number[] = [];
+  let began: number | undefined;
+  let counting: number | undefined;
+  let last = 0;
+  for (let frames = 0; ; frames++) {
+    const now = await unlessHalted(nextFrame(), halt);
+    began ??= now;
+    if (counting !== undefined) gaps.push(now - last);
+    last = now;
+    if (counting === undefined && frames >= pace.settleFrames && now - began >= pace.settle) counting = now;
+    if (counting !== undefined && gaps.length >= pace.lengthFrames && now - counting >= pace.length) return gaps;
+    draw(counting !== undefined);
+  }
+}
+
+const surroundings = (container: HTMLElement): Surroundings => ({
+  hidden: document.visibilityState === "hidden",
+  width: container.clientWidth,
+  height: container.clientHeight,
+  ratio: window.devicePixelRatio,
+  scrolled: window.scrollY,
+});
+
+const matches = (query: string) => window.matchMedia(query).matches;
+const savesData = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** Why the real page would show the still here. */
+function refusal() {
+  if (savesData()) return "data saver is on";
+  if (matches("(forced-colors: active)")) return "the system forces its colours";
+  return "this browser draws WebGL in software, or not at all";
+}
+
+/** The scene started as the real page starts it, with the judge at work, and watched. */
+async function visitor(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, watch: number, halt: AbortSignal): Promise<Visit> {
+  if (matches("(prefers-reduced-motion: reduce)")) return { none: "Reduced motion is on: the real page draws one still frame here and judges nothing." };
+  if (!thisDevice()) return { none: `The real page shows the still here and starts no scene: ${refusal()}.` };
+
+  const blocks: { at: number; ms: number }[] = [];
+  const tells = globalThis.PerformanceObserver?.supportedEntryTypes?.includes("longtask");
+  const listening = tells ? new PerformanceObserver((list) => blocks.push(...list.getEntries().map((entry) => ({ at: entry.startTime, ms: entry.duration })))) : undefined;
+  listening?.observe({ type: "longtask", buffered: true });
+
+  const taken: { step: number; when: number; rate: number }[] = [];
+  const rates: { rate: number; step: number }[] = [];
+  let built = 0;
+  let last = 0;
+  let failure = "it gave no reason";
+  let card: Device | undefined;
+  const watched = async (): Promise<SceneModule> => {
+    const code = await load();
+    return {
+      ...code,
+      mount: async (...args) => {
+        const began = performance.now();
+        const scene = await code.mount(...args).catch((error) => {
+          failure = String(error);
+          throw error;
+        });
+        built = performance.now() - began;
+        card = probe.seen.renderer && deviceOf(probe.seen.renderer);
+        scene.steps = scene.steps?.map((take, i) => () => {
+          taken.push({ step: i + 1, when: performance.now(), rate: last });
+          take();
+        });
+        return scene;
+      },
+    };
+  };
+  const view = startScene(container, watched, {
+    files,
+    onRate: (rate, step) => {
+      last = rate;
+      rates.push({ rate, step });
+    },
+  });
+  try {
+    if (!(await unlessHalted(view.ready, halt))) return { none: `No scene started: ${failure}` };
+    const start = await unlessHalted(nextFrame(), halt);
+    const first = performance.now();
+    const frames: { at: number; ms: number }[] = [];
+    for (let before = start; before - start < watch; ) {
+      const now = await unlessHalted(nextFrame(), halt);
+      frames.push({ at: before - start, ms: now - before });
+      before = now;
+    }
+    if (card?.lost()) return { none: `${LOST} while the scene was watched: there is nothing to tell of this start.` };
+    return { first, built, steps: taken.map(({ step, when, rate }) => ({ step, at: when - first, rate })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
+  } finally {
+    listening?.disconnect();
+    view.dispose();
+  }
+}
+
+/** The name WebGL gives for the graphics card. */
+function webglName() {
+  const context = document.createElement("canvas").getContext("webgl2", { powerPreference: "high-performance" });
+  if (!context) return "no WebGL 2";
+  const known = context.getExtension("WEBGL_debug_renderer_info");
+  const name = String(context.getParameter(known ? known.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+  context.getExtension("WEBGL_lose_context")?.loseContext();
+  return name;
+}
+
+/** What the rows found of the scene's own drawing. */
+type Drawing = { drawn: string; card: Device | undefined; ratio: number; canvas: string };
+
+async function describeDevice(scene: Drawing | undefined, idle: number): Promise<[string, string][]> {
+  type Battery = { charging: boolean; level: number };
+  const nav = navigator as Navigator & { getBattery?: () => Promise<Battery>; deviceMemory?: number };
+  const battery = await nav.getBattery?.().catch(() => undefined);
+  const adapter = scene?.card?.adapter;
+  const onOff = (on: boolean) => (on ? "on" : "off");
+  return [
+    ...(adapter ? [["Graphics card, as WebGPU names it", [adapter.vendor, adapter.architecture, adapter.description, adapter.isFallbackAdapter ? "software fallback" : ""].filter(Boolean).join(" / ") || "not named"] as [string, string]] : []),
+    ["Graphics card, as WebGL names it", webglName()],
+    ...(scene ? [["Scene drawn with", scene.drawn], ["Graphics card timing", scene.card?.timer ? "yes" : "not available here"]] as [string, string][] : []),
+    ["Screen frame rate, with nothing drawing", `${Math.round(idle)} a second`],
+    ["Screen", `${window.screen.width}x${window.screen.height}, pixel ratio ${window.devicePixelRatio}`],
+    ["Window", `${window.innerWidth}x${window.innerHeight}, ${Math.round(window.innerWidth * window.devicePixelRatio)}x${Math.round(window.innerHeight * window.devicePixelRatio)} device pixels`],
+    ...(scene ? [["Scene canvas at step 0", `${scene.canvas} device pixels, pixel ratio ${Math.round(scene.ratio * 100) / 100}`]] as [string, string][] : []),
+    ["Pointer", `${matches("(pointer: coarse)") ? "touch" : "mouse or trackpad"}, ${navigator.maxTouchPoints} touch points`],
+    ["Form of the scene", matches("(max-width: 767px)") ? "lite (window under 768 px)" : "full"],
+    ["Processor threads", String(navigator.hardwareConcurrency ?? "not told")],
+    ["Memory", nav.deviceMemory ? `${nav.deviceMemory} GB or more` : "not told"],
+    ["Battery", battery ? `${battery.charging ? "charging" : "on battery"}, ${Math.round(battery.level * 100)}%` : "this browser does not say"],
+    ["Held by a power saver", idle < 35 ? "likely: the page gets about 30 frames a second with nothing drawing" : "no sign in the frame rate (a saver that only slows the graphics card cannot be seen from a page)"],
+    ["Data saver, reduced motion, forced colours", `${onOff(savesData())}, ${onOff(matches("(prefers-reduced-motion: reduce)"))}, ${onOff(matches("(forced-colors: active)"))}`],
+    ["Browser", navigator.userAgent],
+  ];
+}
+
+/** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken. */
+async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, progress: (done: number, what: string) => void) {
+  let scene: Scene | undefined;
+  let card: Device | undefined;
+  let clock = 0;
+  const canvas = () => container.querySelector("canvas");
+  const size = () => (canvas() ? `${canvas()!.width}x${canvas()!.height}` : "no canvas");
+  // Each drawing is the next sixtieth of a second, whatever the screen: what moves, moves in every one.
+  const draw = (turning?: boolean) => {
+    clock += 1 / 60;
+    if (turning) container.dataset.turn = String(Math.sin(clock * 2) * 0.8);
+    scene!.seek(clock);
+  };
+
+  try {
+    const code = await unlessHalted(load(), halt);
+    const build = async () => {
+      probe.seen.renderer = undefined;
+      const made = code.mount(container, readTokens(code.tokenNames), { files });
+      // A run that stops while a scene is being built still takes it down once it is there.
+      made.then((late) => halt.aborted && late.dispose(), () => {});
+      scene = await unlessHalted(made, halt);
+      card = probe.seen.renderer && deviceOf(probe.seen.renderer);
+      // The first frames: the size settles, and each pass shows itself.
+      await sample({ settle: 0, settleFrames: 0, length: 0, lengthFrames: 3 }, halt, () => draw());
+    };
+    await build();
+
+    const { renderer } = probe.seen;
+    const element = canvas();
+    const ratio = renderer?.getPixelRatio() ?? (element?.clientWidth ? element.width / element.clientWidth : 1);
+    const drawn = card ? (card.isWebGPU ? "WebGPU" : "WebGL 2") : element?.getContext("webgl2") ? "WebGL 2" : "not known";
+    const device = { drawn, card, ratio, canvas: size() };
+    const found: Found = {
+      ratio,
+      screen: window.devicePixelRatio,
+      renderer: !!renderer,
+      passes: probe.seen.passes,
+      dof: probe.seen.dof,
+      bloom: probe.seen.bloom,
+      samples: renderer?.samples ?? 0,
+      shadows: shadowsOf(probe.seen.scene).length > 0,
+      turns: "turn" in container.dataset,
+      calm: matches("(prefers-reduced-motion: reduce)"),
+      steps: scene!.steps?.length ?? 0,
+      timer: !!card?.timer,
+    };
+
+    const measureRow = async (config: Config): Promise<Row> => {
+      if (config.fresh) {
+        scene?.dispose();
+        scene = undefined;
+        Object.assign(probe.switches, found.passes ? { passSamples: config.fresh.samples } : { screenSamples: config.fresh.samples });
+        await build();
+      }
+      // What is still queued from the row before would be timed as this row's.
+      await unlessHalted(card?.drain() ?? Promise.resolve(), halt);
+      // A lost device draws nothing, fast: no figure of it is worth anything.
+      const hollow = (): Row => ({ name: config.name, canvas: "", standIn: !!config.standIn, failed: LOST.toLowerCase() });
+      if (card?.lost()) return hollow();
+      const renderer = probe.seen.renderer;
+      const timer = card?.timer;
+      Object.assign(probe.switches, { off: config.off, direct: config.direct });
+      if (config.ratio) renderer!.setPixelRatio(config.ratio);
+      const turn = container.dataset.turn;
+      const release = config.oldShadow ? holdShadows(shadowsOf(probe.seen.scene)) : undefined;
+      if (config.steps) scene!.steps!.forEach((take) => take());
+
+      const errors = card?.errors() ?? 0;
+      const times: number[] = [];
+      const pending: Promise<void>[] = [];
+      let calls: number | undefined;
+      const frames = (draws: number, shorter = 1) =>
+        sample({ ...pace, settle: pace.settle * shorter, length: pace.length * shorter }, halt, (counted) => {
+          const timed = counted ? timer : undefined;
+          timed?.begin();
+          try {
+            for (let i = 0; i < draws; i++) draw(config.turning);
+          } finally {
+            if (timed) pending.push(timed.end().then((time) => void (time && times.push(time.delta))));
+          }
+          const counts = probe.seen.renderer?.info.render;
+          if (counted && counts) calls = Math.round(counts.drawCalls);
+        });
+
+      try {
+        const gaps = await frames(config.draws ?? 1);
+        // The card's figures are read back a few frames late.
+        if (timer) {
+          await sample({ settle: 0, settleFrames: 0, length: 0, lengthFrames: 5 }, halt, () => draw(config.turning));
+          await unlessHalted(Promise.race([Promise.all(pending), sleep(1000)]), halt);
+        }
+        const frame = spread(gaps);
+        // Without a timer, a row at the screen's own rate hides its cost: several drawings a frame show it.
+        let drawing: Row["drawing"];
+        const interval = 1000 / idle;
+        if (!timer && frame && frame.median <= interval * AT_LIMIT) {
+          const four = spread(await frames(4, 0.5))!.median;
+          drawing = { ms: four / 4, under: four <= interval * AT_LIMIT };
+        }
+        if (card?.lost()) return hollow();
+        return {
+          name: config.name,
+          canvas: size(),
+          rate: rateOf(gaps),
+          frame,
+          gpu: spread(times),
+          drawing,
+          calls,
+          standIn: !!config.standIn,
+          note: (card?.errors() ?? 0) > errors ? "drawn with errors: trust no figure here" : undefined,
+        };
+      } finally {
+        // Whether or not the row gave figures, the next one starts from the shipped scene.
+        release?.();
+        if (config.ratio) renderer!.setPixelRatio(ratio);
+        Object.assign(probe.switches, { off: undefined, direct: false });
+        if (config.turning) {
+          // Home again before the next row, or its shadow would still be redrawn: a tenth of a
+          // second of the scene's time a frame.
+          container.dataset.turn = turn;
+          await sample({ settle: 0, settleFrames: 0, length: 0, lengthFrames: pace.home }, halt, () => scene!.seek((clock += 0.1)));
+        }
+      }
+    };
+
+    const list = plan(found);
+    const rows: Row[] = [];
+    for (const [i, config] of list.entries()) {
+      progress(i / list.length, `${i + 1} of ${list.length}: ${config.name}`);
+      try {
+        rows.push(await measureRow(config));
+      } catch (error) {
+        if (halt.aborted) throw error;
+        console.error(error);
+        rows.push({ name: config.name, canvas: "", standIn: !!config.standIn, failed: String(error) });
+      }
+    }
+    return { rows, device, standIns: list.filter((config) => config.standIn) };
+  } finally {
+    scene?.dispose();
+  }
+}
+
+function explain(idle: number, timed: boolean, standIns: Config[]) {
+  return [
+    "Each row is the shipped scene, drawn by its own code, with one thing changed from outside. A pass that is switched off is not drawn; its last picture is still read, at the same cost.",
+    ...standIns.map((config) => `${config.name} (stand-in): ${config.standIn}.`),
+    `Frames a second stop at the screen's own rate, here about ${Math.round(idle)}. A row at that rate may have room to spare.`,
+    timed
+      ? "Card ms runs from the start of the first pass to the end of the last. A graphics card with little to do slows itself down, so a light row can read higher than at full speed. Browsers round the figure."
+      : "This browser cannot time the graphics card. A row that reached the screen's rate was drawn again 4 times a frame: its time is that frame time divided by 4, the processor's share included.",
+    "This is the frame alone: the theme's page around it, its dock, and its preview video are not running.",
+    "The first frame is timed from the opening of this page: what the browser already holds from an earlier run makes it come sooner.",
+  ];
+}
+
+export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal }: { slug: string; files: string; signal: AbortSignal }) {
+  if (signal.aborted) return;
+  const panel = createPanel();
+  signal.addEventListener("abort", () => panel.remove());
+  if (!container || !load) return panel.stopped("Nothing to measure", "This theme has no scene.");
+
+  const pace = { ...PACE, ...window.rupaMeasure };
+  // The page stays where it is, as the camera follows the scroll.
+  history.scrollRestoration = "manual";
+  document.documentElement.style.overflow = "hidden";
+  window.scrollTo(0, 0);
+
+  const halt = new AbortController();
+  const start = surroundings(container);
+  const check = () => {
+    const why = spoiled(start, surroundings(container));
+    if (why) halt.abort(why);
+  };
+  for (const [target, type] of [[document, "visibilitychange"], [window, "resize"], [window, "scroll"]] as const) target.addEventListener(type, check, { signal: halt.signal });
+  signal.addEventListener("abort", () => halt.abort("The page was left."), { once: true });
+  check();
+
+  const probe = reach();
+  try {
+    panel.progress(0, "Starting the scene as a visitor gets it, and watching it for 10 seconds.");
+    const visit = await unlessHalted(visitor(container, load, files, probe, pace.watch, halt.signal), halt.signal);
+    panel.progress(0.3, "Reading the screen's own frame rate.");
+    const idle = 1000 / spread(await sample({ ...pace, settleFrames: 2, length: pace.length / 2 }, halt.signal, () => {}))!.median;
+    // Drawn by the processor, a row would take minutes and tell nothing but that.
+    const software = drawnInSoftware(webglName());
+    const { rows, device, standIns } = software
+      ? { rows: [], device: undefined, standIns: [] }
+      : await measureRows(container, load, files, probe, pace, idle, halt.signal, (done, what) => panel.progress(0.3 + done * 0.7, what));
+    const report: Report = {
+      title: `${slug}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
+      device: await describeDevice(device, idle),
+      visit: visitLines(visit),
+      rows,
+      unmeasured: software ? "this browser draws in software, so no graphics card is at work here. Check that hardware acceleration is on, then measure again." : undefined,
+      notes: software ? [] : explain(idle, !!device?.card?.timer, standIns),
+    };
+    if (!halt.signal.aborted) panel.results(report, asText(report));
+  } catch (error) {
+    if (signal.aborted) return;
+    if (halt.signal.aborted) panel.spoiled(String(halt.signal.reason));
+    else {
+      console.error(error);
+      panel.stopped("The run stopped", String(error));
+    }
+  } finally {
+    halt.abort("The run is over.");
+    probe.restore();
+  }
+}

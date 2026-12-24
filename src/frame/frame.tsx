@@ -11,7 +11,7 @@ import { readToFrame, sentBy, type FromFrame } from "../engine/messages";
 import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
-import { meter } from "../meter";
+import { measuring, meter } from "../meter";
 import { heldClock, type Clock } from "./clock";
 import { startScene } from "./start-scene";
 
@@ -69,7 +69,10 @@ function live(theme: Theme) {
   // The still is in place; the scene follows by itself where the device can draw it. What
   // starts it is what every prompt with a scene carries.
   const container = document.querySelector<HTMLElement>("[data-scene]");
-  if (container && loadScene) {
+  if (measuring(window.location.hostname, window.location.search)) {
+    // On a staging address the measuring page starts the scene itself; nothing else loads it.
+    void import("../measure/run").then(({ measure }) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal }));
+  } else if (container && loadScene) {
     view = startScene(container, loadScene, { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
     view.rest(held);
   }
