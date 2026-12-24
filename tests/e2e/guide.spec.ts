@@ -22,6 +22,32 @@ for (const { slug, name } of [fixture, ...themes]) {
       await expect(link).toBeInViewport();
     });
 
+    // Rooms out of sight are only estimated in height, and are drawn on the way past: a jump
+    // must come to rest at its room, not where the room was when the jump set off.
+    test("comes to a room from the page's end", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      /** The place the page comes to rest at: unmoved for a whole second. */
+      const rest = () =>
+        page.evaluate(
+          () =>
+            new Promise<number>((done) => {
+              let last = -1, still = 0;
+              const look = setInterval(() => {
+                still = scrollY === last ? still + 1 : 0;
+                last = scrollY;
+                if (still === 10) done((clearInterval(look), last));
+              }, 100);
+            }),
+        );
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const end = await rest();
+      await page.getByRole("navigation", { name: "Contents of the guide" }).getByRole("link", { name: "Typography" }).evaluate((link: HTMLAnchorElement) => link.click());
+      await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(end);
+      await rest();
+      const off = await page.locator("#guide-typography").evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
+      expect(Math.abs(off)).toBeLessThan(4);
+    });
+
     test("plays a motion again on the large example", async ({ page }) => {
       const room = page.locator("#guide-button");
       const moved = room.locator(".room-stage [data-state]");

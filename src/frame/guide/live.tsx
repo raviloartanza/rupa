@@ -62,6 +62,20 @@ function live(guide: HTMLElement) {
   );
   for (const place of places) watch.observe(place);
 
+  // --- Jumps. A smooth one aims at where its room was when it set off, and rooms drawn on the
+  // way move it: a jump into the guide is made at once. The rest of the page keeps the theme's
+  // own scrolling. The browser scrolls to the link's target once the next frame is laid out,
+  // so the theme's scrolling is given back a frame after that.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!(event.target as Element).closest('a[href^="#guide"]')) return;
+      root.style.scrollBehavior = "auto";
+      requestAnimationFrame(() => requestAnimationFrame(() => root.style.removeProperty("scroll-behavior")));
+    },
+    { signal },
+  );
+
   // --- "Play again": the acts of one button, on its own stage; a second press starts over.
   const playing = new Map<Element, number[]>();
   const act = (stage: Element, what: Act) => {
