@@ -92,7 +92,7 @@ test("works the controls of Object Stage", async ({ page }) => {
   await expect(page.locator("dialog[data-leaving]")).toHaveCount(0);
 
   const second = room("accordion").locator("details").nth(1);
-  const unfolded = () => second.evaluate((details) => details.offsetHeight - details.querySelector("summary")!.offsetHeight);
+  const unfolded = () => second.evaluate((details: HTMLElement) => details.offsetHeight - details.querySelector("summary")!.offsetHeight);
   await second.locator("summary").click();
   await expect.poll(unfolded).toBeGreaterThan(20);
   await second.locator("summary").click();
