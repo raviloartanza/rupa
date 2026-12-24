@@ -32,11 +32,17 @@ export function useSlide(root: RefObject<HTMLElement | null>, items: string) {
       const still = now !== wide || isReduced();
       wide = now;
       for (const item of box.querySelectorAll<HTMLElement>(items)) {
+        // What stands nowhere has no place to come from, and a menu of the bar is no item of
+        // it: it lies over the page, where it was put.
+        if (!item.offsetWidth || item.popover !== null) {
+          seen.delete(item);
+          continue;
+        }
         const { x, y } = placeOf(item, box);
         const last = seen.get(item);
         if (last && last.x === x && last.y === y) continue;
         const next: Seen = { x, y, dx: 0, dy: 0 };
-        if (last && !still && item.offsetWidth) {
+        if (last && !still) {
           // What is left of a slide that is under way, from which this one goes on.
           const left = last.slide?.playState === "running" ? 1 - (last.slide.effect!.getComputedTiming().progress ?? 1) : 0;
           [next.dx, next.dy] = [last.x + last.dx * left - x, last.y + last.dy * left - y];

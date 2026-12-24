@@ -81,7 +81,11 @@ function run() {
     stop(element);
     own = boxOf(element);
     const from = opening.was ?? left?.was ?? sourceOf(element) ?? own;
-    const appear = left ? [{ opacity: opening.opacity }, { opacity: 1 }] : [{ opacity: opening.opacity }, { opacity: 1, offset: 0.6 }, { opacity: 1 }];
+    // Taking another's place, it covers it in a short stretch of the way: faded in over the
+    // whole of it, the words of both would be read through each other for as long.
+    const appear = left
+      ? [{ opacity: opening.opacity }, { opacity: opening.opacity, offset: 0.2 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }]
+      : [{ opacity: opening.opacity }, { opacity: 1, offset: 0.6 }, { opacity: 1 }];
     shift(element, from, own, appear, isLarge(own));
   }
   for (const { element, was, opacity } of closing) {

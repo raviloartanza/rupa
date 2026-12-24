@@ -501,6 +501,16 @@ test.describe("light and dark", () => {
     await expect.poll(() => ground(page)).toBe(light);
   });
 
+  test("the menu of modes stays where it was opened as the bar changes", async ({ page }) => {
+    await switches(page);
+    const menu = page.locator("#mode-menu");
+    const was = (await menu.boundingBox())!;
+    await slow(page);
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    near((await menu.boundingBox())!, was);
+  });
+
   test("a third press sends it forward again", async ({ page }) => {
     await switches(page);
     const light = await ground(page);
