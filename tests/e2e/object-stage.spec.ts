@@ -568,6 +568,30 @@ test.describe("nothing blinks", () => {
     expect(lit.leaving).toBeLessThanOrEqual(lit.was);
   });
 
+  // A late frame puts two clocks apart, and the words must not go by one of their own.
+  test("keeps the words of a fold in sight until it has shut, however long that takes", async ({ page }) => {
+    const second = `${room("accordion")} details:nth-child(2)`;
+    await page.locator(`${second} summary`).click();
+    await expect(page.locator(second)).toHaveAttribute("open", "");
+    await page.waitForTimeout(800);
+    const seen = await page.evaluate(async (second) => {
+      const details = document.querySelector<HTMLElement>(second)!, words = details.querySelector("p")!;
+      const sight = () => getComputedStyle(words).visibility, frame = () => new Promise(requestAnimationFrame);
+      details.querySelector("summary")!.click();
+      await frame();
+      // Held where it stands for longer than it takes to shut.
+      const [fold] = details.getAnimations();
+      fold.pause();
+      await new Promise((done) => setTimeout(done, 1000));
+      const held = sight();
+      fold.finish();
+      await frame();
+      await frame();
+      return [held, sight()];
+    }, second);
+    expect(seen).toEqual(["visible", "hidden"]);
+  });
+
   test("runs a height where the browser cannot size to auto", async ({ page }) => {
     // Firefox and Safari have no `interpolate-size`: this takes it from this one too.
     await page.addStyleTag({ content: ".accordion { interpolate-size: numeric-only !important; }" });

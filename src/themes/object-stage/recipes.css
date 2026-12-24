@@ -311,7 +311,8 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .accordion details > :not(summary) { padding: 0 var(--space-2xl) var(--space-lg) 0; color: var(--color-ink-soft); }
 /* Drawn when shut: not every engine times what it skips. */
 .menu::details-content, .accordion details::details-content { content-visibility: visible; }
-.accordion details:not([open]) > :not(summary) { position: absolute; width: 100%; visibility: hidden; scale: 0; transition: visibility var(--duration-move), scale 0s var(--duration-move); }
+.accordion details:not([open]) > :not(summary) { position: absolute; width: 100%; }
+.accordion details:not([open], [data-shutting]) > :not(summary) { visibility: hidden; scale: 0; }
 
 .menu { position: relative; display: inline-block; }
 .menu > summary {
