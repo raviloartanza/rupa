@@ -120,6 +120,29 @@ async function changed(one: Buffer, other: Buffer) {
   return pixels;
 }
 
+// Whatever glows goes out with the lamp; the pointer is still answered.
+test("answers the pointer with the lamp off", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "a pointer that hovers");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("[data-dimmer]").first().fill("0");
+  const silent: string[] = [];
+  for (const selector of [
+    ".bar .button",
+    ".step-first .round",
+    "#guide-list > .room-stage .entry:not([aria-current])",
+    "#guide-table > .room-stage tbody tr:not([aria-current])",
+    "#guide-tooltip > .room-stage .round",
+  ]) {
+    const control = page.locator(selector).first();
+    await control.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const rest = await control.screenshot({ animations: "disabled" });
+    await control.hover();
+    if ((await changed(rest, await control.screenshot({ animations: "disabled" }))) < 30) silent.push(selector);
+  }
+  expect(silent).toEqual([]);
+});
+
 // Forced colours take away backgrounds and shadows, which is what these states are drawn with.
 test("shows what is set and chosen when the system forces its colours", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "the system's colours are the same at every size");

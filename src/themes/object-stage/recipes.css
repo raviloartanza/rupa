@@ -1,4 +1,4 @@
-/* --level (0 to 1) is the light: what glows follows it, words never. */
+/* --level (0 to 1) is the light: glows follow it, words never. */
 :root {
 	--level: 0.7;
 	--metal: var(--object-stage-metal);
@@ -17,8 +17,8 @@
 	--heat: color-mix(in oklab, var(--color-accent) calc(var(--level) * 100%), transparent);
 	--halo: color-mix(in oklab, var(--color-accent) calc(var(--level) * 42%), transparent);
 	--catch: color-mix(in oklab, var(--color-accent) calc(var(--level) * 9%), transparent);
-	--wash: linear-gradient(90deg, var(--halo), transparent);
-	/* Milled into the dark: shade under the upper lip, light on the lower. */
+	--wash: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) calc(var(--level) * 42%), var(--color-line)), transparent);
+	/* Milled: shade under the upper lip, light below. */
 	--milled: var(--shadow-sunken), 0 1px 0 color-mix(in oklab, var(--color-ink) calc(var(--level) * 22%), transparent);
 	/* A lathe-turned ring, lit in two places. */
 	--shine: color-mix(in oklab, var(--color-ink) calc(var(--level) * 62%), var(--rim));
@@ -83,7 +83,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	box-shadow: inset 0 2px 5px var(--color-shadow), inset 0 -10px 10px -9px var(--heat), 0 3px 8px -2px var(--color-shadow);
 }
 :is(.button, .round):hover {
-	color: var(--color-ink);
+	color: var(--color-ink); border-color: var(--color-ink);
 	--warmth: radial-gradient(70% 90% at 50% 112%, var(--halo), transparent 70%);
 	box-shadow: inset 0 2px 5px var(--color-shadow), inset 0 -16px 16px -11px var(--heat), 0 6px 18px -6px var(--heat);
 }
@@ -133,7 +133,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 			linear-gradient(90deg, color-mix(in oklab, var(--color-ground) 82%, transparent), color-mix(in oklab, var(--color-ground) 55%, transparent) 30%, transparent 52%);
 	}
 }
-/* The scene's still, before it and without it. It dims too. */
+/* The scene's still, dimmed like it. */
 .still { position: absolute; inset: 0; }
 .still img {
 	display: block; width: 100%; height: 100%; object-fit: cover;
@@ -156,7 +156,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
-/* A shadow of the ground keeps the words readable over lit metal. */
+/* A ground shadow keeps words readable on lit metal. */
 .name {
 	align-self: end; margin-bottom: var(--space-md); white-space: nowrap; pointer-events: none;
 	text-shadow: 0 0 var(--space-xs) var(--color-ground), 0 0 var(--space-sm) var(--color-ground), 0 0 var(--space-lg) var(--color-ground);
@@ -197,7 +197,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	display: flex; flex: 1; align-items: center; gap: var(--space-sm); color: var(--color-ink-soft); font-size: var(--text-small);
 	& output { min-width: 2.75rem; font-variant-numeric: tabular-nums; }
 }
-/* --value (0 to 1): how far a slider is turned. The lamp's follows --level. */
+/* --value (0 to 1) turns a slider. The lamp's follows --level. */
 .dim {
 	appearance: none; flex: 1; width: 4rem; min-width: 4rem; height: var(--control-height); margin: 0; cursor: pointer; background: transparent; border-radius: var(--radius-control);
 	--value: var(--level);
@@ -699,7 +699,7 @@ textarea.input {
 			linear-gradient(to top, var(--color-ground) 8%, color-mix(in oklab, var(--color-ground) 88%, transparent) 36%, transparent 57%),
 			linear-gradient(to bottom, color-mix(in oklab, var(--color-ground) 70%, transparent), transparent 14%);
 	}
-	/* The object stands high: a screen of another shape cuts the still's foot. */
+	/* The object stands high, so other shapes cut its foot. */
 	.still img { object-position: top; }
 	.step { align-content: end; padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
 }
@@ -719,7 +719,7 @@ textarea.input {
 	html { scroll-behavior: auto; }
 	*, *::before, *::after { transition: none !important; animation: none !important; }
 }
-/* Forced colours would erase these states. */
+/* For forced colours. */
 @media (forced-colors: active) {
 	.radio, .checkbox, .dim, .progress, .segments, .swatch, .place::before, [role="tab"]::after { forced-color-adjust: none; }
 	[aria-current="true"], [aria-current="true"] td { text-decoration: underline; }
