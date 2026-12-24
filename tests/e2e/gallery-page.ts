@@ -85,6 +85,11 @@ export async function openBar(page: Page) {
     await page.mouse.move(width / 2, 40);
   } else if ((await bar.getAttribute("data-open")) !== "true") await page.locator(".nav-small").tap();
   await expect(bar).toHaveAttribute("data-open", "true");
+  // The bar says it is open before it has its size: on a tablet and a phone it grows out of
+  // a capsule, and every control moves with it. A forced press does not wait for that, and
+  // lands where a control was.
+  const moving = () => bar.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => animation.playState !== "finished").length);
+  await expect.poll(moving, SLOW).toBe(0);
 }
 
 /** The links of the themes that are shown, in the order of the gallery. */

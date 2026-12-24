@@ -165,8 +165,13 @@ test("flies to a theme, and picks one by chance", async ({ page }) => {
 });
 
 test("gathers what matches, sends the rest into the dark, and comes back to the place left", async ({ page }) => {
+  // The most steps of any test here, each waiting on frames drawn in software: a passing run
+  // of CI has taken from one to over two minutes on it.
+  test.setTimeout(300_000);
   await open(page);
-  await pull(page, -120, -90);
+  // Away from where the canvas opens, so that coming back is seen. Set, not dragged: the drag
+  // has a test of its own, and costs a quarter of this one's time.
+  await page.evaluate(() => window.__rupaCanvas!.setPlace({ column: 1, row: 1 }));
   await still(page);
   const left = (await report(page)).place;
   await openBar(page);
