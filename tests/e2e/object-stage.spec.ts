@@ -2,6 +2,7 @@
 // No graphics card is claimed, so the still stands where the scene would and this is quick.
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { theme } from "../../src/themes/object-stage/theme";
 import { ready } from "./frame-page";
 
 /** The first screen, and the large example of a component: the guide says the same words again. */
@@ -118,6 +119,27 @@ async function changed(one: Buffer, other: Buffer) {
   }
   return pixels;
 }
+
+// A plate is read whatever its metal: black steel takes dark figures no better than any dark ground.
+test("reads the figures on a number plate in every palette", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the colours are the same at every size");
+  for (const { id } of theme.palettes) {
+    await page.goto(`/frame/object-stage?palette=${id}`);
+    await ready(page);
+    const plate = example(page, "list").locator(".number").first();
+    await plate.scrollIntoViewIfNeeded();
+    const ink = await plate.evaluate((element) => {
+      const paint = document.createElement("canvas").getContext("2d")!;
+      paint.fillStyle = getComputedStyle(element).color;
+      paint.fillRect(0, 0, 1, 1);
+      return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+    const { data } = await sharp(await plate.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const lights = Array.from({ length: data.length / 3 }, (_, i) => [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]]).sort((one, two) => ratio(one, [0, 0, 0]) - ratio(two, [0, 0, 0]));
+    // Most of the plate is its metal: the middle pixel is what the figures stand on.
+    expect(ratio(ink, lights[lights.length >> 1]), id).toBeGreaterThanOrEqual(4.5);
+  }
+});
 
 // The shared checklist: each control looks different pointed at, pressed, and disabled. Each is
 // photographed in its own box, so that a control which only moves does not count as changed.

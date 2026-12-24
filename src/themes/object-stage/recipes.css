@@ -385,7 +385,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .number {
 	display: inline-grid; flex: none; place-items: center; min-width: 3.5rem; min-height: 2rem; padding: 0 var(--space-sm); border-radius: calc(var(--radius-card) / 3);
-	background: linear-gradient(168deg, var(--shine), var(--metal) 45%, var(--metal)); color: var(--color-ground); box-shadow: var(--turned), 0 2px 5px var(--color-shadow);
+	background: linear-gradient(168deg, var(--shine), color-mix(in oklab, var(--metal) 62%, var(--color-ink)) 45%); color: var(--color-ground); box-shadow: var(--turned), 0 2px 5px var(--color-shadow);
 	font: var(--text-lead) / 1 var(--font-display); font-variant-numeric: tabular-nums;
 }
 
