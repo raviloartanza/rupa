@@ -284,6 +284,11 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  // A prompt carries the script, and a user's project has no use for the preview's own trade.
+  it("keeps what the shown application does out of the script a prompt carries", () => {
+    expect(withoutComments(motion)).not.toMatch(/\b(price|total|bag|cart|basket|checkout|email|send)\b|data-(price|add|send|show|words)\b|[€£]/i);
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);

@@ -1,5 +1,6 @@
 // Object Stage's page: a workshop that makes one lamp. Every word and price of it is here and
-// nowhere else, so none of them reaches a prompt.
+// in app.tsx, what it does, and nowhere else, so none of them reaches a prompt.
+import { App } from "./app";
 
 const LEVELS = [["15", "Low"], ["70", "Evening"], ["100", "Full"]] as const;
 const FINISHES = [["brushed", "Brushed", 0], ["polished", "Polished", 40], ["blackened", "Blackened", 60]] as const;
@@ -385,6 +386,7 @@ export function Page() {
           </button>
         </div>
       </dialog>
+      <App />
     </div>
   );
 }
