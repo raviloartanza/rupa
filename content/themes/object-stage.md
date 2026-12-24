@@ -120,6 +120,6 @@ Slow frames give up resolution first, then depth of field (a phone, the detail o
 
 **The camera** has a place for each screen of the story, with wide and tall framings. The scene needs `three` 0.188 or later.
 
-**Its own controls** are the dimmer, its presets (15, 70, 100), and two turn buttons (0.6 radians a press), at every width. The finish swatches, the shade choice, the price, and the bag were the shown application's.
+**Its own controls** are the dimmer and two turn buttons (0.6 radians a press), at every width, and on a wide screen the light's presets (15, 70, 100). The finish swatches, the shade choice, the price, and the bag were the shown application's.
 
 **What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen.

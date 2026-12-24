@@ -1,4 +1,4 @@
-The still is what a visitor sees first, and all a visitor without a graphics card ever sees. It is a photograph of the project's own scene at rest. Take it once the scene shows what the project wants, and again after any change to `stage`, the look's values, or the files. With the project running and Playwright at hand (`npx playwright install chromium`):
+The still is what a visitor sees first, and all a visitor without a graphics card ever sees. It is a photograph of the project's own scene at rest. Take it once the scene shows what the project wants, and again after any change to `stage`, the look's values, or the files. With the project running, and Playwright at hand without adding it to the project (`npm i --no-save playwright`, `npx playwright install chromium`):
 
 ```js
 // stills.mjs: node stills.mjs http://localhost:3000/ public
