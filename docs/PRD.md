@@ -51,7 +51,7 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | ID | Requirement | Persona | Priority |
 | --- | --- | --- | --- |
 | FR-01 | The gallery is an endless canvas in three dimensions: large panels, each playing the preview of a theme, that the visitor drags, swipes, scrolls, or moves with the arrow keys in every direction. It never ends, and the same theme is never next to itself once the gallery holds more than a few | All | Must |
-| FR-02 | A preview is a video of the theme, 10 to 14 seconds, that plays by itself and repeats: its end fades softly into its beginning. It shows the hero alive and the story, scrolled at the pace of a person who looks, at the default look; nothing in it is pressed, and the guide is not in it. Only panels in view play | All | Must |
+| FR-02 | A preview is a video of the theme's hero at the default look, about 8 seconds long, that plays by itself and repeats without a visible seam: its last frame leads into its first. The hero moves in its own manner, slowly, and enough to be seen at the size of a panel; no pointer, no press, and no scroll is shown, because the visitor sees the rest inside the theme. On a phone it has the shape of a phone's screen, 9:16. Only panels in view play. On a device that saves data the panels show stills until the visitor presses play | All | Must |
 | FR-03 | The same panels can be arranged as a flat grid and back by one button, with a movement between the two; the browser remembers the choice. The grid is also what a device too weak for the canvas gets, and what is there before the canvas has loaded | Mara, Kenji | Must |
 | FR-04 | Search finds themes as the visitor types: by name, by the other names of a style, by mood, by the kind of application it suits, and by trait (such as "3D", "serif", "dark") | All | Must |
 | FR-05 | Filters narrow the gallery by the kind of application a theme suits (two or three per theme), by mood, and by tone (light or dark, at the default look). No label matches every theme. They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
@@ -117,12 +117,12 @@ One document, written in English, in this order. The parts from Overview to Do's
 | --- | --- | --- |
 | NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the gallery and on all 15 theme pages |
 | NFR-02 | A change feels immediate | A changed palette or pair is painted within 100 ms on a laptop and 200 ms on a phone |
-| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself |
+| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself. The gallery is built for 100 themes: with 100 in it, it moves as smoothly and holds no more in memory than with 15 |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
 | NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
 | NFR-06 | Prompt size | At most 120,000 characters, about 32,000 tokens, and no part an agent has no use for |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with the grid in place of the canvas and stills in place of live 3D |
-| NFR-08 | Weight | A preview at most 3.5 MB for the desktop view and 2.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
+| NFR-08 | Weight | A preview at most 2.5 MB for the desktop view and 1.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
 | NFR-09 | Privacy | No account, no cookie, no advertisement. Visits are counted by Cloudflare Web Analytics, which sets no cookie and tells no one person from another; nothing else is requested from another party |
 | NFR-10 | Language and money | The interface is in English. The application earns nothing |
 

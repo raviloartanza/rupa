@@ -11,7 +11,7 @@
 | Canvas | The endless arrangement of the gallery in three dimensions | Rail, wall, carousel |
 | Grid | The flat arrangement of the same panels | List view |
 | Panel | One theme in the gallery: its preview, its name, and the kind of application it suits | Card, tile, thumbnail |
-| Preview | The looping video of a theme at its default look, one per view | Clip, demo |
+| Preview | The looping video of a theme's hero at its default look, one per view | Clip, demo, tour |
 | Still | A picture of a theme, shown until its preview plays or its page is ready | Screenshot, poster |
 | Kind | What sort of application a theme suits, such as shops or work tools; two or three per theme | Category, goodFor |
 | Mood | The feeling a theme belongs to; each theme has exactly one | Nuance |

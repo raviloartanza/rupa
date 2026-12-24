@@ -9,7 +9,7 @@ The first build missed for four reasons, in the PO's judgement: its 3D was small
 1. **An application within the application.** An invented product with a name, a purpose, and a voice; the hero does a real task of it. Nothing on the page reads as a template's filler.
 2. **The scene is the page.** Where a theme has 3D it fills the first screen and stands in a place with its own light, behind the text. It is never a box beside a headline, and no letter is ever covered by it.
 3. **Material and light first.** One light that means something, real roughness and reflection, contact shadows, depth of field where the style bears it. A plain shaded shape on a gradient fails.
-4. **Alive from the first second,** and answering: something moves by itself, the pointer or the finger is felt within 100 ms, and the scroll is the camera.
+4. **Alive from the first second,** and answering: something moves by itself, the pointer or the finger is felt within 100 ms, and the scroll is the camera. The pointer is answered at every level of light, and the words on a control that lights up stay at 4.5:1 with any own colour.
 5. **One idea nobody else has,** which a person would describe to a friend in one sentence.
 6. **Smooth.** NFR-03 on a laptop and a phone, with a lighter form by itself.
 7. **Unlike the others.** No other theme in the gallery has its material, its composition, or its motion.

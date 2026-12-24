@@ -91,7 +91,7 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: full on
 
 - **Laptop.** The canvas is the whole window. At 1440×900 the panel in front is 720 by 450 px (16:10, the desktop preview), about 45 px from its neighbours, so that one stands whole, about 44% of the panel on each side of it is in view, and eight show around it. It takes half the window's width and at most half its height. Panels stand on the inside of a sphere, the sides of a row coming a quarter as near as a true one would bring them: away from the middle they turn towards the visitor by up to 22 degrees, dim to about 37% (64% in mode Light), and further out fade into the mist. The floor takes the lowest 14% of the window and mirrors what stands above it, blurred right up to its edge; in mode Dark it is darker than the ground. Name and kinds stand under the panel in front, and under the one that is pointed at.
 - **Tablet.** The same, with panels of 70% of the window's width, three rows in view.
-- **Phone.** Panels stand upright and play the mobile preview: 65% of the width, its neighbours showing at all four edges. The floor takes 8%.
+- **Phone.** Panels stand upright in the shape of a phone's screen, 9:16, and play the mobile preview: 65% of the width, its neighbours showing at all four edges. The floor takes 8%.
 - **Order.** The themes stand on a lattice that repeats in both directions with every row shifted, so that a theme never meets itself. The canvas opens on the first theme.
 - **Search and filters.** Panels that match gather into a compact group around the middle, the canvas ends at its edges with a soft resistance, and the others go dark and fall back into the mist. The matches stay nearly evenly lit in flat rows at least 48 px apart; on a phone they stand two abreast, and up to four are whole. Clearing brings the endless canvas back at the place it was left.
 
@@ -135,7 +135,7 @@ Every one has hover, focus, active, and disabled states. Focus is a solid 2 px `
 | Filter menu | Labels that can be on or off, each with its count; one that would match nothing is disabled |
 | Arrangement switch | Canvas or Grid, as two icons with their names for assistive technology |
 | Mode switch | Light, Dark, System |
-| Pause | Stops and starts every preview; states which it does |
+| Pause | Stops and starts every preview; states which it does. It stands on play when the previews wait: under reduced motion, on a device that saves data, and where the browser refuses to play by itself |
 | Palette option | A disc of three segments: ground, ink, accent; its name on hover and focus |
 | Own colour | A disc with a plus; opens a field of lightness and chroma, a hue strip, and a hex field. Arrow keys move both |
 | Pair option | The theme's name set in the pair, with the names of both typefaces |
@@ -183,7 +183,7 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | Answer of a slab | The slab under the pointer brightens, turns up to 4 degrees towards the pointer, and comes 24 px nearer; its name and kinds appear | Gallery | `small`, `settle`; a sheen crosses its edge once | The slab in the middle is the one that answers |
 | Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all | The same |
 | Pick for me | The room rushes past, slows like a wheel, and one slab stops in front and lights the room | Gallery | 1.6 s; any input stops it | The same |
-| Into the theme | The camera flies at the slab until its picture is the whole window, and the picture becomes the living theme. Going back, the theme becomes a slab again and the room comes into sight around it | Between gallery and theme page | `fly`, `travel`; the preview runs on until the theme is ready, then gives way in `small` | The same |
+| Into the theme | The camera flies at the slab until its picture is the whole window, and the picture becomes the living theme. Going back, the theme becomes a slab again and the room comes into sight around it | Between gallery and theme page | `fly`, `travel`; the preview runs on until the theme is ready, then gives way in `small`; both show the same hero, so nothing jumps | The same |
 | Canvas to grid | The sphere flattens, and the slabs slide into columns | Gallery | `fly` | The same |
 | Breathing bar | The capsule swells to show its contents and draws itself in to give the room back | Navbar, dock | `breathe`, `settle`; contents fade in 30 ms apart | It grows into a sheet |
 | Lights of the room | Changing the mode turns the light of the whole room up or down, and shadows and mirror come and go with it | Everywhere | `light` | The same |
@@ -197,6 +197,7 @@ A theme's own scene and motion belong to the theme. What makes a realistic scene
 - WCAG 2.2 level AA. Contrast as under Color.
 - The gallery is a list of links in reading order, whatever the arrangement; the canvas is hidden from assistive technology. The arrow keys move the canvas by one panel and bring the focused one to the middle; Enter opens it; Escape goes back.
 - Every drag has another way: arrow keys, buttons, or a typed value.
+- Under forced colours every state a control can be in stays visible, in a theme as in the shell.
 - "Pause" stops every movement that starts by itself. A theme's scene stops with it.
 - What the shrunken navbar hides is reached by the keyboard without the pointer, in the same order as it is seen.
 - The number of results, a changed palette or pair, and a copied prompt are announced once.
