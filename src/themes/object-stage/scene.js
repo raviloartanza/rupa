@@ -352,6 +352,7 @@ export async function mount(container, tokens, options = {}) {
 	};
 
 	// [data-behind] is cut where the lamp stands in front, by an evenodd path: its outlines must not overlap.
+	// Each outline is the lamp's (shade, foot, stem): give those of what you put in `stage`.
 	const behind = [...story.querySelectorAll("[data-behind]")];
 	const hide = (at, shade) => {
 		if (!behind.length) return;
