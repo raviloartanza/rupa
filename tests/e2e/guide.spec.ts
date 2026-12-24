@@ -48,6 +48,16 @@ for (const { slug, name } of [fixture, ...themes]) {
       expect(Math.abs(off)).toBeLessThan(4);
     });
 
+    test("opens at the room its address names", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("about:blank");
+      await page.goto(`/frame/${slug}#guide-tooltip`);
+      await ready(page);
+      await page.waitForTimeout(3000); // any scroll the load set off has ended
+      const off = await page.locator("#guide-tooltip").evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
+      expect(Math.abs(off)).toBeLessThan(4);
+    });
+
     test("plays a motion again on the large example", async ({ page }) => {
       const room = page.locator("#guide-button");
       const moved = room.locator(".room-stage [data-state]");

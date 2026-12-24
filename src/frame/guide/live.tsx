@@ -76,6 +76,17 @@ function live(guide: HTMLElement) {
     { signal },
   );
 
+  // An address that names a room: the browser set off for it by the same estimates. Once the
+  // type is in, go there, and again when the rooms then in sight have their true height.
+  const named = location.hash.startsWith("#guide") && document.getElementById(location.hash.slice(1));
+  if (named) {
+    const go = () => signal.aborted || named.scrollIntoView({ behavior: "instant" });
+    void document.fonts.ready.then(() => {
+      go();
+      requestAnimationFrame(() => requestAnimationFrame(go));
+    });
+  }
+
   // --- "Play again": the acts of one button, on its own stage; a second press starts over.
   const playing = new Map<Element, number[]>();
   const act = (stage: Element, what: Act) => {
