@@ -97,11 +97,15 @@ export function mount(root) {
 	const click = (event) => {
 		closeMenus(event.target.closest("details.menu"));
 		if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
-		// Not every browser can run a height to `auto`.
+		// Run here: not every engine sizes to `auto`. A press may shut a neighbour too.
 		const summary = event.target.closest(".accordion summary");
 		if (summary && !calm.matches) {
-			summary.parentElement.style.setProperty("--tall", `${summary.nextElementSibling.offsetHeight}px`);
-			void summary.offsetHeight; // read before it changes
+			const folds = [...summary.closest(".accordion").children], was = folds.map((fold) => fold.offsetHeight);
+			requestAnimationFrame(() => folds.forEach((fold, i) => {
+				for (const flight of fold.getAnimations()) flight.cancel();
+				const height = fold.offsetHeight;
+				if (height !== was[i]) move(fold, { height: [`${was[i]}px`, `${height}px`], overflow: ["clip", "clip"] });
+			}));
 		}
 		const target = event.target.closest("button, a, [role='tab']");
 		if (!target) return;
@@ -132,8 +136,6 @@ export function mount(root) {
 	// Shut before it arrives, a dialog leaves from where the press found it.
 	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
 	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
-	// Dropped on arrival: a resize cuts nothing.
-	root.addEventListener("transitionend", ({ target, pseudoElement }) => pseudoElement && target.style.removeProperty("--tall"), { signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
 	root.addEventListener("keydown", (event) => {
 		const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];

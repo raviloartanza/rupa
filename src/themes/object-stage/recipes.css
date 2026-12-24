@@ -288,8 +288,8 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .tabs [role="tabpanel"] { grid-area: 2 / 1; padding-top: var(--space-sm); transition: opacity var(--quick) var(--duration-press); }
 .tabs [role="tabpanel"][hidden] { display: block !important; visibility: hidden; opacity: 0; transition: var(--quick); transition-property: opacity, visibility; }
 
-.accordion { --tall: auto; width: 100%; border-top: var(--hair); interpolate-size: allow-keywords; }
-.accordion details { border-bottom: var(--hair); }
+.accordion { width: 100%; border-top: var(--hair); }
+.accordion details { position: relative; border-bottom: var(--hair); transition: none var(--slow); }
 .accordion summary {
 	display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: calc(var(--control-height) + var(--space-md));
 	cursor: pointer; list-style: none; font: var(--text-heading) / 1.2 var(--font-display);
@@ -308,10 +308,10 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&[aria-disabled="true"]::after { rotate: none; opacity: 0.45; box-shadow: none; }
 }
 .accordion details[open] summary::after { transform: rotate(90deg); box-shadow: var(--turned), 0 0 calc(var(--level) * 20px) var(--heat); }
-/* step-end: else dropped early. */
-.accordion details::details-content { height: 0; overflow: clip; transition: height var(--slow), content-visibility var(--duration-move) step-end allow-discrete; }
-.accordion details[open]::details-content { height: var(--tall); transition-property: height; }
 .accordion details > :not(summary) { padding: 0 var(--space-2xl) var(--space-lg) 0; color: var(--color-ink-soft); }
+/* Drawn when shut: not every engine times what it skips. */
+.menu::details-content, .accordion details::details-content { content-visibility: visible; }
+.accordion details:not([open]) > :not(summary) { position: absolute; width: 100%; visibility: hidden; scale: 0; transition: visibility var(--duration-move), scale 0s var(--duration-move); }
 
 .menu { position: relative; display: inline-block; }
 .menu > summary {
@@ -327,13 +327,12 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	padding: var(--space-xs); border: var(--wire); border-radius: var(--radius-card);
 	background: var(--color-surface); box-shadow: var(--turned), var(--shadow-floating);
 }
-.menu:not([open])::details-content { transition: content-visibility var(--duration-quick) step-end allow-discrete; }
 .menu-list {
 	position: absolute; z-index: 4; top: calc(100% + var(--space-sm)); left: 0; min-width: 15rem; pointer-events: none;
-	opacity: 0; translate: 0 calc(var(--space-sm) * -1); transition: var(--quick); transition-property: opacity, translate;
+	visibility: hidden; scale: 0; opacity: 0; translate: 0 calc(var(--space-sm) * -1);
+	transition: opacity var(--quick), translate var(--quick), visibility var(--duration-quick), scale 0s var(--duration-quick);
 }
-.menu[open] .menu-list { opacity: 1; translate: none; pointer-events: auto; }
-@starting-style { .menu[open] .menu-list { opacity: 0; translate: 0 calc(var(--space-sm) * -1); } }
+.menu[open] .menu-list { visibility: visible; scale: 1; opacity: 1; translate: none; pointer-events: auto; transition-delay: 0s; }
 .menu-item {
 	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: 0 var(--space-md); cursor: pointer;
 	border: 0; border-radius: calc(var(--radius-card) - var(--space-xs)); background: transparent; color: var(--color-ink); font: var(--text-small) var(--font-body); text-align: left;
@@ -708,7 +707,6 @@ textarea.input {
 	html { scroll-behavior: auto; }
 	*, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
 	/* Apart: for old engines. */
-	::details-content { transition: none !important; }
 	.select::picker(select) { transition: none !important; }
 }
 @media (forced-colors: active) {

@@ -99,7 +99,7 @@
 .room-pose .picked { position: relative; display: grid; gap: var(--space-xs); justify-items: stretch; width: 100%; max-width: 9rem; align-content: start; }
 .room-pose .picked .tray .menu-item { min-height: var(--control-height); }
 .room-pose .select[data-state="open"]::picker-icon { rotate: 180deg; }
-.room-pose .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); }
+.room-pose .menu[open] .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); }
 .room-pose .menu { display: grid; justify-items: center; max-width: 9rem; }
 .room-pose .accordion { width: 100%; max-width: 7.5rem; text-align: left; }
 .room-pose .accordion summary { gap: var(--space-sm); }
