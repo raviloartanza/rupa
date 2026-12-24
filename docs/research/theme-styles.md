@@ -11,7 +11,7 @@ The first build missed for four reasons, in the PO's judgement: its 3D was small
 3. **Material and light first.** One light that means something, real roughness and reflection, contact shadows, depth of field where the style bears it. A plain shaded shape on a gradient fails.
 4. **Alive from the first second,** and answering: something moves by itself, the pointer or the finger is felt within 100 ms, and the scroll is the camera. The pointer is answered at every level of light, and the words on a control that lights up stay at 4.5:1 with any own colour.
 5. **One idea nobody else has,** which a person would describe to a friend in one sentence.
-6. **Sharp and smooth.** NFR-03 on a laptop and a phone. What a picture costs is looked for before anything is given up: what does not move is drawn once, what is far off is drawn small. The object the theme is about has clean edges and the screen's own resolution; each direction with a scene says what goes first and what goes last on a weak device.
+6. **Sharp and smooth.** NFR-03 on a laptop and a phone. What a picture costs is looked for before anything is given up: what does not move is drawn once, what is far off is drawn small. The object the theme is about has clean edges and the screen's own resolution; each direction with a scene says what goes first and what goes last on a weak device. The mark on the PO's laptop, a processor's own graphics: at most 12 ms of the card for a frame in its full form ([frame-times.md](frame-times.md)).
 7. **Unlike the others.** No other theme in the gallery has its material, its composition, or its motion.
 8. **Its components are its own.** Each of the 25 is made of the theme's material and answers in its manner. The PO: "make sure bener-bener setiap ui component itu dibuat secara custom dan menyesuaikan dengan temanya" (make sure every single UI component is really custom made to suit its theme). A test: with its colours taken away, a component still tells which theme it is from.
 9. **Nothing blinks** (PRD, The theme). The mark of a segmented control, of tabs, and of a navigation is one body that travels between the choices, in the theme's manner. The PO: "kalau ada yang sifat animasi motionnya ngeblink-blink gitu diubah agar menjadi seamless" (whatever blinks in its motion becomes seamless).
@@ -34,7 +34,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 | 8 | **Ink Comic** | A kitchen that delivers at night, told in episodes | Shops, media | Playful | Light | Choose a dish inside the panels of the story | Drawn planes standing in depth |
 | 9 | **Color Playground** | A shared board for creative teams | Work tools, portfolios | Playful | Light | Throw, stack, and colour shapes with others' cursors about | Soft solid shapes with weight |
 | 10 | **Precision Dark** | A tracker of work for product teams | Work tools, developer tools | Technical | Dark | Drive everything from the command menu | None: exactness, light on hairlines, speed |
-| 11 | **Liquid Glass** | A player of music | Media | Futuristic | Dark | Play, seek, and queue on panes of glass over moving colour | Refraction, in a shader |
+| 11 | **Liquid Glass** | A player of music | Media | Futuristic | Dark | Touch one drop of glass: it parts into play, seek, and queue | Refraction over a living liquid, in a shader |
 | 12 | **Hardware** | A pocket sequencer and its editor | Media, shops | Technical | Light | Press its keys and turn its knobs; the steps run in light | Full: the device |
 | 13 | **Desktop OS** | The home of a small software studio | Developer tools, portfolios | Playful | Light | Open, move, and stack windows | A monitor the desktop lives in |
 | 14 | **Terminal** | Deployment of applications | Developer tools | Technical | Dark | Type commands and watch a release run | An object drawn in characters |
@@ -73,7 +73,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
   | Soft shadows | The only light throws them | 1024 | 512 |
   | Contact shadow | Things rest on the table | A blurred blob under each | The same |
   | Emissive bloom | The filament glows | Computed | A halo sprite |
-  | Depth of field | The workshop lies behind | Computed | A plain wall; nothing sharp far off |
+  | Depth of field | The workshop lies behind | What stands behind is drawn small and blurred beforehand, never the lamp | A plain wall; nothing sharp far off |
 
   Left out: caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; computed ambient occlusion and computed subsurface scattering, because beside a picture without them nobody sees the difference, and they cost frames.
 
@@ -97,7 +97,28 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Components.** Made of type and lines alone: a button is a word that widens under the pointer, a switch is ON and OFF changing their weights, progress is a number that fills its column. No surface, no shadow, no icon where a word or a figure does it.
 - **Motion.** Linear and exact, on a beat: 120 beats a minute, every movement begins and ends on one.
 
-Each of the other 12 gets the same description here before it is built, once the pilots have set the standard. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.
+## The other 12
+
+Each gets the same description here before it is built, once the pilots have set the standard. Liquid Glass is the first of them, and its direction is agreed already. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.
+
+### Liquid Glass
+
+The first of the 12 to be built. The PO: "ikuti best practices yang menggunakan liquid glass kayak apple tapi mungkin lebih oke dari segi visual, motion, interaksi, dan sebagainya" (follow Apple's best practices, but go further in look, motion, and interaction).
+
+- **Application.** A player of music: what plays now, what comes next, the library. It makes no sound; each song has a tempo and a way of flowing of its own, designed by hand.
+- **The idea.** The whole player is one drop of glass. Touched, it parts into the play button, the slider, and the queue, and flows together again; it can be pulled and thrown.
+- **Scene.** A glowing liquid fills the window behind the glass and takes its colours from the palette. It flows by itself, answers the pointer and the scroll, and a song in play gives it strength: its tempo, its form, its light. The glass bends what lies behind it, most at its rim, with a thin highlight that follows the pointer.
+- **Without a song.** Paused, the liquid flows slowly and a little dimmer, and the drop rests whole but still answers; on play, movement and light rise over time and never switch. An empty library is the whole drop with one sentence and one button. In a project that is not about music the liquid answers touch, scroll, and a value that runs there (progress, saving); the prose says how to choose it.
+- **The rules of the glass,** from Apple: glass is for what floats and is pressed, never for content; no glass on glass, so what lies on it is drawn with fills and light; one kind of glass, clear where it is small and thicker, softer, and denser the larger it is, so that text on a panel is read easily; it does not fade in, it forms, and lights up from the point that is touched; a control inside a panel shares the centre of its corners.
+- **Look.** Deep blue-black `oklch(0.15 0.025 250)`, near-white text `oklch(0.97 0.005 250)`; the liquid runs from vermilion `oklch(0.68 0.21 35)` over rose `oklch(0.72 0.17 5)` to a cold light `oklch(0.80 0.10 220)`. Content stands on calm dark surfaces without glass.
+- **Type.** Instrument Sans alone, set wide for titles.
+- **Components.** Of glass: button, segmented control, menu, select's list, search, switch, slider, checkbox, radio, navigation, tabs, tooltip, dialog, message. On calm dark surfaces: card, list, table, accordion, textarea, badge, avatar, progress as a vein of the liquid, empty state with the drop. The mark of a choice is a drop that flows to the new one.
+- **Motion.** Thick and soft, like gel: an answer within 100 ms, a stretch, and rest without a bounce, which belongs to Toy World.
+- **On a weak device** the resolution of the liquid goes first (it is soft, and nobody sees it), then the bending, which becomes frosted glass; text, the rim, and the resolution of the page last. Blur was the dearest part of a frame on the PO's laptop, so what is blurred is drawn small, once.
+- **Less of it.** A visitor who asks for less transparency gets dense glass, for more contrast a plain ground with a border, for less motion glass that neither stretches nor flows.
+- **How.** The glass and the liquid are one shader on the canvas behind the page, because a filter on the backdrop of the DOM (`backdrop-filter: url()`) bends only in Chromium; the DOM holds the text and the controls and tells the shader where each pane stands. So the glass bends the liquid and what the shader draws, never the page's own text. No typeface, icon, or picture of Apple's is used: their licences do not reach other people's sites.
+- **Realism** is written before the theme is built (one surface in a shader: refraction, a highlight at the rim, a little dispersion, soft shadow under a pane).
+- **Sources,** read on 24 December 2026: [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/), Apple's guidelines on [materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Nielsen Norman Group](https://www.nngroup.com/articles/liquid-glass/) on what it costs in legibility, [WebKit bug 313914](https://bugs.webkit.org/show_bug.cgi?id=313914) on `backdrop-filter`. In iOS 27 Apple added a slider from clear to tinted ([9to5Mac](https://9to5mac.com/2026/06/15/ios-27-adds-new-liquid-glass-slider-on-iphone-heres-what-it-lets-you-do/)): here the glass has to be legible by itself.
 
 ## Files
 
