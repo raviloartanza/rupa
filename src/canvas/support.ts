@@ -3,7 +3,7 @@
 // software. There the grid and its stills stay.
 
 import { drawnInSoftware } from "../frame/capability";
-import type { CanvasHandle } from "./types";
+import type { Bench, CanvasHandle } from "./types";
 
 export type Refusal = "no-webgl" | "saves-data" | "forced-colours" | "software";
 
@@ -32,6 +32,8 @@ declare global {
     __rupaGovernor?: boolean;
     /** The canvas, for such a test to look at. */
     __rupaCanvas?: CanvasHandle;
+    /** The measuring page's hold on the canvas, on a staging address that asks for it. */
+    __rupaBench?: Bench;
   }
 }
 

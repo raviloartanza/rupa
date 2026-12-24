@@ -26,6 +26,7 @@ import {
   type Texture,
 } from "three";
 import type { Pose } from "./projection";
+import type { Trial } from "./types";
 import {
   FIELD_FRAGMENT,
   FLOOR_FRAGMENT,
@@ -340,7 +341,8 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         ...[fieldPass, mistPass, floorPass, samplePass].map(({ scene }) => renderer.compileAsync(scene, screen)),
       ]);
     },
-    draw(scenery: Scenery) {
+    /** @param trial parts the measuring page leaves out; a visitor's canvas has none. */
+    draw(scenery: Scenery, trial?: Trial) {
       const { distance, focal, centre, floorTop, ground, accent, light, floor } = scenery;
       renderer.info.reset();
       camera.position.set(0, 0, distance);
@@ -359,10 +361,12 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         rects[i].set(lamp.x, lamp.y, lamp.halfWidth, lamp.halfHeight);
         lamps[i].set(lamp.row, lamp.strength);
       }
-      renderer.setRenderTarget(field);
-      renderer.render(fieldPass.scene, screen);
+      if (trial?.light !== false) {
+        renderer.setRenderTarget(field);
+        renderer.render(fieldPass.scene, screen);
+      }
 
-      const mirrored = scenery.mirrored && floor > 0.01;
+      const mirrored = scenery.mirrored && trial?.mirror !== false && floor > 0.01;
       if (mirrored) {
         // The floor is at this height of the room, at the plane of the slab in front.
         const level = ((centre - floorTop) * distance) / focal;
@@ -393,7 +397,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       renderer.setScissor(0, size.y - floorTop - 1, size.x, floorTop + 1);
       renderer.setScissorTest(floor >= 1);
       mistPass.material.uniforms.uShade.value = scenery.shade;
-      renderer.render(mistPass.scene, screen);
+      if (trial?.mist !== false) renderer.render(mistPass.scene, screen);
       renderer.render(slabs, camera);
       if (floor > 0.01) {
         floorPass.material.uniforms.uTop.value = floorTop;

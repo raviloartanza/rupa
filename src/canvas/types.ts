@@ -32,6 +32,32 @@ export type Direction = "left" | "right" | "up" | "down";
 /** Where the canvas is, counted in places of its lattice, so that it survives a resize. */
 export type Place = { column: number; row: number };
 
+/** The one thing the gallery's measuring page changes about the shipped canvas (src/measure/). */
+export type Trial = {
+  /** The slow drift on, as after a long rest, or held. */
+  drift: boolean;
+  /** Where a hand holds the room in this frame. */
+  hand?(): Place;
+  videos?: false;
+  ratio?: number;
+  mirror?: false;
+  /** The previews' colours are not read anew and the light field is not drawn again. */
+  light?: false;
+  mist?: false;
+  /** Drawings a frame. */
+  draws?: number;
+};
+
+/** The measuring page's hold on the canvas, on a staging address that asks for it. */
+export type Bench = {
+  canvas: CanvasHandle;
+  /** The clock the canvas draws by: handed over, as a second import of it would change how
+      the gallery's own scripts are split. */
+  ticker: { add(listener: () => void, once?: boolean, first?: boolean): unknown; remove(listener: () => void): void };
+  /** While a trial is set the judges of the frame rate rest; unset, all is as shipped. */
+  set(trial?: Trial): void;
+};
+
 export type CanvasEvents = {
   /** The room is drawn for the first time, with a picture on the panel in front. */
   onReady?(): void;

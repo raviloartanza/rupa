@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Box, Direction } from "../../canvas/types";
+import { measuring } from "../../meter";
 import { useRoom, type Listener, type Options } from "../room";
 import { handPreview, markInside } from "../theme-page/handoff";
 import { lookKey } from "../theme-page/look";
@@ -249,6 +250,14 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       }),
     [listen],
   );
+
+  // On a staging address, `?measure` measures the canvas; nothing else loads that code.
+  useEffect(() => {
+    if (!measuring(window.location.hostname, window.location.search)) return;
+    const away = new AbortController();
+    void import("../../measure/gallery").then(({ measureGallery }) => measureGallery(away.signal));
+    return () => away.abort();
+  }, []);
 
   // --- The canvas: built once the page has loaded, then told of every change.
   const options = useRef<() => Options>(undefined);

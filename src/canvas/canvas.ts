@@ -4,7 +4,7 @@
 
 import gsap from "gsap";
 import { createJudge } from "../frame-rate";
-import { meter } from "../meter";
+import { measuring, meter } from "../meter";
 import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
 import { gather, type Gathering } from "./gather";
@@ -19,7 +19,7 @@ import { boxPose, cover, focalOf, inside, quadOf, type Camera, type Pose, type Q
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
 import { boxOf, clamp, crossing, lampsOf, lerp, poseSlabs, presenceOf, STOOD, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
-import type { Box, CanvasHandle, CanvasOptions, Direction, Mode, Place } from "./types";
+import type { Box, CanvasHandle, CanvasOptions, Direction, Mode, Place, Trial } from "./types";
 
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
@@ -155,6 +155,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   let opened = !options.opening;
   let holding = typeof options.opening === "function" ? options.opening : null;
   let step = 0;
+  /** What the measuring page has changed, never set for a visitor (`__rupaBench`). */
+  let trial: Trial | undefined;
   let judge: ReturnType<typeof createJudge> | null = null;
   let readout: ReturnType<typeof meter>;
   /** The previews have a judge of their own: they fall behind while the canvas holds its rate. */
@@ -463,6 +465,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   /** `seconds` smooths; `elapsed` is the time that in truth has passed, for speeds. */
   function advance(seconds: number, elapsed: number, now: number) {
+    const hand = trial?.hand?.();
+    if (hand) {
+      Object.assign(place, fromCells(hand));
+      invalidate();
+    }
     if (run) {
       const t = (now - run.start) / 1000;
       const x = spring(run.from.x, run.speed.x, run.to.x, run.omega, t);
@@ -488,10 +495,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     }
 
     drifting =
-      !paused && !reduced && !gathered && dive.e === 0 && line.e === 0 && !drag && !run && !chase && !travel && now - touched > DRIFT.after * 1000;
+      (trial ? trial.drift : !paused && now - touched > DRIFT.after * 1000) && !reduced && !gathered && dive.e === 0 && line.e === 0 && !drag && !run && !chase && !travel;
     if (drifting) {
       // It gathers its speed over two seconds, along a gentle slant.
-      const speed = DRIFT.speed * smooth(0, 2000, now - touched - DRIFT.after * 1000);
+      const speed = DRIFT.speed * (trial ? 1 : smooth(0, 2000, now - touched - DRIFT.after * 1000));
       place.x += speed * 0.93 * seconds;
       place.y += speed * 0.37 * seconds;
       invalidate();
@@ -627,7 +634,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     const quality = QUALITY[step];
     const most = Math.min(quality.videos[layout.device], videos?.most ?? Infinity);
     const wanted = new Set<number>();
-    if (!paused && !asleep && !document.hidden && opened) {
+    if (!paused && !asleep && !document.hidden && opened && trial?.videos !== false) {
       if (dive.e >= 1 && target) wanted.add(target.theme);
       else if (boxes.size) {
         for (const slab of boxes.keys()) if (wanted.size < most) wanted.add(slab.theme);
@@ -694,7 +701,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     fill();
     const view = camera();
     arrange(view, seconds);
-    colours(now);
+    if (trial?.light !== false) colours(now);
     const lamps = dress(seconds);
 
     const wanted = front ? accents[front.theme] : null;
@@ -715,7 +722,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (now >= changing) changing = 0;
       invalidate();
     }
-    room.draw({
+    const scenery = {
       distance: view.distance,
       focal: view.focal,
       centre: layout.centre,
@@ -730,7 +737,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       time: (now - started) / 1000,
       fog: { x: layout.pitch.x * zoom.value, y: layout.pitch.y * zoom.value },
       lamps,
-    });
+    };
+    for (let draws = trial?.draws ?? 1; draws > 0; draws--) room.draw(scenery, trial);
     frames++;
     name(now);
 
@@ -780,9 +788,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function tick(_time: number, delta: number) {
     const now = performance.now();
     const seconds = Math.min(0.05, delta / 1000);
-    if (judged) judge?.frame(now - judged);
+    // While something is being tried, neither judge takes a step of its own.
+    if (judged && !trial) judge?.frame(now - judged);
     judged = now;
-    watch(now);
+    if (!trial) watch(now);
     advance(seconds, delta / 1000, now);
     if (pointer && !drag && isMoving()) point();
     // Where nothing can be pointed at, the slab that rests in the middle is the one that answers.
@@ -1398,7 +1407,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   document.addEventListener("visibilitychange", visibility);
 
   function fit() {
-    const ratio = Math.min(window.devicePixelRatio || 1, QUALITY[step].ratio);
+    const ratio = Math.min(window.devicePixelRatio || 1, trial?.ratio ?? QUALITY[step].ratio);
     room.resize(layout.width, layout.height, ratio, QUALITY[step].field, layout.centre);
     invalidate();
   }
@@ -1518,7 +1527,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     requestAnimationFrame(count);
   }
 
-  return {
+  const handle: CanvasHandle = {
     glide(dx, dy) {
       if (dive.e > 0) return;
       stop();
@@ -1642,6 +1651,23 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       room.dispose();
       readout?.remove();
       root.remove();
+      delete window.__rupaBench;
     },
   };
+
+  // The measuring page's hold on this canvas (src/measure/gallery.ts): there on a staging
+  // address that asks for it, and nowhere else.
+  if (measuring(window.location.hostname, window.location.search)) {
+    window.__rupaBench = {
+      canvas: handle,
+      ticker: gsap.ticker,
+      set(next) {
+        trial = next;
+        fit();
+        choose();
+        invalidate();
+      },
+    };
+  }
+  return handle;
 }
