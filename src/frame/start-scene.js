@@ -80,7 +80,7 @@ export function startScene(container, load, { files, onRate } = {}) {
     if (gone.signal.aborted) return void made.dispose();
     names = tokenNames;
     scene = made;
-    // The look may have changed while it was on its way. Taking the same one again costs as much as the first time.
+    // Only a look that changed on the way: taking one costs much.
     const now = readTokens(names);
     if (names.some((name) => now[name] !== given[name])) scene.update(now);
     const steps = scene.steps ?? [];
@@ -90,7 +90,7 @@ export function startScene(container, load, { files, onRate } = {}) {
       else steps[now].undo();
       taken = now;
     };
-    // The seconds in which a scene starts, or wakes, are its settling in, not the device's measure.
+    // A scene's first seconds are its settling in.
     judge = createJudge({ steps: steps.length, refresh, grace: 2000, onStep, onRate: (rate) => onRate?.(rate, taken) });
     const view = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;

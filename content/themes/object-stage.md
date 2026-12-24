@@ -147,7 +147,7 @@ An unlit bulb, what is missing, one action.
 - [ ] Is the first screen an unboxed stage whose light control changes picture and page, the name whole and readable?
 - [ ] Does dimming darken room, panels, glows, and still, with words readable?
 - [ ] Without its colour, is each control still a part of the object's workshop?
-- [ ] Do the scene's metal, stone, wood, and glass each read as themselves?
+- [ ] Do the scene's metal, stone, wood, and glass read as themselves, the object sharp?
 - [ ] Does each choice's mark travel, and does what opens, closes, sorts, or is put away move both ways?
 
 ## Techniques
@@ -158,10 +158,11 @@ An unlit bulb, what is missing, one action.
 | Soft shadows | `VSMShadowMap` 1024, redrawn on change | 512 |
 | Things resting; light through opal | A soft blob each; wrapped emissive light | The same |
 | Lacquer on metal | `clearcoat` | Lower roughness |
-| Glow of the filament | `bloom()` on the emissive output | A halo sprite |
-| Far things soft | `dof()` | A plain wall, nothing sharp far off |
+| Glow of the filament | `bloom()`, the lamp drawn apart | A halo sprite |
+| Far things soft | `texture().bias()` | The same |
+| Smooth edges | Multisampled passes | `antialias` |
 
-Slow frames give up resolution, then depth of field (a phone, shadow detail).
+Slow frames give up glow size, shadows, pixels (at least 1 a CSS pixel), then smooth edges.
 
 ## The scene
 

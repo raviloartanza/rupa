@@ -1,10 +1,8 @@
 // The container's data-level (0 to 100), -shade, -finish, and -turn (radians) say what to show. Scroll moves the camera
 // between STATIONS; a drag turns the lamp.
 import * as THREE from "three/webgpu";
-import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, mx_worley_noise_float, normalLocal, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, renderOutput, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, mx_worley_noise_float, normalLocal, normalMap, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
-import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 
 export const files = {
 	"bench-colour.webp": "the worn wood of the bench", "bench-normal.webp": "its grain and scratches", "plaster-colour.webp": "the wall behind",
@@ -25,21 +23,26 @@ const SHADES = {
 	globe: [[0.2, 1.88], [0.52, 2.15], [0.62, 2.5], [0.52, 2.85], [0.2, 3.12]],
 	cone: [[0.7, 2.25], [0.24, 3.2], [0.13, 3.38]],
 };
-// Camera places; `frame` and `seen` are [wide, tall], `focus` is [sharp range, spread].
-const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[5.4, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]], focus: [5, 2] };
+// Camera places; `frame` and `seen` are [wide, tall].
+const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[5.4, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]] };
 const STATIONS = [
 	WHOLE,
-	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]], focus: [1.4, 3.5] },
-	{ at: [1.37, 2.7, 0.61], round: 0.08, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]], focus: [3, 2.5] },
-	{ at: [0.78, 2.55, 0.35], round: -0.39, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]], focus: [9, 1] },
+	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]] },
+	{ at: [1.37, 2.7, 0.61], round: 0.08, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]] },
+	{ at: [0.78, 2.55, 0.35], round: -0.39, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]] },
 	WHOLE,
 ];
 
+const GLOW = 1; // the layer of what glows, and of what can stand before it
 const { clamp, lerp: mix, smoothstep } = THREE.MathUtils, fade = (from, to, x) => smoothstep(x, from, to);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nextFrame = () => new Promise((next) => requestAnimationFrame(next));
+// Any CSS colour, read from one canvas kept in memory: a new one each time takes seconds.
+let paint;
 function colour(value) {
-	const paint = document.createElement("canvas").getContext("2d"); paint.fillStyle = value; paint.fillRect(0, 0, 1, 1);
+	paint ??= Object.assign(document.createElement("canvas").getContext("2d", { willReadFrequently: true }), { globalCompositeOperation: "copy" });
+	paint.fillStyle = "black"; paint.fillStyle = value; paint.fillRect(0, 0, 1, 1);
 	const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
 	return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
 }
@@ -121,22 +124,28 @@ export function stage(textures, { lite = false } = {}) {
 		trim: coated({ metalness: 1, roughness: lite ? 0.26 : 0.32 }, { clearcoat: 0.5, clearcoatRoughness: 0.15 }),
 		knob: standard({ metalness: 1, roughness: 0.3 }), steel: standard({ metalness: 1, roughness: 0.45 }),
 		face: coated({ metalness: 1 }, { anisotropy: 0.6 }),
-		bench: standard({ map: wood, normalMap: grain, roughness: 0.78 }),
+		bench: standard({ roughness: 0.78 }),
 		block: standard({ roughness: 0.6 }),
-		wall: standard({ map: plaster, bumpMap: lite ? null : plaster, bumpScale: 2, roughness: 0.95 }),
+		wall: standard({ roughness: 0.95 }),
 		stone: standard({}),
 		enamel: standard({ roughness: 0.22, side: THREE.DoubleSide }), mark: standard({ roughness: 0.22 }),
 		cord: standard({ roughness: 0.75 }), paper: standard({ map: drawing, roughness: 0.86 }),
 		opal: standard({ roughness: 0.18 }),
-		glass: standard({ roughness: 0.03, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
+		glass: standard({ roughness: 0.03, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
 		wire: standard({ roughness: 1 }), shadow: new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: "black" }),
 	};
 	travertine(materials.stone); brushed(materials.face);
-	materials.bench.colorNode = saturation(materialColor, 0.66);
+	// What is far is soft for nothing: each step of bias reads a picture's half-size copy.
+	const far = positionWorld.z.negate().smoothstep(0.3, 3), soft = (map, by) => texture(map).bias(by);
+	materials.bench.colorNode = saturation(soft(wood, far.mul(3)).rgb.mul(materialColor), 0.66);
+	materials.bench.normalNode = normalMap(soft(grain, far.mul(3)));
+	materials.wall.colorNode = soft(plaster, 3).mul(materialColor);
 	materials.block.colorNode = saturation(texture(wood, uv().mul(0.3)).rgb.mul(materialColor), 0.66);
 	materials.opal.emissiveNode = glow.mul(facing.pow(3).mul(1.1).add(0.28)).mul(vec3(1, 0.93, 0.85));
 	materials.wire.emissiveNode = glow.mul(38); enamelled(materials.enamel, glow);
 	materials.glass.emissiveNode = glow.mul(facing.pow(6).mul(2.5));
+	// Too bright for multisampling, so the glass thins at its edge.
+	materials.glass.opacityNode = facing.smoothstep(0, 0.3).mul(0.14);
 	const { metal: finish, face, trim, enamel, block } = materials;
 
 	const put = (object, position = [0, 0, 0], rotation = [0, 0, 0], parent = scene) => {
@@ -208,6 +217,7 @@ export function stage(textures, { lite = false } = {}) {
 		halo.colorNode = glow.mul(uv().distance(0.5).mul(2).oneMinus().saturate().pow(2.2).mul(0.5));
 		put(new THREE.Sprite(halo), up(...BULB), undefined, head).scale.setScalar(1.3);
 	}
+	lamp.traverse((node) => node.layers.enable(GLOW));
 	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment };
 }
 
@@ -229,21 +239,31 @@ export function light(set) {
 	};
 }
 
+// A large screen: the scene multisampled, and the lamp's glow, drawn apart at a quarter.
 function passes(renderer, set) {
-	const scenePass = pass(set.scene, set.camera); scenePass.setMRT(mrt({ output, emissive }));
-	const halo = bloom(scenePass.getTextureNode("emissive"), 0.45, 0.5, 0), focus = uniform(10), range = uniform(4), spread = uniform(2);
-	const pipeline = new THREE.RenderPipeline(renderer); pipeline.outputColorTransform = false;
-	const compose = (deep) => {
-		let seen = scenePass.getTextureNode("output");
-		if (deep) seen = dof(seen, scenePass.getViewZNode(), focus, range, spread);
-		const film = renderOutput(vec4(seen.rgb.add(halo.rgb), 1), THREE.NeutralToneMapping, THREE.SRGBColorSpace);
-		pipeline.outputNode = renderOutput(fxaa(film), THREE.NoToneMapping, THREE.NoColorSpace, true); pipeline.needsUpdate = true;
+	const { scene, camera } = set, picture = pass(scene, camera, { samples: 4 });
+	const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
+	const lampAlone = new THREE.Layers(); lampAlone.set(GLOW); emitting.setLayers(lampAlone);
+	const halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
+	const pipeline = new THREE.RenderPipeline(renderer, vec4(picture.getTextureNode().rgb.add(halo.rgb), 1));
+	return {
+		pipeline,
+		async compile() {
+			await picture.compileAsync(renderer);
+			camera.layers.set(GLOW); await emitting.compileAsync(renderer); camera.layers.set(0);
+		},
+		// At a quarter each blur is a size up: the same light, laid one lower.
+		use({ glow, samples }) {
+			halo.setResolutionScale(glow);
+			halo.bloomTintColors.forEach((tint, i) => tint.setScalar(glow < 0.5 ? [2, 1, 1, 1, 0][i] : 1));
+			for (const { options, renderTarget } of [picture, emitting])
+				if (renderTarget.samples !== samples) { options.samples = renderTarget.samples = samples; renderTarget.dispose(); }
+		},
+		dispose: () => [pipeline, picture, emitting, halo].forEach((each) => each.dispose()),
 	};
-	compose(true);
-	return { scenePass, pipeline, compose, focus, range, spread, dispose: () => [pipeline, scenePass, halo].forEach((each) => each.dispose()) };
 }
 
-// `steps`: given up in order when frames are slow, and taken back once they are not.
+// `steps`: given up in order when frames are slow, and taken back.
 export async function mount(container, tokens, options = {}) {
 	const folder = (options.files ?? "files").replace(/\/?$/, "/");
 	const lite = window.matchMedia("(max-width: 767px)").matches, renderer = new THREE.WebGPURenderer({ antialias: lite, powerPreference: "high-performance" });
@@ -261,7 +281,8 @@ export async function mount(container, tokens, options = {}) {
 	const set = stage(textures, { lite }), relight = light(set); relight(tokens);
 	const { scene, camera, materials, lamp, head, parts, shades, spot, inner } = set, film = lite ? null : passes(renderer, set);
 
-	let ratio = Math.min(window.devicePixelRatio, 1.5), width = 1, height = 1, time = 0, frame = 0, began, shadowed, sought;
+	const quality = { scale: 1, detail: 1, glow: 0.5, samples: 4 };
+	let width = 1, height = 1, time = 0, frame = 0, began, shadowed, sought;
 	const story = container.closest("[data-story]") ?? container;
 	const screens = [...story.querySelectorAll(":scope > section")];
 	const scrolled = () => screens.slice(1).reduce((sum, screen) => sum + clamp(1 - screen.getBoundingClientRect().top / window.innerHeight, 0, 1), 0);
@@ -312,24 +333,24 @@ export async function mount(container, tokens, options = {}) {
 		const [a, c] = [from, from + 1].map((i) => {
 			const s = STATIONS[i];
 			const far = Math.max(s.frame[tall][1] / 2 / half, s.frame[tall][0] / 2 / (half * (width / height)));
-			return [...s.at, Math.log(far), s.round, s.rise, ...s.seen[tall], ...s.focus];
+			return [...s.at, Math.log(far), s.round, s.rise, ...s.seen[tall]];
 		});
-		const [x, y, z, distance, side, above, seenX, seenY, sharp, blur] = a.map((value, i) => mix(value, c[i], way));
+		const [x, y, z, distance, side, above, seenX, seenY] = a.map((value, i) => mix(value, c[i], way));
 		const to = v(x, y, z), far = Math.exp(distance);
 		const swing = side + now.x * 0.06 + Math.sin(round) * 0.022, rise = above + now.y * 0.035 + Math.cos(round) * 0.008;
 		camera.position.setFromSphericalCoords(far, Math.PI / 2 - rise, swing).add(to); camera.position.y = Math.max(0.45, camera.position.y);
 		camera.lookAt(to);
 		camera.setViewOffset(width, height, (0.5 - seenX) * width, (0.5 - seenY) * height, width, height);
 		camera.updateMatrixWorld(); renderer.updateFrame(step);
-		if (film) {
-			film.focus.value = camera.position.distanceTo(to); film.range.value = sharp; film.spread.value = blur;
-			film.pipeline.render();
-		} else renderer.render(scene, camera);
+		if (film) film.pipeline.render();
+		else renderer.render(scene, camera);
 		wait(at);
 	};
 
+	// At most 2 device pixels a CSS one, at least 1; a zoom changes it, so read anew.
+	const ratio = () => Math.max(Math.min(1, window.devicePixelRatio), Math.min(2, window.devicePixelRatio) * quality.scale);
 	const size = () => {
-		width = container.clientWidth || 1; height = container.clientHeight || 1; renderer.setPixelRatio(ratio); renderer.setSize(width, height, false);
+		width = container.clientWidth || 1; height = container.clientHeight || 1; renderer.setPixelRatio(ratio()); renderer.setSize(width, height, false);
 		camera.aspect = width / height; camera.updateProjectionMatrix();
 	};
 	const again = () => (size(), draw(time));
@@ -347,24 +368,34 @@ export async function mount(container, tokens, options = {}) {
 	document.documentElement.addEventListener("pointerleave", () => (aim.x = aim.y = 0), { signal });
 
 	renderer.domElement.ariaHidden = "true"; size();
-	await new Promise((next) => requestAnimationFrame(next));
-	await (film ? film.scenePass.compileAsync(renderer) : renderer.compileAsync(scene, camera));
+	// One picture a frame goes up to the card.
+	for (const map of textures) { await nextFrame(); renderer.initTexture(map); }
+	await nextFrame();
+	await (film ? film.compile() : renderer.compileAsync(scene, camera));
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);
 
 	const stop = () => (cancelAnimationFrame(frame), (frame = 0), (began = undefined));
 	const loop = (milliseconds) => ((began ??= milliseconds - time * 1000), draw((milliseconds - began) / 1000), (frame = requestAnimationFrame(loop)));
 	const changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
-	const resolution = (value) => {
-		let before;
-		return { take: () => ((before = ratio), (ratio = Math.min(ratio, value)), again()), undo: () => ((ratio = before), again()) };
+	// The blur is in the shadow's own points: as soft at any detail.
+	const apply = () => {
+		const { mapSize } = spot.shadow, points = (lite ? 512 : 1024) * quality.detail;
+		if (mapSize.x !== points) {
+			mapSize.setScalar(points); Object.assign(spot.shadow, { radius: (lite ? 5 : 9) * quality.detail, blurSamples: (lite ? 8 : 16) * quality.detail });
+			shadowed = "";
+		}
+		film?.use(quality); again();
 	};
-	const flatten = { take: () => (film.compose(false), again()), undo: () => (film.compose(true), again()) };
-	const shadows = (size) => (spot.shadow.mapSize.setScalar(size), (shadowed = ""), again());
-	const smallerShadows = { take: () => shadows(256), undo: () => shadows(lite ? 512 : 1024) };
+	const give = (change) => {
+		let before;
+		return { take: () => { before = { ...quality }; Object.assign(quality, change); apply(); }, undo: () => { Object.assign(quality, before); apply(); } };
+	};
+	// Glow, shadow, pixels, smooth edges; none that would change nothing.
+	const steps = [film && give({ glow: 0.25 }), give({ detail: 0.5 }), ratio() * 0.8 > 1 && give({ scale: 0.8 }), ratio() > 1 && give({ scale: 0 }), film && give({ samples: 0 })];
 
 	return {
-		steps: [resolution(1), resolution(0.75), film ? flatten : smallerShadows],
+		steps: steps.filter((step) => !!step),
 		update: (next) => (relight(next), draw(time)),
 		seek(seconds) { sought = true; stop(); time = Math.min(time, seconds); draw(seconds); },
 		start() { if (calm()) draw(time); else frame ||= requestAnimationFrame(loop); },
@@ -372,7 +403,7 @@ export async function mount(container, tokens, options = {}) {
 		dispose() {
 			stop(); wait(); listening.abort(); watch.disconnect(); changes.disconnect();
 			scene.traverse((node) => {
-				for (const map of ["map", "bumpMap", "normalMap"]) node.material?.[map]?.dispose();
+				for (const map of ["map", "bumpMap"]) node.material?.[map]?.dispose();
 				node.geometry?.dispose(); node.material?.dispose();
 			});
 			[...textures, set.environment, spot, film, renderer].forEach((each) => each?.dispose());
