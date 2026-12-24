@@ -2,11 +2,7 @@
 import { createJudge } from "../frame-rate.js";
 import { thisDevice } from "./capability.js";
 
-/**
- * The custom properties a scene names, as the root of the page has them now.
- * @param {string[]} names
- * @returns {Record<string, string>}
- */
+/** The custom properties a scene names, as the root has them now. @param {string[]} names */
 export function readTokens(names) {
   const style = getComputedStyle(document.documentElement);
   return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]));
@@ -20,15 +16,11 @@ const settled = () =>
     else addEventListener("load", quiet, { once: true });
   });
 
-/**
- * The frames a second this screen shows: 30 where a phone saving its battery holds it there.
- * @returns {Promise<number>}
- */
+/** The frames a second this screen shows: 30 where a phone saving its battery holds it there. */
 const refreshRate = () =>
   new Promise((done) => {
-    /** @type {number[]} */
     const stamps = [];
-    const count = (/** @type {number} */ time) => {
+    const count = (time) => {
       if (stamps.push(time) < 10) return void requestAnimationFrame(count);
       const gaps = stamps.slice(1).map((stamp, i) => stamp - stamps[i]).sort((a, b) => a - b);
       const gap = gaps[Math.floor(gaps.length / 2)];
@@ -46,20 +38,16 @@ const refreshRate = () =>
 export function startScene(container, load, { files, onRate } = {}) {
   const gone = new AbortController();
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  /** @type {any} */
   let scene;
-  /** @type {string[]} */
   let names = [];
-  /** @type {ReturnType<typeof createJudge> | undefined} */
   let judge;
   let resting = false;
   let seen = true;
   let watching = 0;
-  /** @type {number | undefined} */
   let last;
   let warming = 0;
 
-  const tick = (/** @type {number} */ now) => {
+  const tick = (now) => {
     if (last !== undefined) {
       // The first second of a start is the scene settling in, not the device's measure.
       if (warming < 1000) warming += now - last;

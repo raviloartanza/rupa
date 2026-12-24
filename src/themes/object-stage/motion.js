@@ -17,12 +17,6 @@ export function mount(root) {
 		for (const preset of all("[data-level-set]")) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === level));
 	};
 
-	// A finish or a form, where the project offers a choice of them: the pressed one of its group, and the stage's.
-	const choose = (button, kind) => {
-		for (const other of button.parentElement.children) other.setAttribute("aria-pressed", String(other === button));
-		if (stage) stage.dataset[kind] = button.dataset[kind];
-	};
-
 	const select = (tab) => {
 		for (const other of tab.parentElement.querySelectorAll('[role="tab"]')) {
 			other.setAttribute("aria-selected", String(other === tab));
@@ -37,10 +31,7 @@ export function mount(root) {
 		const data = target.dataset;
 		if (target.getAttribute("role") === "tab") select(target);
 		else if (data.levelSet) light(data.levelSet);
-		else if (data.finish || data.shade) choose(target, data.finish ? "finish" : "shade");
 		else if (data.turnBy && stage) stage.dataset.turn = String(Number(stage.dataset.turn) + Number(data.turnBy));
-		else if (data.open) find(`dialog[data-name="${data.open}"]`)?.showModal();
-		else if (data.close !== undefined) target.closest("dialog")?.close();
 	};
 	root.addEventListener("click", click, { signal });
 	slider?.addEventListener("input", () => light(slider.value), { signal });

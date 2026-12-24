@@ -15,6 +15,12 @@ const at = (path: string) => new URL(path, project);
 const read = (path: string) => readFileSync(at(path), "utf8");
 /** What starts a scene, as the frame runs it, in the order one module needs it. */
 const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-scene.js"];
+/**
+ * What a prompt leaves out of those files: their imports, which one module has no use for, and
+ * their doc comments, which type and describe for this project what a stranger's agent copies as
+ * it stands and calls as the prose says. The comments on their lines stay.
+ */
+const NOT_CARRIED = /^import .*\n|^ *\/\*\*[\s\S]*?\*\/\n|\/\*\* [^\n]*?\*\/ /gm;
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
 
@@ -81,7 +87,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     recipes,
     motion,
     scene,
-    start: scene ? START.map((path) => read(path).replace(/^import .*\n/gm, "").trim()).join("\n\n") : "",
+    start: scene ? START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n\n") : "",
     files,
     faces: facesOf(theme),
   };

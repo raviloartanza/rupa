@@ -1,14 +1,12 @@
-// The judge of frame rate: second by second, under 45 frames a second it takes the next
-// step there is, and says so when there is none left. Pure: whoever draws gives it the time.
+// Judges the frame rate second by second, from the time whoever draws gives it.
 
 const WANTED = 45;
 const WINDOW = 1000;
 
 /**
- * `steps` there are to take and `onStep` takes each, numbered from 1; `onGiveUp` is told once,
- * when the last did not help, and `onRate` each second's rate. `refresh` is what the screen can
- * show, `grace` goes unjudged at the start and after a step, and a `gap` longer than that is not
- * a slow frame: the page was away, or nothing moved.
+ * `onStep` takes each of the `steps`, from 1; `onGiveUp` hears once that the last did not help.
+ * `refresh` is what the screen can show, `grace` goes unjudged at the start and after a step, and
+ * a `gap` longer than that is not a slow frame: the page was away, or nothing moved.
  * @param {{ steps: number, onStep(step: number): void, onGiveUp?(): void, onRate?(rate: number): void, refresh?: number, grace?: number, gap?: number }} options
  */
 export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, grace = 0, gap = 250 }) {
@@ -21,10 +19,7 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
   let done = false;
 
   return {
-    /**
-     * Call once a frame with the milliseconds since the frame before.
-     * @param {number} milliseconds
-     */
+    /** Call once a frame with the time since the last. @param {number} milliseconds */
     frame(milliseconds) {
       if (done || milliseconds <= 0 || milliseconds > gap) return;
       if (waiting > 0) {
@@ -45,7 +40,7 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
         onGiveUp();
       }
     },
-    /** Call when the drawing rests, so that what was counted before is not held against it. */
+    /** Call when the drawing rests, to forget what was counted. */
     rest() {
       spent = frames = 0;
     },

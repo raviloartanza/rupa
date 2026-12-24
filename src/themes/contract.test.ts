@@ -266,6 +266,8 @@ describe.each(all)("$name", (theme) => {
     if (!scene) return;
     expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain(pattern.start);
     expect(pattern.start).not.toMatch(/^import |\brupa\b|\bdocs\/|\bNFR-/im);
+    // It is copied as it stands and called as the prose says: its doc comments would repeat both.
+    expect(pattern.start).not.toContain("/**");
     const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.start)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toEqual(expect.arrayContaining(["startScene", "readTokens", "thisDevice", "createJudge"]));
   });

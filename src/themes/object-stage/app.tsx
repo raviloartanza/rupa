@@ -1,9 +1,9 @@
 "use client";
 
-// What the application shown on this page does: its prices, its words, its bag, and its order
-// form. The look's own script (motion.js) answers the light, the choices, and the tabs; it goes
-// into a prompt and none of this does. It listens on the window, so that it runs after that
-// script has answered a press.
+// What the application shown on this page does: its choices of finish and shade, its prices, its
+// words, its bag and dialog, and its order form. The look's own script (motion.js) answers the
+// light, the turn, and the tabs; it goes into a prompt and none of this does. It listens on the
+// window, so that it runs after that script has answered a press.
 import { useEffect } from "react";
 
 function wire() {
@@ -11,6 +11,12 @@ function wire() {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const bag: [name: string, price: string][] = [];
 
+  /** A finish or a shade: the pressed one of its group, and the stage's, which the scene reads. */
+  const choose = (button: HTMLElement) => {
+    for (const other of button.parentElement!.children) other.setAttribute("aria-pressed", String(other === button));
+    const kind = button.dataset.finish ? "finish" : "shade";
+    find("[data-scene]").dataset[kind] = button.dataset[kind];
+  };
   const chosen = (kind: "finish" | "shade") => find(`button[data-${kind}][data-price][aria-pressed="true"]`).dataset;
   const described = () => `${chosen("finish").words}, ${chosen("shade").words!.toLowerCase()} shade`;
   const price = () => {
@@ -52,14 +58,20 @@ function wire() {
   window.addEventListener(
     "click",
     (event) => {
-      const data = (event.target as Element).closest<HTMLElement>("button, a")?.dataset;
-      if (!data) return;
-      if (data.price) price();
+      const button = (event.target as Element).closest<HTMLElement>("button, a");
+      if (!button) return;
+      const data = button.dataset;
+      if (data.price) {
+        choose(button);
+        price();
+      }
       else if (data.add !== undefined) {
         bag.push([described(), find("[data-total]").textContent!]);
         fill();
         find<HTMLDialogElement>('dialog[data-name="bag"]').showModal();
-      } else if (data.send !== undefined) send();
+      } else if (data.open) find<HTMLDialogElement>(`dialog[data-name="${data.open}"]`).showModal();
+      else if (data.close !== undefined) button.closest("dialog")!.close();
+      else if (data.send !== undefined) send();
       else if (data.show) {
         event.preventDefault();
         show(data.show);

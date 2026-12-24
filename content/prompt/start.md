@@ -6,5 +6,3 @@ const view = startScene(document.querySelector("[data-scene]"), () => import("./
 ```
 
 `files` is the folder the scene's files are served from, with or without a closing slash. Call `view.update()` after the look's custom properties change, `view.rest(true)` and `view.rest(false)` from a pause button where the project has one, and `view.dispose()` when the view goes away.
-
-`startScene` does the rest, as its code shows: it starts nothing where a scene should not run, hands `mount` the properties of `:root` that `tokenNames` lists (names without the dashes), rests the scene while it cannot be seen, and takes its `steps` when frames are slow. A page without a bundler maps `three`, `three/webgpu`, `three/tsl`, and `three/addons/` in an import map.

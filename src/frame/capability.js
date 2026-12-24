@@ -21,7 +21,6 @@ function renderer() {
 /** The same question, asked of the browser this runs in. Colours and data first: they cost nothing. */
 export function thisDevice() {
   const forcedColours = matchMedia("(forced-colors: active)").matches;
-  // @ts-expect-error connection is not in every browser's types.
   const savesData = !!navigator.connection?.saveData;
   if (forcedColours || savesData) return false;
   return mayDraw({ renderer: renderer(), savesData, forcedColours });
