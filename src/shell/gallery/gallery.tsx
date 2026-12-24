@@ -127,6 +127,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const [dissolved, setDissolved] = useState(false);
   const dissolving = !!start?.first && moved && !dissolved;
 
+  const gallery = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const opening = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -352,15 +353,23 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       return { slug: link.dataset.slug!, left, top, width, height };
     });
     if (morph === "to-canvas") room.show(true);
+    // Said to the styles alone (gallery.css): what has landed, and what is drawn under it.
+    const root = gallery.current!;
+    delete root.dataset.landed;
     const land = () => {
-      if (!turned) setMorph(undefined);
+      if (turned) return;
+      if (morph === "to-grid") root.dataset.landed = "";
+      setMorph(undefined);
     };
     void (morph === "to-grid" ? room.canvas.lineUp(boxes) : room.canvas.spread(boxes)).then((arrived) => arrived && land());
+    // Drawn standing in the boxes by now: the grid may give way to it.
+    if (morph === "to-canvas") root.dataset.spread = "";
     // No movement makes a visitor wait, however slowly a device draws it.
     const late = window.setTimeout(land, MORPH_AT_MOST);
     return () => {
       turned = true;
       window.clearTimeout(late);
+      delete root.dataset.spread;
     };
     // `room` changes as the canvas does, which the two named here already say.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -492,6 +501,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   return (
     <div
+      ref={gallery}
       className="gallery"
       data-view={view}
       data-first={first || undefined}

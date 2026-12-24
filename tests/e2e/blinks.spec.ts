@@ -405,3 +405,60 @@ test.describe("a new look", () => {
     await expect.poll(moved).toContain("--disc-ink");
   });
 });
+
+test.describe("canvas and grid", () => {
+  test.beforeEach(({ page }) => {
+    test.skip(!laptop(page), "one window of it is enough");
+    test.slow();
+  });
+  const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((element) => Number(getComputedStyle(element).opacity));
+  /** Opened before any movement is slowed: the bar is waited for until it stands. */
+  const choose = (page: Page, name: "Canvas" | "Grid") => page.getByRole("radio", { name }).check({ force: true });
+
+  test("the panels that have landed are whole at once, and their names come after", async ({ page }) => {
+    await openCanvas(page);
+    await still(page);
+    await openBar(page);
+    await slow(page);
+    // Read as the gallery says that it is the grid, before anything is drawn of it.
+    await page.evaluate(() => {
+      const gallery = document.querySelector(".gallery")!;
+      const watch = new MutationObserver(() => {
+        if (gallery.getAttribute("data-view") !== "grid") return;
+        watch.disconnect();
+        const read = (selector: string) => Number(getComputedStyle(document.querySelector(selector)!).opacity);
+        (window as unknown as { landed: number[] }).landed = [read(".themes"), read(".panel-name")];
+      });
+      watch.observe(gallery, { attributes: true });
+    });
+    await choose(page, "Grid");
+    await expect.poll(() => page.evaluate(() => (window as unknown as { landed?: number[] }).landed), SLOW).toBeTruthy();
+    const [grid, name] = await page.evaluate(() => (window as unknown as { landed: number[] }).landed);
+    expect(grid).toBe(1);
+    expect(name).toBeLessThan(0.5);
+  });
+
+  test("the grid gives way only to a canvas that stands whole under it", async ({ page }) => {
+    await openCanvas(page);
+    await openBar(page);
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
+    await openBar(page);
+    await slow(page);
+    await choose(page, "Canvas");
+    await expect.poll(() => opacity(page, ".room"), SLOW).toBeGreaterThan(0);
+    const read = await page.evaluate(() => {
+      const list = document.querySelector(".themes")!;
+      return {
+        room: Number(getComputedStyle(document.querySelector(".room")!).opacity),
+        grid: Number(getComputedStyle(list).opacity),
+        waits: list.getAnimations().map((one) => one.effect!.getComputedTiming().delay),
+      };
+    });
+    expect(read.room).toBeLessThan(1);
+    // Whole for as long as the room takes to stand, and only then on its way out.
+    expect(read.grid).toBe(1);
+    expect(read.waits).toContain(240);
+  });
+});

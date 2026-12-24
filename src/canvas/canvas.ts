@@ -1163,7 +1163,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     done?.(arrived);
   }
 
-  function lineTo(towards: 0 | 1): Promise<boolean> {
+  function lineTo(towards: 0 | 1, wait = 0): Promise<boolean> {
     finishLine(false);
     gsap.killTweensOf(line);
     return new Promise((resolve) => {
@@ -1185,7 +1185,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         arrive();
         return;
       }
-      tween(line, { e: towards, duration: DURATION.fly, ease: EASE.travel, onComplete: arrive });
+      tween(line, { e: towards, delay: wait, duration: DURATION.fly, ease: EASE.travel, onComplete: arrive });
     });
   }
 
@@ -1207,7 +1207,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     wake();
     render(0, performance.now());
     void resurface();
-    return lineTo(0);
+    // The grid over it gives way first: panels that moved under it would be seen twice.
+    return lineTo(0, DURATION.small);
   }
 
   /* -------------------------------------------------------------- flights */
