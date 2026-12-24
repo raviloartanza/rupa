@@ -60,6 +60,9 @@ function frontMatter(pattern: Pattern, tokens: Tokens, read: Read): string {
   ].join("\n");
 }
 
+/** No agent needs code's indentation or blank lines, and a prompt is short of room (NFR-06). */
+export const lean = (text: string) => text.replace(/^\s+/gm, "");
+
 const code = (language: string, text: string) => `\`\`\`${language}\n${text.trimEnd()}\n\`\`\``;
 
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts.filter(Boolean)].join("\n\n");
@@ -95,7 +98,7 @@ function customProperties(faces: Pattern["faces"], tokens: Tokens, read: Read): 
     "Declare these stand-ins of the same measure with the properties below; they keep each line in its place until the typeface arrives.",
     code("css", families.map((name) => faces[name]?.standIn ?? "").filter(Boolean).join("\n")),
     "Declare these custom properties on `:root`, as written. Every colour, size, space, corner, shadow, and duration of the look comes from them.",
-    code("css", rule(":root", used)),
+    code("css", lean(rule(":root", used))),
   ].join("\n\n");
 }
 

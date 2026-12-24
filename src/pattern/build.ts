@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { lean } from "../engine/document";
 import { outline } from "../engine/outline";
 import { checklist, sections } from "../engine/prose";
 import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Theme } from "../engine/types";
@@ -22,6 +23,9 @@ const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-
  * it stands and calls as the prose says. The comments on their lines stay.
  */
 const NOT_CARRIED = /^import .*\n|^ *\/\*\*[\s\S]*?\*\/\n|\/\*\* [^\n]*?\*\/ /gm;
+/** No agent needs the space after a stylesheet's punctuation either; comments and strings stay as written. */
+const tight = (css: string) => css.replace(/(\/\*[\s\S]*?\*\/|"[^"]*")|;? +(?=\})|([{:;,]) +/g, (_, kept, mark) => kept ?? mark ?? "");
+
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
 
@@ -98,10 +102,10 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     },
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
-    recipes,
-    motion,
-    scene,
-    start: scene ? START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n\n") : "",
+    recipes: tight(lean(recipes)),
+    motion: lean(motion),
+    scene: lean(scene),
+    start: scene ? lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n")) : "",
     files,
     faces: facesOf(theme),
   };

@@ -73,9 +73,10 @@ describe("the design document", () => {
     expect(text).toContain('display: { fontFamily: "Instrument Sans", fontSize: 5.5rem, fontWeight: 600, lineHeight: 1.02, letterSpacing: -0.025em }');
   });
 
-  it("gives the custom properties whole, as written", () => {
-    expect(text).toContain("  --text-display: clamp(2.75rem, 7vw, 5.5rem);");
-    expect(text).toContain('  --font-display: "Instrument Sans", "Instrument Sans Fallback", sans-serif;');
+  it("gives the custom properties whole, as written, without indentation", () => {
+    expect(text).toContain(":root {\n--");
+    expect(text).toContain("\n--text-display: clamp(2.75rem, 7vw, 5.5rem);");
+    expect(text).toContain('\n--font-display: "Instrument Sans", "Instrument Sans Fallback", sans-serif;');
   });
 
   it("says which weights of each typeface to load, the nearest a family has, and gives its stand-in", () => {

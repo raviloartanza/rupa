@@ -317,6 +317,12 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  it("carries the theme's code without the spacing an agent has no use for", () => {
+    for (const code of [pattern.recipes, pattern.motion, pattern.scene, pattern.start]) expect(code).not.toMatch(/^\s/m);
+    // Nor the spaces after a stylesheet's punctuation.
+    expect(pattern.recipes.replace(/\/\*[\s\S]*?\*\/|"[^"]*"/g, "")).not.toMatch(/[{:;,] \S| \}/);
+  });
+
   it("gives a scene's prompt the code that starts it: one module, whole, that loads", async () => {
     if (!scene) return;
     expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain(pattern.start);
