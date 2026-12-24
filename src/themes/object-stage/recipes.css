@@ -151,15 +151,17 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .say, .head, .tabs { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }
 .name, .say { position: relative; }
+/* A shadow: a blur filter costs every frame. */
 .name::before, .say::before {
-	content: var(--pool, none); position: absolute; inset: calc(var(--space-xl) * -1); z-index: -1; pointer-events: none;
-	background: color-mix(in oklab, var(--color-ground) 80%, transparent); filter: blur(var(--space-lg));
+	--soft: calc(var(--space-lg) * 2); color: color-mix(in oklab, var(--color-ground) 80%, transparent);
+	content: var(--pool, none); position: absolute; inset: calc(var(--soft) - var(--space-xl)); z-index: -1; pointer-events: none;
+	background: currentColor; box-shadow: 0 0 var(--soft) var(--soft);
 }
 @media (min-aspect-ratio: 4/5) { .step + .step .say { --pool: ""; } }
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) {
 	.stage { bottom: 16%; }
 	.story:not(:has(canvas)) .step-first :is(.name, .say) { --pool: ""; }
-	.step-first .name::before { inset: calc(var(--space-md) * -1) calc(var(--space-lg) * -1) calc(var(--space-xl) * -1); filter: blur(var(--space-md)); }
+	.step-first .name::before { --soft: calc(var(--space-md) * 2); inset: var(--space-md) calc(var(--soft) - var(--space-lg)) calc(var(--soft) - var(--space-xl)); }
 }
 .say > p, .head p { max-width: 26rem; color: var(--color-ink-soft); font-size: var(--text-lead); }
 .ember {

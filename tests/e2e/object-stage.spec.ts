@@ -74,6 +74,19 @@ test("dims and turns by its preview's loop as by its own dial", async ({ page })
   await expect(page.locator("[data-scene]")).toHaveAttribute("data-turn", "0");
 });
 
+// A filter over a scene that moves is worked out anew on every frame.
+test("lays no filter over the scene behind its words", async ({ page }) => {
+  const filters = await page.locator(".story :is(.name, .say)").evaluateAll((words) => words.map((each) => getComputedStyle(each, "::before").filter));
+  expect(filters.length).toBeGreaterThan(3);
+  expect(filters.filter((filter) => filter !== "none")).toEqual([]);
+});
+
+test("is no wider than a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("follows the choice of finish and shade, into the price, the still, and the bag", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
