@@ -11,6 +11,7 @@ export function themeMetadata(slug: string): Metadata {
   return { title: name, description, alternates: { canonical: url }, openGraph: { type: "website", siteName: "Rupa", title: `${name} | Rupa`, description, url } };
 }
 
-export function ThemeRoute({ slug }: { slug: string }) {
-  return <ThemePage theme={themeBySlug(slug)!} previews={previewsOf(slug)} />;
+/** `guide`: the theme has a guide to its components, which the dock then goes to. */
+export function ThemeRoute({ slug, guide }: { slug: string; guide?: boolean }) {
+  return <ThemePage theme={themeBySlug(slug)!} previews={previewsOf(slug)} guide={guide} />;
 }

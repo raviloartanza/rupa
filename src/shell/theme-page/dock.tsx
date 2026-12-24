@@ -3,7 +3,7 @@
 // The dock: everything of the theme's page that is not the theme (PRD, FR-14). One capsule
 // floating over the lower edge, in two rows on a tablet, a bar with two sheets on a phone.
 // Hidden, it draws itself into one round button.
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, Ellipsis, FileDown, Link2, Monitor, Pause, Play, RotateCcw, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Component, Copy, Ellipsis, FileDown, Link2, Monitor, Pause, Play, RotateCcw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { paletteById } from "../../engine/palette";
@@ -27,12 +27,16 @@ type Props = {
   phone: boolean;
   view: View;
   paused: boolean;
+  /** The theme has a guide to its components, and whether it is in view. */
+  guide?: boolean;
+  atGuide: boolean;
   hidden: boolean;
   copying: Copying;
   onLook: (look: Look, spread: boolean) => void;
   onDefault: () => void;
   onView: (view: View) => void;
   onPause: () => void;
+  onGuide: () => void;
   onHide: (hidden: boolean) => void;
   onBack: (event: MouseEvent) => void;
   onCopy: () => void;
@@ -45,20 +49,21 @@ const at = (place: number) => ({ "--place": place }) as CSSProperties;
 
 const VIEWS = { desktop: ["Desktop", Monitor], mobile: ["Mobile", Smartphone] } as const;
 
-export function Dock({ theme, served, ready, look, isDefault, phone, view, paused, hidden, copying, ...on }: Props) {
+export function Dock({ theme, served, ready, look, isDefault, phone, view, paused, guide, atGuide, hidden, copying, ...on }: Props) {
   const dock = useCapsule(hidden, served, ready);
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;
 
   /** A quiet control: its icon alone in the dock, its name beside it in a sheet. */
-  const control = (name: string, icon: ReactNode, press: () => void, disabled = false) => (
+  const control = (name: string, icon: ReactNode, press: () => void, disabled = false, current = false) => (
     <button
       type="button"
       className={phone ? "row" : "quiet"}
       aria-label={name}
       data-tip={phone ? undefined : name}
       disabled={disabled}
+      aria-current={current || undefined}
       onClick={press}
       // Chosen from the sheet, the sheet has done its work and closes.
       {...(phone && { popoverTarget: "more", popoverTargetAction: "hide" as const })}
@@ -67,6 +72,7 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
       {phone && <span aria-hidden="true">{name}</span>}
     </button>
   );
+  const components = guide && control("Components", <Component size={18} strokeWidth={1.5} aria-hidden="true" />, on.onGuide, false, atGuide);
   const extras = (
     <>
       {control("Default look", <RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" />, on.onDefault, isDefault)}
@@ -124,6 +130,14 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
                 })}
               </fieldset>
               {divide}
+              {components && (
+                <>
+                  <div className="part part-guide" style={at(4)}>
+                    {components}
+                  </div>
+                  {divide}
+                </>
+              )}
               <div className="part part-extras" style={at(4)}>
                 {extras}
               </div>
@@ -155,6 +169,7 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
             {palettes}
           </Popover>
           <Popover id="more" label="More" width={320}>
+            {components}
             {extras}
             {hide}
           </Popover>

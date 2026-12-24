@@ -89,6 +89,20 @@ function live(theme: Theme) {
 
   document.addEventListener("visibilitychange", settle, { signal });
 
+  // --- The guide, where the theme has one: the dock goes to it, and marks its "Components"
+  // while the guide fills the upper half of the window.
+  const guide = document.getElementById("guide");
+  if (guide) {
+    const watch = new IntersectionObserver(([entry]) => say({ type: "rupa:guide", shown: entry.isIntersecting }), { rootMargin: "0px 0px -50% 0px" });
+    watch.observe(guide);
+    signal.addEventListener("abort", () => watch.disconnect());
+  }
+  const toGuide = () => {
+    guide?.scrollIntoView({ behavior: calm.matches ? "instant" : "smooth" });
+    // Where an anchor would leave the keyboard: at the guide, not at the top of the theme.
+    guide?.focus({ preventScroll: true });
+  };
+
   // --- Only the page that holds this frame is heard, and what it says is parsed again.
   window.addEventListener(
     "message",
@@ -98,7 +112,8 @@ function live(theme: Theme) {
       const data = sentBy(event, window.location.origin, shell);
       const message = data && readToFrame(theme, data);
       if (!message) return;
-      if (message.type === "rupa:pause") {
+      if (message.type === "rupa:guide") toGuide();
+      else if (message.type === "rupa:pause") {
         paused = message.paused;
         root.toggleAttribute("data-paused", paused);
         settle();

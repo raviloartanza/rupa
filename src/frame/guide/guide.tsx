@@ -319,7 +319,7 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
     Icons: <Icons icons={specimens.icons} />,
   };
   return (
-    <section className="guide" id="guide" aria-labelledby="guide-name">
+    <section className="guide" id="guide" aria-labelledby="guide-name" tabIndex={-1}>
       <header className="guide-head">
         <h2 id="guide-name">{specimens.title}</h2>
         <p>{specimens.lead}</p>

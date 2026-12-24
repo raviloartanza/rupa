@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 
 const STEPS = [
   ["Explore", "Drag the room, search, or filter until a look fits your application."],
-  ["Make it yours", "Open it. Choose a palette and two typefaces, and watch the theme change."],
+  ["Make it yours", "Open it. Every theme has a guide to its components. Choose a palette and two typefaces, and watch it change."],
   ["Hand it to your agent", "Press Copy prompt and paste it. Your coding agent designs your own screens in that look."],
 ] as const;
 

@@ -15,6 +15,7 @@ import { prompt } from "../../engine/prompt";
 import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
+import { savesData } from "../../canvas/support";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
@@ -43,7 +44,7 @@ const kept = (slug: string) => {
 
 type Note = { text: string; error?: boolean; times: number };
 
-export function ThemePage({ theme, previews }: { theme: Theme; previews: Previews }) {
+export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
   const router = useRouter();
   const room = useRoom();
   const read = useClient<string>(() => `${window.location.search}\n${kept(theme.slug) ?? ""}`, SERVER);
@@ -60,12 +61,15 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
 
   const phone = useMedia("(max-width: 599px)");
   const calm = useMedia("(prefers-reduced-motion: reduce)");
+  /** The cover is then the still: no video is fetched that was not asked for (PRD, FR-02). */
+  const saving = useClient<string>(() => (savesData() ? "saves" : ""), "");
   const [chosenView, setChosenView] = useState<View>("desktop");
   const [shownView, setShownView] = useState<View>("desktop");
   const [hidden, setHidden] = useState(false);
   const [paused, setPaused] = useState(false);
   const [source, setSource] = useState<string>();
   const [up, setUp] = useState(false);
+  const [atGuide, setAtGuide] = useState(false);
   const [covered, setCovered] = useState(true);
   const [handed] = useState(() => takePreview(theme.slug));
   const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
@@ -180,6 +184,7 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
       const message = data && readFromFrame(data);
       if (!message) return;
       if (message.type === "rupa:key") return press(message.key);
+      if (message.type === "rupa:guide") return setAtGuide(message.shown);
       // The frame may have come after the last change.
       const { look, paused } = latest.current;
       if (look) tell({ type: "rupa:look", look });
@@ -332,6 +337,13 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
           phone={phone}
           view={chosenView}
           paused={paused}
+          guide={guide}
+          atGuide={atGuide}
+          onGuide={() => {
+            // The frame takes the focus, and hands it to the guide.
+            frame.current?.focus();
+            tell({ type: "rupa:guide" });
+          }}
           hidden={hidden}
           copying={copying}
           onLook={choose}
@@ -363,7 +375,7 @@ export function ThemePage({ theme, previews }: { theme: Theme; previews: Preview
             {!handed &&
               isDefault &&
               preview &&
-              (calm ? (
+              (calm || saving ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview.still} alt="" />
               ) : (

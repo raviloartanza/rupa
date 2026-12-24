@@ -4,6 +4,8 @@
 	display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: var(--space-2xl); align-items: start;
 	max-width: calc(var(--layout-width) + var(--layout-side) * 2); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0;
 }
+/* The dock hands it the keyboard: a place to go on from, not a control to be ringed. */
+.guide:focus { outline: none; }
 .guide-head { grid-column: 1 / -1; display: grid; gap: var(--space-md); padding-bottom: var(--space-2xl); }
 .guide-head p { max-width: 32rem; }
 

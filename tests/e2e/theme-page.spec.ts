@@ -335,6 +335,14 @@ test("moves nothing by itself for a visitor who asks for less motion", async ({ 
   await expect(page.locator("video")).toHaveCount(0);
 });
 
+test("covers the theme with its still, and fetches no video, on a device that saves data", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  const videos: string[] = [];
+  page.on("request", (request) => request.url().endsWith(".mp4") && videos.push(request.url()));
+  await open(page);
+  expect(videos).toEqual([]);
+});
+
 test("has the not-found page for a theme there is not", async ({ page }) => {
   const answer = await page.goto("/themes/no-such-theme");
   expect(answer!.status()).toBe(404);
@@ -398,4 +406,40 @@ test.describe("before the script has run", () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(await dock(page).evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   });
+});
+
+// PRD, FR-14: "Components" goes to the guide, and says when the visitor is in it.
+/** How far the guide's head stands below the top of the frame's window. */
+const guideTop = (page: Page) => inside(page).locator("#guide").evaluate((guide) => Math.round(guide.getBoundingClientRect().top));
+const components = (page: Page) => page.getByRole("button", { name: "Components" });
+
+for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
+  test(`goes from the dock to the guide of ${slug}, by the keyboard too, and marks it`, async ({ page }) => {
+    await page.goto(`/themes/${slug}`);
+    await up(page);
+    const press = await control(page, "button", "Components");
+    await expect(press).not.toHaveAttribute("aria-current");
+    await press.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => guideTop(page)).toBeLessThan(4);
+    await expect.poll(() => guideTop(page)).toBeGreaterThan(-4);
+    if (phone(page)) await dock(page).getByRole("button", { name: "More" }).click();
+    await expect(components(page)).toHaveAttribute("aria-current", "true");
+    // The keyboard goes on from the guide, not from the top of the theme.
+    if (phone(page)) await page.keyboard.press("Escape");
+    await inside(page).locator("html").evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    if (phone(page)) await dock(page).getByRole("button", { name: "More" }).click();
+    await expect(components(page)).not.toHaveAttribute("aria-current");
+  });
+}
+
+test("goes to the guide at once for a visitor who asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await (await control(page, "button", "Components")).click();
+  // At once: no time to travel.
+  await page.waitForTimeout(100);
+  expect(Math.abs(await guideTop(page))).toBeLessThan(4);
+  await page.keyboard.press("Tab");
+  expect(await inside(page).locator("html").evaluate(() => !!document.activeElement?.closest("#guide"))).toBe(true);
 });

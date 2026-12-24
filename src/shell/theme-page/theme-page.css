@@ -259,7 +259,8 @@
 /* What is chosen: a fill and a border of ink, seen without colour. */
 .view:has(:checked),
 .disc:has(:checked),
-.disc-own[data-on] {
+.disc-own[data-on],
+:is(.quiet, .row)[aria-current] {
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
@@ -794,7 +795,7 @@
   }
   /* A dock that came with the page was built for a wide window: it shows what the bar of a
      phone has, and holds the room of the two buttons that come with the script. */
-  .dock[data-served]:not([data-placed]) :is(.dock-name, .divide, .row-break, .views, .part-extras) {
+  .dock[data-served]:not([data-placed]) :is(.dock-name, .divide, .row-break, .views, .part-guide, .part-extras) {
     display: none;
   }
   .dock[data-served]:not([data-placed]) :is(.part-palette, .part-last) {

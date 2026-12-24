@@ -66,6 +66,9 @@ describe("the lists of themes", () => {
     expect(frame).toContain('import { specimens } from "../../../../themes/toy-world/specimens";');
     expect(frame).toContain('<FramePage slug="toy-world" Page={Page} specimens={specimens} />');
     expect(read("src/app/(shell)/themes/(each)/toy-world/page.tsx")).not.toContain("specimens");
+    // The dock's "Components" stands only where there is a guide to go to (PRD, FR-14).
+    expect(read("src/app/(shell)/themes/(each)/toy-world/page.tsx")).toContain('<ThemeRoute slug="toy-world" guide />');
+    expect(read("src/app/(shell)/themes/(each)/object-stage/page.tsx")).toContain('<ThemeRoute slug="object-stage" />');
     expect(read("src/app/frame/(themes)/object-stage/page.tsx")).not.toContain("specimens");
   });
 

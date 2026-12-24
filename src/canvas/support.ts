@@ -44,15 +44,17 @@ function webglName(): string | null {
   return name;
 }
 
+/** The visitor has asked the browser to save data. */
+export const savesData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
 let webgl: string | null | undefined;
 
 /** Why the canvas cannot run here, or null where it can. */
 export function canvasRefusal(): Refusal | null {
   if (webgl === undefined) webgl = webglName();
-  const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
   return refusal({
     webgl,
-    savesData: connection?.saveData === true,
+    savesData: savesData(),
     forcedColours: window.matchMedia("(forced-colors: active)").matches,
     trusted: window.__rupaGraphicsCard === true,
   });

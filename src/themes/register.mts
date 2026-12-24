@@ -114,14 +114,14 @@ export default function Route() {
   },
   {
     folder: "src/app/(shell)/themes/(each)",
-    text: (slug, to) => `${ROUTE}
+    text: (slug, to, { guide }) => `${ROUTE}
 import "${to}/fonts";
 import { ThemeRoute, themeMetadata } from "@/shell/theme-page/route";
 
 export const metadata = themeMetadata("${slug}");
 
 export default function Route() {
-  return <ThemeRoute slug="${slug}" />;
+  return <ThemeRoute slug="${slug}"${guide ? " guide" : ""} />;
 }
 `,
   },

@@ -153,6 +153,8 @@ test("explains itself in three steps", async ({ page }) => {
   await page.getByRole("button", { name: "How it works" }).click();
   const sheet = page.getByRole("dialog", { name: "How it works" });
   await expect(sheet.getByRole("listitem")).toHaveCount(3);
+  // The second says that there is more to a theme than its hero (FR-27).
+  await expect(sheet.getByRole("listitem").nth(1)).toContainText("Every theme has a guide to its components.");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await openBar(page);
@@ -175,6 +177,20 @@ test("is the grid with stills where less motion is asked for, and the canvas can
   await front(page).not.toBeNull();
   await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
   expect(await report(page)).toMatchObject({ paused: true });
+});
+
+// PRD, FR-02: a device that saves data is sent no video before it asks.
+test("fetches no preview until play is pressed on a device that saves data", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  const videos: string[] = [];
+  page.on("request", (request) => request.url().endsWith(".mp4") && videos.push(request.url()));
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
+  await openBar(page);
+  await expect(page.getByRole("button", { name: "Play previews" })).toBeAttached();
+  expect(videos).toEqual([]);
+  await page.getByRole("button", { name: "Play previews" }).click();
+  await expect.poll(() => videos.length, SLOW).toBeGreaterThan(0);
 });
 
 test("opens the canvas again as the visitor left it arranged", async ({ page }) => {
