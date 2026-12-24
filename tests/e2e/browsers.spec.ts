@@ -95,8 +95,14 @@ test("works the controls of Object Stage", async ({ page }) => {
   const second = room("accordion").locator("details").nth(1);
   const unfolded = () => second.evaluate((details: HTMLElement) => details.offsetHeight - details.querySelector("summary")!.offsetHeight);
   await second.locator("summary").click();
+  // Open to the full, by its own movement and no fixed wait: that is made a frame after the press,
+  // and a frame of an engine without a graphics card can outlast it. A press on a fold that has not
+  // moved yet finds it still shut, with nothing to keep the words over.
+  await second.evaluate(async (details) => {
+    await new Promise(requestAnimationFrame);
+    await Promise.all(details.getAnimations().map((flight) => flight.finished));
+  });
   await expect.poll(unfolded).toBeGreaterThan(20);
-  await page.waitForTimeout(800); // open to the full
   // Its words stay in sight until the fold is all but shut: how much of it is left when they are first gone.
   const bare = await second.evaluate(
     (details: HTMLElement) =>
