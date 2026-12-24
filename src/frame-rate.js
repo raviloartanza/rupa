@@ -2,8 +2,8 @@
 
 const WANTED = 45;
 const WINDOW = 1000;
-const SLOW = 2; // one slow second alone is a hitch
-const STEADY = 10; // full-rate seconds before a step is given back
+const SLOW = 2; // one alone is a hitch
+const STEADY = 10; // full-rate seconds to give a step back
 const FAILS = 2; // failed twice, a step stays
 
 /**
