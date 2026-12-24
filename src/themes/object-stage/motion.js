@@ -44,16 +44,16 @@ export function mount(root) {
 	};
 	root.addEventListener("keydown", arrows, { signal });
 
-	// A name too long for its room is set smaller, by its longest line: to end at 63% of a wide stage,
-	// just behind the object, or within its column on a tall one.
+	// A name too long for its room is set smaller, by its longest line: to end at 58% of a wide stage,
+	// short of the object's lit parts, or within its column on a tall one.
 	const fit = () => {
-		const name = find("[data-behind]");
+		const name = find("[data-fit]");
 		if (!name || !stage) return;
 		name.style.fontSize = "";
 		const words = document.createRange();
 		words.selectNodeContents(name);
 		const long = words.getBoundingClientRect().width, wide = stage.clientWidth >= stage.clientHeight * 0.8;
-		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.63 - name.getBoundingClientRect().left : name.clientWidth;
+		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.58 - name.getBoundingClientRect().left : name.clientWidth;
 		if (long > room) name.style.fontSize = `calc(var(--text-display) * ${room / long})`;
 	};
 

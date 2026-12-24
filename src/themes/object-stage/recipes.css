@@ -91,8 +91,10 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
+/* The words stand before the object: a shadow of the ground keeps them readable over its lit metal. */
 .name {
 	align-self: end; margin-bottom: var(--space-md); white-space: nowrap; pointer-events: none;
+	text-shadow: 0 0 var(--space-xs) var(--color-ground), 0 0 var(--space-sm) var(--color-ground), 0 0 var(--space-lg) var(--color-ground);
 	color: color-mix(in oklab, var(--color-ink) calc(46% + var(--level) * 54%), var(--color-ground));
 	font-size: var(--text-display); font-weight: var(--weight-display); transition: color var(--duration-move) var(--ease-out), opacity var(--duration-quick) var(--ease-out);
 }
@@ -105,7 +107,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	background: color-mix(in oklab, var(--color-ground) 80%, transparent); filter: blur(var(--space-lg));
 }
 @media (min-aspect-ratio: 4/5) { .step + .step .say { --pool: ""; } }
-/* On a short screen the first words lie on the still's light; a scene cuts the name along the object instead. */
+/* On a short screen the first words lie on the still's light. */
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) {
 	.story:not(:has(canvas)) .step-first :is(.name, .say) { --pool: ""; }
 	/* Close at the top, so that the object above keeps its light. */

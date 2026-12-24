@@ -217,7 +217,7 @@ export function stage(textures, { lite = false } = {}) {
 		halo.colorNode = glow.mul(uv().distance(0.5).mul(2).oneMinus().saturate().pow(2.2).mul(0.5));
 		put(new THREE.Sprite(halo), up(...BULB), undefined, head).scale.setScalar(1.3);
 	}
-	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment, arch };
+	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment };
 }
 
 // Colours from the tokens; returns what sets them again.
@@ -238,12 +238,6 @@ export function light(set) {
 		for (const [name, [value, much = 1]] of Object.entries(paint)) set.materials[name].color.copy(value).multiplyScalar(much);
 		surroundings(set.environment, lamp, wood.clone().multiply(lamp).multiplyScalar(0.55));
 	};
-}
-
-function hull(points) {
-	const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turns = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0;
-	const half = (list) => list.reduce((out, p) => { while (out.length > 1 && !turns(...out.slice(-2), p)) out.pop(); return [...out, p]; }, []).slice(0, -1);
-	return [...half(sorted), ...half(sorted.reverse())];
 }
 
 // A large screen's passes: a glow round what is lit, far things soft, and tone mapping once, at the end.
@@ -348,30 +342,6 @@ export async function mount(container, tokens, options = {}) {
 			film.pipeline.render();
 		} else renderer.render(scene, camera);
 		wait(at);
-		hide(at, goal.shade);
-	};
-
-	// [data-behind] is cut where the lamp stands in front, by an evenodd path: its outlines must not overlap.
-	// Each outline is the lamp's (shade, foot, stem): give those of what you put in `stage`.
-	const behind = [...story.querySelectorAll("[data-behind]")];
-	const hide = (at, shade) => {
-		if (!behind.length) return;
-		const seen = (object, x, y, z) => {
-			const p = object.localToWorld(v(x, y, z)).project(camera);
-			return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
-		};
-		const turned = (object, profile) =>
-			hull(profile.flatMap(([r, h]) => Array.from({ length: 24 }, (_, i) => seen(object, Math.cos((i / 12) * Math.PI) * r, h, Math.sin((i / 12) * Math.PI) * r))));
-		const stem = [[0, 0.63, 0], ...set.arch.slice(1, 5)].map((p) => seen(lamp, ...p));
-		const thick = (height / camera.position.distanceTo(lamp.position) / Math.tan((camera.fov * Math.PI) / 360) / 2) * 0.072;
-		const shapes = [turned(shades[shade], SHADES[shade]), turned(lamp, [[0.86, 0.02], [0.86, 0.34]]),
-			[...stem.map(([x, y]) => [x - thick, y]), ...stem.reverse().map(([x, y]) => [x + thick, y - thick * 0.4])]];
-		const around = container.getBoundingClientRect();
-		for (const element of behind) {
-			const box = element.getBoundingClientRect();
-			const holes = shapes.map((shape) => `M${shape.map(([x, y]) => `${(x + around.left - box.left).toFixed(1)} ${(y + around.top - box.top).toFixed(1)}`).join("L")}Z`);
-			element.style.clipPath = at > 0.5 || !box.width ? "" : `path(evenodd, "M-4000 -4000H8000V8000H-4000Z${holes.join("")}")`;
-		}
 	};
 
 	const size = () => {

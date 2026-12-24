@@ -127,7 +127,7 @@ export function Page() {
           </div>
 
           <section className="step step-first" aria-labelledby="lamp-name">
-            <h1 className="name" id="lamp-name" data-behind="">
+            <h1 className="name" id="lamp-name" data-fit="">
               Vesper
             </h1>
             <div className="say">

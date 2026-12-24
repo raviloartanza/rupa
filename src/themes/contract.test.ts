@@ -292,6 +292,15 @@ describe.each(all)("$name", (theme) => {
     expect(withoutComments(motion)).not.toMatch(/\b(price|total|bag|cart|basket|checkout|email|send)\b|data-(price|add|send|show|words)\b|[€£]/i);
   });
 
+  // No text is ever covered by a scene (PRD, The theme): nothing cuts or masks the page's words
+  // to make an object seem to stand before them.
+  it("lets no scene and no script cut or mask the words", () => {
+    for (const [name, text] of [["motion.js", motion], ["scene.js", scene]] as const) {
+      expect(withoutComments(text).match(/clipPath|clip-path|maskImage|mask-image/), name).toBeNull();
+    }
+    expect(markup).not.toContain("data-behind");
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);

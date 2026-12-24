@@ -12,7 +12,7 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 ## Layout
 
-**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left, behind it, cut along its outline; lower left, a short line and one control panel, at most `34rem`. The name ends by 63% of a wide stage, so its end passes behind the object's left side, and within its column on a phone: the script sets a longer one smaller. A name of several words goes on lines of its own (`<br>`), and the longest is fitted. If your object stands elsewhere, move the script's 63% with it, or the object itself by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
+**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel, at most `34rem`. Words always stand before the scene, which never cuts or covers a letter. The name ends by 58% of a wide stage, short of the object's lit parts, and within its column on a phone: the script sets a longer one smaller. A name of several words goes on lines of its own (`<br>`), and the longest is fitted. If your object stands elsewhere, move the script's 58% with it, or the object itself by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
 
 ## Elevation & Depth
 
@@ -94,7 +94,7 @@ A dashed frame: what is missing, what fills it, one action.
 
 - [ ] Is the first screen an unboxed, window-high stage with the object, its name, and one control panel, where the light's control changes picture and page?
 - [ ] Does dimming darken room, panels, and glows, with words still readable?
-- [ ] Once the scene runs, is the name huge behind the object, cut where the object stands in front of it?
+- [ ] Once the scene runs, is every letter of the name whole, in front of the scene, and readable where it lies over lit metal?
 - [ ] Does each further screen of the stage move the camera to another view of the object, with that screen's words?
 - [ ] Without the scene, does a still stand in its place and darken with the light?
 - [ ] Once the scene runs, do its metal, stone, wood, and glass each read as themselves?
@@ -116,10 +116,10 @@ Slow frames give up resolution first, then depth of field (a phone, the detail o
 
 ## The scene
 
-**The light** is the object's own, following `data-level` and warming before it goes out. The still is dimmed by `--level`; the name lies over it, and once the scene runs is cut where the object stands in front.
+**The light** is the object's own, following `data-level` and warming before it goes out. The still is dimmed by `--level`. The words lie over still and scene alike, on a shadow of the `ground`.
 
 **The camera** has wide and tall framings. The scene needs `three` 0.188 or later.
 
 **Its own controls** are the dimmer and two turn buttons (0.6 radians a press), at every width, and on a wide screen the light's presets (Low 15, Evening 70, Full 100).
 
-**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen. With the lamp go `STATIONS`, `paint`, the contact shadows, the outlines in `hide`, and all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, and where `draw` puts the light.
+**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen. With the lamp go `STATIONS`, `paint`, the contact shadows, and all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, and where `draw` puts the light.

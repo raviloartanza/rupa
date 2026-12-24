@@ -70,21 +70,29 @@ test("keeps a first screen taller than the window readable to its end", async ({
   await expect(first.locator("> .say")).toHaveCSS("opacity", "1");
 });
 
+// The words stand before the scene (PRD, The theme): nothing cuts a letter of the name.
+test("keeps the name whole where the scene runs", async ({ page }) => {
+  const { seek } = await open(page, 480, 640);
+  await seek(0);
+  const name = page.getByRole("heading", { level: 1 });
+  await expect(name).toHaveCSS("clip-path", "none");
+  await expect(name).toHaveCSS("mask-image", "none");
+});
+
 // Under reduced motion the scene draws only when something changes, and a drag is a change.
 test("turns the lamp for a drag where less motion is asked for", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 480, height: 640 });
   await withGraphics(page);
   await page.goto("/frame/object-stage");
-  await page.locator("[data-scene] canvas").waitFor({ timeout: 90_000 });
-  // The name is cut where the lamp stands before it: a turned lamp cuts it elsewhere.
-  const cut = () => page.getByRole("heading", { level: 1 }).evaluate((name) => name.style.clipPath);
-  await expect.poll(cut).toContain("path(");
-  const before = await cut();
+  const canvas = page.locator("[data-scene] canvas");
+  await canvas.waitFor({ timeout: 90_000 });
+  const drawn = async () => (await canvas.screenshot({ timeout: 60_000 })).toString("base64");
+  const before = await drawn();
 
   await page.mouse.move(420, 150);
   await page.mouse.down();
   await page.mouse.move(300, 150);
   await page.mouse.up();
-  await expect.poll(cut, { timeout: 30_000 }).not.toBe(before);
+  await expect.poll(drawn, { timeout: 60_000 }).not.toBe(before);
 });
