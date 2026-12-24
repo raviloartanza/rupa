@@ -1,4 +1,4 @@
-Use the stylesheet that closes this section as it is, or carry every rule of it into the project's own way of styling; a value is always its custom property. Each component below has its note, its outline, and its rules in the stylesheet. Give every one its states: at rest, pointed at, focused by keyboard, pressed, and disabled, and where it applies selected, checked, invalid, and empty.
+Use the stylesheet that closes this section as it is, or carry every rule of it into the project's own way of styling; a value is always its custom property. Give every one its states: at rest, pointed at, focused by keyboard, pressed, and disabled, and where it applies selected, checked, invalid, and empty. In a dialog that destroys something, the main button is the one that keeps it.
 
 A component that is not listed is made from the listed ones:
 

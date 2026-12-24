@@ -36,8 +36,11 @@ function Glow({ id, stops }: { id: string; stops: [number, string, number][] }) 
   );
 }
 
-/** The picture that stands before the scene is drawn, and where none can be. */
-const DRAWN = `.drawn { position: absolute; inset: 8% 6% 4% auto; width: 52%; height: 88%; }
+/** The picture that stands before the scene is drawn, and where none can be, and the lamp's three finishes on their swatches. */
+const DRAWN = `.swatch[data-finish="brushed"] { background-image: repeating-linear-gradient(100deg, ${METAL} 0 2px, var(--color-edge) 2px 3px); }
+.swatch[data-finish="polished"] { background-image: radial-gradient(circle at 34% 28%, var(--color-ink), ${METAL} 30%, var(--color-sunken)); }
+.swatch[data-finish="blackened"] { background-image: radial-gradient(circle at 34% 28%, ${METAL}, var(--color-sunken) 55%); }
+.drawn { position: absolute; inset: 8% 6% 4% auto; width: 52%; height: 88%; }
 @media (max-aspect-ratio: 4/5) { .drawn { inset: 6% 0 auto; width: 100%; height: 44%; } }
 [data-still-shade] { display: none; }
 ${["dome", "cone", "globe"].map((shade) => `[data-shade="${shade}"] [data-still-shade="${shade}"]`).join(", ")} { display: inline; }`;
@@ -45,7 +48,7 @@ ${["dome", "cone", "globe"].map((shade) => `[data-shade="${shade}"] [data-still-
 function Still() {
   return (
     <svg className="drawn" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax meet">
-      {/* Where the drawing stands, and the shade the visitor chose. Here, not in the recipes: they belong to this picture alone. */}
+      {/* Where the drawing stands, the shade the visitor chose, and the finishes. Here, not in the recipes: they are this lamp's. */}
       <style>{DRAWN}</style>
       <defs>
         <Glow id="object-stage-glow" stops={[[0, WARM, 0.5], [0.45, WARM, 0.18], [1, WARM, 0]]} />
@@ -144,12 +147,8 @@ export function Page() {
                     ))}
                   </div>
                   <div className="group turns" role="group" aria-label="Turn the lamp">
-                    <button type="button" className="round" data-part="button" data-turn-by="-0.6" aria-label="Turn it to the left">
-                      &#8592;
-                    </button>
-                    <button type="button" className="round" data-part="button" data-turn-by="0.6" aria-label="Turn it to the right">
-                      &#8594;
-                    </button>
+                    <button type="button" className="round" data-part="button" data-turn-by="-0.6" aria-label="Turn it to the left" />
+                    <button type="button" className="round" data-part="button" data-turn-by="0.6" aria-label="Turn it to the right" />
                   </div>
                 </div>
                 <div className="row">

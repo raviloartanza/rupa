@@ -35,6 +35,8 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 	color: var(--color-ink-soft); font-size: var(--text-small);
 	&[aria-current="page"] { color: var(--color-ink); text-decoration-color: var(--color-accent); }
 }
+/* A link among words. */
+p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-xs); &:hover, &:active { color: var(--color-accent-text); } }
 
 .button, .segment, .round, [role="tab"] {
 	display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
@@ -138,7 +140,10 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 	width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 var(--space-xs) var(--ring, transparent), var(--glow);
 }
 .group { display: flex; gap: var(--space-xs); }
-.segments { padding: var(--space-xs); border-radius: var(--radius-pill); background: var(--color-sunken); }
+.segments {
+	flex-wrap: wrap; justify-self: start; padding: var(--space-xs); border-radius: var(--radius-large); background: var(--color-sunken);
+	&[aria-invalid="true"] { box-shadow: 0 0 0 var(--border-width) var(--color-danger); }
+}
 .segment, .swatch, .round { min-width: calc(var(--control-height) - var(--space-xs)); min-height: calc(var(--control-height) - var(--space-xs)); }
 .round { padding: 0; }
 .levels .segment { padding: 0 var(--space-sm); }
@@ -152,15 +157,17 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 .swatch {
 	padding: var(--space-xs); cursor: pointer; border: var(--border-width) solid transparent; border-radius: 50%;
 	background: var(--object-stage-metal) content-box;
-	&[data-finish="brushed"] { background-image: repeating-linear-gradient(100deg, var(--object-stage-metal) 0 2px, var(--color-edge) 2px 3px); }
-	&[data-finish="polished"] { background-image: radial-gradient(circle at 34% 28%, var(--color-ink), var(--object-stage-metal) 30%, var(--color-sunken)); }
-	&[data-finish="blackened"] { background-image: radial-gradient(circle at 34% 28%, var(--object-stage-metal), var(--color-sunken) 55%); }
 	&:hover, &[aria-pressed="true"] { border-color: var(--color-ink); }
 	/* Pointed at, the disc grows. */
 	&:hover:not(:disabled) { padding: calc(var(--space-xs) / 2); }
 }
+/* The turn buttons' arrows, drawn. */
+[data-turn-by]::before {
+	content: ""; width: var(--space-sm); height: var(--space-sm); border: solid currentColor; border-width: 0 0 2px 2px; rotate: 225deg; translate: -2px 0;
+}
+[data-turn-by^="-"]::before { rotate: 45deg; translate: 2px 0; }
 .price {
-	display: grid; font: var(--text-title) / 1 var(--font-display); font-variant-numeric: tabular-nums;
+	display: grid; flex: 1; font: var(--text-title) / 1 var(--font-display); font-variant-numeric: tabular-nums;
 	& small { color: var(--color-ink-soft); font: var(--text-small) / var(--leading-body) var(--font-body); }
 }
 
@@ -202,6 +209,8 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 dl div, .list li, .dialog li {
 	display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); font-variant-numeric: tabular-nums;
 	min-height: calc(var(--control-height) + var(--space-md)); border-bottom: var(--border-width) solid var(--color-line);
+	/* A status or an action stands at the row's end. */
+	& > :first-child { margin-right: auto; }
 }
 dt { color: var(--color-ink-soft); }
 dd { font: var(--text-heading) var(--font-display); }
@@ -286,7 +295,7 @@ dd { font: var(--text-heading) var(--font-display); }
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }
-	.bar nav, .levels, .price small { display: none; }
+	.bar nav, .levels { display: none; }
 	.step { padding-inline: var(--space-md); }
 	.name { margin-bottom: var(--space-sm); }
 	.say { gap: var(--space-sm); justify-self: stretch; }
