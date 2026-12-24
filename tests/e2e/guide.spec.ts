@@ -200,7 +200,8 @@ for (const { slug, name } of [fixture, ...themes]) {
     });
 
     test("never scrolls sideways", async ({ page }) => {
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      // Against the screen, not the window: a phone's window grows to take whatever sticks out.
+      expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth))).toBeLessThanOrEqual(page.viewportSize()!.width);
     });
   });
 }
