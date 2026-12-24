@@ -1,12 +1,10 @@
 // One lamp on a workbench, lit by its own bulb. The container says what to show: data-level (0 to 100), data-shade,
 // data-finish, data-turn (radians). Scroll moves the camera between STATIONS; a drag turns the lamp.
 import * as THREE from "three/webgpu";
-import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, normalLocal, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, renderOutput, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, mx_worley_noise_float, normalLocal, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, renderOutput, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { boxBlur } from "three/addons/tsl/display/boxBlur.js";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
-import { ao } from "three/addons/tsl/display/GTAONode.js";
 
 export const files = {
 	"bench-colour.webp": "the worn wood of the bench", "bench-normal.webp": "its grain and scratches", "plaster-colour.webp": "the wall behind",
@@ -60,13 +58,13 @@ function travertine(material) {
 	const depth = at.y.add(mx_noise_float(at.mul(2.8)).mul(0.03)).add(grain.mul(0.004));
 	const layers = (fine) => mx_noise_float(vec3(depth.mul(fine), at.xz.mul(2)));
 	const band = layers(28), vein = layers(95), seam = vein.abs().smoothstep(0, 0.16).oneMinus();
-	// Ragged pits along the layers, many small.
-	const flat = vec3(at.x, depth.mul(2.2), at.z), ragged = mx_noise_float(flat.mul(60)).mul(0.2);
-	const hole = (scale, from) => {
-		const shape = mx_noise_float(flat.mul(scale)).add(ragged), soft = shape.fwidth().max(0.09);
-		return shape.smoothstep(soft.negate().add(from), soft.add(from));
+	// Pits along the layers: round and soft-edged, many small, and here and there a long one.
+	const hole = (scale, size, long) => {
+		const place = vec3(at.x, depth.mul(long), at.z).mul(scale), near = mx_worley_noise_float(place), soft = near.fwidth().max(0.07);
+		const some = mx_noise_float(place.mul(0.45)).smoothstep(0.05, 0.4); // not in every cell
+		return near.smoothstep(soft.add(size), float(size).sub(soft)).mul(some);
 	};
-	const pit = hole(34, 0.5).mul(band.smoothstep(-0.2, 0.3)).max(hole(13, 0.57));
+	const pit = hole(30, 0.3, 1.4).mul(band.smoothstep(-0.2, 0.3)).max(hole(11, 0.27, 2.8));
 	const tone = band.mul(0.4).add(vein.mul(0.2)).add(grain.mul(0.09)).sub(seam.mul(0.09)).add(1);
 	const warm = vein.sub(band).smoothstep(-0.3, 0.4).mix(vec3(1), vec3(1, 0.88, 0.73));
 	material.colorNode = materialColor.mul(tone).mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26)));
@@ -80,10 +78,15 @@ function knurl(material) {
 	const deep = select(at.y.abs().lessThan(0.047), along.fwidth().smoothstep(0.25, 0.7).oneMinus().mul(0.25), 0);
 	material.normalNode = transformNormalToView(normalLocal.add(slope.mul(deep))).normalize();
 }
+// A face brushed straight and fine, and a little domed, so that it takes the light unevenly as turned metal does.
+function brushed(material) {
+	const at = positionLocal, across = at.x.mul(700), grain = mx_noise_float(vec2(across, at.z.mul(12))).mul(across.fwidth().smoothstep(0.6, 1.6).oneMinus()).mul(0.06);
+	material.normalNode = transformNormalToView(normalLocal.add(vec3(at.x.mul(5).add(grain), 0, at.z.mul(5)))).normalize();
+}
 // Enamel on spun metal: falloff, rings, the holder's shadow.
 function enamelled(material, glow) {
 	const from = positionLocal.sub(vec3(0, BULB[1], 0)), far = from.length(), out = positionLocal.xz.length();
-	const rings = out.mul(130).sin().mul(out.mul(29).sin().add(1)).mul(0.03).add(1);
+	const rings = out.mul(130).sin().mul(out.mul(29).sin().add(1)).mul(0.012).add(1);
 	const holder = from.y.div(far).smoothstep(0.72, 0.9).mul(0.75).oneMinus();
 	const lit = glow.mul(far.div(0.73).pow(-3.5).add(0.05)).mul(holder).mul(rings);
 	material.emissiveNode = lit; material.mrtNode = mrt({ emissive: lit.mul(0.35) }); // more bloom would level it
@@ -122,25 +125,25 @@ export function stage(textures, { lite = false } = {}) {
 		metal: coated({ metalness: 1, bumpMap: streaks, roughnessMap: lite ? null : streaks }, { anisotropy: 0.7, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
 		trim: coated({ metalness: 1, roughness: lite ? 0.26 : 0.32 }, { clearcoat: 0.5, clearcoatRoughness: 0.15 }),
 		knob: standard({ metalness: 1, roughness: 0.3 }), steel: standard({ metalness: 1, roughness: 0.45 }),
+		face: coated({ metalness: 1 }, { anisotropy: 0.6 }),
 		bench: standard({ map: wood, normalMap: grain, roughness: 0.78 }),
 		block: standard({ roughness: 0.6 }),
 		wall: standard({ map: plaster, bumpMap: lite ? null : plaster, bumpScale: 2, roughness: 0.95 }),
 		stone: standard({}),
 		enamel: standard({ roughness: 0.22, side: THREE.DoubleSide }), mark: standard({ roughness: 0.22 }),
 		cord: standard({ roughness: 0.75 }), paper: standard({ map: drawing, roughness: 0.86 }),
-		// Opal glass lets the light through itself.
-		opal: lite ? standard({ roughness: 0.2 }) : new THREE.MeshSSSNodeMaterial({ roughness: 0.16, clearcoat: 0.6 }),
+		opal: standard({ roughness: 0.18 }),
 		glass: standard({ roughness: 0.03, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
 		wire: standard({ roughness: 1 }), shadow: new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: "black" }),
 	};
-	travertine(materials.stone);
+	travertine(materials.stone); brushed(materials.face);
 	materials.bench.colorNode = saturation(materialColor, 0.66);
 	materials.block.colorNode = saturation(texture(wood, uv().mul(0.3)).rgb.mul(materialColor), 0.66); // end grain
-	materials.opal.emissiveNode = glow.mul(facing.pow(3).mul(lite ? 1.1 : 0.4).add(lite ? 0.28 : 0.09));
-	if (!lite) Object.assign(materials.opal, { thicknessColorNode: glow.mul(0.4), thicknessPowerNode: uniform(3), thicknessScaleNode: uniform(3), thicknessAttenuationNode: uniform(0.4) });
+	// Opal glass lets the light through itself: most where it is seen straight on, and warm.
+	materials.opal.emissiveNode = glow.mul(facing.pow(3).mul(1.1).add(0.28)).mul(vec3(1, 0.93, 0.85));
 	materials.wire.emissiveNode = glow.mul(38); enamelled(materials.enamel, glow);
 	materials.glass.emissiveNode = glow.mul(facing.pow(6).mul(2.5));
-	const { metal: finish, trim, enamel, block } = materials;
+	const { metal: finish, face, trim, enamel, block } = materials;
 
 	const put = (object, position = [0, 0, 0], rotation = [0, 0, 0], parent = scene) => {
 		object.position.set(...position); object.rotation.set(...rotation); parent.add(object);
@@ -170,7 +173,7 @@ export function stage(textures, { lite = false } = {}) {
 	on("collar", lathe([[0.36, 0.345], [0.36, 0.375], [0.33, 0.39], [0.16, 0.42], [0.1, 0.5], [0.095, 0.62], [0.06, 0.63]], trim));
 	const dial = group(parts.dial, [0, 0.175, 0.93]), knob = [[0, -0.065], [0.155, -0.065], [0.165, -0.055], [0.165, 0.055], [0.155, 0.065], [0, 0.065]];
 	knurl(materials.knob); put(lathe(knob, materials.knob), undefined, flat, dial);
-	put(rod(0.115, 0.125, 0.03, finish, 64), [0, 0, 0.075], flat, dial);
+	put(rod(0.115, 0.125, 0.03, face, 64), [0, 0, 0.075], flat, dial);
 	put(slab(0.02, 0.012, 0.07, materials.mark, 0.003), [0, 0.04, 0.092], undefined, dial);
 	const arch = [[0, 0.55, 0], [0, 1.6, 0], [0.04, 2.75, 0], [0.3, 3.48, 0], [0.9, 3.85, 0], [1.43, 3.72, 0], JOINT];
 	on("stem", tube(arch, 0.055, finish)); on("stem", lathe([[0.06, 0], [0.075, 0.02], [0.075, 0.09], [0.058, 0.12]], trim), [0, 0.6, 0]);
@@ -243,21 +246,19 @@ function hull(points) {
 	return [...half(sorted), ...half(sorted.reverse())];
 }
 
-// A large screen's passes; tone mapping once, at the end.
+// A large screen's passes: a glow round what is lit, far things soft, and tone mapping once, at the end.
 function passes(renderer, set) {
 	const scenePass = pass(set.scene, set.camera); scenePass.setMRT(mrt({ output, emissive }));
-	const occlusion = ao(scenePass.getTextureNode("depth"), null, set.camera); occlusion.resolutionScale = 0.5; occlusion.radius.value = 0.3; occlusion.samples.value = 8;
 	const halo = bloom(scenePass.getTextureNode("emissive"), 0.45, 0.5, 0), focus = uniform(10), range = uniform(4), spread = uniform(2);
 	const pipeline = new THREE.RenderPipeline(renderer); pipeline.outputColorTransform = false;
-	const compose = (shaded, deep) => {
+	const compose = (deep) => {
 		let seen = scenePass.getTextureNode("output");
-		if (shaded) seen = vec4(seen.rgb.mul(boxBlur(occlusion.getTextureNode(), { size: 2 }).r), 1);
 		if (deep) seen = dof(seen, scenePass.getViewZNode(), focus, range, spread);
 		const film = renderOutput(vec4(seen.rgb.add(halo.rgb), 1), THREE.NeutralToneMapping, THREE.SRGBColorSpace);
 		pipeline.outputNode = renderOutput(fxaa(film), THREE.NoToneMapping, THREE.NoColorSpace, true); pipeline.needsUpdate = true;
 	};
-	compose(true, true);
-	return { scenePass, pipeline, compose, focus, range, spread, dispose: () => [pipeline, scenePass, occlusion, halo].forEach((each) => each.dispose()) };
+	compose(true);
+	return { scenePass, pipeline, compose, focus, range, spread, dispose: () => [pipeline, scenePass, halo].forEach((each) => each.dispose()) };
 }
 
 // Starts the scene in `container`; `steps` are what to give up, in order, when frames are slow.
@@ -294,7 +295,7 @@ export async function mount(container, tokens, options = {}) {
 	const draw = (seconds) => {
 		const step = clamp(seconds - time, 0, 0.1), still = calm(), goal = wanted(); time = seconds;
 		const ease = (from, to, tau) => (still || Math.abs(to - from) < 2e-4 ? to : from + (to - from) * (1 - Math.exp(-step / tau)));
-		now.level = ease(now.level, goal.level, 0.22); now.at = ease(now.at, scrolled(), 0.24);
+		now.level = ease(now.level, goal.level, 0.19); now.at = ease(now.at, scrolled(), 0.24);
 		now.turn = ease(now.turn, goal.turn + aim.drag, 0.2); now.finish = now.finish.map((value, i) => ease(value, goal.finish[i], 0.25));
 		for (const name of Object.keys(SHADES)) now[name] = ease(now[name], Number(name === goal.shade), 0.16);
 		now.x = ease(now.x, still ? 0 : aim.x, 0.18); now.y = ease(now.y, still ? 0 : aim.y, 0.18);
@@ -326,6 +327,7 @@ export async function mount(container, tokens, options = {}) {
 		const [much, rough, grain, lacquer, depth] = now.finish, metal = materials.metal;
 		metal.color.copy(set.metalColour).multiplyScalar(much); metal.roughness = lite ? rough * (1 - lacquer * 0.25) : rough * 1.25; metal.bumpScale = 0.5 * depth;
 		if (!lite) Object.assign(metal, { anisotropy: grain, clearcoat: lacquer });
+		materials.face.color.copy(metal.color); materials.face.roughness = metal.roughness + 0.08;
 
 		const from = Math.min(STATIONS.length - 2, Math.floor(at)), way = fade(0.08, 0.92, at - from);
 		const tall = width < height * 0.8 ? 1 : 0, half = Math.tan((camera.fov * Math.PI) / 360);
@@ -398,11 +400,11 @@ export async function mount(container, tokens, options = {}) {
 	const loop = (milliseconds) => ((began ??= milliseconds - time * 1000), draw((milliseconds - began) / 1000), (frame = requestAnimationFrame(loop)));
 	const redraw = () => !frame && calm() && draw(time), changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
-	const resolution = (value) => () => ((ratio = Math.min(ratio, value)), again()), without = (shaded, deep) => () => (film.compose(shaded, deep), again());
+	const resolution = (value) => () => ((ratio = Math.min(ratio, value)), again()), flatten = () => (film.compose(false), again());
 	const smallerShadows = () => (spot.shadow.mapSize.setScalar(256), (shadowed = ""), again());
 
 	return {
-		steps: [resolution(1), resolution(0.75), ...(film ? [without(true, false), without(false, false)] : [smallerShadows])],
+		steps: [resolution(1), resolution(0.75), film ? flatten : smallerShadows],
 		update: (next) => (relight(next), draw(time)),
 		seek(seconds) { sought = true; stop(); time = Math.min(time, seconds); draw(seconds); },
 		start() { if (calm()) draw(time); else frame ||= requestAnimationFrame(loop); },

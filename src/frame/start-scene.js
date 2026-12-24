@@ -1,6 +1,4 @@
-// What starts a scene and looks after it: it waits for the page to be quiet, hands `mount`
-// the values the scene names, rests the scene where it cannot be seen, and takes the
-// scene's own steps down on a device that cannot hold its frame rate. It serves any scene.
+// Starts a scene and looks after it. It serves any scene.
 import { createJudge } from "../frame-rate.js";
 import { thisDevice } from "./capability.js";
 

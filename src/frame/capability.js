@@ -1,6 +1,4 @@
-// Whether this device may start a scene: never without WebGL 2, on a device that saves
-// data, under forced colours, or where WebGL is drawn in software, where a scene would
-// freeze the page to start and crawl afterwards.
+// Whether this device may start a scene: one drawn in software would freeze the page to start.
 
 export const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** @param {string} renderer */
