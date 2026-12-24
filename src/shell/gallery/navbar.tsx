@@ -6,6 +6,7 @@
 // sheet that grows out of the capsule.
 import { ChevronDown, CircleHelp, Dices, LayoutGrid, Mail, Monitor, Moon, Orbit, Pause, Play, Search, Sun, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type RefObject, type ToggleEvent } from "react";
+import { morphPopover } from "../../motion/morph";
 import { CONTACT_URL, REPOSITORY_URL } from "../../site";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
@@ -51,6 +52,12 @@ function place(event: ToggleEvent<HTMLDivElement>) {
   const box = opener.getBoundingClientRect();
   menu.style.setProperty("--at", `${box.left + box.width / 2}px`);
   menu.style.setProperty("--over", `${box.bottom + 14}px`);
+}
+
+/** Put where it belongs before it is shown, and grown from its button. */
+function opening(event: ToggleEvent<HTMLDivElement>) {
+  place(event);
+  morphPopover(event);
 }
 
 export function Navbar({
@@ -200,7 +207,7 @@ export function Navbar({
                       {query[group].length > 0 && <span className="type-label">{query[group].length}</span>}
                       <ChevronDown size={14} aria-hidden="true" />
                     </button>
-                    <div id={`filter-${group}`} popover="auto" className="menu" onBeforeToggle={place} onToggle={toggled} role="group" aria-label={GROUP_NAMES[group]}>
+                    <div id={`filter-${group}`} popover="auto" className="menu" onBeforeToggle={opening} onToggle={toggled} role="group" aria-label={GROUP_NAMES[group]}>
                       {chips(group)}
                     </div>
                   </div>
@@ -290,7 +297,7 @@ export function Navbar({
               <button type="button" className="nav-icon" title="Mode" aria-label="Mode" popoverTarget="mode-menu">
                 <ModeIcon size={18} strokeWidth={1.5} aria-hidden="true" />
               </button>
-              <div id="mode-menu" popover="auto" className="menu" onBeforeToggle={place} onToggle={toggled}>
+              <div id="mode-menu" popover="auto" className="menu" onBeforeToggle={opening} onToggle={toggled}>
                 <ModeSwitch />
               </div>
             </>

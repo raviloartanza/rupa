@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEve
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Box, Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
+import { growDialog } from "../../motion/morph";
 import { useRoom, type Listener, type Options } from "../room";
 import { handPreview, markInside } from "../theme-page/handoff";
 import { lookKey } from "../theme-page/look";
@@ -511,7 +512,10 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         onArrange={arrange}
         paused={paused}
         onPause={pause}
-        onHow={() => how.current?.showModal()}
+        onHow={() => {
+          how.current?.showModal();
+          if (how.current) growDialog(how.current, document.querySelector(".nav-how"));
+        }}
         empty={entries.length === 0}
       />
       <main>

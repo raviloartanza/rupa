@@ -16,6 +16,7 @@ import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
+import { growDialog, shrinkDialog } from "../../motion/morph";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
@@ -75,7 +76,8 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
   const [note, setNote] = useState<Note>();
   const [spoken, setSpoken] = useState("");
-  const [byHand, setByHand] = useState<string>();
+  /** What is given to copy by hand. A new one each time, so that the sheet opens again. */
+  const [byHand, setByHand] = useState<{ text: string }>();
   const [pattern, setPattern] = useState<Pattern>();
 
   const frame = useRef<HTMLIFrameElement>(null);
@@ -273,7 +275,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       await navigator.clipboard.writeText(text);
     } catch {
       setCopying((was) => ({ ...was, state: "ready" }));
-      return setByHand(text);
+      return setByHand({ text });
     }
     setCopying((was) => ({ state: "copied", times: was.times + 1 }));
     say("Prompt copied. Paste it into your coding agent.");
@@ -285,7 +287,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       await navigator.clipboard.writeText(link);
       say("Link copied.");
     } catch {
-      setByHand(link);
+      setByHand({ text: link });
     }
   };
   const download = async () => {
@@ -303,6 +305,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   useEffect(() => {
     if (byHand === undefined) return;
     sheet.current?.showModal();
+    if (sheet.current) growDialog(sheet.current, document.querySelector(".copy"));
     const text = sheet.current?.querySelector("textarea");
     text?.focus();
     text?.select();
@@ -390,9 +393,10 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       <div className="sr-only" aria-live="polite">
         {spoken}
       </div>
-      <dialog ref={sheet} className="by-hand" aria-label="Copy it by hand" onClose={() => setByHand(undefined)}>
+      {/* What it shows stays while it goes back into its button. */}
+      <dialog ref={sheet} className="by-hand" aria-label="Copy it by hand" onClose={(event) => shrinkDialog(event.currentTarget)}>
         <p>Your browser would not let us copy. The text is selected: copy it.</p>
-        <textarea readOnly value={byHand ?? ""} spellCheck={false} aria-label="The text to copy" />
+        <textarea readOnly value={byHand?.text ?? ""} spellCheck={false} aria-label="The text to copy" />
         <button type="button" className="row" onClick={() => sheet.current?.close()}>
           Close
         </button>

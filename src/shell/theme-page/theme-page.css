@@ -495,22 +495,14 @@
   color: var(--color-ink);
   box-shadow: 0 20px 50px light-dark(oklch(0.17 0.008 50 / 0.22), oklch(0 0 0 / 0.5));
   opacity: 0;
-  translate: 0 8px;
+  /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
+     for as long as that takes. */
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle),
-    translate var(--transition-duration-breathe) var(--ease-settle),
     overlay var(--transition-duration-small) allow-discrete,
     display var(--transition-duration-small) allow-discrete;
 }
 .popover:popover-open {
   opacity: 1;
-  translate: 0 0;
-}
-@starting-style {
-  .popover:popover-open {
-    opacity: 0;
-    translate: 0 8px;
-  }
 }
 
 .pairs {
@@ -714,12 +706,31 @@
   background: var(--color-raised);
   color: var(--color-ink);
 }
+.by-hand {
+  gap: 12px;
+  opacity: 0;
+  transition:
+    display var(--transition-duration-breathe) allow-discrete,
+    overlay var(--transition-duration-breathe) allow-discrete;
+}
 .by-hand[open] {
   display: grid;
-  gap: 12px;
+  opacity: 1;
 }
 .by-hand::backdrop {
+  background: transparent;
+  transition:
+    background-color var(--transition-duration-breathe) var(--ease-settle),
+    display var(--transition-duration-breathe) allow-discrete,
+    overlay var(--transition-duration-breathe) allow-discrete;
+}
+.by-hand[open]::backdrop {
   background: oklch(0.17 0.008 50 / 0.6);
+}
+@starting-style {
+  .by-hand[open]::backdrop {
+    background: transparent;
+  }
 }
 .by-hand textarea {
   height: min(20rem, 50dvh);
@@ -789,15 +800,7 @@
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    translate: 0 100%;
-  }
-  .popover:popover-open {
-    translate: 0 0;
-  }
-  @starting-style {
-    .popover:popover-open {
-      translate: 0 100%;
-    }
+    transition-duration: var(--transition-duration-breathe);
   }
   .popover .palettes {
     flex-wrap: wrap;

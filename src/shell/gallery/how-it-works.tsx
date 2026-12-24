@@ -2,6 +2,7 @@
 
 // "How it works" (PRD, FR-27): three steps, as a sheet.
 import type { RefObject } from "react";
+import { shrinkDialog } from "../../motion/morph";
 
 const STEPS = [
   ["Explore", "Drag the room, search, or filter until a look fits your application."],
@@ -15,6 +16,7 @@ export function HowItWorks({ sheet }: { sheet: RefObject<HTMLDialogElement | nul
       ref={sheet}
       className="sheet how"
       aria-labelledby="how-title"
+      onClose={(event) => shrinkDialog(event.currentTarget)}
       // A press beside the sheet closes it.
       onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
     >

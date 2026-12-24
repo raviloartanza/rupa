@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { Flip } from "gsap/Flip";
 import { CURVE, DURATION, GATHER } from "./names";
+import { isReduced } from "./reduced";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(CustomEase, Flip);
@@ -12,9 +13,7 @@ if (typeof window !== "undefined") {
 
 export { Flip, gsap };
 export * from "./names";
-
-/** True where the visitor asks for less motion (DESIGN.md, Reduced motion). */
-export const isReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export { isReduced };
 
 /**
  * Gathering (DESIGN.md, Effects), for what the DOM holds: those that stay fly to their new

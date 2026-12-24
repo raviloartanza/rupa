@@ -844,27 +844,19 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   background: var(--color-raised);
   box-shadow: var(--float);
   color: var(--color-ink);
+  /* Its layout while it is leaving too. */
+  flex-wrap: wrap;
+  gap: 8px;
   opacity: 0;
-  transform: translateY(-8px) scale(0.97);
-  transform-origin: 50% 0;
+  /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
+     for as long as that takes. */
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle),
-    transform var(--transition-duration-small) var(--ease-settle),
     display var(--transition-duration-small) allow-discrete,
     overlay var(--transition-duration-small) allow-discrete;
 }
 .menu:popover-open {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   opacity: 1;
-  transform: none;
-}
-@starting-style {
-  .menu:popover-open {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.97);
-  }
 }
 #mode-menu {
   --wide: 156px;
@@ -882,25 +874,28 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   background: var(--color-raised);
   color: var(--color-ink);
   opacity: 0;
-  transform: translateY(20px) scale(0.96);
   transition:
-    opacity var(--transition-duration-breathe) var(--ease-settle),
-    transform var(--transition-duration-breathe) var(--ease-settle),
     display var(--transition-duration-breathe) allow-discrete,
     overlay var(--transition-duration-breathe) allow-discrete;
 }
 .sheet[open] {
   opacity: 1;
-  transform: none;
+}
+/* The room goes dim behind it, and comes back, over the same time. */
+.sheet::backdrop {
+  background: transparent;
+  transition:
+    background-color var(--transition-duration-breathe) var(--ease-settle),
+    display var(--transition-duration-breathe) allow-discrete,
+    overlay var(--transition-duration-breathe) allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: color-mix(in oklab, var(--color-ground) 74%, transparent);
 }
 @starting-style {
-  .sheet[open] {
-    opacity: 0;
-    transform: translateY(20px) scale(0.96);
+  .sheet[open]::backdrop {
+    background: transparent;
   }
-}
-.sheet::backdrop {
-  background: color-mix(in oklab, var(--color-ground) 74%, transparent);
 }
 .sheet > div {
   display: flex;
