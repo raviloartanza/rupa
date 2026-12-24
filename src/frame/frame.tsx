@@ -115,8 +115,10 @@ function live(theme: Theme) {
     if (retyped) await fetched(next);
     if (turn !== asked || signal.aborted) return;
     const change = () => (retyped ? holding(() => write(look)) : write(look));
-    if (spread && document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(change);
-    else change();
+    if (spread && document.startViewTransition && !calm.matches && !document.hidden) {
+      root.toggleAttribute("data-retyped", retyped); // how wide its front is (app/frame/layout.tsx)
+      document.startViewTransition(change);
+    } else change();
   };
 
   /** Runs what may run and rests what may not: paused, hidden, or held. The scene also rests out of view. */

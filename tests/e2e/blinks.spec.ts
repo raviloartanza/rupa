@@ -377,6 +377,17 @@ test.describe("a new look", () => {
     await expect(page.locator("#pairs .pair-name").last()).toHaveCSS("opacity", "1");
   });
 
+  test("a new typeface comes in behind a narrow front, so that two are hardly seen at once", async ({ page }) => {
+    const frame = await open(page);
+    const front = () => frame.evaluate(() => getComputedStyle(document.documentElement, "::view-transition-new(root)").maskImage);
+    await dock(page).getByRole("button", { name: /^Type/ }).click();
+    await restingBox(page.locator("#pairs"));
+    await slow(page);
+    await page.locator("#pairs").getByRole("radio", { name: /^Journal/ }).check({ force: true });
+    await expect.poll(() => named(frame)).toContain("Playfair");
+    expect(await front()).toContain("47%");
+  });
+
   test("the page holds its place as the typeface changes, where the browser holds none itself", async ({ page }) => {
     const frame = await open(page);
     const top = () => frame.evaluate(() => Math.round((window as unknown as { read: Element }).read.getBoundingClientRect().top));
