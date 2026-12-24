@@ -96,7 +96,24 @@ test("works the controls of Object Stage", async ({ page }) => {
   const unfolded = () => second.evaluate((details: HTMLElement) => details.offsetHeight - details.querySelector("summary")!.offsetHeight);
   await second.locator("summary").click();
   await expect.poll(unfolded).toBeGreaterThan(20);
-  await second.locator("summary").click();
+  await page.waitForTimeout(800); // open to the full
+  // Its words stay until the fold is all but shut: how much of it is left when they are first gone.
+  const bare = await second.evaluate(
+    (details: HTMLElement) =>
+      new Promise<number>((done) => {
+        const summary = details.querySelector("summary")!, words = summary.nextElementSibling!;
+        const left = () => details.offsetHeight - summary.offsetHeight, whole = left();
+        let frames = 0;
+        const look = () => {
+          if (!words.checkVisibility()) done(left() / whole);
+          else if (++frames < 200) requestAnimationFrame(look);
+          else done(1);
+        };
+        summary.click();
+        requestAnimationFrame(look);
+      }),
+  );
+  expect(bare).toBeLessThan(0.1);
   await expect.poll(unfolded).toBeLessThan(3);
 
   const message = room("message").locator(".message").nth(1);

@@ -13,7 +13,7 @@ export function mount(root) {
 	const stage = find("[data-scene]"), over = new WeakMap(); // each dialog over the page
 	let running = false, lit, nearest, frame = 0;
 
-	// The mark under the chosen one; its styles make it travel.
+	// The mark, which travels.
 	const lay = (group) => {
 		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth;
 		mark.hidden = !chosen;
@@ -184,7 +184,6 @@ export function mount(root) {
 	});
 	changed.observe(root, { subtree: true, attributeOldValue: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current", "hidden", "open"] });
 
-	// A long name is set smaller.
 	const fit = () => {
 		const name = find("[data-fit]");
 		if (!name || !stage) return;
