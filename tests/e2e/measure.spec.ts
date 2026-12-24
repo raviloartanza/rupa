@@ -105,7 +105,7 @@ test("takes a large screen's passes apart", async ({ page }, info) => {
   await open(page, `${staging}/frame/object-stage?measure`);
   await results(page, 380_000);
 
-  const rows = ["Without depth of field", "Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "4 samples of multisampling (stand-in)"];
+  const rows = ["Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "Without multisampling (stand-in)"];
   for (const row of rows) await expect(panel(page).getByRole("rowheader", { name: row })).toBeVisible();
   await expect(panel(page).getByRole("row").filter({ hasText: "not measured" })).toHaveCount(0);
 });
