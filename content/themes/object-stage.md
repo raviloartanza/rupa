@@ -12,19 +12,19 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 ## Layout
 
-**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object two thirds across, a little low; its name huge at the left, behind it, cut along its outline; lower left, a short line and one control panel, at most `34rem`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
+**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object two thirds across, a little low; its name huge at the left, behind it, cut along its outline; lower left, a short line and one control panel, at most `34rem`. The name ends by 63% of a wide stage, so only the end of its last letter passes behind the object, and within its column on a phone: the script sets a longer one smaller. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
 
 ## Elevation & Depth
 
-A panel on the stage is a veil of `surface` as strong as the light; cards are lit from above; the ticket floats; fields are sunken.
+Depth is light: a veil over the stage as strong as the lamp, cards lit from above, sunken fields.
 
 ## Shapes
 
-Controls are pills; cards and fields `radius-card`; panels and dialogs `radius-large`; finishes round. One-pixel lines.
+Controls are pills, one-pixel lines, finishes round.
 
 ## Motion
 
-All is heavy, as on rails. Light never switches: level, finish, and shade ease in a quarter second. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. Sections rise once.
+All is heavy, as on rails. Light never switches: after level, finish, and shade, the scene, the name, and the panel ease over `--duration-move`, while the control answers at once. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. Sections rise once.
 
 ## Voice
 
@@ -105,22 +105,21 @@ A dashed frame: what is missing, what fills it, one action.
 | Seen | Large screen | Phone |
 | --- | --- | --- |
 | Grain, relief, gloss | Maps, and maths on position | 512 px maps, one roughness value |
-| Darker corners | `ao()`, half size | Blurred blobs only |
 | Soft shadows | `VSMShadowMap` 1024, redrawn only on a change | 512 |
 | Things resting | A soft blob under each | The same |
-| Light through opal | `MeshSSSNodeMaterial` | Wrapped emissive light |
+| Light through opal | Wrapped emissive light | The same |
 | Lacquer on metal | `clearcoat` | Lower roughness |
 | Glow of the filament | `bloom()` on the emissive output | A halo sprite |
 | Far things soft | `dof()` | A plain wall, nothing sharp far off |
 
-Slow frames give up resolution first, then depth of field, then occlusion.
+Slow frames give up resolution first, then depth of field (a phone, the detail of its shadows).
 
 ## The scene
 
-**The light** is the object's own: a cone from the filament, as wide as the shade, casting the only shadows; a small light in the shade; a faint fill; and, for metal to mirror, an environment computed from the light and the lit table. It follows `data-level`, warming before it goes out.
+**The light** is the object's own, following `data-level` and warming before it goes out; metal mirrors an environment computed from it. The still, before the scene and without it, is `.still`: the photograph, dimmed by `--level`. The name lies over it, and is cut where the object stands in front once the scene runs.
 
-**The materials** (metal, opal, stone, wood, plaster, paper) come from code or the files, coloured by tokens.
+**The camera** has a place for each screen of the story, with wide and tall framings. The scene needs `three` 0.188 or later.
 
-**The camera's** places: the whole with the table; a control close by; the shade from below; the parts apart; the whole again. Each has wide and tall framings and its own focus.
+**Its own controls** are the dimmer, its presets (15, 70, 100), and two turn buttons (0.6 radians a press), at every width. The finish swatches, the shade choice, the price, and the bag were the shown application's.
 
-**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over an appointment book; a shop its product; a studio its tool. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen.
+**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen.

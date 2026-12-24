@@ -45,12 +45,12 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 }
 :is(.button, .segment, .round):hover { border-color: var(--color-ink); color: var(--color-ink); }
 :is(.button, .segment, .round, .swatch):active { translate: 0 1px; box-shadow: var(--shadow-pressed); }
-button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: default; translate: none; box-shadow: none; }
 .button-main, .button-main:hover {
 	border-color: transparent; background: var(--color-accent); color: var(--color-on-accent);
 	box-shadow: 0 0 calc(var(--level) * 40px) color-mix(in oklab, var(--color-accent) 45%, transparent);
 }
 .button-main:hover { translate: 0 -1px; }
+.button-main:active { translate: 0 1px; box-shadow: var(--shadow-pressed); }
 
 /* The stage stays while words pass over it. */
 .story { position: relative; }
@@ -82,7 +82,7 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 .stage > canvas ~ .still { display: none; }
 
 .step {
-	position: relative; z-index: 1; display: grid; align-content: center; min-height: 100svh;
+	position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 100svh;
 	padding: var(--space-2xl) var(--layout-side); pointer-events: none;
 	& > * { pointer-events: auto; transition: opacity var(--duration-quick) var(--ease-out); }
 	/* Until the camera arrives, unless focused. */
@@ -110,20 +110,20 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 /* Turned right down, one line is left. */
 .ember {
 	position: absolute; inset: auto var(--layout-side) var(--space-xl); text-align: center; opacity: 0;
-	color: var(--color-ink-soft); font-size: var(--text-small); transition: opacity var(--duration-scene) var(--ease-out);
+	color: var(--color-ink-soft); font-size: var(--text-small); transition: opacity var(--duration-move) var(--ease-out);
 }
 [data-ember] .ember { opacity: 1; }
 
 .config {
-	display: grid; gap: var(--space-md); width: min(34rem, 100%); padding: var(--space-md); border-radius: var(--radius-large);
+	display: grid; gap: var(--space-md); width: 34rem; max-width: 100%; padding: var(--space-md); border-radius: var(--radius-large);
 	border: var(--border-width) solid color-mix(in oklab, var(--color-line) calc(var(--level) * 100%), transparent);
 	background: color-mix(in oklab, var(--color-surface) calc(var(--level) * 74%), transparent);
 	transition: var(--duration-move) var(--ease-out); transition-property: background-color, border-color;
 }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
-.dimmer { display: flex; flex: 1; align-items: center; gap: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); }
+.dimmer { display: flex; flex: 1; align-items: center; gap: var(--space-sm); color: var(--color-ink-soft); font-size: var(--text-small); }
 .dim {
-	appearance: none; flex: 1; min-width: 6rem; height: var(--control-height); margin: 0; cursor: pointer;
+	appearance: none; flex: 1; width: 4rem; min-width: 4rem; height: var(--control-height); margin: 0; cursor: pointer;
 	background: linear-gradient(90deg, var(--color-accent) calc(var(--level) * 100%), var(--color-edge) 0) center / 100% 3px no-repeat;
 	--glow: 0 0 calc(var(--level) * 28px) calc(var(--level) * 6px) var(--color-accent);
 }
@@ -137,6 +137,7 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 .segments { padding: var(--space-xs); border-radius: var(--radius-pill); background: var(--color-sunken); }
 .segment, .swatch, .round { min-width: calc(var(--control-height) - var(--space-xs)); min-height: calc(var(--control-height) - var(--space-xs)); }
 .round { padding: 0; }
+.levels .segment { padding: 0 var(--space-sm); }
 .segment {
 	padding: 0 var(--space-md); border-color: transparent; color: var(--color-ink-soft);
 	&[aria-pressed="true"] { border-color: var(--color-edge); background: var(--color-surface); color: var(--color-ink); }
@@ -155,8 +156,10 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 }
 
 .band { display: grid; gap: var(--space-xl); max-width: var(--layout-width); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0; }
-[data-rise] { opacity: 0; translate: 0 var(--space-lg); transition: var(--duration-scene) var(--ease-out); transition-property: opacity, translate; }
-[data-rise][data-in] { opacity: 1; translate: none; }
+/* A section rises once. An animation, so that it takes nothing from the element's own transitions. */
+[data-rise] { opacity: 0; }
+[data-rise][data-in] { opacity: 1; animation: rise var(--duration-scene) var(--ease-out) backwards; }
+@keyframes rise { from { opacity: 0; translate: 0 var(--space-lg); } }
 .cards, .pair, .ticket { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); align-items: start; }
 .cards { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
 .card, .dialog {
@@ -177,6 +180,12 @@ button:disabled { border-style: dashed; color: var(--color-ink-soft); cursor: de
 	&:active { color: var(--color-accent-text); }
 	&[aria-selected="true"] { color: var(--color-ink); box-shadow: inset 0 -2px var(--color-accent); }
 }
+/* Not to be had: a broken edge and dim words, and nothing answers. After every state above, so that none wins over it. */
+:is(.button, .segment, .round, .swatch, [role="tab"]):disabled {
+	border-style: dashed; border-color: var(--color-edge); color: var(--color-ink-soft); cursor: default; translate: none; box-shadow: none;
+}
+.button-main:disabled { background: transparent; }
+[role="tab"]:disabled { border-width: 0 0 var(--border-width); }
 dl div, .list li, .dialog li {
 	display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); font-variant-numeric: tabular-nums;
 	min-height: calc(var(--control-height) + var(--space-md)); border-bottom: var(--border-width) solid var(--color-line);
@@ -260,17 +269,18 @@ dd { font: var(--text-heading) var(--font-display); }
 			linear-gradient(to top, var(--color-ground) 8%, color-mix(in oklab, var(--color-ground) 88%, transparent) 36%, transparent 57%),
 			linear-gradient(to bottom, color-mix(in oklab, var(--color-ground) 70%, transparent), transparent 14%);
 	}
-	.step { align-content: end; padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-md)); }
+	.step { align-content: end; padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }
-	.bar nav, .turns, .levels, .price small { display: none; }
+	.bar nav, .levels, .price small { display: none; }
 	.step { padding-inline: var(--space-md); }
 	.name { margin-bottom: var(--space-sm); }
 	.say { gap: var(--space-sm); justify-self: stretch; }
 	.step-first .say > p { font-size: var(--text-small); }
 	.config { gap: var(--space-sm); width: 100%; padding: var(--space-sm); }
-	.row { flex-wrap: nowrap; gap: var(--space-sm); }
+	.row { gap: var(--space-sm); }
+	.group:not(.turns) { gap: 0; }
 	.segment { padding: 0 var(--space-sm); }
 	.ticket { grid-template-columns: minmax(0, 1fr); padding: var(--space-lg) var(--space-md); }
 	.card { min-height: 14rem; }

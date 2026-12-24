@@ -53,13 +53,29 @@ export function mount(root) {
 	};
 	root.addEventListener("keydown", arrows, { signal });
 
+	// A name too long for its room is set smaller: at most 63% of a wide stage, where only the end of
+	// its last letter passes behind the object, and at most its column on a tall one.
+	const fit = () => {
+		const name = find("[data-behind]");
+		if (!name || !stage) return;
+		name.style.fontSize = "";
+		const words = document.createRange();
+		words.selectNodeContents(name);
+		const long = words.getBoundingClientRect().width, wide = stage.clientWidth >= stage.clientHeight * 0.8;
+		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.63 - name.getBoundingClientRect().left : name.clientWidth;
+		if (long > room) name.style.fontSize = `calc(var(--text-display) * ${room / long})`;
+	};
+
 	const arrive = () => {
 		for (const element of all("[data-rise]")) {
 			if (calm.matches || element.getBoundingClientRect().top < window.innerHeight * 0.92) element.setAttribute("data-in", "");
 		}
 	};
 	for (const change of ["scroll", "resize"]) window.addEventListener(change, () => running && arrive(), { passive: true, signal });
+	window.addEventListener("resize", fit, { passive: true, signal });
+	document.fonts.ready.then(() => !signal.aborted && fit());
 	light(slider?.value ?? stage?.dataset.level ?? 70);
+	fit();
 	arrive();
 
 	const stop = () => (running = false);

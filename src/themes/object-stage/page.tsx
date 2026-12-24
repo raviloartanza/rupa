@@ -143,6 +143,14 @@ export function Page() {
                       </button>
                     ))}
                   </div>
+                  <div className="group turns" role="group" aria-label="Turn the lamp">
+                    <button type="button" className="round" data-part="button" data-turn-by="-0.6" aria-label="Turn it to the left">
+                      &#8592;
+                    </button>
+                    <button type="button" className="round" data-part="button" data-turn-by="0.6" aria-label="Turn it to the right">
+                      &#8594;
+                    </button>
+                  </div>
                 </div>
                 <div className="row">
                   <div className="group" role="group" aria-label="Finish">
@@ -158,14 +166,6 @@ export function Page() {
                         {words}
                       </button>
                     ))}
-                  </div>
-                  <div className="group turns" role="group" aria-label="Turn the lamp">
-                    <button type="button" className="round" data-part="button" data-turn-by="-0.6" aria-label="Turn it to the left">
-                      &#8592;
-                    </button>
-                    <button type="button" className="round" data-part="button" data-turn-by="0.6" aria-label="Turn it to the right">
-                      &#8594;
-                    </button>
                   </div>
                 </div>
                 <div className="row">
