@@ -55,3 +55,54 @@ for (const { slug, name } of [fixture, ...themes]) {
     expect(errors).toEqual([]);
   });
 }
+
+// Object Stage's controls move by features the engines have in different measure: whatever of it
+// an engine can animate, each control has to end where it says.
+test("works the controls of Object Stage", async ({ page }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/frame/object-stage");
+  await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  const room = (part: string) => page.locator(`#guide-${part} > .room-stage`);
+
+  for (const [part, choice] of [["segmented", ".segment:nth-child(3)"], ["tabs", "[role=tab]:nth-child(3)"], ["navigation", ".place:nth-child(4)"]]) {
+    const chosen = room(part).locator(choice);
+    await chosen.click();
+    const off = () =>
+      chosen.evaluate((element) => {
+        const mark = element.parentElement!.querySelector(".mark")!.getBoundingClientRect(), box = element.getBoundingClientRect();
+        return Math.abs(mark.left - box.left) + Math.abs(mark.width - box.width);
+      });
+    await expect.poll(off, part).toBeLessThan(3);
+  }
+
+  const summary = room("menu").locator("summary"), list = room("menu").locator(".menu-list");
+  await summary.click(); // the presses above shut it
+  await expect(list).toHaveCSS("opacity", "1");
+  await summary.click();
+  await expect(list).toHaveCSS("opacity", "0");
+
+  const over = room("dialog").locator("dialog:modal");
+  await room("dialog").locator("[data-open]").click();
+  await expect(over).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(over).toHaveCount(0);
+  await expect(room("dialog").locator("dialog")).toBeVisible();
+  await expect(page.locator("dialog[data-leaving]")).toHaveCount(0);
+
+  const second = room("accordion").locator("details").nth(1);
+  const unfolded = () => second.evaluate((details) => details.offsetHeight - details.querySelector("summary")!.offsetHeight);
+  await second.locator("summary").click();
+  await expect.poll(unfolded).toBeGreaterThan(20);
+  await second.locator("summary").click();
+  await expect.poll(unfolded).toBeLessThan(3);
+
+  const message = room("message").locator(".message").nth(1);
+  await message.locator("[data-dismiss]").click();
+  await expect(message).toBeHidden();
+
+  await room("table").locator("th:nth-child(2) .sort").click();
+  await expect(room("table").locator("tbody tr").first()).toContainText("Cone");
+  expect(errors).toEqual([]);
+});
