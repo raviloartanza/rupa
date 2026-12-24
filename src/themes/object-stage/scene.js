@@ -381,10 +381,12 @@ export async function mount(container, tokens, options = {}) {
 	const again = () => (size(), draw(time));
 
 	const listening = new AbortController(), { signal } = listening;
+	// Under reduced motion no loop runs: each change draws its one frame, once the scene is on the page.
+	const redraw = () => !frame && calm() && renderer.domElement.isConnected && draw(time);
 	let held;
 	const moved = ({ clientX, clientY }) => {
 		aim.x = clamp((clientX / window.innerWidth) * 2 - 1, -1, 1); aim.y = clamp((clientY / window.innerHeight) * 2 - 1, -1, 1);
-		if (held !== undefined) { aim.drag += (clientX - held) * 0.009; held = clientX; }
+		if (held !== undefined) { aim.drag += (clientX - held) * 0.009; held = clientX; redraw(); }
 	};
 	window.addEventListener("pointermove", moved, { passive: true, signal });
 	container.addEventListener("pointerdown", (event) => event.isPrimary && event.button === 0 && (held = event.clientX), { signal });
@@ -399,7 +401,7 @@ export async function mount(container, tokens, options = {}) {
 
 	const stop = () => (cancelAnimationFrame(frame), (frame = 0), (began = undefined));
 	const loop = (milliseconds) => ((began ??= milliseconds - time * 1000), draw((milliseconds - began) / 1000), (frame = requestAnimationFrame(loop)));
-	const redraw = () => !frame && calm() && draw(time), changes = new MutationObserver(redraw);
+	const changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
 	const resolution = (value) => () => ((ratio = Math.min(ratio, value)), again()), flatten = () => (film.compose(false), again());
 	const smallerShadows = () => (spot.shadow.mapSize.setScalar(256), (shadowed = ""), again());
