@@ -140,8 +140,6 @@ An unlit bulb, what is missing, one action.
 
 ## Do's and Don'ts
 
-- Do let one light rule whatever glows.
-- Do give each step one idea and one view.
 - Don't box the scene or float the object on a gradient.
 
 ## Checks
