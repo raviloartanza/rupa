@@ -1,4 +1,4 @@
-/* --level (0 to 1) is how bright the light is; what glows follows it, never a word. */
+/* --level (0 to 1) is the light: what glows follows it, words never. */
 :root {
 	--level: 0.7;
 	--metal: var(--object-stage-metal);
@@ -7,7 +7,7 @@
 	/* A hairline, plain and of metal. */
 	--hair: var(--border-width) solid var(--color-line);
 	--wire: var(--border-width) solid var(--rim);
-	/* The metal where it catches the light, as it lies, and in its own shade. */
+	/* The metal lit, at rest, and in shade. */
 	--metal-lit: color-mix(in oklab, var(--color-ink) calc(var(--level) * 58%), var(--metal));
 	--metal-mid: color-mix(in oklab, var(--metal) calc(52% + var(--level) * 48%), var(--color-ground));
 	--metal-deep: color-mix(in oklab, var(--metal) calc(24% + var(--level) * 22%), var(--color-ground));
@@ -17,16 +17,18 @@
 	--heat: color-mix(in oklab, var(--color-accent) calc(var(--level) * 100%), transparent);
 	--halo: color-mix(in oklab, var(--color-accent) calc(var(--level) * 42%), transparent);
 	--catch: color-mix(in oklab, var(--color-accent) calc(var(--level) * 9%), transparent);
-	/* A recess milled into the dark: shade under its upper lip, light caught on its lower one. */
+	--wash: linear-gradient(90deg, var(--halo), transparent);
+	/* Milled into the dark: shade under the upper lip, light on the lower. */
 	--milled: var(--shadow-sunken), 0 1px 0 color-mix(in oklab, var(--color-ink) calc(var(--level) * 22%), transparent);
-	/* A ring turned on the lathe: the light lies across it in two places. */
+	/* A lathe-turned ring, lit in two places. */
 	--shine: color-mix(in oklab, var(--color-ink) calc(var(--level) * 62%), var(--rim));
 	--bezel: linear-gradient(168deg, var(--shine), var(--rim) 34%, var(--rim) 60%, var(--shine) 82%, var(--rim));
-	/* A turned edge: lit along its top, dark along its underside. */
+	/* Turned edge: lit on top, dark beneath. */
 	--turned: inset 0 1px 0 color-mix(in oklab, var(--color-ink) calc(var(--level) * 24%), transparent), inset 0 -1px 0 var(--color-shadow);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; }
+html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; scrollbar-color: var(--rim) var(--color-ground); }
+::selection { background: var(--color-accent-text); color: var(--color-ground); }
 body {
 	margin: 0; overflow-x: clip; color: var(--color-ink); -webkit-font-smoothing: antialiased;
 	font: var(--weight-body) var(--text-body) / var(--leading-body) var(--font-body);
@@ -131,7 +133,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 			linear-gradient(90deg, color-mix(in oklab, var(--color-ground) 82%, transparent), color-mix(in oklab, var(--color-ground) 55%, transparent) 30%, transparent 52%);
 	}
 }
-/* The still, before the scene and without it: the scene's photograph, which dims with the light. */
+/* The scene's photograph, before the scene and without it. It dims with the light. */
 .still { position: absolute; inset: 0; }
 .still img {
 	display: block; width: 100%; height: 100%; object-fit: cover;
@@ -154,7 +156,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
-/* The words stand before the object: a shadow of the ground keeps them readable over its lit metal. */
+/* A shadow of the ground keeps the words readable over lit metal. */
 .name {
 	align-self: end; margin-bottom: var(--space-md); white-space: nowrap; pointer-events: none;
 	text-shadow: 0 0 var(--space-xs) var(--color-ground), 0 0 var(--space-sm) var(--color-ground), 0 0 var(--space-lg) var(--color-ground);
@@ -253,7 +255,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 
 .band { display: grid; gap: var(--space-xl); max-width: var(--layout-width); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0; }
-/* An animation, so that it takes nothing from the element's own transitions. */
+/* An animation leaves the element's own transitions alone. */
 [data-rise] { opacity: 0; }
 [data-rise][data-in] { opacity: 1; animation: rise var(--duration-scene) var(--ease-out) backwards; }
 @keyframes rise { from { opacity: 0; translate: 0 var(--space-lg); } }
@@ -357,7 +359,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&:disabled { cursor: default; color: var(--color-ink-soft); background: transparent; }
 }
 
-/* Disabled. After every state above, so that none wins over it. */
+/* Disabled comes last, so no state wins over it. */
 :is(.button, .segment, .round, .swatch, [role="tab"]):is(:disabled, [aria-disabled="true"]) {
 	border-style: dashed; border-color: var(--color-edge); color: var(--color-ink-soft); cursor: default; translate: none; box-shadow: none;
 }
@@ -377,11 +379,11 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .list li { border-bottom: var(--hair); }
 .entry {
 	display: flex; align-items: center; gap: var(--space-md); min-height: calc(var(--control-height) + var(--space-lg)); padding: 0 var(--space-sm);
-	color: var(--color-ink); text-decoration: none; transition: var(--quick); transition-property: background-color, box-shadow;
+	color: var(--color-ink); text-decoration: none; background: var(--wash) no-repeat left / 0 100%; transition: var(--quick); transition-property: background-color, background-size;
 	& > :nth-child(2) { flex: 1; }
-	&:hover { background-color: var(--catch); box-shadow: inset 2px 0 var(--color-accent); }
+	&:hover { background-color: var(--catch); background-size: 40% 100%; }
 	&:active { background-color: var(--color-sunken); }
-	&[aria-current="true"] { background-color: var(--color-surface); box-shadow: inset 3px 0 var(--color-accent), inset 0 0 0 1px var(--color-line); }
+	&[aria-current="true"] { background-color: var(--color-surface); background-size: 70% 100%; box-shadow: inset 0 0 0 1px var(--rim); }
 }
 .number {
 	display: inline-grid; flex: none; place-items: center; min-width: 3.5rem; min-height: 2rem; padding: 0 var(--space-sm); border-radius: calc(var(--radius-card) / 3);
@@ -404,9 +406,9 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& tbody tr { transition: background-color var(--quick); }
 	& tbody tr:hover { background-color: var(--catch); }
 	& tbody tr[aria-current="true"] { background-color: var(--color-surface); }
-	& tbody tr[aria-current="true"] td:first-child, & tbody tr:hover td:first-child { box-shadow: inset 2px 0 var(--color-accent); }
+	& tbody tr[aria-current="true"] td:first-child, & tbody tr:hover td:first-child { background-image: var(--wash); }
 	& .num { text-align: right; }
-	& .none td { height: calc(var(--control-height) * 2); color: var(--color-ink-soft); text-align: center; box-shadow: none; }
+	& .none td { height: calc(var(--control-height) * 2); color: var(--color-ink-soft); text-align: center; background: none; }
 }
 .sort {
 	display: inline-flex; align-items: center; gap: var(--space-sm); width: 100%; min-height: var(--control-height); padding: 0 var(--space-sm); cursor: pointer;

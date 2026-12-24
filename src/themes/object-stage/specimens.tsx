@@ -705,7 +705,7 @@ export const specimens: Specimens = {
       ),
       style: { colour: ["color-line", "color-ink-soft", "color-surface", "color-accent"], type: ["font-body", "text-small"], spacing: ["space-sm", "control-height"] },
       motion: [
-        { when: "Pointed at", what: "The row lights from its left edge", duration: "duration-quick", ease: "ease-out" },
+        { when: "Pointed at", what: "The row warms, most at its left edge", duration: "duration-quick", ease: "ease-out" },
         { when: "Sorted", what: "The filament moves under the column and the rows take their order" },
       ],
       replay: [
