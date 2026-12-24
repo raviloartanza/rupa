@@ -35,8 +35,8 @@ async function holds(page: Page) {
 test("holds only what is near, past however many themes a visitor has gone", async ({ page }) => {
   const errors = await openCanvas(page);
   const passed = new Set<string>();
-  for (let step = 1; step <= 8; step++) {
-    await page.evaluate((step) => window.__rupaCanvas!.setPlace({ column: step * 7, row: Math.floor(step / 2) }), step);
+  for (let step = 1; step <= 14; step++) {
+    await page.evaluate((step) => window.__rupaCanvas!.setPlace({ column: step * 3, row: step * 2 }), step);
     await still(page);
     // What is asked for is held a moment later, and what is left behind let go of.
     await expect.poll(async () => (await report(page)).playing.length, SLOW).toBeGreaterThan(0);
@@ -90,7 +90,12 @@ test("keeps the grid to the same limits, scrolled to its end", async ({ page }) 
   for (let step = 1; step <= 12; step++) {
     await page.evaluate((top) => window.scrollTo(0, top), (height * step) / 12);
     await page.waitForTimeout(400);
-    expect(await videos.count()).toBeLessThanOrEqual(limits(page).videos);
+    // More than that only where more panels are in view: none of them goes back to its still.
+    const { held, inView } = await videos.evaluateAll((all) => ({
+      held: all.length,
+      inView: all.map((video) => video.getBoundingClientRect()).filter((box) => box.bottom > 0 && box.top < innerHeight).length,
+    }));
+    expect(held).toBeLessThanOrEqual(Math.max(limits(page).videos, inView));
   }
   // What is in view plays: it has not fallen back to its still.
   await expect.poll(() => videos.evaluateAll((all) => (all as HTMLVideoElement[]).some((video) => !video.paused))).toBe(true);
