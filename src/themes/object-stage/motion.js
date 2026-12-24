@@ -10,7 +10,7 @@ const move = (element, frames, timed = element) =>
 export function mount(root) {
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), listening = new AbortController(), signal = listening.signal;
 	const find = (selector) => root.querySelector(selector), all = (selector) => root.querySelectorAll(selector);
-	const stage = find("[data-scene]"), over = new WeakSet();
+	const stage = find("[data-scene]"), over = new WeakMap(); // each dialog over the page
 	let running = false, lit, nearest, frame = 0;
 
 	// The mark under the chosen one; its styles make it travel.
@@ -29,16 +29,16 @@ export function mount(root) {
 	};
 
 	// A closed dialog leaves as an inert, fading copy.
-	const leave = (dialog) => {
+	const leave = (dialog, { opacity = 1, translate = "none" } = {}) => {
 		const copy = dialog.cloneNode(true);
 		delete copy.dataset.name;
 		Object.assign(copy, { open: true, inert: true }).dataset.leaving = "";
 		copy.style.transition = "none";
 		document.body.append(copy);
-		move(copy, { opacity: [1, 0], translate: ["0 0", "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
+		move(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
 	};
 
-	// Marked is the preset the light heads for, else the nearest, until another is plainly nearer.
+	// Marked: the preset the light heads for, else the nearest, with some hold.
 	const light = (value, heading) => {
 		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
 		lit = level;
@@ -72,7 +72,7 @@ export function mount(root) {
 			const panel = document.getElementById(other.getAttribute("aria-controls"));
 			other.setAttribute("aria-selected", String(other === tab));
 			other.tabIndex = other === tab ? 0 : -1;
-			panel.hidden = panel.inert = other !== tab; // unheard at once
+			panel.hidden = panel.inert = other !== tab;
 		}
 	};
 
@@ -128,7 +128,10 @@ export function mount(root) {
 		else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
-	// Dropped on arrival, so a resize cuts nothing.
+	// Shut before it arrives, a dialog leaves from where the press found it.
+	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
+	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
+	// Dropped on arrival: a resize cuts nothing.
 	root.addEventListener("transitionend", ({ target, pseudoElement }) => pseudoElement && target.style.removeProperty("--tall"), { signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
 	root.addEventListener("keydown", (event) => {
@@ -170,8 +173,8 @@ export function mount(root) {
 			if (attributeName === "hidden") {
 				if (oldValue !== null && !target.hidden && target.matches(".message")) fold(target, true);
 			} else if (attributeName === "open") {
-				if (target.matches("dialog:modal")) over.add(target);
-				else if (!target.open && over.delete(target)) leave(target);
+				if (target.matches("dialog:modal")) over.set(target);
+				else if (!target.open && over.has(target)) leave(target, over.get(target)), over.delete(target);
 			} else {
 				const group = target.closest("[data-marked]");
 				if (group) lay(group);
@@ -180,7 +183,7 @@ export function mount(root) {
 	});
 	changed.observe(root, { subtree: true, attributeOldValue: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current", "hidden", "open"] });
 
-	// A long name is set smaller, to 58% of a wide stage or its column on a tall one.
+	// A long name is set smaller.
 	const fit = () => {
 		const name = find("[data-fit]");
 		if (!name || !stage) return;

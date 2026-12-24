@@ -543,6 +543,25 @@ test.describe("nothing blinks", () => {
     expect(dip).toBeLessThan(0.2);
   });
 
+  test("shuts a dialog that has not arrived from where it is", async ({ page }) => {
+    const lit = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const bag = document.querySelector<HTMLElement>('dialog[data-name="bag"]')!, read = (of: Element) => Number(getComputedStyle(of).opacity);
+      document.querySelector<HTMLElement>(".step-first [data-add]")!.click();
+      // Held a third of the way in, so that a slow machine sees the same.
+      await frame();
+      const [arriving] = bag.getAnimations().filter((motion) => (motion as CSSTransition).transitionProperty === "opacity");
+      arriving.pause();
+      arriving.currentTime = 40;
+      const was = read(bag);
+      bag.querySelector<HTMLElement>("[data-close]")!.click();
+      await frame();
+      return { was, leaving: read(document.querySelector("dialog[data-leaving]")!) };
+    });
+    expect(lit.was).toBeLessThan(0.8);
+    expect(lit.leaving).toBeLessThanOrEqual(lit.was);
+  });
+
   test("runs a height where the browser cannot size to auto", async ({ page }) => {
     // Firefox and Safari have no `interpolate-size`: this takes it from this one too.
     await page.addStyleTag({ content: ".accordion { interpolate-size: numeric-only !important; }" });

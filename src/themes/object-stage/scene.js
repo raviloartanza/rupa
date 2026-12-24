@@ -86,7 +86,7 @@ function enamelled(material, glow) {
 	const rings = out.mul(130).sin().mul(out.mul(29).sin().add(1)).mul(0.012).add(1);
 	const holder = from.y.div(far).smoothstep(0.72, 0.9).mul(0.75).oneMinus();
 	const lit = glow.mul(far.div(0.73).pow(-3.5).add(0.05)).mul(holder).mul(rings);
-	material.emissiveNode = lit; material.mrtNode = mrt({ emissive: lit.mul(0.35) }); // more bloom would level it
+	material.emissiveNode = lit; material.mrtNode = mrt({ emissive: lit.mul(0.35) });
 }
 // What metal and glass mirror: the room.
 function surroundings(map, light, bench) {
@@ -253,7 +253,7 @@ export async function mount(container, tokens, options = {}) {
 	Object.assign(renderer.shadowMap, { enabled: true, type: THREE.VSMShadowMap });
 	const textures = await Promise.all(
 		Object.keys(files).map(async (name) => {
-			const even = name.includes("normal") ? [128, 128, 255, 255] : name.includes("bench") ? [112, 74, 48, 255] : [128, 128, 128, 255]; // If a file does not arrive.
+			const even = name.includes("normal") ? [128, 128, 255, 255] : name.includes("bench") ? [112, 74, 48, 255] : [128, 128, 128, 255];
 			const loaded = await new THREE.TextureLoader().loadAsync(`${folder}${name}`).catch(() => new THREE.DataTexture(new Uint8Array(even), 1, 1));
 			if (lite && loaded.image.width > 512) loaded.image = painted(512, 512, (g) => g.drawImage(loaded.image, 0, 0, 512, 512)).image;
 			return tiled(loaded, !name.includes("colour"));
@@ -348,7 +348,6 @@ export async function mount(container, tokens, options = {}) {
 	document.documentElement.addEventListener("pointerleave", () => (aim.x = aim.y = 0), { signal });
 
 	renderer.domElement.ariaHidden = "true"; size();
-	// So neither half of the start blocks long.
 	await new Promise((next) => requestAnimationFrame(next));
 	await (film ? film.scenePass.compileAsync(renderer) : renderer.compileAsync(scene, camera));
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);

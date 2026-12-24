@@ -202,7 +202,6 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .dim::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--knurl); box-shadow: var(--lift); }
 .group { display: flex; gap: var(--space-xs); }
-/* motion.js: the mark that travels. */
 [data-marked] { position: relative; isolation: isolate; }
 .mark { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; transition: var(--slow); transition-property: translate, width, height; }
 .segments {
@@ -392,7 +391,6 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-small); font-variant-numeric: tabular-nums;
 	& th { padding: 0; border-bottom: 3px double var(--rim); color: var(--color-ink-soft); font-weight: var(--weight-strong); text-align: left; }
 	& td { height: var(--control-height); padding: var(--space-xs) var(--space-sm); border-bottom: var(--hair); }
-	/* On the cells: they slide. */
 	& tbody td { transition: background-color var(--quick); }
 	& tbody tr:hover td { background-color: var(--catch); }
 	& tbody tr[aria-current="true"] td { background-color: var(--color-surface); }
@@ -593,11 +591,10 @@ textarea.input {
 .place:hover::after { opacity: 0.5; }
 .place[aria-current="page"]::before, .places > .mark::before { background: var(--metal-lit); box-shadow: 0 2px 0 var(--color-accent), 0 5px 14px var(--heat); }
 .place[aria-current="page"]::after, .places > .mark::after { opacity: 1; }
-/* The mark wears these. */
 [data-marked] > :is([aria-selected="true"], [aria-current="page"]) { &::before { opacity: 0; background: var(--metal-deep); box-shadow: none; } &::after { scale: 0; } }
 
 .choices { display: grid; gap: var(--space-xs); justify-items: start; }
-/* Flex, so what closes gives its gap back. */
+/* Flex: what closes gives its gap back. */
 .stack { display: flex; flex-direction: column; gap: var(--space-md); align-items: center; width: 100%; }
 .turning { display: inline-flex; align-items: center; gap: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); }
 .check { display: flex; align-items: center; gap: var(--space-md); min-height: var(--control-height); cursor: pointer; color: var(--color-ink); }
@@ -679,7 +676,6 @@ textarea.input {
 	&::backdrop { background: var(--color-scrim); transition: var(--slow); }
 }
 @starting-style { .dialog[open] { opacity: 0; translate: 0 var(--space-lg); } .dialog[open]::backdrop { opacity: 0; } }
-/* motion.js: a dialog going. */
 .dialog[data-leaving] { position: fixed; inset: 0; z-index: 6; height: fit-content; margin: auto; box-shadow: var(--shadow-floating), 0 0 0 100vmax var(--color-scrim); }
 
 @media (max-width: 1023px) {
@@ -710,7 +706,7 @@ textarea.input {
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	*, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
-	/* Apart: an older browser drops the rule it does not know. */
+	/* Apart: for old engines. */
 	::details-content { transition: none !important; }
 	.select::picker(select) { transition: none !important; }
 }
