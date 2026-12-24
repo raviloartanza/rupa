@@ -11,9 +11,9 @@ const ours = (url: string) => sources.some((source) => url.startsWith(source));
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier.startsWith(".") && context.parentURL && ours(context.parentURL)) {
-      for (const ending of ["", ".ts", ".tsx"]) {
+      for (const ending of ["", ".ts", ".tsx", ".js"]) {
         const url = new URL(specifier + ending, context.parentURL);
-        if (/\.tsx?$/.test(url.pathname) && existsSync(url)) return { url: url.href, shortCircuit: true };
+        if (/\.(tsx?|js)$/.test(url.pathname) && existsSync(url)) return { url: url.href, shortCircuit: true };
       }
     }
     return next(specifier, context);

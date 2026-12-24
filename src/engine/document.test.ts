@@ -23,6 +23,7 @@ const pattern: Pattern = {
     components: "How to make a part that is not listed.",
     motion: "How the script runs.",
     scene: "How the scene runs.",
+    start: "How the scene is started.",
     techniques: "What every realistic scene does.",
     build: "Build in this order.",
     checks: ["Is this a shared check?"],
@@ -31,6 +32,7 @@ const pattern: Pattern = {
   recipes: ".button { color: var(--color-ink); }",
   motion: "export function mount(root) {}",
   scene: "export async function mount(container, tokens) {}",
+  start: "export function startScene() {}",
   files: [{ name: "grain.webp", size: 1234, sha256: "ab".repeat(32), source: "made by us", licence: "ours", use: "the grain of the shape" }],
 };
 const tokens = resolve(theme, { palette: "chalk", pair: "plain" });
@@ -50,6 +52,11 @@ describe("the design document", () => {
     expect(at(real, "export async function mount(container, tokens)")).toBeGreaterThan(at(real, "Soft shadows, a smaller map on a phone."));
     expect(text).not.toContain("### Techniques");
     expect(text).not.toContain("What every realistic scene does.");
+  });
+
+  it("gives the code that starts a scene after the scene's own, and only with a scene", () => {
+    expect(at(text, pattern.start)).toBeGreaterThan(at(text, pattern.scene));
+    expect(designDocument({ ...pattern, scene: "" }, tokens)).not.toContain(pattern.start);
   });
 
   it("starts with front matter that states the look's values", () => {

@@ -9,7 +9,11 @@ export type Moving = { start: () => void; stop: () => void; seek: (seconds: numb
 export type Scene = Moving & { update: (tokens: Tokens) => void; steps?: (() => void)[] };
 
 export type MotionModule = { mount: (root: HTMLElement) => Moving };
-export type SceneModule = { mount: (container: HTMLElement, tokens: Tokens, options: { files: string }) => Promise<Scene> };
+export type SceneModule = {
+  /** Every custom property `mount` reads, by its name without the dashes. */
+  tokenNames: string[];
+  mount: (container: HTMLElement, tokens: Tokens, options: { files?: string }) => Promise<Scene>;
+};
 
 export type ThemeModules = { motion: () => Promise<MotionModule>; scene?: () => Promise<SceneModule> };
 

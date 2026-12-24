@@ -11,10 +11,9 @@ import { readToFrame, sentBy, type FromFrame } from "../engine/messages";
 import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
-import { createJudge } from "../frame-rate";
 import { meter } from "../meter";
-import { thisDevice } from "./capability";
 import { heldClock, type Clock } from "./clock";
+import { startScene } from "./start-scene";
 
 declare global {
   interface Window {
@@ -23,14 +22,6 @@ declare global {
     rupaClock?: Clock;
   }
 }
-
-/** The page has loaded and is quiet: the moment to fetch the scene. */
-const settled = () =>
-  new Promise<void>((done) => {
-    const quiet = () => (window.requestIdleCallback ? window.requestIdleCallback(() => done(), { timeout: 1500 }) : window.setTimeout(done, 200));
-    if (document.readyState === "complete") quiet();
-    else window.addEventListener("load", quiet, { once: true });
-  });
 
 /** Two frames on, what was drawn is on the screen. */
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -47,52 +38,25 @@ function live(theme: Theme) {
   let tokens: Tokens;
   let motion: Moving | undefined;
   let scene: Scene | undefined;
-  let judge: ReturnType<typeof createJudge> | undefined;
+  let view: ReturnType<typeof startScene> | undefined;
   let readout: ReturnType<typeof meter>;
   let paused = false;
-  let seen = true;
 
   const write = (look: Look) => {
     tokens = resolve(theme, look);
     for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value);
     root.dataset.scheme = tokens.scheme;
-    scene?.update(tokens);
+    view?.update();
   };
   write(parseLook(theme, new URLSearchParams(window.location.search)));
   delete root.dataset.pending; // frame-boot.js hid the default look until this moment
 
-  // --- The judge of frame rate, while the scene runs.
-  let watching = 0;
-  let last: number | undefined;
-  let warming = 0;
-  const tick = (now: number) => {
-    if (last !== undefined) {
-      // The first second of a start is the scene settling in, not the device's measure.
-      if (warming < 1000) warming += now - last;
-      else judge?.frame(now - last);
-    }
-    last = now;
-    watching = requestAnimationFrame(tick);
-  };
-  const unwatch = () => {
-    cancelAnimationFrame(watching);
-    watching = warming = 0;
-    last = undefined;
-    judge?.rest();
-  };
-
-  /** Runs what may run and rests what may not: paused, hidden, out of view, or held. */
+  /** Runs what may run and rests what may not: paused, hidden, or held. The scene also rests out of view. */
   const settle = () => {
     const awake = !held && !paused && !document.hidden;
     if (awake) motion?.start();
     else motion?.stop();
-    if (awake && seen && scene) {
-      scene.start();
-      if (!watching && !calm.matches) watching = requestAnimationFrame(tick);
-    } else {
-      scene?.stop();
-      unwatch();
-    }
+    view?.rest(held || paused);
   };
 
   const { motion: loadMotion, scene: loadScene } = modules[theme.slug];
@@ -102,35 +66,17 @@ function live(theme: Theme) {
     settle();
   });
 
-  // The still is in place; the scene follows by itself where the device can draw it.
+  // The still is in place; the scene follows by itself where the device can draw it. What
+  // starts it is what every prompt with a scene carries.
   const container = document.querySelector<HTMLElement>("[data-scene]");
-  const raise = async () => {
-    if (!container || !loadScene || !thisDevice()) return;
-    await settled();
-    const { mount } = await loadScene();
-    if (signal.aborted) return;
-    const made = await mount(container, tokens, { files: `/files/${theme.slug}/` });
-    if (signal.aborted) return made.dispose();
+  if (container && loadScene) {
+    view = startScene(container, loadScene, { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
+    view.rest(held);
+  }
+  const drawn = view?.ready.then((made: Scene | undefined) => {
     scene = made;
-    scene.update(tokens); // the look may have changed while it was on its way
-    const steps = scene.steps ?? [];
-    let taken = 0;
-    readout = meter(window.location.hostname);
-    judge = createJudge({
-      steps: steps.length,
-      onStep: (step) => steps[(taken = step) - 1](),
-      onRate: (rate) => readout?.show(rate, taken),
-    });
-    const view = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
-      settle();
-    });
-    view.observe(container);
-    signal.addEventListener("abort", () => view.disconnect());
-    settle();
-  };
-  // A scene that fails leaves the still standing, and says why where a developer looks.
-  const drawn = raise().catch((error: unknown) => console.error(error));
+    if (made) readout = meter(window.location.hostname);
+  });
 
   void Promise.all([moving, drawn, document.fonts.ready])
     .then(painted)
@@ -178,9 +124,8 @@ function live(theme: Theme) {
 
   return () => {
     gone.abort();
-    unwatch();
     motion?.dispose();
-    scene?.dispose();
+    view?.dispose();
     readout?.remove();
     delete window.rupaClock;
     delete root.dataset.ready;

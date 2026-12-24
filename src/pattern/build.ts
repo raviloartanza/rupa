@@ -12,6 +12,8 @@ import { homeOf } from "../themes/home";
 const project = new URL("../../", import.meta.url);
 const at = (path: string) => new URL(path, project);
 const read = (path: string) => readFileSync(at(path), "utf8");
+/** What starts a scene, as the frame runs it, in the order one module needs it. */
+const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-scene.js"];
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
 
@@ -45,6 +47,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       components: shared("components"),
       motion: shared("motion"),
       scene: shared("scene"),
+      start: shared("start"),
       techniques: shared("techniques"),
       build: shared("build"),
       checks: checklist(shared("checks")),
@@ -53,6 +56,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     recipes,
     motion,
     scene,
+    start: scene ? START.map((path) => read(path).replace(/^import .*\n/gm, "").trim()).join("\n\n") : "",
     files,
   };
 }

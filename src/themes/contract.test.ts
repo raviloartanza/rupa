@@ -261,6 +261,14 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  it("gives a scene's prompt the code that starts it: one module, whole, that loads", async () => {
+    if (!scene) return;
+    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain(pattern.start);
+    expect(pattern.start).not.toMatch(/^import |\brupa\b|\bdocs\/|\bNFR-/im);
+    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.start)}`)) as Record<string, unknown>;
+    expect(Object.keys(its)).toEqual(expect.arrayContaining(["startScene", "readTokens", "thisDevice", "createJudge"]));
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);
@@ -388,7 +396,7 @@ describe.each(all)("$name", (theme) => {
     const names = namesOf(markup);
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
-    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
+    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", start: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
     const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);

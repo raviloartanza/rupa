@@ -107,7 +107,19 @@ export function designDocument(pattern: Pattern, resolved: Tokens): string {
     section("Voice", prose.Voice),
     section("Components", shared.components, ...parts, "### The stylesheet", code("css", pattern.recipes)),
     ...(pattern.scene
-      ? [section("The scene", prose["The scene"], prose.Techniques ? `### Techniques\n\n${shared.techniques}\n\n${prose.Techniques}` : "", shared.scene, code("js", pattern.scene), ...(files.length ? ["### Files", table(pattern.slug, files)] : []))]
+      ? [
+          section(
+            "The scene",
+            prose["The scene"],
+            prose.Techniques ? `### Techniques\n\n${shared.techniques}\n\n${prose.Techniques}` : "",
+            shared.scene,
+            code("js", pattern.scene),
+            "### Starting it",
+            shared.start,
+            code("js", pattern.start),
+            ...(files.length ? ["### Files", table(pattern.slug, files)] : []),
+          ),
+        ]
       : files.length
         ? [section("Files", table(pattern.slug, files))]
         : []),

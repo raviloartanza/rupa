@@ -1,17 +1,17 @@
-// Whether this device may start a theme's scene (docs/ARCHITECTURE.md, A scene): never
-// without WebGL, on a device that saves data, under forced colours, or where WebGL is
-// drawn in software, where it would freeze the page to start and crawl afterwards.
+// Whether this device may start a scene: never without WebGL 2, on a device that saves
+// data, under forced colours, or where WebGL is drawn in software, where a scene would
+// freeze the page to start and crawl afterwards.
 
 export const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
-export const drawnInSoftware = (renderer: string) => SOFTWARE.test(renderer);
+/** @param {string} renderer */
+export const drawnInSoftware = (renderer) => SOFTWARE.test(renderer);
 
-type Device = { renderer: string | undefined; savesData: boolean; forcedColours: boolean };
-
-export const mayDraw = ({ renderer, savesData, forcedColours }: Device) =>
+/** @param {{ renderer: string | undefined; savesData: boolean; forcedColours: boolean }} device */
+export const mayDraw = ({ renderer, savesData, forcedColours }) =>
   renderer !== undefined && !drawnInSoftware(renderer) && !savesData && !forcedColours;
 
 /** The name of what draws WebGL 2 here, or nothing where nothing does. */
-function renderer(): string | undefined {
+function renderer() {
   const context = document.createElement("canvas").getContext("webgl2");
   if (!context) return;
   const known = context.getExtension("WEBGL_debug_renderer_info");
@@ -21,9 +21,10 @@ function renderer(): string | undefined {
 }
 
 /** The same question, asked of the browser this runs in. Colours and data first: they cost nothing. */
-export function thisDevice(): boolean {
-  const forcedColours = window.matchMedia("(forced-colors: active)").matches;
-  const savesData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+export function thisDevice() {
+  const forcedColours = matchMedia("(forced-colors: active)").matches;
+  // @ts-expect-error connection is not in every browser's types.
+  const savesData = !!navigator.connection?.saveData;
   if (forcedColours || savesData) return false;
   return mayDraw({ renderer: renderer(), savesData, forcedColours });
 }
