@@ -1,0 +1,50 @@
+// While a view transition runs, the browser finds nothing under a press: it takes the page to
+// be a picture. No press waits for a movement (DESIGN.md, Motion), so each is handed to what
+// stands where it landed, and the movement goes on.
+
+/** As far as a finger may drift and still have pressed. */
+const DRIFT = 10;
+
+const holds = (element: Element, x: number, y: number) => {
+  const box = element.getBoundingClientRect();
+  return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+};
+
+/** The control at a point, read from the boxes: an open menu lies over the bar, and the bar
+    over the page. */
+function controlAt(x: number, y: number) {
+  const over = [...document.querySelectorAll(":popover-open")].findLast((menu) => holds(menu, x, y)) ?? [...document.querySelectorAll("header")].find((bar) => holds(bar, x, y));
+  const controls = [...(over ?? document).querySelectorAll<HTMLElement>("a[href], button, input, textarea")];
+  return controls.findLast(
+    (control) => holds(control, x, y) && !control.closest("[inert]") && control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(control).pointerEvents !== "none",
+  );
+}
+
+export function pressThrough(transition: ViewTransition) {
+  let pressed: { control: HTMLElement; menu: Element | null; x: number; y: number } | undefined;
+  const down = (event: PointerEvent) => {
+    // A press that the page does find is left to the page.
+    const control = event.target === document.documentElement && !event.button ? controlAt(event.clientX, event.clientY) : undefined;
+    pressed = control && { control, menu: control.closest(":popover-open"), x: event.clientX, y: event.clientY };
+  };
+  const up = (event: PointerEvent) => {
+    const press = pressed;
+    pressed = undefined;
+    if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRIFT) return;
+    const before = new Set(document.querySelectorAll(":popover-open"));
+    press.control.focus({ preventScroll: true });
+    press.control.click();
+    // The browser shuts every menu for a press that it found nowhere. The one the press was
+    // in, and one that it opened, stay.
+    const kept = [...document.querySelectorAll<HTMLElement>(":popover-open")].filter((menu) => menu === press.menu || !before.has(menu));
+    if (press.menu instanceof HTMLElement && !kept.includes(press.menu)) kept.push(press.menu);
+    requestAnimationFrame(() => kept.forEach((menu) => menu.isConnected && !menu.matches(":popover-open") && menu.showPopover()));
+  };
+  window.addEventListener("pointerdown", down, true);
+  window.addEventListener("pointerup", up, true);
+  const done = () => {
+    window.removeEventListener("pointerdown", down, true);
+    window.removeEventListener("pointerup", up, true);
+  };
+  void transition.finished.then(done, done);
+}

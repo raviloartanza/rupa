@@ -462,3 +462,59 @@ test.describe("canvas and grid", () => {
     expect(read.waits).toContain(240);
   });
 });
+
+test.describe("light and dark", () => {
+  test.beforeEach(({ page }) => test.skip(!laptop(page), "one window of it is enough"));
+  const spreading = (page: Page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((one) => (one.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"))
+        .map((one) => one.playbackRate),
+    );
+  const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const finish = (page: Page) => page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
+  /** The bar and its menu of modes, standing, before any movement is slowed. */
+  const switches = async (page: Page) => {
+    await page.goto("/");
+    await openBar(page);
+    await page.getByRole("button", { name: "Mode" }).click();
+    await page.getByRole("radio", { name: "Dark" }).waitFor();
+    await finish(page);
+  };
+
+  test("a second press turns the light back from where it is", async ({ page }) => {
+    await switches(page);
+    const light = await ground(page);
+    await slow(page);
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    await page.getByRole("radio", { name: "Light" }).check({ force: true });
+    // Said at once, and the same light runs backwards: nothing is cut and begun again.
+    await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+    await expect.poll(async () => (await spreading(page)).every((rate) => rate < 0) && (await spreading(page)).length > 0).toBe(true);
+    // The menu it was pressed in has not gone, though the browser finds no press in a
+    // picture of the page.
+    await expect(page.getByRole("radio", { name: "Light" })).toBeVisible();
+    await finish(page);
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+    await expect.poll(() => ground(page)).toBe(light);
+  });
+
+  test("a third press sends it forward again", async ({ page }) => {
+    await switches(page);
+    const light = await ground(page);
+    await slow(page);
+    for (const name of ["Dark", "Light", "Dark"]) {
+      await page.getByRole("radio", { name }).check({ force: true });
+      await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    }
+    await expect.poll(async () => (await spreading(page)).every((rate) => rate > 0)).toBe(true);
+    // Still open, and still to be pressed: it has not been sent away and called back.
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeVisible();
+    expect(await page.getByRole("radio", { name: "Dark" }).evaluate((radio) => !radio.closest("[inert]"))).toBe(true);
+    await finish(page);
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+    await expect.poll(() => ground(page)).not.toBe(light);
+  });
+});

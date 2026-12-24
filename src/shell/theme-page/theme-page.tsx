@@ -17,6 +17,7 @@ import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
 import { growDialog, shrinkDialog } from "../../motion/morph";
+import { pressThrough } from "../../motion/press";
 import { CURVE, DURATION } from "../../motion/names";
 import { isReduced } from "../../motion/reduced";
 import { Swap } from "../give";
@@ -343,7 +344,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const chooseView = (view: View) => {
     setChosenView(view);
     if (!document.startViewTransition || calm) return setShownView(view);
-    document.startViewTransition(() => flushSync(() => setShownView(view)));
+    pressThrough(document.startViewTransition(() => flushSync(() => setShownView(view))));
   };
   const view: View = phone ? "mobile" : shownView;
   const slab = !phone && shownView === "mobile";
