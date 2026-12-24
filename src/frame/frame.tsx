@@ -27,6 +27,15 @@ declare global {
 /** Two frames on, what was drawn is on the screen. */
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
+/** What the way in set off and has an end: held at its start, it would be in every first picture. */
+const arrived = () =>
+  Promise.all(
+    document
+      .getAnimations()
+      .filter((animation) => animation.playState === "running" && animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity)
+      .map((animation) => animation.finished.catch(() => {})),
+  );
+
 function live(theme: Theme) {
   const root = document.documentElement;
   const gone = new AbortController();
@@ -84,6 +93,7 @@ function live(theme: Theme) {
 
   void Promise.all([moving, drawn, document.fonts.ready])
     .then(painted)
+    .then(() => (held ? arrived() : undefined))
     .then(() => {
       if (signal.aborted) return;
       if (held) window.rupaClock = heldClock(() => [motion, scene]);

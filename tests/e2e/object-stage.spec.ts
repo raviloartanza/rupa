@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { readValues, setValues } from "../../scripts/loop.mts";
 import { theme } from "../../src/themes/object-stage/theme";
-import { ready } from "./frame-page";
+import { ready, withGraphics } from "./frame-page";
 
 /** The first screen, and the large example of a component: the guide says the same words again. */
 const hero = (page: Page) => page.locator(".step-first");
@@ -705,4 +705,14 @@ test.describe("nothing blinks", () => {
     const slider = await through(page, ".step-first [data-level-set='100']", { of: ".step-first [data-dimmer]", what: "value" });
     expect(passed(slider, 70, 100)).toBe(false);
   });
+});
+
+// The recorder's first picture: held at its start, the still's fade would lie over the scene.
+test("lets the still go before its clock is held", async ({ page }) => {
+  await withGraphics(page);
+  await page.addInitScript(() => void (window.rupaHeld = true));
+  await page.goto("/frame/object-stage");
+  await page.waitForFunction(() => window.rupaClock, undefined, { timeout: 90_000 });
+  await page.evaluate(() => window.rupaClock!.seek(0));
+  await expect(page.locator(".still")).toBeHidden();
 });
