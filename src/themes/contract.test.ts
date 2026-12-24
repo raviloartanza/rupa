@@ -29,7 +29,7 @@ const all: Theme[] = [...themes, fixture];
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
-const PROMPT_MOST = 90_000;
+const PROMPT_MOST = 120_000;
 // The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
 const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 

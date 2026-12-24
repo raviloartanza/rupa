@@ -1,0 +1,133 @@
+/* What Object Stage's guide is made of: a bench for each part, under the lamp's own light. Its
+   colours, sizes, and times are the look's tokens. */
+.guide { --pool: color-mix(in oklab, var(--color-accent) calc(var(--level) * 11%), transparent); position: relative; }
+.guide-head h2 { font-size: calc(var(--text-title) * 1.6); font-weight: var(--weight-display); }
+.guide-head p, .room-head p { color: var(--color-ink-soft); }
+.guide-head p { font-size: var(--text-lead); }
+
+.guide-contents p { color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
+.guide-contents a {
+	position: relative; padding-left: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none;
+	transition: color var(--duration-quick) var(--ease-out);
+	/* The place is marked by a slit of light. */
+	&::before {
+		content: ""; position: absolute; left: 0; top: 50%; width: 2px; height: 16px; translate: 0 -50%; border-radius: var(--radius-pill);
+		background: var(--color-accent); box-shadow: 0 0 10px 1px var(--heat); scale: 1 0; transition: scale var(--duration-quick) var(--ease-out);
+	}
+	&:hover { color: var(--color-ink); &::before { scale: 1 0.4; } }
+	&[aria-current] { color: var(--color-ink); &::before { scale: 1; } }
+}
+
+/* Each room begins at a hairline that catches the light towards the lamp's side. */
+.found, .room {
+	background: linear-gradient(90deg, var(--color-line) 30%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 55%), var(--color-line)) 72%, var(--color-line)) top / 100% 1px no-repeat;
+}
+.found > h3, .room-head h3 { font-size: var(--text-title); }
+.guide-group-name { padding-top: var(--space-section); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
+
+/* The bench: the example under a pool of the lamp's light, standing on a ledge of stone. */
+.room-stage {
+	position: relative; border-radius: var(--radius-large);
+	background: radial-gradient(44% 64% at 66% 46%, var(--pool), transparent 70%), radial-gradient(70% 26% at 58% 100%, var(--pool), transparent 72%);
+	&::after {
+		content: ""; position: absolute; inset: auto 0 0; height: 1px;
+		background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--object-stage-stone) calc(20% + var(--level) * 50%), transparent) 62%, transparent);
+	}
+}
+.room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
+.room-pose .stack { display: grid; justify-items: center; gap: var(--space-md); }
+
+/* The figures under the example, as its caption. */
+.room-notes { font-size: var(--text-small); }
+.room-style dt, .room-token { color: var(--color-ink-soft); }
+.room-when { color: var(--color-ink); font-weight: var(--weight-strong); }
+.room-what, .room-how { color: var(--color-ink-soft); }
+.room-how { font-variant-numeric: tabular-nums; }
+.room-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--rim), inset 0 1px 1px color-mix(in oklab, var(--color-ink) 30%, transparent); }
+.room-replay {
+	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg); cursor: pointer;
+	border: var(--border-width) solid var(--rim); border-radius: var(--radius-control); background: transparent; color: var(--color-ink);
+	font: var(--weight-strong) var(--text-small) var(--font-body); box-shadow: var(--turned), inset 0 -9px 10px -9px var(--heat);
+	transition: var(--duration-quick) var(--ease-out); transition-property: box-shadow, border-color, translate;
+	&::before { content: ""; width: 0; height: 0; border-block: 5px solid transparent; border-left: 8px solid var(--color-accent-text); }
+	&:hover { border-color: var(--color-ink); box-shadow: var(--turned), inset 0 -16px 16px -10px var(--heat); }
+	&:active { translate: 0 1px; box-shadow: var(--shadow-pressed), inset 0 -3px 8px var(--heat); }
+}
+
+/* A small part is shown larger than life on a wide screen, as a drawing of it would be. */
+@media (min-width: 1024px) {
+	:is([data-room="button"], [data-room="link"], [data-room="switch"], [data-room="checkbox"], [data-room="radio"], [data-room="segmented"], [data-room="badge"], [data-room="avatar"]) .room-stage > * { zoom: 1.4; }
+}
+
+/* The examples' own arrangement on the bench. */
+.choices { display: grid; gap: var(--space-sm); justify-items: start; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--space-lg); width: 100%; max-width: 40rem; align-items: start; }
+.room[data-room="slider"] .dimmer { width: 100%; max-width: 32rem; font-size: var(--text-body); }
+.room[data-room="slider"] .dim { min-height: 64px; }
+.room-pose .dim { width: 7rem; flex: none; }
+.room-pose .input, .room-pose .field { width: 11rem; }
+
+/* Colours: each a disc of the lamp's glass or metal, lit from above. */
+.colour-group h4 { margin: 0; color: var(--color-ink-soft); font: var(--weight-body) var(--text-small) var(--font-body); }
+.swatch-disc {
+	width: 44px; height: 44px; border-radius: 50%;
+	background:
+		radial-gradient(circle at 36% 26%, color-mix(in oklab, var(--color-ink) calc(var(--level) * 40%), transparent), transparent 42%),
+		var(--c);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 16%, transparent), inset 0 -6px 10px -4px var(--color-shadow), 0 4px 10px var(--color-shadow);
+}
+.swatch-name { font-size: var(--text-small); }
+.swatch-row [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
+/* The materials keep their grain. */
+[data-group="materials"] li:nth-child(1) .swatch-disc { background: repeating-conic-gradient(from 20deg, color-mix(in oklab, var(--c) 80%, var(--color-ink)) 0 4deg, color-mix(in oklab, var(--c) 70%, var(--color-ground)) 9deg 13deg, var(--c) 18deg); }
+[data-group="materials"] li:nth-child(2) .swatch-disc {
+	background:
+		radial-gradient(circle at 30% 40%, var(--color-shadow) 0 1px, transparent 2px) 0 0 / 11px 9px,
+		radial-gradient(circle at 70% 60%, var(--color-shadow) 0 1px, transparent 2px) 0 0 / 7px 13px,
+		repeating-linear-gradient(6deg, var(--c) 0 5px, color-mix(in oklab, var(--c) 82%, var(--color-ground)) 6px 8px);
+}
+[data-group="materials"] li:nth-child(3) .swatch-disc { background: repeating-radial-gradient(ellipse 140% 60% at 30% 120%, var(--c) 0 3px, color-mix(in oklab, var(--c) 70%, var(--color-ground)) 4px 6px); }
+[data-group="materials"] li:nth-child(5) .swatch-disc {
+	background: radial-gradient(circle at 50% 56%, var(--color-ink) 0, var(--c) 30%, color-mix(in oklab, var(--c) 40%, transparent) 74%);
+	box-shadow: 0 0 calc(var(--level) * 22px) color-mix(in oklab, var(--c) calc(var(--level) * 60%), transparent);
+}
+
+/* Typography. */
+.face { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-lg); }
+.face-glyphs { font-size: clamp(5rem, 9vw, 8rem); line-height: 0.82; font-family: var(--font-display); font-weight: var(--weight-display); }
+.face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
+.face p { display: grid; font: var(--text-heading) var(--font-display); }
+.face p span + span { color: var(--color-ink-soft); font: var(--text-small) var(--font-body); }
+.levels-of-type li { border-top: 1px solid var(--color-line); }
+.level-figures { color: var(--color-ink-soft); font-size: var(--text-small); }
+.level-figures > span:first-child { color: var(--color-ink); }
+
+/* Spacing: dimension lines, as on the working drawing. */
+.space-name, .corners span, .shadows > li > span, .rails li > span, .curves li > span, .icons span { font-size: var(--text-small); }
+.spaces [data-token], .corners [data-token], .shadows [data-token], .rails [data-token], .curves [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
+.space-bar {
+	height: 14px; min-width: 2px;
+	border-inline: 1px solid var(--color-accent);
+	background: linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 1px no-repeat;
+}
+/* Corners: brass plates cut to each radius. */
+.corner-shape {
+	width: 6rem; height: 4rem; border: 1px solid var(--rim); border-radius: var(--r);
+	background: linear-gradient(165deg, color-mix(in oklab, var(--metal) calc(var(--level) * 30%), var(--color-surface)), var(--color-sunken) 70%);
+	box-shadow: var(--turned);
+}
+.corner-shape[data-corner="pill"] { width: 8rem; height: 3rem; }
+/* Shadows: each piece on a slab of the lamp's stone, where a shadow can be seen. */
+.shadow-bench {
+	display: grid; place-items: center; width: 100%; height: 8rem; border-radius: var(--radius-card);
+	background: radial-gradient(80% 90% at 60% 0%, color-mix(in oklab, var(--object-stage-stone) calc(16% + var(--level) * 34%), var(--color-ground)), color-mix(in oklab, var(--object-stage-stone) 14%, var(--color-ground)));
+}
+.shadow-piece { width: 4.5rem; height: 3rem; border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-surface) 90%, var(--color-ink)); box-shadow: var(--sh); }
+/* Motion: beads of brass in milled rails, and each curve drawn. */
+.rail { border-radius: var(--radius-pill); background: var(--color-sunken); box-shadow: var(--milled); }
+.bead { border-radius: 50%; background: radial-gradient(circle at 36% 30%, var(--metal-lit), var(--metal-mid) 45%, var(--metal-deep)); box-shadow: 0 0 calc(var(--level) * 12px) var(--halo); }
+.curve-frame { fill: none; stroke: var(--color-line); }
+.curve { fill: none; stroke: var(--color-accent); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--heat)); }
+/* Icons: engraved, one weight of line. */
+.icons svg { fill: none; stroke: var(--metal-lit); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.icons li { gap: var(--space-md); padding-block: var(--space-md); color: var(--color-ink-soft); }

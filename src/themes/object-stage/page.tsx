@@ -1,5 +1,6 @@
 // Object Stage's page: a workshop that makes one lamp. Every word and price of it is here and
 // in app.tsx, what it does, and nowhere else, so none of them reaches a prompt.
+import type { ReactNode } from "react";
 import { App } from "./app";
 
 const LEVELS = [["15", "Low"], ["70", "Evening"], ["100", "Full"]] as const;
@@ -93,7 +94,7 @@ function Still() {
   );
 }
 
-export function Page() {
+export function Page({ guide }: { guide?: ReactNode }) {
   return (
     <div>
       <header className="bar" data-part="navigation">
@@ -253,7 +254,7 @@ export function Page() {
                 </button>
               </div>
               <div role="tabpanel" id="panel-make" aria-labelledby="tab-make">
-                <dl>
+                <dl className="measures">
                   <div>
                     <dt>Height</dt>
                     <dd>46 cm</dd>
@@ -363,6 +364,8 @@ export function Page() {
             </a>
           </div>
         </section>
+
+        {guide}
       </main>
 
       <footer className="foot">
