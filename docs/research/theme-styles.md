@@ -7,12 +7,13 @@ The directions of the themes for `v1.0.0`, set on 23 December 2026 from [current
 The first build missed for four reasons, in the PO's judgement: its 3D was small and boxed, its illustration flat, its pages still until touched, and part of its styles not modern. So each theme meets these, and the three pilots set the mark for the others:
 
 1. **An application within the application.** An invented product with a name, a purpose, and a voice; the hero does a real task of it. Nothing on the page reads as a template's filler.
-2. **The scene is the page.** Where a theme has 3D it fills the first screen, stands in a place with its own light, and passes behind and in front of the text. It is never a box beside a headline.
+2. **The scene is the page.** Where a theme has 3D it fills the first screen and stands in a place with its own light, behind the text. It is never a box beside a headline, and no letter is ever covered by it.
 3. **Material and light first.** One light that means something, real roughness and reflection, contact shadows, depth of field where the style bears it. A plain shaded shape on a gradient fails.
 4. **Alive from the first second,** and answering: something moves by itself, the pointer or the finger is felt within 100 ms, and the scroll is the camera.
 5. **One idea nobody else has,** which a person would describe to a friend in one sentence.
 6. **Smooth.** NFR-03 on a laptop and a phone, with a lighter form by itself.
 7. **Unlike the others.** No other theme in the gallery has its material, its composition, or its motion.
+8. **Its components are its own.** Each of the 25 is made of the theme's material and answers in its manner. The PO: "make sure bener-bener setiap ui component itu dibuat secara custom dan menyesuaikan dengan temanya" (make sure every single UI component is really custom made to suit its theme). A test: with its colours taken away, a component still tells which theme it is from.
 
 3D stands only where the style carries it. Kinetic Type and Precision Dark have none, and their type and their behaviour have to reach as far.
 
@@ -57,6 +58,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Scene.** The lamp stands on a dark table with things of the workshop half in the shadow, never alone on a gradient. Brushed metal, opal glass, stone or walnut, with textures and a faint environment light from files. Scroll is the camera: the whole, the dial from close by, the shade from below, the parts drawn apart, and back.
 - **Look.** Warm near-black `oklch(0.15 0.012 60)`, ivory text `oklch(0.93 0.02 85)`, amber light `oklch(0.80 0.13 75)`. Few words, large and quiet, set far from the object. Hairlines and empty space hold the layout.
 - **Type.** Hedvig Letters Serif with Hanken Grotesk.
+- **Components.** Each looks like a part of the lamp, made in the same workshop: brass that warms and lights when it is pressed, a switch like the lamp's own, a slider like its dimmer with a knurled thumb, checkboxes like brass rivets and radios like small bulbs, fields milled into the dark, tabs and accordions that let light through a slit, a tooltip like an engraved tag, progress as a filament that heats. The light of the page falls on them, and they lose it when the lamp is dimmed. Drawn by the browser, never 3D, quiet at rest.
 - **Motion.** Slow and heavy, as a camera on rails; light always changes over time and never switches.
 - **Realism.** Tone mapping: Khronos PBR Neutral, because the visitor's own colour has to stay recognisable on the lamp. The techniques of `TOOLKIT.md` (Realistic shaders) it uses:
 
@@ -80,6 +82,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Scene.** A planet about as high as the window, with places, trees, water, clouds, a small train that never stops, and a sun that brings day and night around. Ink outlines, one atlas of colours, soft contact shadows, small figures that wave when pointed at. Models and atlas are our own or CC0.
 - **Look.** Sky `oklch(0.88 0.06 225)`, cream `oklch(0.96 0.03 90)`, ink outline `oklch(0.25 0.04 280)`, coral `oklch(0.72 0.16 30)`, grass `oklch(0.75 0.15 145)`. Thick rounded controls that look moulded from the same material.
 - **Type.** Bagel Fat One with Figtree.
+- **Components.** Toys of the same moulded material: thick, outlined in ink, with a side that is seen and pressed flat. They squash, hop, and settle, and small figures take part (a switch is a flap with a sun and a moon, progress is the train on its track).
 - **Motion.** Springs with weight: things squash, hop, and settle; the planet has inertia.
 
 ### Kinetic Type
@@ -89,6 +92,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **What carries it.** Variable type at the largest size a window takes, moved along its axes of width and weight by the pointer and the scroll; hard cuts between compositions; lines of text that run along the edges of the grid. No scene, no picture, no shadow.
 - **Look.** Paper white `oklch(0.97 0.004 100)`, ink `oklch(0.16 0.005 270)`, signal red `oklch(0.62 0.23 28)`. Twelve columns, everything hangs from a line.
 - **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces.
+- **Components.** Made of type and lines alone: a button is a word that widens under the pointer, a switch is ON and OFF changing their weights, progress is a number that fills its column. No surface, no shadow, no icon where a word or a figure does it.
 - **Motion.** Linear and exact, on a beat: 120 beats a minute, every movement begins and ends on one.
 
 Each of the other 12 gets the same description here before it is built, once the pilots have set the standard. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.

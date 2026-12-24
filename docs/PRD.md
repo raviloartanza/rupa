@@ -51,7 +51,7 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | ID | Requirement | Persona | Priority |
 | --- | --- | --- | --- |
 | FR-01 | The gallery is an endless canvas in three dimensions: large panels, each playing the preview of a theme, that the visitor drags, swipes, scrolls, or moves with the arrow keys in every direction. It never ends, and the same theme is never next to itself once the gallery holds more than a few | All | Must |
-| FR-02 | A preview is a video of the theme, 8 to 12 seconds, that plays by itself and repeats without a visible seam. It shows the hero alive, the scroll, and the core components, at the default look. Only panels in view play | All | Must |
+| FR-02 | A preview is a video of the theme, 10 to 14 seconds, that plays by itself and repeats: its end fades softly into its beginning. It shows the hero alive and the story, scrolled at the pace of a person who looks, at the default look; nothing in it is pressed, and the guide is not in it. Only panels in view play | All | Must |
 | FR-03 | The same panels can be arranged as a flat grid and back by one button, with a movement between the two; the browser remembers the choice. The grid is also what a device too weak for the canvas gets, and what is there before the canvas has loaded | Mara, Kenji | Must |
 | FR-04 | Search finds themes as the visitor types: by name, by the other names of a style, by mood, by the kind of application it suits, and by trait (such as "3D", "serif", "dark") | All | Must |
 | FR-05 | Filters narrow the gallery by the kind of application a theme suits (two or three per theme), by mood, and by tone (light or dark, at the default look). No label matches every theme. They combine with each other and with search, show how many themes match, clear in one press, and stand in the address | All | Must |
@@ -61,9 +61,9 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | FR-09 | One floating navbar holds everything of the gallery: logo, name, search, filters, "Pick for me", canvas or grid, "How it works", "Contact", the link to the repository on GitHub, the switch that pauses the previews, and the mode. At rest it shrinks so that the canvas has the screen; it opens on hover, on keyboard focus, and on a tap. While a search or a filter is on, the small form shows the number found | All | Must |
 | FR-10 | On the first visit the panels light up one after another, in about 1.5 seconds, around one large sentence that says what Rupa is. The sentence dissolves once the canvas is moved | Dimas | Must |
 | FR-11 | Pressing a panel flies the camera into it, and it becomes the theme's page, without a cut. Going back flies out to the place on the canvas that was left | All | Must |
-| FR-12 | Every theme has a page at an address of its own, where the theme fills the screen like a real application: a hero that can be used, and below it the core components (The theme, below) | All | Must |
+| FR-12 | Every theme has a page at an address of its own, where the theme fills the screen like a real application: a hero that can be used, the story below it, and then the guide to its foundations and components (The theme, below) | All | Must |
 | FR-13 | A theme is seen in two views, Desktop and Mobile. On a phone the theme is always in its mobile view, and there is no switch | Mara, Kenji | Must |
-| FR-14 | One floating dock on the theme's page holds everything else: back, the theme's name, palette, typography, the default look, the views, pause, "Copy prompt", "Download DESIGN.md", "Copy link", and a button that hides the dock | All | Must |
+| FR-14 | One floating dock on the theme's page holds everything else: back, the theme's name, palette, typography, the default look, the views, "Components", which goes to the guide, pause, "Copy prompt", "Download DESIGN.md", "Copy link", and a button that hides the dock | All | Must |
 | FR-15 | Palette: five palettes designed for the theme, and one colour of the visitor's own, from which a full palette is made. The theme has one native tone; one of the five has the opposite tone only where the style bears it | All | Must |
 | FR-16 | Typography: five pairs of typefaces, for headings and for text, chosen for the theme | All | Must |
 | FR-17 | A changed palette or pair shows in the theme at once, its 3D included, without a reload and without losing the place on the page. One press returns to the default look | All | Must |
@@ -76,16 +76,25 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | FR-24 | The gallery opens with the 15 themes of [research/theme-styles.md](research/theme-styles.md), each in the direction given there. A theme has 3D where its style carries it, and then in full; where it does not, something else carries the hero as far | All | Must |
 | FR-25 | A theme may bring files beside its code: a 3D model, a texture, a light. They are free of any claim (CC0) or our own, stand at a fixed address under Rupa, and the prompt has the agent download them into the user's project. The theme still works, plainer, when a file is missing | All | Must |
 | FR-26 | The shell has the modes Light, Dark, and System; System is the default, and the browser remembers a choice | All | Must |
-| FR-27 | "How it works" explains in three steps: explore, make it yours, hand it to your agent | Dimas | Must |
+| FR-27 | "How it works" explains in three steps: explore; look it over and make it yours, which says that every theme has a guide to its components; hand it to your agent | Dimas | Must |
 | FR-28 | "Contact" leads to the contact section of the main application, `https://piloo.site/#contacts`, to report a problem (the workspace's `STACK.md`, Public use) | All | Must |
 | FR-29 | An unknown address shows a page of its own that leads back to the gallery | All | Must |
 
 ### The theme
 
-A theme is one page of one invented application of its own kind, made as if that application were real. The page has two parts:
+A theme is one page of one invented application of its own kind, made as if that application were real. The page has three parts:
 
 1. **The hero** fills the first screen and is used, not only looked at: at least one task of the application can be done in it (choose a finish, open a place, move a window). It moves from the moment it opens and answers the pointer, the touch, and the scroll.
-2. **The core components** follow in the same style, arranged as that application would use them, so that a coding agent never has to guess them: navigation, button, link, form (input, select, checkbox, switch), card, list with statuses, tabs, dialog, message, and empty state, each with its states.
+2. **The story** follows where the hero's scene or type can carry it: a few screens on which the scroll moves the scene to another view, with one thought each.
+3. **The guide** shows what the theme is made of, as documentation that is a pleasure to look at, in the theme's own material. It has the same contents in the same order in all 15 themes, so that a visitor can compare them; its look, its materials, and its motion are each theme's own.
+   - **Foundations:** colours, typography, spacing, corners, shadows, motion, and icons, as they are at the look now chosen.
+   - **The 25 core components,** in five groups. Actions: button, link, segmented control, dropdown menu. Forms: input, textarea, search, select, checkbox, radio, switch, slider. Navigation: navigation, tabs, accordion. Content: card, list, table, badge, avatar, tooltip. Feedback: dialog, message, progress and loading, empty state.
+   - **Each component has a room of its own,** so that none stands in another's way: its name; one large example that works; all its states beside each other; its style (colours, type, corners, spacing, shadow), in figures that follow the look; and its motion (what sets it off, what moves, how long, how), with a button that plays it again. No code is shown: it is in the prompt.
+   - **Every component is made for its theme,** its form and its answer to a press included. A common control with other colours does not pass.
+   - The examples carry the words of the invented application.
+   - The list of its contents stays in sight and marks where the visitor is: at the side on a laptop, as a row that slides on a tablet and a phone.
+
+**No text is ever covered by a scene.** In no theme does an object stand in front of a letter; depth comes from light, shadow, and the camera.
 
 ### The prompt
 
@@ -97,7 +106,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 4. **Colors, Typography, Layout, Elevation, Shapes.** How the tokens are applied; how a hero of this theme is composed, and how any other screen follows from it, in measures, at laptop, tablet, and phone width.
 5. **Motion.** Every movement: its trigger, what moves, distance, duration, easing, order, and its reduced form.
 6. **Voice.** How the interface speaks, briefly.
-7. **Components.** A recipe for each core component with its states, and the rule by which a component that is not listed is made.
+7. **Components.** A recipe for each of the 25 core components with its states and its motion, and the rule by which a component that is not listed is made. How the guide arranges them is not part of the look, and the prompt does not carry it.
 8. **The scene.** Where the theme has one: its source, its files, and the code that starts it, rests it, and makes it lighter; how its still is photographed from the scene itself; how to choose, for the project at hand, what stands in it; and which of its controls go along: one that belongs to the scene (its light) always does, one that belonged to the preview's application only where the project has a choice of that kind. Where the scene is meant to look real, also the techniques that make it so: what each one shows, its form on a large screen, and its lighter form on a phone.
 9. **Do's and Don'ts.** What keeps the theme itself, and the mistakes agents make with it.
 10. **Build order and checklist.** The order to build in, and at least 20 checks with a yes or no answer that the agent runs before it says it is done.
@@ -111,7 +120,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 | NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
 | NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
-| NFR-06 | Prompt size | At most 90,000 characters, about 24,000 tokens, and no part an agent has no use for |
+| NFR-06 | Prompt size | At most 120,000 characters, about 32,000 tokens, and no part an agent has no use for |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. Without WebGL every feature works, with the grid in place of the canvas and stills in place of live 3D |
 | NFR-08 | Weight | A preview at most 3.5 MB for the desktop view and 2.5 MB for the mobile view; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
 | NFR-09 | Privacy | No account, no cookie, no advertisement. Visits are counted by Cloudflare Web Analytics, which sets no cookie and tells no one person from another; nothing else is requested from another party |
