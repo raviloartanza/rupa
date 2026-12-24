@@ -239,8 +239,9 @@ describe.each(all)("$name", (theme) => {
     const tokens = resolve(theme, looks(theme)[0]);
     const prefixes = new Set(Object.keys(tokens).flatMap((name) => [...name.matchAll(/-/g)].map(({ index }) => name.slice(0, index + 1))));
     for (const [file, text] of code) {
-      for (const prefix of prefixes) {
-        expect(withoutComments(text).match(new RegExp(`["'\x60](?:--)?${prefix}(?:\\$\\{|["'\x60]\\s*\\+)`)), `${file}: a name built on "${prefix}"`).toBeNull();
+      // A quoted start of a name, with the rest put to it.
+      for (const [, start] of withoutComments(text).matchAll(/["'`](?:--)?([\w-]*-)(?:\$\{|["'`]\s*\+)/g)) {
+        expect(prefixes.has(start), `${file}: a name built on "${start}"`).toBe(false);
       }
     }
 
