@@ -124,3 +124,44 @@ test("works the controls of Object Stage", async ({ page }) => {
   await expect(room("table").locator("tbody tr").first()).toContainText("Cone");
   expect(errors).toEqual([]);
 });
+
+test("diag: how what closes is held", async ({ page }) => {
+  await page.goto("/frame/object-stage#guide-menu");
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+  console.log("DIAG supports", await page.evaluate(() => [CSS.supports("selector(::details-content)"), CSS.supports("transition-behavior", "allow-discrete")].join()));
+  const variants = {
+    now: "",
+    long: ".menu:not([open])::details-content { transition: content-visibility 2s step-end allow-discrete !important; } .accordion details:not([open])::details-content { transition: height 2s linear, content-visibility 2s step-end allow-discrete !important; }",
+    kept: ".menu::details-content, .accordion details::details-content { content-visibility: visible !important; }",
+  };
+  for (const [name, css] of Object.entries(variants)) {
+    const style = css ? await page.addStyleTag({ content: css }) : undefined;
+    for (const [details, inner] of [["#guide-menu > .room-stage details.menu", ".menu-list"], ["#guide-accordion > .room-stage details:nth-child(2)", "summary + *"]]) {
+      const box = page.locator(details);
+      await box.scrollIntoViewIfNeeded();
+      await box.evaluate((element: HTMLDetailsElement) => void (element.open = true));
+      await page.waitForTimeout(900);
+      const seen = await box.evaluate(
+        (element: HTMLDetailsElement, inner) =>
+          new Promise<string[]>((done) => {
+            const part = element.querySelector<HTMLElement>(inner)!, out: string[] = [];
+            let began: number | undefined;
+            const look = (now: number) => {
+              began ??= now;
+              const pseudo = getComputedStyle(element, "::details-content");
+              const moving = element.getAnimations({ subtree: true }).map((one) => (one as CSSTransition).transitionProperty);
+              out.push([Math.round(now - began), element.open, pseudo.contentVisibility, part.checkVisibility(), getComputedStyle(part).opacity.slice(0, 4), element.offsetHeight, Math.round(part.getBoundingClientRect().height), moving.join("+")].join(" "));
+              if (now - began < 700) setTimeout(() => requestAnimationFrame(look), 40);
+              else done(out);
+            };
+            element.querySelector("summary")!.click();
+            requestAnimationFrame(look);
+          }),
+        inner,
+      );
+      console.log(`DIAG ${name} ${inner}\n${seen.map((line) => `DIAG   ${line}`).join("\n")}`);
+      await page.waitForTimeout(2200);
+    }
+    await style?.evaluate((node) => (node as Element).remove());
+  }
+});
