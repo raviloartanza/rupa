@@ -1,6 +1,6 @@
 // The skeleton of every theme's guide (docs/PRD.md, The theme): its contents, their order, a
-// component's room, the figures read from the tokens in force, and the button that plays a
-// motion again. It knows no theme: a theme gives its specimens and its dress. It is drawn at
+// component's room, the foundations with their figures read from the tokens in force, and the
+// button that plays a motion again. It knows no theme: a theme gives its specimens and its dress. It is drawn at
 // build time with the default look; live.tsx keeps the figures to the look in force.
 import type { CSSProperties } from "react";
 import { PART_TITLES, GROUPS, type Part, type Theme, type Tokens } from "../../engine/types";
@@ -9,7 +9,7 @@ import { resolve } from "../../engine/resolve";
 import { curve } from "./curve";
 import { shown } from "./figures";
 import { Live } from "./live";
-import { poseOf, type Act, type Figures, type Specimen, type Specimens, type State } from "./types";
+import { poseOf, type Act, type Specimen, type Specimens, type State } from "./types";
 
 const FOUNDATIONS = ["Colours", "Typography", "Spacing", "Corners", "Shadows", "Motion", "Icons"] as const;
 
@@ -116,12 +116,6 @@ function Typography({ tokens, sample }: { tokens: Tokens; sample: string }) {
             <span className="level-figures">
               <span>{name}</span>
               <Figure token={`text-${name}`} tokens={tokens} />
-              <span>
-                weight <Figure token={weight} tokens={tokens} />
-              </span>
-              <span>
-                leading <Figure token={leading} tokens={tokens} />
-              </span>
             </span>
           </li>
         ))}
@@ -158,7 +152,7 @@ function Corners({ tokens }: { tokens: Tokens }) {
   );
 }
 
-function Shadows({ tokens }: { tokens: Tokens }) {
+function Shadows() {
   return (
     <ul className="shadows">
       {SHADOWS.map((name) => (
@@ -167,7 +161,6 @@ function Shadows({ tokens }: { tokens: Tokens }) {
             <i className="shadow-piece" data-shadow={name} />
           </span>
           <span>{name}</span>
-          <Figure token={`shadow-${name}`} tokens={tokens} />
         </li>
       ))}
     </ul>
@@ -202,7 +195,6 @@ function Movement({ tokens }: { tokens: Tokens }) {
               <path className="curve" data-curve={name} d={curve(tokens[name])} />
             </svg>
             <span>{name.replace("ease-", "")}</span>
-            <Figure token={name} tokens={tokens} />
           </li>
         ))}
       </ul>
@@ -228,26 +220,23 @@ function Icons({ icons }: { icons: Specimens["icons"] }) {
   );
 }
 
-const FIGURE_NAMES: [keyof Figures, string][] = [
-  ["colour", "Colour"],
-  ["type", "Type"],
-  ["corners", "Corners"],
-  ["spacing", "Spacing"],
-  ["shadow", "Shadow"],
-];
-
-function Room({ part, specimen, tokens }: { part: Part; specimen: Specimen; tokens: Tokens }) {
-  const { about, example, states, show, style, motion, replay, size } = specimen;
+function Room({ part, specimen }: { part: Part; specimen: Specimen }) {
+  const { about, example, states, show, replay, size } = specimen;
   const name = `${id(part)}-name`;
   return (
     <article className="room" id={id(part)} data-room={part} data-size={size} aria-labelledby={name}>
       <header className="room-head">
         <h3 id={name}>{PART_TITLES[part]}</h3>
-        {about && <p>{about}</p>}
+        <p>{about}</p>
       </header>
       <div className="room-stage" data-stage="">
         {example}
       </div>
+      {replay.length > 0 && (
+        <button type="button" className="room-replay" data-replay={JSON.stringify(replay)}>
+          Play again
+        </button>
+      )}
       <ul className="room-states" aria-label={`${PART_TITLES[part]} in its states`}>
         {states.map((state) => (
           <li data-shown-state={state} key={state}>
@@ -259,43 +248,6 @@ function Room({ part, specimen, tokens }: { part: Part; specimen: Specimen; toke
           </li>
         ))}
       </ul>
-      <div className="room-notes">
-        <dl className="room-style">
-          {FIGURE_NAMES.filter(([key]) => style[key]?.length).map(([key, label]) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd>
-                {style[key]!.map((token) => (
-                  <span className="room-figure" key={token}>
-                    {key === "colour" && <i className="room-dot" style={as("--c", token)} aria-hidden="true" />}
-                    <span className="room-token">{colourName(token).replace(/^(?:text|radius|space|shadow|font|weight)-/, "")}</span>
-                    <Figure token={token} tokens={tokens} />
-                  </span>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="room-motion">
-          <ul>
-            {motion.map(({ when, what, duration, ease }) => (
-              <li key={when}>
-                <span className="room-when">{when}</span>
-                <span className="room-what">{what}</span>
-                {(duration || ease) && (
-                  <span className="room-how">
-                    {duration && <Figure token={duration} tokens={tokens} />}
-                    {ease && <Figure token={ease} tokens={tokens} />}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="room-replay" data-replay={JSON.stringify(replay)}>
-            Play again
-          </button>
-        </div>
-      </div>
     </article>
   );
 }
@@ -314,7 +266,7 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
     Typography: <Typography tokens={tokens} sample={specimens.sample} />,
     Spacing: <Spacing tokens={tokens} />,
     Corners: <Corners tokens={tokens} />,
-    Shadows: <Shadows tokens={tokens} />,
+    Shadows: <Shadows />,
     Motion: <Movement tokens={tokens} />,
     Icons: <Icons icons={specimens.icons} />,
   };
@@ -324,19 +276,35 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
         <h2 id="guide-name">{specimens.title}</h2>
         <p>{specimens.lead}</p>
       </header>
+      {/* At the side on a laptop: every group and its entries. On a narrow screen two rows: the
+          groups, each going to its first room, and under them the entries of the group in force. */}
       <nav className="guide-contents" aria-label="Contents of the guide">
-        {contents.map(([group, links]) => (
-          <div className="guide-contents-group" key={group}>
-            <p>{group}</p>
-            <ul>
-              {links.map(([anchor, name]) => (
-                <li key={anchor}>
-                  <a href={`#${anchor}`}>{name}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div className="guide-names">
+          <ul>
+            {contents.map(([group, links]) => (
+              <li key={group}>
+                <a href={`#${links[0][0]}`}>{group}</a>
+              </li>
+            ))}
+          </ul>
+          <i className="guide-mark" aria-hidden="true" hidden />
+        </div>
+        <div className="guide-lists">
+          {contents.map(([group, links], at) => (
+            <div className="guide-contents-group" data-current={at === 0 || undefined} key={group}>
+              <p>{group}</p>
+              <ul>
+                {links.map(([anchor, name]) => (
+                  <li key={anchor}>
+                    <a href={`#${anchor}`}>{name}</a>
+                  </li>
+                ))}
+              </ul>
+              <i className="guide-mark" aria-hidden="true" hidden />
+            </div>
+          ))}
+          <i className="guide-mark" aria-hidden="true" hidden />
+        </div>
       </nav>
       <div className="guide-body">
         <section className="guide-group foundations" aria-label="Foundations">
@@ -351,7 +319,7 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
           <section className="guide-group" aria-label={group} key={group}>
             <p className="guide-group-name">{group}</p>
             {parts.map((part) => (
-              <Room part={part} specimen={specimens.parts[part]!} tokens={tokens} key={part} />
+              <Room part={part} specimen={specimens.parts[part]!} key={part} />
             ))}
           </section>
         ))}

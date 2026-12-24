@@ -5,25 +5,39 @@
 .guide-head p, .room-head p { color: var(--color-ink-soft); }
 .guide-head p { font-size: var(--text-lead); }
 
+/* The contents. At the side, names on the bench; the place is marked by a slit of light that
+   travels to the next. */
 .guide-contents p { color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
 .guide-contents a {
-	position: relative; padding-left: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none;
+	padding-left: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none;
 	transition: color var(--duration-quick) var(--ease-out);
-	/* The place is marked by a slit of light. */
-	&::before {
-		content: ""; position: absolute; left: 0; top: 50%; width: 2px; height: 16px; translate: 0 -50%; border-radius: var(--radius-pill);
-		background: var(--color-accent); box-shadow: 0 0 10px 1px var(--heat); scale: 1 0; transition: scale var(--duration-quick) var(--ease-out);
+	&:hover, &[aria-current] { color: var(--color-ink); }
+}
+.guide-mark::after {
+	content: ""; position: absolute; left: 0; top: calc(50% - 8px); width: 2px; height: 16px; border-radius: var(--radius-pill);
+	background: var(--color-accent); box-shadow: 0 0 10px 1px var(--heat);
+}
+
+/* On a narrow screen, two rows of two forms: the groups as words over a slit of light, their
+   entries in a milled slot, where a turned cap stands under the one in force. */
+@media (max-width: 1023px) {
+	.guide-contents { background: var(--color-ground); box-shadow: 0 1px 0 var(--color-line), 0 12px 24px -16px var(--color-shadow); }
+	.guide-lists { background: var(--color-sunken); box-shadow: var(--milled); }
+	.guide-contents a { padding-inline: var(--space-md); white-space: nowrap; }
+	.guide-names a { padding-inline: var(--space-sm); font: var(--text-heading) var(--font-display); }
+	.guide-names .guide-mark::after { inset: auto var(--space-sm) 5px; width: auto; height: 2px; }
+	.guide-contents-group .guide-mark::after {
+		inset: 5px 0; width: auto; height: auto; border: var(--border-width) solid var(--rim); border-radius: var(--radius-control);
+		background: var(--color-surface); box-shadow: var(--turned), inset 0 -9px 10px -9px var(--heat);
 	}
-	&:hover { color: var(--color-ink); &::before { scale: 1 0.4; } }
-	&[aria-current] { color: var(--color-ink); &::before { scale: 1; } }
 }
 
 /* Each room begins at a hairline that catches the light towards the lamp's side. */
 .found, .room {
 	background: linear-gradient(90deg, var(--color-line) 30%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 55%), var(--color-line)) 72%, var(--color-line)) top / 100% 1px no-repeat;
 }
-.found > h3, .room-head h3 { font-size: var(--text-title); }
-.guide-group-name { padding-top: var(--space-section); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
+.found > h3, .room-head h3 { font-size: max(var(--text-heading), calc(var(--text-title) * 0.66)); }
+.guide-group-name { padding-top: var(--space-2xl); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
 
 /* The bench: the example under a pool of the lamp's light, standing on a ledge of stone. */
 .room-stage {
@@ -37,13 +51,6 @@
 .room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
 .room-pose .stack { display: grid; justify-items: center; gap: var(--space-md); }
 
-/* The figures under the example, as its caption. */
-.room-notes { font-size: var(--text-small); }
-.room-style dt, .room-token { color: var(--color-ink-soft); }
-.room-when { color: var(--color-ink); font-weight: var(--weight-strong); }
-.room-what, .room-how { color: var(--color-ink-soft); }
-.room-how { font-variant-numeric: tabular-nums; }
-.room-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--rim), inset 0 1px 1px color-mix(in oklab, var(--color-ink) 30%, transparent); }
 .room-replay {
 	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg); cursor: pointer;
 	border: var(--border-width) solid var(--rim); border-radius: var(--radius-control); background: transparent; color: var(--color-ink);
@@ -67,9 +74,11 @@
 .room-stage > :is(.field, .search) { width: 100%; max-width: 24rem; }
 .room-stage > :is(.list, .tabs, .accordion, .table) { width: 100%; max-width: 36rem; }
 .room-stage > :is(.places, .cards) { width: 100%; max-width: 40rem; }
+.room-stage > .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.room-stage .card { min-height: 11rem; }
 .room-stage > .empty { max-width: 34rem; }
-.room-stage > .menu { align-self: start; margin-top: var(--space-xl); }
-.room[data-room="menu"] .room-stage { padding-bottom: calc(var(--space-section) * 1.4); }
+.room-stage > .menu { margin-top: var(--space-md); }
+.room[data-room="menu"] .room-stage { align-content: start; min-height: 23rem; }
 .room-stage .dialog { position: relative; margin: 0; }
 .room-stage .dialog:not([open]) { display: none; }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
@@ -78,27 +87,27 @@
 .room[data-room="slider"] .dim { min-height: 64px; }
 
 /* A state stands small beside its neighbours. */
-.room-pose .dim { width: 7rem; flex: none; }
+.room-pose .dim { width: 100%; max-width: 7rem; flex: none; }
 .room-pose :is(.input, .field) { width: 100%; max-width: 11rem; }
 .room-pose .search { max-width: 11rem; }
 .room-pose .search .input { max-width: none; padding-inline: var(--space-2xl) var(--control-height); }
-.room-pose .picked { position: relative; display: grid; gap: var(--space-xs); justify-items: stretch; width: 9rem; align-content: start; }
+.room-pose .picked { position: relative; display: grid; gap: var(--space-xs); justify-items: stretch; width: 100%; max-width: 9rem; align-content: start; }
 .room-pose .picked .tray .menu-item { min-height: var(--control-height); }
 .room-pose .select[data-state="open"]::picker-icon { rotate: 180deg; }
-.room-pose .menu-list { position: static; min-width: 9rem; margin-top: var(--space-sm); animation: none; }
-.room-pose .menu { display: grid; justify-items: center; }
-.room-pose .accordion { width: 7.5rem; text-align: left; }
+.room-pose .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); animation: none; }
+.room-pose .menu { display: grid; justify-items: center; max-width: 9rem; }
+.room-pose .accordion { width: 100%; max-width: 7.5rem; text-align: left; }
 .room-pose .accordion summary { gap: var(--space-sm); }
-.room-pose .card { min-height: 9rem; width: 12rem; padding: var(--space-lg) var(--space-md) var(--space-md); text-align: left; }
-.room-pose .list { width: 15rem; text-align: left; }
-.room-pose .table { width: 9rem; }
-.room-pose .dialog { position: relative; width: 15rem; max-width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; }
+.room-pose .card { width: 10rem; max-width: 100%; min-height: 0; padding: var(--space-lg) var(--space-md) var(--space-md); text-align: left; }
+.room-pose .list { width: 100%; max-width: 13rem; text-align: left; }
+.room-pose .table { width: 100%; max-width: 9rem; }
+.room-pose .dialog { position: relative; width: 14rem; max-width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; }
 .room-pose .dialog .actions { justify-content: center; }
 .room-pose .message { max-width: 13rem; text-align: left; }
-.room-pose .empty { width: 16rem; padding: var(--space-lg) var(--space-md); }
+.room-pose .empty { width: 16rem; max-width: 100%; padding: var(--space-lg) var(--space-md); }
 .room-pose .sketch { width: 4rem; }
-.room-pose .progress { width: 12rem; }
-.room-pose .places { width: 8rem; }
+.room-pose .progress { width: 100%; max-width: 12rem; }
+.room-pose .places { width: 100%; max-width: 8rem; }
 .room-pose .tip { margin-top: var(--space-2xl); }
 .room-pose .tip-tag { max-width: 10rem; }
 
@@ -139,7 +148,7 @@
 
 /* Spacing: dimension lines, as on the working drawing. */
 .space-name, .corners span, .shadows > li > span, .rails li > span, .curves li > span, .icons span { font-size: var(--text-small); }
-.spaces [data-token], .corners [data-token], .shadows [data-token], .rails [data-token], .curves [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
+.spaces [data-token], .corners [data-token], .rails [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
 .space-bar {
 	height: 14px; min-width: 2px;
 	border-inline: 1px solid var(--color-accent);
@@ -166,3 +175,12 @@
 /* Icons: engraved, one weight of line. */
 .icons svg { fill: none; stroke: var(--metal-lit); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .icons li { gap: var(--space-md); padding-block: var(--space-md); color: var(--color-ink-soft); }
+
+/* A phone: smaller discs in a tighter column, and a list's row given the whole width. */
+@media (max-width: 767px) {
+	.swatch-disc { width: 32px; height: 32px; }
+}
+@media (max-width: 1023px) {
+	.room[data-room="list"] .room-states { grid-template-columns: minmax(0, 1fr); }
+	.room[data-room="segmented"] .room-states { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+}

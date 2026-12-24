@@ -1,20 +1,28 @@
 "use client";
 
 // What makes a guide live, whatever its theme: the figures follow the tokens in force, the
-// list of contents marks the place, and "Play again" plays a motion on the large example.
+// contents mark the place, a press in them takes the page there, and "Play again" plays a
+// motion on the large example.
 import { useEffect } from "react";
 import { curve } from "./curve";
-import { shown } from "./figures";
+import { LENGTH, shown } from "./figures";
 import type { Act } from "./types";
+import { go } from "./way";
 
 function live(guide: HTMLElement) {
   const gone = new AbortController(), { signal } = gone;
   const root = document.documentElement;
 
   // --- Figures. A look is written to the root's style, and so is the light's level: only what
-  // changed is written again.
+  // changed is written again. A fluid length is read as it comes to in this window.
   const figures = [...guide.querySelectorAll<HTMLElement>("[data-token]")];
   const curves = [...guide.querySelectorAll<SVGPathElement>("[data-curve]")];
+  const ruler = guide.appendChild(document.createElement("i"));
+  ruler.hidden = true;
+  const pixels = (length: string) => {
+    ruler.style.fontSize = length;
+    return `${Math.round(parseFloat(getComputedStyle(ruler).fontSize))}px`;
+  };
   let asked = 0;
   const read = () => {
     asked = 0;
@@ -22,70 +30,135 @@ function live(guide: HTMLElement) {
     const values = new Map<string, string>();
     const of = (name: string) => values.get(name) ?? (values.set(name, style.getPropertyValue(`--${name}`)), values.get(name)!);
     for (const figure of figures) {
-      const token = figure.dataset.token!, value = shown(token, of(token));
+      const token = figure.dataset.token!, raw = of(token);
+      const value = raw && LENGTH.test(token) ? pixels(raw) : shown(token, raw);
       if (value && figure.textContent !== value) figure.textContent = value;
     }
     for (const path of curves) path.setAttribute("d", curve(of(path.dataset.curve!)));
   };
-  const looks = new MutationObserver(() => (asked ||= requestAnimationFrame(read)));
+  const ask = () => void (asked ||= requestAnimationFrame(read));
+  const looks = new MutationObserver(ask);
   looks.observe(root, { attributes: true, attributeFilter: ["style"] });
+  addEventListener("resize", ask, { signal });
   read();
 
-  // --- The place: the last room whose head has passed the upper part of the window.
-  const list = guide.querySelector<HTMLElement>(".guide-contents")!;
-  const links = new Map([...list.querySelectorAll("a")].map((link) => [link.hash.slice(1), link]));
+  // --- The place: the first room or foundation in a band across the window, a fifth of the way
+  // down. The contents mark it, and the mark travels there. On a narrow screen the contents are
+  // two rows, and the lower one holds the entries of the group in force.
+  const nav = guide.querySelector<HTMLElement>(".guide-contents")!;
+  const groups = [...nav.querySelectorAll<HTMLElement>(".guide-contents-group")];
+  const names = [...nav.querySelectorAll<HTMLAnchorElement>(".guide-names a")];
+  const links = new Map([...nav.querySelectorAll<HTMLAnchorElement>(".guide-lists a")].map((link) => [link.hash.slice(1), link]));
   const places = [...guide.querySelectorAll<HTMLElement>(".found, .room")];
-  const seen = new Set<Element>();
-  let current: HTMLAnchorElement | undefined;
-  const mark = () => {
-    const link = links.get(places.find((place) => seen.has(place))?.id ?? "");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /** Lays its row's mark under a link; from where it stands, by the mark's own transition. */
+  const lay = (link: HTMLAnchorElement, travel: boolean) => {
+    // Each row's mark is a child of what the link is placed by, which is where the plan says.
+    const mark = link.offsetParent?.querySelector<HTMLElement>(":scope > .guide-mark");
+    if (!mark) return;
+    const from = travel && !mark.hidden && mark.getBoundingClientRect();
+    mark.hidden = false;
+    mark.style.transition = "none";
+    mark.style.transform = "";
+    Object.assign(mark.style, { translate: `${link.offsetLeft}px ${link.offsetTop}px`, width: `${link.offsetWidth}px`, height: `${link.offsetHeight}px` });
+    if (from) {
+      const to = mark.getBoundingClientRect();
+      mark.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    }
+    void mark.offsetWidth; // the start stands before the way is set
+    mark.style.transition = "";
+    mark.style.transform = "";
+  };
+  /** The row moves itself, and only itself, to keep the marked link in sight. */
+  const sight = (link: HTMLAnchorElement, behavior: ScrollBehavior) => {
+    let box: HTMLElement = link.parentElement!;
+    while (box !== nav && box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) box = box.parentElement!;
+    const frame = box.getBoundingClientRect(), at = link.getBoundingClientRect();
+    box.scrollBy({ left: at.left - frame.left - (frame.width - at.width) / 2, top: at.top - frame.top - (frame.height - at.height) / 2, behavior });
+  };
+
+  let current: HTMLAnchorElement | undefined, name: HTMLAnchorElement | undefined;
+  /** Puts the rows where their marked links are: `travel` for a change the visitor watches. */
+  const arrange = (travel: boolean, brought = false) => {
+    if (!current || !name) return;
+    const glide = travel && !calm.matches ? "smooth" : "instant";
+    const rows = name.offsetParent !== null;
+    // A list just brought into the lower row arrives with its mark already in place.
+    const arrives = rows && brought;
+    sight(current, arrives ? "instant" : glide);
+    lay(current, travel && !arrives);
+    if (rows) {
+      sight(name, glide);
+      lay(name, travel);
+    }
+  };
+  const place = (id: string, travel = true) => {
+    const link = links.get(id);
     if (!link || link === current) return;
+    const group = link.closest<HTMLElement>(".guide-contents-group")!;
+    const brought = current?.closest(".guide-contents-group") !== group;
     current?.removeAttribute("aria-current");
     (current = link).setAttribute("aria-current", "location");
-    // The list moves itself, and only itself, to keep the marked place in sight.
-    const box = list.getBoundingClientRect(), at = link.getBoundingClientRect();
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    list.scrollBy({
-      left: at.left - box.left - (box.width - at.width) / 2,
-      top: at.top - box.top - (box.height - at.height) / 2,
-      behavior: calm ? "instant" : "smooth",
-    });
+    for (const other of groups) other.toggleAttribute("data-current", other === group);
+    name?.removeAttribute("aria-current");
+    (name = names[groups.indexOf(group)]).setAttribute("aria-current", "true");
+    arrange(travel, brought);
   };
-  // A band across the window, a fifth of the way down.
+  place(places[0].id, false);
+
+  // While the page is on its own way, the mark waits at where it is going.
+  let held = false;
+  const seen = new Set<Element>();
   const watch = new IntersectionObserver(
     (entries) => {
       for (const { target, isIntersecting } of entries) if (isIntersecting) seen.add(target);
       else seen.delete(target);
-      mark();
+      if (!held) place(places.find((one) => seen.has(one))?.id ?? "");
     },
     { rootMargin: "-20% 0px -75% 0px" },
   );
-  for (const place of places) watch.observe(place);
+  for (const one of places) watch.observe(one);
+  const sized = new ResizeObserver(() => arrange(false));
+  sized.observe(nav);
 
-  // --- Jumps. A smooth one aims at where its room was when it set off, and rooms drawn on the
-  // way move it: a jump into the guide is made at once. The rest of the page keeps the theme's
-  // own scrolling. The browser scrolls to the link's target once the next frame is laid out,
-  // so the theme's scrolling is given back a frame after that.
+  // --- The way there. A press on a link into the guide moves the page by the frame's own hand;
+  // the address and the keyboard go with it, as they do with any link within a page.
+  let stop: (() => void) | undefined, journeys = 0;
+  const travel = (target: HTMLElement) => {
+    stop?.();
+    const mine = ++journeys;
+    held = true;
+    place(target.id);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    stop = go(target, () => {
+      // The way's own last step is told a frame later; a scroll after that is the visitor's.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => addEventListener("scroll", () => void (mine === journeys && (held = false)), { once: true, signal })),
+      );
+    });
+  };
   document.addEventListener(
     "click",
     (event) => {
-      if (!(event.target as Element).closest('a[href^="#guide"]')) return;
-      root.style.scrollBehavior = "auto";
-      requestAnimationFrame(() => requestAnimationFrame(() => root.style.removeProperty("scroll-behavior")));
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#guide"]');
+      const target = link && document.getElementById(link.hash.slice(1));
+      if (!link || !target) return;
+      event.preventDefault();
+      // An example's link to its own room is there to be seen, not to go anywhere.
+      if (target.contains(link)) return;
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      travel(target);
     },
     { signal },
   );
 
-  // An address that names a room: the browser set off for it by the same estimates. Once the
-  // type is in, go there, and again when the rooms then in sight have their true height.
+  // An address that names a room: the browser set off for it by the estimated heights. Once
+  // the type is in, the page goes there at once.
   const named = location.hash.startsWith("#guide") && document.getElementById(location.hash.slice(1));
-  if (named) {
-    const go = () => signal.aborted || named.scrollIntoView({ behavior: "instant" });
-    void document.fonts.ready.then(() => {
-      go();
-      requestAnimationFrame(() => requestAnimationFrame(go));
-    });
-  }
+  if (named) void document.fonts.ready.then(() => signal.aborted || (stop = go(named, undefined, true)));
 
   // --- "Play again": the acts of one button, on its own stage; a second press starts over.
   const playing = new Map<Element, number[]>();
@@ -123,8 +196,11 @@ function live(guide: HTMLElement) {
 
   return () => {
     gone.abort();
+    stop?.();
     looks.disconnect();
     watch.disconnect();
+    sized.disconnect();
+    ruler.remove();
     cancelAnimationFrame(asked);
     for (const timers of playing.values()) timers.forEach(clearTimeout);
   };

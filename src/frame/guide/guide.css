@@ -9,13 +9,21 @@
 .guide-head { grid-column: 1 / -1; display: grid; gap: var(--space-md); padding-bottom: var(--space-2xl); }
 .guide-head p { max-width: 32rem; }
 
-/* The contents stay in sight, and end above the lower edge, where a bar may float. */
+/* The contents stay in sight, and end above the lower edge, where a bar may float. On a laptop
+   they are one list at the side; its groups' names head it, and the row of them is not needed. */
 .guide-contents {
-	position: sticky; top: var(--space-xl); display: grid; gap: var(--space-lg);
+	position: sticky; top: var(--space-xl);
 	max-height: calc(100svh - var(--space-xl) - 96px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
 }
+.guide-names { display: none; }
+.guide-lists { position: relative; display: grid; gap: var(--space-lg); }
 .guide-contents-group { display: grid; gap: var(--space-xs); }
+.guide-contents ul, .guide-contents p { margin: 0; padding: 0; list-style: none; }
 .guide-contents a { display: flex; align-items: center; min-height: 32px; white-space: nowrap; }
+/* The mark of the current place, which travels: laid by live.tsx, dressed by the theme. Each
+   row's mark lies behind its words. */
+.guide-names, .guide-lists, .guide-contents-group { isolation: isolate; }
+.guide-mark { z-index: -1; position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; transition: transform var(--duration-quick) var(--ease-out); }
 
 .guide-body { display: grid; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
@@ -23,32 +31,34 @@
 /* One column of rooms, one rhythm. What is out of sight costs nothing; until it is drawn it
    is taken to be as tall as such a room is at that width, so that the page's length holds. */
 .found, .room {
-	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); min-width: 0;
-	padding-block: var(--space-2xl); scroll-margin-top: 0;
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
+	padding-block: var(--space-xl); scroll-margin-top: 0;
 }
-.room { content-visibility: auto; contain-intrinsic-size: auto 1070px; }
-.found { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+/* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
+.room:focus, .found:focus { outline: none; }
+.found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
 /* A name that takes two lines keeps them apart. */
 .room-head h3, .found > h3 { line-height: 1.1; }
-.room-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-sm) var(--space-xl); align-items: end; }
 
-.room-stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--space-lg); min-height: 20rem; padding: var(--space-xl) var(--space-lg); }
-.room[data-size="low"] .room-stage { min-height: 14rem; }
-.room[data-size="tall"] .room-stage { min-height: 30rem; }
+/* A room: its name and sentence, the large example, and its states beside it. */
+.room {
+	content-visibility: auto; contain-intrinsic-size: auto 480px;
+	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; row-gap: var(--space-md); column-gap: var(--space-xl);
+	grid-template-areas: "head head" "stage states" "replay states";
+}
+.room-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-lg); margin-bottom: var(--space-sm); }
+.room-head p { max-width: 34rem; }
+.room-stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--space-lg); min-height: 14rem; padding: var(--space-lg) var(--space-md); }
+.room[data-size="low"] .room-stage { min-height: 12rem; }
+.room[data-size="tall"] .room-stage { min-height: 19rem; }
+.room-replay { min-height: var(--control-height); }
+.room > .room-replay { grid-area: replay; justify-self: start; }
 
-.room-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-xl) var(--space-md); }
-.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-.room-states li { display: grid; grid-template-rows: minmax(5rem, auto) auto; justify-items: center; align-items: center; gap: var(--space-md); min-width: 0; }
+/* A room keeps what it draws inside itself: the states leave a ring's width at their edges. */
+.room-states { grid-area: states; align-self: center; display: grid; grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr)); gap: var(--space-lg) var(--space-md); padding: var(--space-xs) var(--space-sm); }
+.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.room-states li { display: grid; grid-template-rows: minmax(3.5rem, auto) auto; justify-items: center; align-items: center; gap: var(--space-sm); min-width: 0; }
 .room-pose { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
-
-.room-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
-.room-style, .room-motion, .room-motion ul { display: grid; gap: var(--space-md); }
-.room-style > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-md); }
-.room-style dd { display: grid; gap: var(--space-xs); min-width: 0; }
-.room-figure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); min-width: 0; }
-.room-motion li { display: grid; gap: var(--space-xs); }
-.room-how { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
-.room-replay { justify-self: start; min-height: var(--control-height); }
 [data-token] { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* The foundations. */
@@ -58,16 +68,17 @@
 .swatch-disc { grid-row: span 2; }
 .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); }
 .levels-of-type { display: grid; }
-.levels-of-type li { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
+.levels-of-type li { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
 /* A sample larger than its room is set smaller, so that its word stays whole. */
 .level-sample { overflow-x: clip; white-space: nowrap; padding-bottom: 0.12em; font-size: min(var(--size), 19cqi); }
-.level-figures { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.level-figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
 .spaces { display: grid; gap: var(--space-md); }
 .spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 13rem) minmax(8rem, 1fr); gap: var(--space-md); align-items: center; }
 .space-bar { width: var(--s); max-width: 100%; }
 .corners, .shadows, .curves, .icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-xl) var(--space-lg); }
 .corners li, .shadows li, .curves li, .icons li { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); text-align: center; min-width: 0; }
 .movement { display: grid; gap: var(--space-xl); }
+.movement > .room-replay { justify-self: start; }
 .rails { display: grid; gap: var(--space-md); }
 .rails li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; gap: var(--space-md); align-items: center; }
 .rail { container-type: inline-size; position: relative; display: block; height: 20px; }
@@ -78,32 +89,48 @@
 .icons { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
 .icons svg { width: 32px; height: 32px; }
 
-/* A tablet and a phone: the contents are a row that slides, above the rooms. */
+/* A tablet and a phone: the contents are two rows above the rooms, each sliding by itself. The
+   upper one names the groups; the lower one holds the entries of the group in force, and gives
+   way to the next group's where one crosses into it. */
 @media (max-width: 1023px) {
 	.guide { grid-template-columns: minmax(0, 1fr); }
-	.guide-contents {
-		top: 0; z-index: 4; display: flex; gap: var(--space-lg); max-height: none; margin-inline: calc(var(--layout-side) * -1);
-		padding: var(--space-sm) var(--layout-side); overflow: auto hidden; overscroll-behavior-x: contain;
+	.guide-contents { top: 0; z-index: 4; max-height: none; overflow: visible; margin-inline: calc(var(--layout-side) * -1); background: var(--color-ground); }
+	.guide-names, .guide-contents-group { position: relative; min-width: 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+	.guide-names { display: block; }
+	.guide-contents ul { display: flex; gap: var(--space-xs); width: max-content; padding-inline: var(--layout-side); }
+	.guide-contents a { min-height: 44px; min-width: 44px; justify-content: center; padding-inline: var(--space-sm); }
+	.guide-lists { position: static; grid-template-columns: minmax(0, 1fr); gap: 0; }
+	.guide-contents-group {
+		grid-area: 1 / 1; display: block; visibility: hidden; opacity: 0; translate: var(--space-md) 0;
+		transition: opacity var(--duration-quick) var(--ease-out), translate var(--duration-quick) var(--ease-out), visibility var(--duration-quick);
+		& p { display: none; }
 	}
-	.guide-contents-group { display: flex; align-items: center; gap: var(--space-md); }
-	.guide-contents ul { display: flex; gap: var(--space-xs); }
-	.guide-contents a { min-height: var(--control-height); padding-inline: var(--space-sm); }
-	.found, .room { scroll-margin-top: calc(var(--control-height) + var(--space-md)); }
-	.room-head, .room-notes { grid-template-columns: minmax(0, 1fr); }
+	.guide-contents-group[data-current] { visibility: visible; opacity: 1; translate: none; }
+	.found, .room { scroll-margin-top: 88px; }
 	.faces { gap: var(--space-md); }
-	.room { contain-intrinsic-size: auto 1400px; }
+	.room { contain-intrinsic-size: auto 540px; }
+	.room-head { display: grid; }
+	.room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.room-states { grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: var(--space-lg) var(--space-sm); }
+	.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 }
 @media (max-width: 767px) {
-	.room-states, .room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
-	.room[data-size="wide"] .room-states { grid-template-columns: minmax(0, 1fr); }
+	.room { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "replay" "states"; contain-intrinsic-size: auto 780px; }
 	.room-stage { padding-inline: 0; }
+	.room > .room-replay { justify-self: center; }
+	.room-states { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-lg) var(--space-sm); }
+	.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 	.faces { grid-template-columns: minmax(0, 1fr); }
 	.levels-of-type li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+	.level-figures { justify-content: start; }
 	.level-sample { font-size: min(var(--size), 27cqi); }
-	.colour-groups { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
-	.room { contain-intrinsic-size: auto 1650px; }
-	.found { contain-intrinsic-size: auto 800px; }
+	/* A colour on one line: its disc, its name, and at the far side its value. */
+	.colour-groups { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+	.colour-group, .colour-group ul { gap: var(--space-sm); }
+	.swatch-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; }
+	.swatch-disc { grid-row: auto; }
+	.found { contain-intrinsic-size: auto 720px; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.bead { transition: none; }
+	.bead, .guide-mark, .guide-contents-group { transition: none; }
 }

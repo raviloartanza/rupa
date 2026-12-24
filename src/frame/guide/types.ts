@@ -1,6 +1,6 @@
 // What a theme gives the skeleton of its guide (docs/ARCHITECTURE.md, A theme): for each core
-// component a specimen, and its own icons. The skeleton names them, orders them, reads the
-// figures from the tokens in force, and plays the motion again.
+// component a specimen, and its own icons. The skeleton names them, orders them, and plays
+// the motion again.
 import type { ReactNode } from "react";
 import type { Part } from "../../engine/types";
 
@@ -42,9 +42,6 @@ export type Pose = { "data-state"?: string; disabled?: true };
 export const poseOf = (state: State): Pose =>
   state === "disabled" ? { disabled: true } : state === "hover" || state === "focus" || state === "active" ? { "data-state": state } : {};
 
-/** One movement, in figures; `duration` and `ease` are names of tokens. */
-export type Motion = { when: string; what: string; duration?: string; ease?: string };
-
 /** One thing "Play again" does, `at` this many milliseconds, to what `on` finds in the example. */
 export type Act = { at: number; on?: string } & (
   | { state: string }
@@ -53,19 +50,15 @@ export type Act = { at: number; on?: string } & (
   | { value: string }
 );
 
-/** The tokens a component is made of, by what they give it. */
-export type Figures = Partial<Record<"colour" | "type" | "corners" | "spacing" | "shadow", string[]>>;
-
 export type Specimen = {
-  /** One line about what it is for. */
-  about?: string;
+  /** One sentence about it. */
+  about: string;
   /** The large example, which works, marked `data-part`. */
   example: ReactNode;
   /** The states shown beside each other, and how each is drawn. */
   states: State[];
   show: (pose: Pose, state: State) => ReactNode;
-  style: Figures;
-  motion: Motion[];
+  /** What "Play again" does; nothing for a part that rests, which has no such button. */
   replay: Act[];
   /** How much room the example asks for. */
   size?: "low" | "wide" | "tall";

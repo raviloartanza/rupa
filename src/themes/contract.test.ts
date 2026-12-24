@@ -185,17 +185,19 @@ describe.each(all)("$name", (theme) => {
 
   const drawn = (part: Part) => renderToStaticMarkup(specimens.parts[part]!.example);
 
-  it("gives its guide a specimen of every core component, marked, styled, and moving or said to rest", () => {
-    const tokens = resolve(theme, looks(theme)[0]);
+  it("gives its guide a specimen of every core component, marked, and told in one sentence", () => {
     for (const part of PARTS) {
       const specimen = specimens.parts[part];
       expect(specimen, part).toBeDefined();
       expect(drawn(part), part).toContain(`data-part="${part}"`);
-      expect(specimen!.motion.length, `${part}: what moves, or that it rests`).toBeGreaterThan(0);
-      const figures = Object.values(specimen!.style).flat();
-      expect(figures.length, `${part}: its style in figures`).toBeGreaterThan(0);
-      for (const token of figures) expect(tokens[token], `${part}: ${token}`).toBeTruthy();
+      expect(specimen!.about, part).toMatch(/[.!?]$/);
+      expect(specimen!.about.split(/(?<=[.!?])\s+(?=\p{Lu})/u), `${part}: one sentence`).toHaveLength(1);
     }
+    // A colour's value stands under Colours and nowhere else, and no room lists what its part is made of.
+    const guide = renderToStaticMarkup(createElement(Guide, { theme, specimens }));
+    const colours = guide.slice(guide.indexOf('id="guide-colours"'), guide.indexOf('id="guide-typography"'));
+    expect(guide.replace(colours, "")).not.toContain("oklch(");
+    expect(guide.slice(guide.indexOf('id="guide-button"'))).not.toContain("data-token");
   });
 
   it("shows each component in all its states, no two drawn alike", () => {

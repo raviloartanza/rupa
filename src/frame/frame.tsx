@@ -14,6 +14,7 @@ import { modules, type Moving, type Scene } from "../themes/modules";
 import { measuring, meter } from "../meter";
 import { heldClock, type Clock } from "./clock";
 import { startScene } from "./start-scene";
+import { go } from "./guide/way";
 
 declare global {
   interface Window {
@@ -101,7 +102,7 @@ function live(theme: Theme) {
     signal.addEventListener("abort", () => watch.disconnect());
   }
   const toGuide = () => {
-    guide?.scrollIntoView({ behavior: calm.matches ? "instant" : "smooth" });
+    if (guide) go(guide);
     // Where an anchor would leave the keyboard: at the guide, not at the top of the theme.
     guide?.focus({ preventScroll: true });
   };

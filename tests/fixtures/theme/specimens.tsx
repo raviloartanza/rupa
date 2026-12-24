@@ -175,8 +175,6 @@ const specimen = (part: Part): Specimen => ({
   example: DRAW[part]({ "data-part": part }, "rest"),
   states: [...STATES[part]],
   show: (pose, state) => DRAW[part]({ ...pose, ...SAID[state] }, state),
-  style: { colour: ["color-accent", "color-surface"], corners: ["radius-control"] },
-  motion: [{ when: "Pointed at", what: "It answers the pointer", duration: "duration-quick", ease: "ease-out" }],
   replay: [
     { at: 0, on: "[data-part]", state: "hover" },
     { at: 600, on: "[data-part]", state: "" },

@@ -1,6 +1,6 @@
 // The skeleton of a guide as the browser shows it, on every theme's page, the fixture first
 // (docs/PRD.md, The theme).
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { ready } from "./frame-page";
@@ -13,8 +13,14 @@ for (const { slug, name } of [fixture, ...themes]) {
       await ready(page);
     });
 
+    const contents = (page: Page) => page.getByRole("navigation", { name: "Contents of the guide" });
+    const offset = (page: Page, id: string) =>
+      page.locator(`#${id}`).evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
+
     test("goes where its contents say, by the keyboard, and marks the place", async ({ page }) => {
-      const link = page.getByRole("navigation", { name: "Contents of the guide" }).getByRole("link", { name: "Tooltip" });
+      // On a narrow screen the entries are those of one group: its name brings them up.
+      if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
+      const link = contents(page).getByRole("link", { name: "Tooltip" });
       await link.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("#guide-tooltip h3")).toBeInViewport();
@@ -41,11 +47,104 @@ for (const { slug, name } of [fixture, ...themes]) {
         );
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       const end = await rest();
-      await page.getByRole("navigation", { name: "Contents of the guide" }).getByRole("link", { name: "Typography" }).evaluate((link: HTMLAnchorElement) => link.click());
+      // Out of sight on a narrow screen, where another group's entries are shown.
+      await contents(page).getByRole("link", { name: "Typography", includeHidden: true }).evaluate((link: HTMLAnchorElement) => link.click());
       await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(end);
       await rest();
-      const off = await page.locator("#guide-typography").evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
-      expect(Math.abs(off)).toBeLessThan(4);
+      expect(Math.abs(await offset(page, "guide-typography"))).toBeLessThan(4);
+    });
+
+    test("keeps its contents in two rows on a narrow screen, the groups above their entries", async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= 1024, "one list at the side");
+      const group = contents(page).getByRole("link", { name: "Content", exact: true });
+      await group.click();
+      await expect(page.locator("#guide-card h3")).toBeInViewport();
+      const entry = contents(page).getByRole("link", { name: "Card", exact: true });
+      await expect(entry).toBeVisible();
+      await expect(group).toHaveAttribute("aria-current", "true");
+      await expect(contents(page).getByRole("link", { name: "Button", exact: true })).toBeHidden();
+      const above = (await group.boundingBox())!, below = (await entry.boundingBox())!;
+      expect(above.y + above.height).toBeLessThanOrEqual(below.y + 1);
+      for (const { height } of [above, below]) expect(height).toBeGreaterThanOrEqual(44);
+    });
+
+    // What the page does on its way is looked at every frame: a slow machine sees fewer places
+    // on the way, never none.
+    test("takes a moment on the way to a room, and lands on it", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const places = await page.evaluate(
+        () =>
+          new Promise<number[]>((done) => {
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+            const seen: number[] = [];
+            let still = 0;
+            const look = () => {
+              still = seen.at(-1) === scrollY ? still + 1 : 0;
+              seen.push(scrollY);
+              if (still < 20 || seen.length < 30) requestAnimationFrame(look);
+              else done(seen);
+            };
+            requestAnimationFrame(look);
+          }),
+      );
+      const end = places.at(-1)!;
+      expect(places.filter((y) => y > 0 && y < end - 200).length).toBeGreaterThan(2);
+      expect(Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
+      await expect(page).toHaveURL(/#guide-tooltip$/);
+      await expect(page.locator("#guide-tooltip")).toBeFocused();
+    });
+
+    test("gives the page back when the visitor takes it", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const places = await page.evaluate(
+        () =>
+          new Promise<number[]>((done) => {
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+            const seen: number[] = [];
+            const look = () => {
+              seen.push(scrollY);
+              // The visitor's own wheel, four frames in.
+              if (seen.length === 4) dispatchEvent(new WheelEvent("wheel"));
+              if (seen.length < 40) requestAnimationFrame(look);
+              else done(seen);
+            };
+            requestAnimationFrame(look);
+          }),
+      );
+      expect(await offset(page, "guide-tooltip")).toBeGreaterThan(500);
+      expect(Math.abs(places.at(-1)! - places[5])).toBeLessThan(100);
+    });
+
+    test("goes at once where less movement is asked for", async ({ page }) => {
+      const moved = await page.evaluate(() => {
+        document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+        return scrollY;
+      });
+      expect(moved).toBeGreaterThan(1000);
+      await expect.poll(async () => Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
+    });
+
+    test("carries the mark of the place to where it goes", async ({ page }) => {
+      test.skip(page.viewportSize()!.width < 1024, "rows that slide on a narrow screen");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const tops = await page.evaluate(
+        () =>
+          new Promise<number[]>((done) => {
+            const lists = document.querySelector(".guide-lists")!, mark = lists.querySelector(":scope > .guide-mark")!;
+            const seen: number[] = [];
+            const began = performance.now();
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-icons"]')!.click();
+            const look = () => {
+              seen.push(mark.getBoundingClientRect().top - lists.getBoundingClientRect().top);
+              if (performance.now() - began < 1500) requestAnimationFrame(look);
+              else done(seen);
+            };
+            requestAnimationFrame(look);
+          }),
+      );
+      const [from, to] = [tops[0], tops.at(-1)!];
+      expect(to - from).toBeGreaterThan(100);
+      expect(tops.some((top) => top > from + 10 && top < to - 10)).toBe(true);
     });
 
     test("opens at the room its address names", async ({ page }) => {

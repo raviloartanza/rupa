@@ -25,7 +25,7 @@ const LEDGER = [["212", "Dome", "Polished", "2"], ["213", "Globe", "Brushed", "4
 
 export const specimens: Specimens = {
   title: "Every part of it",
-  lead: "The lamp is made at one bench, and so is everything around it. Its colours, letters, and measures first, then each piece, under the same light.",
+  lead: "The lamp and everything around it come from one bench, under one light.",
   sample: "Vesper",
   icons: {
     Lamp: <path d="M5 21h9M9.5 21v-3M9.500 18C7 12 7 6 11.500 4.500c2.8-.8 5 .6 5 3M12.500 12a4 3.800 0 0 1 8 0z" />,
@@ -43,7 +43,7 @@ export const specimens: Specimens = {
   },
   parts: {
     button: {
-      about: "A turned brass rim round a dark face. The filament along its lower edge warms to the hand.",
+      about: "A turned brass rim round a dark face, with a filament that warms to the hand.",
       example: (
         <div className="actions" data-part="button">
           <button type="button" className="button button-main">
@@ -71,12 +71,6 @@ export const specimens: Specimens = {
           </button>
         </div>
       ),
-      style: { colour: ["color-accent", "color-on-accent", "color-ink", "object-stage-metal"], type: ["font-body", "weight-strong", "text-small"], corners: ["radius-control"], spacing: ["space-lg", "control-height"], shadow: ["shadow-pressed"] },
-      motion: [
-        { when: "Pointed at", what: "The filament along the lower edge warms, and the rim turns bright", duration: "duration-quick", ease: "ease-out" },
-        { when: "Pressed", what: "It sinks a pixel and lights from below", duration: "duration-press" },
-        { when: "Waiting", what: "The filament travels along the lower edge until the answer comes" },
-      ],
       replay: [
         { at: 0, on: ".button, .round", state: "hover" },
         { at: 700, on: ".button, .round", state: "hover active" },
@@ -84,7 +78,7 @@ export const specimens: Specimens = {
       ],
     },
     switch: {
-      about: "The lamp's own: a lever in a brass nut, with a pilot lamp that says it is on.",
+      about: "A lever in a brass nut, with a pilot lamp that says it is on.",
       size: "low",
       example: (
         <div className="choices">
@@ -111,18 +105,13 @@ export const specimens: Specimens = {
           <Lever />
         </span>
       ),
-      style: { colour: ["object-stage-metal", "color-sunken", "color-accent"], corners: ["radius-card"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Held", what: "The lever gives a little before it goes", duration: "duration-quick", ease: "ease-spring" },
-        { when: "Thrown", what: "The lever swings across and the pilot lamp comes on", duration: "duration-quick", ease: "ease-spring" },
-      ],
       replay: [
         { at: 0, on: "input", press: true },
         { at: 900, on: "input", press: true },
       ],
     },
     slider: {
-      about: "The dimmer. This one is the page's own: turn it, and the light leaves everything around you.",
+      about: "The page's own dimmer: turn it, and the light leaves everything around you.",
       size: "low",
       example: (
         <label className="dimmer" data-part="slider">
@@ -133,11 +122,6 @@ export const specimens: Specimens = {
       ),
       states: ["rest", "hover", "focus", "active", "disabled"],
       show: (pose) => <input type="range" className="dim" aria-label="Warmth" min="0" max="100" defaultValue="60" style={{ "--value": 0.6 } as React.CSSProperties} {...pose} />,
-      style: { colour: ["color-accent", "color-edge", "color-sunken", "object-stage-metal"], corners: ["radius-pill"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Pointed at", what: "A ring opens round the thumb" },
-        { when: "Dragged", what: "The filament follows the thumb at once, and every lit thing on the page with it" },
-      ],
       replay: [
         { at: 0, on: "input", value: "15" },
         { at: 800, on: "input", value: "100" },
@@ -145,7 +129,7 @@ export const specimens: Specimens = {
       ],
     },
     checkbox: {
-      about: "A seat milled for a rivet. A tick sets the rivet, and punches its head.",
+      about: "A seat milled for a rivet, which a tick sets and punches.",
       size: "low",
       example: (
         <div className="choices">
@@ -172,11 +156,6 @@ export const specimens: Specimens = {
           <Tick />
         </span>
       ),
-      style: { colour: ["object-stage-metal", "color-sunken", "color-ground"], corners: ["radius-card"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Pointed at", what: "The seat warms from inside", duration: "duration-quick", ease: "ease-out" },
-        { when: "Ticked", what: "The rivet is set and the tick is punched into it", duration: "duration-quick", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: "input", press: true },
         { at: 900, on: "input", press: true },
@@ -201,11 +180,6 @@ export const specimens: Specimens = {
       show: (pose, state) => (
         <input className="input" type="text" aria-label="Ticket" defaultValue={state === "invalid" ? "21" : "215"} aria-invalid={state === "invalid" || undefined} {...pose} />
       ),
-      style: { colour: ["color-sunken", "color-edge", "color-accent", "color-danger"], type: ["font-body", "text-body"], corners: ["radius-card"], spacing: ["space-md", "control-height"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Pointed at", what: "A slit of light opens from the middle of its floor", duration: "duration-move", ease: "ease-out" },
-        { when: "In use", what: "The slit runs the whole width and lights what is below", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: ".input", state: "hover" },
         { at: 700, on: ".input", state: "focus" },
@@ -234,18 +208,13 @@ export const specimens: Specimens = {
           Measures
         </a>
       ),
-      style: { colour: ["color-ink-soft", "color-ink", "color-accent", "color-accent-text"], type: ["font-body", "text-small"], spacing: ["control-height"] },
-      motion: [
-        { when: "Pointed at", what: "The slit opens from the middle, and the words brighten", duration: "duration-quick", ease: "ease-out" },
-        { when: "The page you are on", what: "Its slit stays open" },
-      ],
       replay: [
         { at: 0, on: ".link:first-child", state: "hover" },
         { at: 900, on: ".link:first-child", state: "" },
       ],
     },
     segmented: {
-      about: "A slot milled for a few choices. The chosen one is a brass cap set into it, its filament lit.",
+      about: "A slot milled for a few choices, with a brass cap that runs to the one you take.",
       size: "low",
       example: (
         <div className="group segments" data-part="segmented" role="group" aria-label="Shade of the lamp">
@@ -267,11 +236,6 @@ export const specimens: Specimens = {
           </button>
         </div>
       ),
-      style: { colour: ["color-sunken", "color-surface", "color-ink-soft", "color-accent"], corners: ["radius-large", "radius-control"], spacing: ["space-xs"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Pointed at", what: "The words and the rim brighten", duration: "duration-quick", ease: "ease-out" },
-        { when: "Chosen", what: "The cap rises into its new place and its filament comes on", duration: "duration-quick", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: ".segment:nth-child(2)", press: true },
         { at: 800, on: ".segment:nth-child(3)", press: true },
@@ -279,7 +243,7 @@ export const specimens: Specimens = {
       ],
     },
     menu: {
-      about: "A button that lets down a tray. Each row has a pilot that lights under the hand.",
+      about: "A button that lets down a tray, where each row has a pilot that lights under the hand.",
       size: "tall",
       example: (
         <details className="menu" data-part="menu" open>
@@ -316,11 +280,6 @@ export const specimens: Specimens = {
           </div>
         </details>
       ),
-      style: { colour: ["color-surface", "color-sunken", "color-accent", "color-danger"], corners: ["radius-card"], spacing: ["space-xs", "control-height"], shadow: ["shadow-floating"] },
-      motion: [
-        { when: "Opened", what: "The tray drops into place and the arrow turns over", duration: "duration-quick", ease: "ease-out" },
-        { when: "Pointed at", what: "The row sinks and its pilot lights", duration: "duration-quick", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: "details", attr: ["open", null] },
         { at: 500, on: "details", attr: ["open", ""] },
@@ -338,11 +297,6 @@ export const specimens: Specimens = {
       ),
       states: ["rest", "hover", "focus", "invalid", "disabled"],
       show: (pose, state) => <textarea className="input" rows={2} aria-label="Note" defaultValue={state === "invalid" ? "" : "Ring twice."} aria-invalid={state === "invalid" || undefined} {...pose} />,
-      style: { colour: ["color-sunken", "color-edge", "color-accent", "color-danger"], type: ["font-body", "leading-body"], corners: ["radius-card"], spacing: ["space-md"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Pointed at", what: "The slit along its floor opens from the middle", duration: "duration-move", ease: "ease-out" },
-        { when: "In use", what: "The slit runs the whole width", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: ".input", state: "hover" },
         { at: 700, on: ".input", state: "focus" },
@@ -367,11 +321,6 @@ export const specimens: Specimens = {
           <button type="button" className="round clear" aria-label="Clear" />
         </div>
       ),
-      style: { colour: ["color-sunken", "object-stage-metal", "color-ink-soft", "color-accent"], corners: ["radius-pill"], spacing: ["space-2xl", "control-height"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "In use", what: "The slit runs the whole width", duration: "duration-move", ease: "ease-out" },
-        { when: "Looking", what: "A filament travels along the floor until the answer comes" },
-      ],
       replay: [
         { at: 0, on: ".input", state: "focus" },
         { at: 500, on: ".search", attr: ["aria-busy", "true"] },
@@ -380,7 +329,7 @@ export const specimens: Specimens = {
       ],
     },
     select: {
-      about: "A field with a dimmer's dial beside the choice. The dial turns as the list comes down.",
+      about: "A field with a dimmer's dial beside the choice, which turns as the list comes down.",
       example: (
         <label className="field" data-part="select">
           <span>Cord length</span>
@@ -406,11 +355,6 @@ export const specimens: Specimens = {
           )}
         </div>
       ),
-      style: { colour: ["color-sunken", "color-surface", "object-stage-metal", "color-accent"], type: ["font-body", "text-body"], corners: ["radius-card"], shadow: ["shadow-floating"] },
-      motion: [
-        { when: "Opened", what: "The dial turns half round as the list comes down", duration: "duration-move", ease: "ease-spring" },
-        { when: "Pointed at", what: "The slit opens along its floor", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: ".select", state: "hover" },
         { at: 900, on: ".select", state: "focus" },
@@ -418,7 +362,7 @@ export const specimens: Specimens = {
       ],
     },
     radio: {
-      about: "Small bulbs on their screw bases. One of them burns.",
+      about: "Small bulbs on their screw bases, of which one burns.",
       size: "low",
       example: (
         <div className="choices" data-part="radio" role="radiogroup" aria-label="Glass of the shade">
@@ -432,11 +376,6 @@ export const specimens: Specimens = {
       ),
       states: ["rest", "hover", "focus", "active", "checked", "disabled"],
       show: (pose, state) => <input type="radio" className="radio" aria-label="Clear glass" name={`g-state-${state}`} defaultChecked={state === "checked"} {...pose} />,
-      style: { colour: ["object-stage-metal", "color-sunken", "color-accent"], corners: ["radius-card"] },
-      motion: [
-        { when: "Pointed at", what: "The glass catches the light", duration: "duration-quick", ease: "ease-out" },
-        { when: "Chosen", what: "This bulb comes on and the other goes out", duration: "duration-quick", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: "label:nth-child(2) input", press: true },
         { at: 800, on: "label:nth-child(3) input", press: true },
@@ -444,7 +383,7 @@ export const specimens: Specimens = {
       ],
     },
     navigation: {
-      about: "A brass rod that the places of an application hang from. The one you are in has its lamp lit.",
+      about: "A brass rod that the places hang from, with the lamp lit over the one you are in.",
       example: (
         <nav className="places" data-part="navigation" aria-label="Places of the workshop">
           {PLACES.map(([name, words]) => (
@@ -458,11 +397,6 @@ export const specimens: Specimens = {
           <Place name="part" words="Parts" current={state === "current"} data-state={pose["data-state"]} />
         </nav>
       ),
-      style: { colour: ["object-stage-metal", "color-ink-soft", "color-ink", "color-accent"], type: ["font-body", "text-small"], spacing: ["space-lg", "control-height"] },
-      motion: [
-        { when: "Pointed at", what: "The shade above it warms and throws a little light", duration: "duration-quick", ease: "ease-out" },
-        { when: "Arrived", what: "Its lamp comes on and the cone falls over it", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: ".place:nth-child(2)", state: "hover" },
         { at: 800, on: ".place", attr: ["aria-current", null] },
@@ -511,11 +445,6 @@ export const specimens: Specimens = {
           </button>
         </div>
       ),
-      style: { colour: ["color-line", "color-ink-soft", "color-ink", "color-accent"], type: ["font-body", "weight-strong"], spacing: ["space-lg", "control-height"] },
-      motion: [
-        { when: "Pointed at", what: "A short slit opens under the word", duration: "duration-quick", ease: "ease-out" },
-        { when: "Chosen", what: "The slit runs the word's width and its light falls into the panel", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: "[role=tab]:nth-child(2)", press: true },
         { at: 900, on: "[role=tab]:nth-child(3)", press: true },
@@ -523,7 +452,7 @@ export const specimens: Specimens = {
       ],
     },
     accordion: {
-      about: "Beside each question a screw head. A quarter turn opens it.",
+      about: "Beside each question a screw head, which a quarter turn opens.",
       size: "tall",
       example: (
         <div className="accordion" data-part="accordion">
@@ -552,11 +481,6 @@ export const specimens: Specimens = {
           </details>
         </div>
       ),
-      style: { colour: ["color-line", "object-stage-metal", "color-ink-soft", "color-accent"], type: ["font-display", "text-heading"], spacing: ["space-lg"] },
-      motion: [
-        { when: "Pointed at", what: "The screw gives a little", duration: "duration-quick", ease: "ease-spring" },
-        { when: "Opened", what: "The screw turns a quarter and the answer unfolds", duration: "duration-move", ease: "ease-out" },
-      ],
       replay: [
         { at: 0, on: "details:nth-child(2) summary", press: true },
         { at: 1200, on: "details:nth-child(3) summary", press: true },
@@ -594,11 +518,6 @@ export const specimens: Specimens = {
           </a>
         </article>
       ),
-      style: { colour: ["color-surface", "color-line", "object-stage-metal", "color-accent"], type: ["font-display", "text-heading"], corners: ["radius-card"], spacing: ["space-xl", "space-lg"], shadow: ["shadow-raised"] },
-      motion: [
-        { when: "Pointed at", what: "The card lifts, and its picture light and cone widen", duration: "duration-move", ease: "ease-out" },
-        { when: "Chosen", what: "The light runs its whole width" },
-      ],
       replay: [
         { at: 0, on: ".card:first-child", state: "hover" },
         { at: 1400, on: ".card:first-child", state: "" },
@@ -638,8 +557,6 @@ export const specimens: Specimens = {
           </li>
         </ul>
       ),
-      style: { colour: ["color-line", "object-stage-metal", "color-positive", "color-danger"], type: ["font-display", "text-lead"], spacing: ["space-md", "control-height"] },
-      motion: [{ when: "Pointed at", what: "The row catches the light from its left edge", duration: "duration-quick", ease: "ease-out" }],
       replay: [
         { at: 0, on: "li:nth-child(1) .entry", state: "hover" },
         { at: 600, on: "li:nth-child(1) .entry", state: "" },
@@ -650,7 +567,7 @@ export const specimens: Specimens = {
       ],
     },
     table: {
-      about: "A ledger ruled with two fine lines. Press a heading to sort by it.",
+      about: "A ledger ruled with two fine lines, sorted by pressing a heading.",
       example: (
         <table className="table" data-part="table">
           <caption className="sr">Lamps on the bench</caption>
@@ -703,11 +620,6 @@ export const specimens: Specimens = {
           </tbody>
         </table>
       ),
-      style: { colour: ["color-line", "color-ink-soft", "color-surface", "color-accent"], type: ["font-body", "text-small"], spacing: ["space-sm", "control-height"] },
-      motion: [
-        { when: "Pointed at", what: "The row warms, most at its left edge", duration: "duration-quick", ease: "ease-out" },
-        { when: "Sorted", what: "The filament moves under the column and the rows take their order" },
-      ],
       replay: [
         { at: 0, on: "th:nth-child(2) .sort", press: true },
         { at: 1000, on: "th:nth-child(4) .sort", press: true },
@@ -715,7 +627,7 @@ export const specimens: Specimens = {
       ],
     },
     badge: {
-      about: "A small plate riveted on. Its colour says how it goes, and so does its word.",
+      about: "A small plate riveted on, whose colour and word say how it goes.",
       size: "low",
       example: (
         <div className="row" data-part="badge">
@@ -733,12 +645,10 @@ export const specimens: Specimens = {
       ),
       states: ["rest"],
       show: () => <span className="badge">No. 214</span>,
-      style: { colour: ["object-stage-metal", "color-positive", "color-caution", "color-danger"], type: ["text-small", "weight-strong"], corners: ["radius-card"], spacing: ["space-sm"] },
-      motion: [{ when: "At rest", what: "It does not move: it is riveted" }],
       replay: [],
     },
     avatar: {
-      about: "Initials, or a face, set in a brass washer. The pilot says who is at the bench.",
+      about: "Initials set in a brass washer, with a pilot that says who is at the bench.",
       size: "low",
       example: (
         <div className="avatars" data-part="avatar">
@@ -767,12 +677,10 @@ export const specimens: Specimens = {
             <i />
           </span>
         ),
-      style: { colour: ["object-stage-metal", "color-surface", "color-positive", "color-caution"], type: ["font-display", "text-lead"], spacing: ["control-height"] },
-      motion: [{ when: "At rest", what: "It does not move; the pilot's colour changes with the person's place" }],
       replay: [],
     },
     tooltip: {
-      about: "An engraved tag with a brass eye, hung on its cord. Escape puts it away.",
+      about: "An engraved tag with a brass eye, hung on its cord.",
       size: "tall",
       example: (
         <span className="tip" data-part="tooltip">
@@ -795,15 +703,13 @@ export const specimens: Specimens = {
           </span>
         </span>
       ),
-      style: { colour: ["color-surface", "object-stage-metal", "color-ink"], type: ["text-small"], corners: ["radius-card"], spacing: ["space-md", "space-lg"], shadow: ["shadow-floating"] },
-      motion: [{ when: "Pointed at or focused", what: "The tag swings in on its cord and settles", duration: "duration-move", ease: "ease-out" }],
       replay: [
         { at: 0, on: ".tip", state: "hover" },
         { at: 1600, on: ".tip", state: "" },
       ],
     },
     dialog: {
-      about: "Lit from above by a brass rail, over a scrim. Its own actions close it.",
+      about: "Lit from above by a brass rail, over a scrim, and closed by its own actions.",
       size: "wide",
       example: (
         <div className="stack">
@@ -834,8 +740,6 @@ export const specimens: Specimens = {
           </form>
         </dialog>
       ),
-      style: { colour: ["color-surface", "color-line", "color-scrim", "color-accent"], corners: ["radius-large"], spacing: ["space-xl", "space-lg"], shadow: ["shadow-floating"] },
-      motion: [{ when: "Opened", what: "It rises into the light as the scrim falls over the page", duration: "duration-move", ease: "ease-out" }],
       replay: [
         { at: 0, on: ".dialog", attr: ["open", null] },
         { at: 400, on: ".dialog", attr: ["open", ""] },
@@ -870,11 +774,6 @@ export const specimens: Specimens = {
           <p>{state === "busy" ? "Sending" : "Sent"}</p>
         </div>
       ),
-      style: { colour: ["color-surface", "color-positive-soft", "color-caution-soft", "color-danger-soft"], corners: ["radius-card"], spacing: ["space-md"] },
-      motion: [
-        { when: "Waiting", what: "The pilot breathes" },
-        { when: "Dismissed", what: "It goes at once" },
-      ],
       replay: [
         { at: 0, on: ".message:nth-child(2)", attr: ["aria-busy", "true"] },
         { at: 2400, on: ".message:nth-child(2)", attr: ["aria-busy", null] },
@@ -882,7 +781,7 @@ export const specimens: Specimens = {
       ],
     },
     progress: {
-      about: "A coiled filament in a glass tube, hot as far as the work has got. With no figure, a knurled dial turns.",
+      about: "A coiled filament in a glass tube, hot as far as the work has got.",
       example: (
         <div className="stack" data-part="progress">
           <label className="gauge">
@@ -907,11 +806,6 @@ export const specimens: Specimens = {
         ) : (
           <progress className="progress" aria-label="Sample" value={state === "empty" ? "0" : "0.6"} max="1" />
         ),
-      style: { colour: ["color-sunken", "color-edge", "color-accent"], corners: ["radius-pill"], spacing: ["space-sm"], shadow: ["shadow-sunken"] },
-      motion: [
-        { when: "Work goes on", what: "The filament heats along the tube", duration: "duration-scene", ease: "ease-out" },
-        { when: "No figure", what: "The dial turns until there is one" },
-      ],
       replay: [
         { at: 0, on: "progress", attr: ["value", "0.05"] },
         { at: 100, on: "progress", attr: ["value", "0.35"] },
@@ -938,8 +832,6 @@ export const specimens: Specimens = {
           <p>No tickets</p>
         </div>
       ),
-      style: { colour: ["color-line", "object-stage-metal", "color-ink-soft"], corners: ["radius-card"], spacing: ["space-2xl", "space-sm"] },
-      motion: [{ when: "At rest", what: "It does not move: nothing is on yet" }],
       replay: [],
     },
   },
