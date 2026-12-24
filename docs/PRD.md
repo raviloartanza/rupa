@@ -87,14 +87,16 @@ A theme is one page of one invented application of its own kind, made as if that
 1. **The hero** fills the first screen and is used, not only looked at: at least one task of the application can be done in it (choose a finish, open a place, move a window). It moves from the moment it opens and answers the pointer, the touch, and the scroll.
 2. **The story** follows where the hero's scene or type can carry it: a few screens on which the scroll moves the scene to another view, with one thought each.
 3. **The guide** shows what the theme is made of, as documentation that is a pleasure to look at, in the theme's own material. It has the same contents in the same order in all 15 themes, so that a visitor can compare them; its look, its materials, and its motion are each theme's own.
-   - **Foundations:** colours, typography, spacing, corners, shadows, motion, and icons, as they are at the look now chosen.
+   - **Foundations:** colours, typography, spacing, corners, shadows, motion, and icons, as they are at the look now chosen. Each is an example, its name, and at most one short figure (16px, 280ms); the value of a colour in `oklch()` stands under Colours and nowhere else.
    - **The 25 core components,** in five groups. Actions: button, link, segmented control, dropdown menu. Forms: input, textarea, search, select, checkbox, radio, switch, slider. Navigation: navigation, tabs, accordion. Content: card, list, table, badge, avatar, tooltip. Feedback: dialog, message, progress and loading, empty state.
-   - **Each component has a room of its own,** so that none stands in another's way: its name; one large example that works; all its states beside each other; its style (colours, type, corners, spacing, shadow), in figures that follow the look; and its motion (what sets it off, what moves, how long, how), with a button that plays it again. No code is shown: it is in the prompt.
+   - **Each component has a room of its own,** so that none stands in another's way: its name and one sentence; one large example that works; all its states; and a button that plays its motion again. What it is made of, in figures, and its code are not shown: they are in the prompt. On a laptop and a tablet the states stand beside the example, and a room takes about half the window, so that two are seen at once; on a phone they stand under it. There is air between things, and no empty stretch.
    - **Every component is made for its theme,** its form and its answer to a press included. A common control with other colours does not pass.
    - The examples carry the words of the invented application.
-   - The list of its contents stays in sight and marks where the visitor is: at the side on a laptop, as a row that slides on a tablet and a phone.
+   - The list of its contents stays in sight and marks where the visitor is: at the side on a laptop; on a tablet and a phone as two rows that slide, the groups above and the entries of the group in force under them. A press in it takes the page there in one quick, unbroken movement.
 
 **No text is ever covered by a scene.** In no theme does an object stand in front of a letter; depth comes from light, shadow, and the camera.
+
+**Nothing blinks,** in a theme as in the shell. Nothing appears, goes, or changes its place from one frame to the next: the mark of a choice travels to the new choice, what opens closes the same way, a list that is sorted slides into its order, and a value runs to the new one. A small movement is quick, a large one a little longer, and none makes the visitor wait. Only where the visitor's system asks for less movement does a change come at once.
 
 ### The prompt
 
@@ -117,7 +119,7 @@ One document, written in English, in this order. The parts from Overview to Do's
 | --- | --- | --- |
 | NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the gallery and on all 15 theme pages |
 | NFR-02 | A change feels immediate | A changed palette or pair is painted within 100 ms on a laptop and 200 ms on a phone |
-| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself. The gallery is built for 100 themes: with 100 in it, it moves as smoothly and holds no more in memory than with 15 |
+| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself, and the full one back once it can. It gives up first what is noticed least: what a theme is about, such as the lamp of Object Stage, stays as sharp as the screen shows it for as long as possible. The utmost is tried on every device, and a limit that remains is told to the PO with what was tried. The gallery is built for 100 themes: with 100 in it, it moves as smoothly and holds no more in memory than with 15 |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
 | NFR-05 | The prompt carries the theme | For each of the three pilot themes, a fresh agent builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO finds the result plainly of the same theme. The other 12 are taken to hold too, because their prompts are made by the same engine to the same standard, which the theme contract tests prove for each |
 | NFR-06 | Prompt size | At most 120,000 characters, about 32,000 tokens, and no part an agent has no use for |

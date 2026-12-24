@@ -169,6 +169,7 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | `travel` | `cubic-bezier(0.7, 0, 0.2, 1)` | Flying |
 
 - Every movement can be interrupted and goes on from where it is. No input waits for a movement to end.
+- **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one while its width moves. Into a theme and out of it, no frame shows the room, a still, or a bare ground between the preview and the living theme. A new look has no moment in the old type or without colour.
 - Only transforms and opacity move in the DOM; the rest is drawn by the canvas.
 - Left alone for 6 seconds, the canvas drifts at 6 px a second until it is touched. The previews and this drift are the only movements without a cause, and "Pause" stops both.
 - **Reduced motion.** The gallery opens as the grid with stills, and the previews wait for the pause switch. The canvas can still be chosen: it moves without inertia, drift, or tilt, and a flight is a 120 ms fade. Nothing is lost but the movement.

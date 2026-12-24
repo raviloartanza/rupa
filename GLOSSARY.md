@@ -26,7 +26,7 @@
 | Guide | The last part of a theme's page, which documents what the theme is made of: its foundations, then its core components | Documentation, docs, kit, style guide |
 | Foundations | A theme's colours, typography, spacing, corners, shadows, motion, and icons, as the guide shows them | Basics, primitives |
 | Core components | The 25 interface parts every theme makes in its own way and shows in its guide | App screen, kit |
-| Specimen | One component as the guide shows it: the example, the states, the style, and the motion | Demo, story |
+| Specimen | One component as the guide shows it: the example, the states, and the motion to be played again | Demo, story |
 | Palette | One full set of a theme's colours: one of its five, or the one made from the visitor's own colour | Accent, colour scheme |
 | Own colour | The one colour a visitor may enter, from which a palette is made | Brand colour, custom colour |
 | Pair | Two typefaces for headings and for text, one of a theme's five | Font set |

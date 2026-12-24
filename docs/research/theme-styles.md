@@ -11,9 +11,10 @@ The first build missed for four reasons, in the PO's judgement: its 3D was small
 3. **Material and light first.** One light that means something, real roughness and reflection, contact shadows, depth of field where the style bears it. A plain shaded shape on a gradient fails.
 4. **Alive from the first second,** and answering: something moves by itself, the pointer or the finger is felt within 100 ms, and the scroll is the camera. The pointer is answered at every level of light, and the words on a control that lights up stay at 4.5:1 with any own colour.
 5. **One idea nobody else has,** which a person would describe to a friend in one sentence.
-6. **Smooth.** NFR-03 on a laptop and a phone, with a lighter form by itself.
+6. **Sharp and smooth.** NFR-03 on a laptop and a phone. What a picture costs is looked for before anything is given up: what does not move is drawn once, what is far off is drawn small. The object the theme is about has clean edges and the screen's own resolution; each direction with a scene says what goes first and what goes last on a weak device.
 7. **Unlike the others.** No other theme in the gallery has its material, its composition, or its motion.
 8. **Its components are its own.** Each of the 25 is made of the theme's material and answers in its manner. The PO: "make sure bener-bener setiap ui component itu dibuat secara custom dan menyesuaikan dengan temanya" (make sure every single UI component is really custom made to suit its theme). A test: with its colours taken away, a component still tells which theme it is from.
+9. **Nothing blinks** (PRD, The theme). The mark of a segmented control, of tabs, and of a navigation is one body that travels between the choices, in the theme's manner. The PO: "kalau ada yang sifat animasi motionnya ngeblink-blink gitu diubah agar menjadi seamless" (whatever blinks in its motion becomes seamless).
 
 3D stands only where the style carries it. Kinetic Type and Precision Dark have none, and their type and their behaviour have to reach as far.
 
@@ -60,6 +61,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Hedvig Letters Serif with Hanken Grotesk.
 - **Components.** Each looks like a part of the lamp, made in the same workshop: brass that warms and lights when it is pressed, a switch like the lamp's own, a slider like its dimmer with a knurled thumb, checkboxes like brass rivets and radios like small bulbs, fields milled into the dark, tabs and accordions that let light through a slit, a tooltip like an engraved tag, progress as a filament that heats. The light of the page falls on them, and they lose it when the lamp is dimmed. Drawn by the browser, never 3D, quiet at rest.
 - **Motion.** Slow and heavy, as a camera on rails; light always changes over time and never switches.
+- **On a weak device** the background goes first (its blur, its glow, the detail of the workshop), then the shadows; the resolution and the clean edges of the lamp last.
 - **Realism.** Tone mapping: Khronos PBR Neutral, because the visitor's own colour has to stay recognisable on the lamp. The techniques of `TOOLKIT.md` (Realistic shaders) it uses:
 
   | Technique | Shows | Large screen | Phone |
@@ -89,7 +91,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 
 - **Application.** The programme of a festival for type and print: three days, talks and workshops, a seat to book.
 - **The idea.** One word fills the window and is never at rest: its letters widen, narrow, and climb along a visible grid, and the whole programme is set inside it. Choosing a day sets the poster again, letter by letter.
-- **What carries it.** Variable type at the largest size a window takes, moved along its axes of width and weight by the pointer and the scroll; hard cuts between compositions; lines of text that run along the edges of the grid. No scene, no picture, no shadow.
+- **What carries it.** Variable type at the largest size a window takes, moved along its axes of width and weight by the pointer and the scroll; letters that run from one composition to the next within a beat, never a cut; lines of text that run along the edges of the grid. No scene, no picture, no shadow.
 - **Look.** Paper white `oklch(0.97 0.004 100)`, ink `oklch(0.16 0.005 270)`, signal red `oklch(0.62 0.23 28)`. Twelve columns, everything hangs from a line.
 - **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces.
 - **Components.** Made of type and lines alone: a button is a word that widens under the pointer, a switch is ON and OFF changing their weights, progress is a number that fills its column. No surface, no shadow, no icon where a word or a figure does it.
