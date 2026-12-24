@@ -62,3 +62,12 @@ test("moves along its tabs with the arrow keys, and says what an address lacks",
   await expect(email).toHaveAttribute("aria-invalid", "true");
   await expect(email).toBeFocused();
 });
+
+// A control already in view takes the focus without a scroll, and no scroll means no rising.
+test("shows a section that holds the focus before it has risen", async ({ page }) => {
+  const section = page.locator("form.ticket");
+  await expect(section).toHaveCSS("opacity", "0");
+
+  await page.getByRole("textbox", { name: "Name under the foot" }).evaluate((field: HTMLElement) => field.focus({ preventScroll: true }));
+  await expect(section).toHaveCSS("opacity", "1");
+});

@@ -63,6 +63,8 @@ export function mount(root) {
 		}
 	};
 	for (const change of ["scroll", "resize"]) window.addEventListener(change, () => running && arrive(), { passive: true, signal });
+	// Focus can land in a section that has not come far enough to rise: it must be seen at once.
+	root.addEventListener("focusin", (event) => event.target.closest("[data-rise]")?.setAttribute("data-in", ""), { signal });
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
 	light(slider?.value ?? stage?.dataset.level ?? 70);
