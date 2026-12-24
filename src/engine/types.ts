@@ -114,13 +114,7 @@ export type FileEntry = {
 };
 
 /** The core components every theme shows (PRD, The theme), by their `data-part` names. */
-export const PARTS = [
-  "navigation", "button", "link", "input", "select", "checkbox", "switch",
-  "card", "list", "tabs", "dialog", "message", "empty",
-] as const;
-export type Part = (typeof PARTS)[number];
-
-/** The core components a theme's guide shows, in their five groups and their order (PRD, The theme). */
+/** The core components every theme makes its own, in the five groups of its guide and their order (PRD, The theme). */
 export const GROUPS = {
   Actions: ["button", "link", "segmented", "menu"],
   Forms: ["input", "textarea", "search", "select", "checkbox", "radio", "switch", "slider"],
@@ -128,19 +122,15 @@ export const GROUPS = {
   Content: ["card", "list", "table", "badge", "avatar", "tooltip"],
   Feedback: ["dialog", "message", "progress", "empty"],
 } as const;
-export type Core = (typeof GROUPS)[keyof typeof GROUPS][number];
+export type Part = (typeof GROUPS)[keyof typeof GROUPS][number];
+export const PARTS: readonly Part[] = Object.values(GROUPS).flat();
 
-export const CORE_TITLES: Record<Core, string> = {
+/** How the guide, a theme's prose, and the design document head each component. */
+export const PART_TITLES: Record<Part, string> = {
   button: "Button", link: "Link", segmented: "Segmented control", menu: "Dropdown menu", input: "Input", textarea: "Textarea",
   search: "Search", select: "Select", checkbox: "Checkbox", radio: "Radio", switch: "Switch", slider: "Slider",
   navigation: "Navigation", tabs: "Tabs", accordion: "Accordion", card: "Card", list: "List", table: "Table", badge: "Badge",
   avatar: "Avatar", tooltip: "Tooltip", dialog: "Dialog", message: "Message", progress: "Progress and loading", empty: "Empty state",
-};
-
-/** How a theme's prose and the design document head each component. */
-export const PART_TITLES: Record<Part, string> = {
-  navigation: "Navigation", button: "Button", link: "Link", input: "Input", select: "Select", checkbox: "Checkbox",
-  switch: "Switch", card: "Card", list: "List with statuses", tabs: "Tabs", dialog: "Dialog", message: "Message", empty: "Empty state",
 };
 
 /** Everything a prompt needs that no look changes; the build makes one a theme. */

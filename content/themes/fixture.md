@@ -32,17 +32,26 @@ Short, exact, and calm. A button says the action it does, an error says what to 
 
 ## Components
 
-### Navigation
-The brand on the left, links in the middle, one quiet button on the right. On a phone the links take a row of their own.
-
 ### Button
 Plain by default, `button-main` for the one main action of a view, `button-quiet` in a bar.
 
 ### Link
 Underlined only on hover; the current page is in the accent.
 
+### Segmented control
+Plain buttons side by side; the pressed one stands on the soft accent.
+
+### Dropdown menu
+A button that lets down the platform's own disclosure.
+
 ### Input
 A label above, the field below, the error under the field in `danger`.
+
+### Textarea
+The same field, two controls high.
+
+### Search
+The same field, with the platform's own clearing.
 
 ### Select
 Looks as an input does, with the platform's own list.
@@ -50,23 +59,50 @@ Looks as an input does, with the platform's own list.
 ### Checkbox
 A square that fills with the accent and shows a tick.
 
+### Radio
+A round box; one of its group is filled.
+
 ### Switch
 A pill whose knob travels; on, it fills with the accent.
+
+### Slider
+The platform's own, in the accent.
+
+### Navigation
+The brand on the left, links in the middle, one quiet button on the right. On a phone the links take a row of their own.
+
+### Tabs
+A sunken pill holding the choices; the selected one stands on the surface.
+
+### Accordion
+A question that opens onto its answer.
 
 ### Card
 A surface with a heading, a sentence, and at most one link.
 
-### List with statuses
+### List
 Rows divided by lines, the name on the left, the status as a small pill on the right.
 
-### Tabs
-A sunken pill holding the choices; the selected one stands on the surface.
+### Table
+Rows ruled with hairlines, the head in the same face.
+
+### Badge
+A small pill with its word.
+
+### Avatar
+Initials in a round frame.
+
+### Tooltip
+One line under the control it explains.
 
 ### Dialog
 A heading, the fields, and two actions, the main one last.
 
 ### Message
 One sentence on the soft colour of its status.
+
+### Progress and loading
+The platform's own bar, in the accent.
 
 ### Empty state
 A dashed frame with what is missing, why it matters, and the one action that fills it.

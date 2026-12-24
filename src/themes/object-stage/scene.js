@@ -78,7 +78,7 @@ function knurl(material) {
 	const deep = select(at.y.abs().lessThan(0.047), along.fwidth().smoothstep(0.25, 0.7).oneMinus().mul(0.25), 0);
 	material.normalNode = transformNormalToView(normalLocal.add(slope.mul(deep))).normalize();
 }
-// A face brushed straight and fine, and a little domed, so that it takes the light unevenly as turned metal does.
+// A face brushed fine and a little domed: it takes the light unevenly, as turned metal does.
 function brushed(material) {
 	const at = positionLocal, across = at.x.mul(700), grain = mx_noise_float(vec2(across, at.z.mul(12))).mul(across.fwidth().smoothstep(0.6, 1.6).oneMinus()).mul(0.06);
 	material.normalNode = transformNormalToView(normalLocal.add(vec3(at.x.mul(5).add(grain), 0, at.z.mul(5)))).normalize();
@@ -240,7 +240,7 @@ export function light(set) {
 	};
 }
 
-// A large screen's passes: a glow round what is lit, far things soft, and tone mapping once, at the end.
+// A large screen's passes: glow, soft distance, one tone mapping.
 function passes(renderer, set) {
 	const scenePass = pass(set.scene, set.camera); scenePass.setMRT(mrt({ output, emissive }));
 	const halo = bloom(scenePass.getTextureNode("emissive"), 0.45, 0.5, 0), focus = uniform(10), range = uniform(4), spread = uniform(2);
@@ -351,7 +351,7 @@ export async function mount(container, tokens, options = {}) {
 	const again = () => (size(), draw(time));
 
 	const listening = new AbortController(), { signal } = listening;
-	// Under reduced motion no loop runs: each change draws its one frame, once the scene is on the page.
+	// Under reduced motion no loop runs: each change draws one frame.
 	const redraw = () => !frame && calm() && renderer.domElement.isConnected && draw(time);
 	let held;
 	const moved = ({ clientX, clientY }) => {
@@ -364,7 +364,7 @@ export async function mount(container, tokens, options = {}) {
 	document.documentElement.addEventListener("pointerleave", () => (aim.x = aim.y = 0), { signal });
 
 	renderer.domElement.ariaHidden = "true"; size();
-	// A task of its own, so that neither half of the start blocks for long.
+	// A task of its own, so neither half of the start blocks long.
 	await new Promise((next) => requestAnimationFrame(next));
 	await (film ? film.scenePass.compileAsync(renderer) : renderer.compileAsync(scene, camera));
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);

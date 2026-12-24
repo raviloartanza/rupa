@@ -66,6 +66,8 @@ for (const { slug, name } of [fixture, ...themes]) {
         [...document.querySelectorAll<HTMLElement>("a[href], button, input:not([type=hidden]), select, textarea, summary")]
           // A link among words is as tall as they are.
           .filter((control) => !(control.matches("a") && getComputedStyle(control).display === "inline"))
+          // A state shown in a guide is a picture of a control.
+          .filter((control) => !control.closest("[inert]"))
           // A box or a radio is touched by its label.
           .map((control) => (control.matches("[type=checkbox], [type=radio]") ? (control.closest("label") ?? control) : control))
           .filter((control) => control.checkVisibility({ visibilityProperty: true, opacityProperty: true }))

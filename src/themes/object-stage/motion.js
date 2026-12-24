@@ -25,15 +25,63 @@ export function mount(root) {
 		}
 	};
 
+	// A tray closes on a choice, on Escape, and on a press outside it.
+	const closeMenus = (but) => {
+		for (const menu of all("details.menu[open]")) if (menu !== but) menu.open = false;
+	};
+
+	// Sorted by the column pressed; pressed again, the other way.
+	const sort = (button) => {
+		const head = button.closest("th"), table = head.closest("table"), at = head.cellIndex;
+		const way = head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+		for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
+		head.setAttribute("aria-sort", way);
+		const rows = [...table.tBodies[0].rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+		table.tBodies[0].append(...(way === "ascending" ? rows : rows.reverse()));
+	};
+
 	const click = (event) => {
+		closeMenus(event.target.closest("details.menu"));
+		if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
 		const target = event.target.closest("button, a, [role='tab']");
 		if (!target) return;
 		const data = target.dataset;
 		if (target.getAttribute("role") === "tab") select(target);
 		else if (data.levelSet) light(data.levelSet);
 		else if (data.turnBy && stage) stage.dataset.turn = String(Number(stage.dataset.turn) + Number(data.turnBy));
+		else if (data.open) {
+			const dialog = root.querySelector(`dialog[data-name="${data.open}"]`);
+			// Closed first, in case it stands open in the page.
+			dialog.close();
+			dialog.showModal();
+		} else if (data.close !== undefined) target.closest("dialog").close();
+		else if (data.dismiss !== undefined) target.closest("[data-part]").hidden = true;
+		else if (data.clear !== undefined) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
+		else if (target.classList.contains("segment")) {
+			for (const other of target.parentElement.children) other.setAttribute("aria-pressed", String(other === target));
+		} else if (target.classList.contains("menu-item")) target.closest("details").open = false;
+		else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
+	// Outside the root too: the page's own edges.
+	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
+	root.addEventListener("keydown", (event) => {
+		const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+		if (tab && way) {
+			const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')], next = tabs[(tabs.indexOf(tab) + way + tabs.length) % tabs.length];
+			select(next);
+			next.focus();
+		}
+		if (event.key !== "Escape") return;
+		const menu = event.target.closest("details.menu[open]"), tip = event.target.closest(".tip");
+		if (menu) {
+			menu.open = false;
+			menu.querySelector("summary").focus();
+		}
+		tip?.setAttribute("data-dismissed", "");
+	}, { signal });
+	// A tag put away comes back when asked for again.
+	for (const tip of all(".tip")) for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
 	// Any other slider's groove is lit as far as it is turned: --value, 0 to 1.
 	const turned = (slider) => slider.style.setProperty("--value", String((slider.value - slider.min) / ((slider.max || 100) - slider.min)));
 	root.addEventListener("input", ({ target }) => {
@@ -41,14 +89,6 @@ export function mount(root) {
 		else if (target.type === "range") turned(target);
 	}, { signal });
 	for (const slider of all('input[type="range"]:not([data-dimmer])')) turned(slider);
-	const arrows = (event) => {
-		const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-		if (!tab || !way) return;
-		const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')], next = tabs[(tabs.indexOf(tab) + way + tabs.length) % tabs.length];
-		select(next);
-		next.focus();
-	};
-	root.addEventListener("keydown", arrows, { signal });
 
 	// A name too long for its room is set smaller, by its longest line: to end at 58% of a wide stage,
 	// short of the object's lit parts, or within its column on a tall one.
@@ -63,18 +103,20 @@ export function mount(root) {
 		if (long > room) name.style.fontSize = `calc(var(--text-display) * ${room / long})`;
 	};
 
+	// On a further screen a section rises once, as it comes in.
 	const arrive = () => {
 		for (const element of all("[data-rise]")) {
 			if (calm.matches || element.getBoundingClientRect().top < window.innerHeight * 0.92) element.setAttribute("data-in", "");
 		}
 	};
 	for (const change of ["scroll", "resize"]) window.addEventListener(change, () => running && arrive(), { passive: true, signal });
-	// Focus can land in a section that has not come far enough to rise: it must be seen at once.
+	// A focused section must be seen at once.
 	root.addEventListener("focusin", (event) => event.target.closest("[data-rise]")?.setAttribute("data-in", ""), { signal });
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
 	light(find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70);
 	fit();
+
 	arrive();
 
 	const stop = () => (running = false);

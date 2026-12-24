@@ -60,12 +60,47 @@
 }
 
 /* The examples' own arrangement on the bench. */
-.choices { display: grid; gap: var(--space-sm); justify-items: start; }
+.room-stage > .segments { justify-self: center; }
+.room-stage > .row { justify-content: center; gap: var(--space-xl); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--space-lg); width: 100%; max-width: 40rem; align-items: start; }
+.room-stage .stack { max-width: 34rem; }
+.room-stage > :is(.field, .search) { width: 100%; max-width: 24rem; }
+.room-stage > :is(.list, .tabs, .accordion, .table) { width: 100%; max-width: 36rem; }
+.room-stage > :is(.places, .cards) { width: 100%; max-width: 40rem; }
+.room-stage > .empty { max-width: 34rem; }
+.room-stage > .menu { align-self: start; margin-top: var(--space-xl); }
+.room[data-room="menu"] .room-stage { padding-bottom: calc(var(--space-section) * 1.4); }
+.room-stage .dialog { position: relative; margin: 0; }
+.room-stage .dialog:not([open]) { display: none; }
+.room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
+.room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; }
 .room[data-room="slider"] .dimmer { width: 100%; max-width: 32rem; font-size: var(--text-body); }
 .room[data-room="slider"] .dim { min-height: 64px; }
+
+/* A state stands small beside its neighbours. */
 .room-pose .dim { width: 7rem; flex: none; }
-.room-pose .input, .room-pose .field { width: 11rem; }
+.room-pose :is(.input, .field) { width: 100%; max-width: 11rem; }
+.room-pose .search { max-width: 11rem; }
+.room-pose .search .input { max-width: none; padding-inline: var(--space-2xl) var(--control-height); }
+.room-pose .picked { position: relative; display: grid; gap: var(--space-xs); justify-items: stretch; width: 9rem; align-content: start; }
+.room-pose .picked .tray .menu-item { min-height: var(--control-height); }
+.room-pose .select[data-state="open"]::picker-icon { rotate: 180deg; }
+.room-pose .menu-list { position: static; min-width: 9rem; margin-top: var(--space-sm); animation: none; }
+.room-pose .menu { display: grid; justify-items: center; }
+.room-pose .accordion { width: 7.5rem; text-align: left; }
+.room-pose .accordion summary { gap: var(--space-sm); }
+.room-pose .card { min-height: 9rem; width: 12rem; padding: var(--space-lg) var(--space-md) var(--space-md); text-align: left; }
+.room-pose .list { width: 15rem; text-align: left; }
+.room-pose .table { width: 9rem; }
+.room-pose .dialog { position: relative; width: 100%; max-width: 14rem; padding: var(--space-lg) var(--space-md); text-align: center; }
+.room-pose .dialog .actions { justify-content: center; }
+.room-pose .message { max-width: 13rem; text-align: left; }
+.room-pose .empty { width: 16rem; padding: var(--space-lg) var(--space-md); }
+.room-pose .sketch { width: 4rem; }
+.room-pose .progress { width: 12rem; }
+.room-pose .places { width: 8rem; }
+.room-pose .tip { margin-top: var(--space-2xl); }
+.room-pose .tip-tag { max-width: 10rem; }
 
 /* Colours: each a disc of the lamp's glass or metal, lit from above. */
 .colour-group h4 { margin: 0; color: var(--color-ink-soft); font: var(--weight-body) var(--text-small) var(--font-body); }
@@ -113,16 +148,16 @@
 /* Corners: brass plates cut to each radius. */
 .corner-shape {
 	width: 6rem; height: 4rem; border: 1px solid var(--rim); border-radius: var(--r);
-	background: linear-gradient(165deg, color-mix(in oklab, var(--metal) calc(var(--level) * 30%), var(--color-surface)), var(--color-sunken) 70%);
+	background: linear-gradient(165deg, color-mix(in oklab, var(--metal) calc(var(--level) * 58%), var(--color-surface)), var(--color-sunken) 70%);
 	box-shadow: var(--turned);
 }
 .corner-shape[data-corner="pill"] { width: 8rem; height: 3rem; }
 /* Shadows: each piece on a slab of the lamp's stone, where a shadow can be seen. */
 .shadow-bench {
 	display: grid; place-items: center; width: 100%; height: 8rem; border-radius: var(--radius-card);
-	background: radial-gradient(80% 90% at 60% 0%, color-mix(in oklab, var(--object-stage-stone) calc(16% + var(--level) * 34%), var(--color-ground)), color-mix(in oklab, var(--object-stage-stone) 14%, var(--color-ground)));
+	background: radial-gradient(90% 100% at 60% 0%, color-mix(in oklab, var(--object-stage-stone) calc(34% + var(--level) * 50%), var(--color-ground)), color-mix(in oklab, var(--object-stage-stone) calc(20% + var(--level) * 30%), var(--color-ground)));
 }
-.shadow-piece { width: 4.5rem; height: 3rem; border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-surface) 90%, var(--color-ink)); box-shadow: var(--sh); }
+.shadow-piece { width: 4.5rem; height: 3rem; border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-surface) 48%, var(--color-ink)); box-shadow: var(--sh); }
 /* Motion: beads of brass in milled rails, and each curve drawn. */
 .rail { border-radius: var(--radius-pill); background: var(--color-sunken); box-shadow: var(--milled); }
 .bead { border-radius: 50%; background: radial-gradient(circle at 36% 30%, var(--metal-lit), var(--metal-mid) 45%, var(--metal-deep)); box-shadow: 0 0 calc(var(--level) * 12px) var(--halo); }

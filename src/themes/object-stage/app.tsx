@@ -1,9 +1,9 @@
 "use client";
 
 // What the application shown on this page does: its choices of finish and shade, its prices, its
-// words, its bag and dialog, and its order form. The look's own script (motion.js) answers the
-// light, the turn, and the tabs; it goes into a prompt and none of this does. It listens on the
-// window, so that it runs after that script has answered a press.
+// words, and its bag. The look's own script (motion.js) answers the light, the turn, and every
+// component; it goes into a prompt and none of this does. It listens on the window, so that it
+// runs after that script has answered a press.
 import { useEffect } from "react";
 
 function wire() {
@@ -37,24 +37,6 @@ function wire() {
     find("[data-count]").textContent = String(bag.length);
   };
 
-  const send = () => {
-    const email = find<HTMLInputElement>("[data-email]"), good = /^\S+@\S+\.\S+$/.test(email.value);
-    email.setAttribute("aria-invalid", String(!good));
-    document.getElementById(email.getAttribute("aria-describedby")!)!.hidden = good;
-    if (good) find("[data-said]").textContent = find("[data-said]").dataset.said!;
-    else email.focus();
-  };
-
-  /** A card's link: that shade, lit, at the top of the page. */
-  const show = (shade: string) => {
-    find(`button[data-shade="${shade}"]`).click();
-    const light = find<HTMLInputElement>("[data-dimmer]");
-    light.value = String(Math.max(70, Number(light.value)));
-    light.dispatchEvent(new Event("input", { bubbles: true }));
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" });
-  };
-
   window.addEventListener(
     "click",
     (event) => {
@@ -69,17 +51,12 @@ function wire() {
         bag.push([described(), find("[data-total]").textContent!]);
         fill();
         find<HTMLDialogElement>('dialog[data-name="bag"]').showModal();
-      } else if (data.open) find<HTMLDialogElement>(`dialog[data-name="${data.open}"]`).showModal();
-      else if (data.close !== undefined) button.closest("dialog")!.close();
-      else if (data.send !== undefined) send();
-      else if (data.show) {
-        event.preventDefault();
-        show(data.show);
       }
     },
     { signal },
   );
-  window.addEventListener("submit", (event) => event.preventDefault(), { signal });
+  // A dialog's own form closes it; any other has nowhere to go.
+  window.addEventListener("submit", (event) => (event.target as HTMLFormElement).method !== "dialog" && event.preventDefault(), { signal });
   fill();
   return () => listening.abort();
 }

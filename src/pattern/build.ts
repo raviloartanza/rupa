@@ -8,6 +8,7 @@ import { checklist, sections } from "../engine/prose";
 import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Theme } from "../engine/types";
 import { unreadTokens } from "../engine/unused";
 import { fallbackFace } from "../frame/fallbacks";
+import type { Specimens } from "../frame/guide/types";
 import { homeOf } from "../themes/home";
 
 const project = new URL("../../", import.meta.url);
@@ -47,10 +48,22 @@ function facesOf(theme: Theme): Pattern["faces"] {
   );
 }
 
+/** What a theme's guide shows: an example of each core component. Nothing else of it reaches a prompt. */
+export async function specimensOf(slug: string): Promise<Specimens> {
+  const { specimens } = (await import(/* @vite-ignore */ at(`${homeOf(slug).code}/specimens.tsx`).href)) as { specimens: Specimens };
+  return specimens;
+}
+
 /** The markup of a theme's page, without the preload hints React adds for its pictures. */
 export async function markupOf(slug: string): Promise<string> {
   const { Page } = (await import(/* @vite-ignore */ at(`${homeOf(slug).code}/page.tsx`).href)) as { Page: ComponentType };
   return renderToStaticMarkup(createElement(Page)).replace(/<link [^>]*>/g, "");
+}
+
+/** Each component's outline, taken from its example alone. */
+async function partsOf(slug: string, code: string): Promise<Pattern["outlines"]["parts"]> {
+  const { parts } = await specimensOf(slug);
+  return Object.fromEntries(PARTS.map((part) => [part, outline(renderToStaticMarkup(parts[part]?.example), code).parts[part] ?? ""]));
 }
 
 export async function buildPattern(theme: Theme): Promise<Pattern> {
@@ -83,7 +96,8 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       build: shared("build"),
       checks: checklist(shared("checks")),
     },
-    outlines: outline(await markupOf(theme.slug), code),
+    // The page is the hero and the story: the guide's arrangement is not the look.
+    outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
     recipes,
     motion,
     scene,

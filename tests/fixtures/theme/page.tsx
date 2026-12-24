@@ -1,7 +1,8 @@
-// The fixture's page: a hero that does one task, then every core component with its states.
-// All its words are here and nowhere else, so none of them reaches a prompt.
+// The fixture's page: a hero that does one task, a few screens of the almanac, and its guide.
+// All its words are here and in specimens.tsx, so none of them reaches a prompt.
+import type { ReactNode } from "react";
 
-export function Page() {
+export function Page({ guide }: { guide?: ReactNode }) {
   return (
     <div className="page">
       <header className="nav" data-part="navigation">
@@ -168,6 +169,7 @@ export function Page() {
             </button>
           </div>
         </section>
+        {guide}
       </main>
 
       <footer className="foot">

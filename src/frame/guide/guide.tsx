@@ -3,13 +3,13 @@
 // motion again. It knows no theme: a theme gives its specimens and its dress. It is drawn at
 // build time with the default look; live.tsx keeps the figures to the look in force.
 import type { CSSProperties } from "react";
-import { CORE_TITLES, GROUPS, type Core, type Theme, type Tokens } from "../../engine/types";
+import { PART_TITLES, GROUPS, type Part, type Theme, type Tokens } from "../../engine/types";
 import { defaultLook } from "../../engine/look";
 import { resolve } from "../../engine/resolve";
 import { curve } from "./curve";
 import { shown } from "./figures";
 import { Live } from "./live";
-import type { Act, Figures, Specimen, Specimens, State } from "./types";
+import { poseOf, type Act, type Figures, type Specimen, type Specimens, type State } from "./types";
 
 const FOUNDATIONS = ["Colours", "Typography", "Spacing", "Corners", "Shadows", "Motion", "Icons"] as const;
 
@@ -109,7 +109,7 @@ function Typography({ tokens, sample }: { tokens: Tokens; sample: string }) {
           <li data-level={name} key={name}>
             <span
               className="level-sample"
-              style={{ fontFamily: `var(--font-${face})`, fontSize: `var(--text-${name})`, fontWeight: `var(--${weight})`, lineHeight: `var(--${leading})` }}
+              style={{ "--size": `var(--text-${name})`, fontFamily: `var(--font-${face})`, fontWeight: `var(--${weight})`, lineHeight: `var(--${leading})` } as CSSProperties}
             >
               {sample}
             </span>
@@ -236,24 +236,24 @@ const FIGURE_NAMES: [keyof Figures, string][] = [
   ["shadow", "Shadow"],
 ];
 
-function Room({ part, specimen, tokens }: { part: Core; specimen: Specimen; tokens: Tokens }) {
+function Room({ part, specimen, tokens }: { part: Part; specimen: Specimen; tokens: Tokens }) {
   const { about, example, states, show, style, motion, replay, size } = specimen;
   const name = `${id(part)}-name`;
   return (
     <article className="room" id={id(part)} data-room={part} data-size={size} aria-labelledby={name}>
       <header className="room-head">
-        <h3 id={name}>{CORE_TITLES[part]}</h3>
+        <h3 id={name}>{PART_TITLES[part]}</h3>
         {about && <p>{about}</p>}
       </header>
       <div className="room-stage" data-stage="">
         {example}
       </div>
-      <ul className="room-states" aria-label={`${CORE_TITLES[part]} in its states`}>
+      <ul className="room-states" aria-label={`${PART_TITLES[part]} in its states`}>
         {states.map((state) => (
           <li data-shown-state={state} key={state}>
             {/* A picture of the state: out of reach, and named beside it. */}
             <div className="room-pose" inert>
-              {show(state === "disabled" ? { disabled: true } : ["hover", "focus", "active"].includes(state) ? { "data-state": state } : {}, state)}
+              {show(poseOf(state), state)}
             </div>
             <span className="room-state-name">{STATE_NAMES[state]}</span>
           </li>
@@ -303,11 +303,11 @@ function Room({ part, specimen, tokens }: { part: Core; specimen: Specimen; toke
 export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens }) {
   const tokens = resolve(theme, defaultLook(theme));
   const groups = Object.entries(GROUPS)
-    .map(([name, parts]): [string, Core[]] => [name, (parts as readonly Core[]).filter((part) => specimens.parts[part])])
+    .map(([name, parts]): [string, Part[]] => [name, (parts as readonly Part[]).filter((part) => specimens.parts[part])])
     .filter(([, parts]) => parts.length);
   const contents: [string, [string, string][]][] = [
     ["Foundations", FOUNDATIONS.map((name) => [id(name), name])],
-    ...groups.map(([name, parts]): [string, [string, string][]] => [name, parts.map((part) => [id(part), CORE_TITLES[part]])]),
+    ...groups.map(([name, parts]): [string, [string, string][]] => [name, parts.map((part) => [id(part), PART_TITLES[part]])]),
   ];
   const found = {
     Colours: <Colours theme={theme} tokens={tokens} />,

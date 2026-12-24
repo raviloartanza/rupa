@@ -12,11 +12,13 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 ## Layout
 
-**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel, at most `34rem`. Words always stand before the scene, which never cuts or covers a letter. The name ends by 58% of a wide stage, short of the object's lit parts, and within its column on a phone: the script sets a longer one smaller. A name of several words goes on lines of its own (`<br>`), and the longest is fitted. If your object stands elsewhere, move the script's 58% with it, or the object itself by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
+**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel, at most `34rem`. Words always stand before the scene, which never cuts or covers a letter. The name ends by 58% of a wide stage, short of the object's lit parts, and within its column on a phone: the script sets a longer one smaller. A name of several words goes on lines of its own (`<br>`), and the longest is fitted. If your object stands elsewhere, move the script's 58% with it, or the object itself by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room.
+
+**A screen of the application** has no stage: the `.places` rod, then `.band`s, each opened by a `.head`. A list beside a form: `.pair`, fields one under another, the main button last. A table: a `.row` of `.search`, `.segments`, and `.select` above it. A dashboard: `.cards`, one figure (`.price`) and its `.progress` or `.status` each, then the table. A message stands above what it speaks of.
 
 ## Elevation & Depth
 
-Depth is light: cards lit from above as far as the lamp is up, a veil of `ground` where words lie on the stage, sunken fields.
+Depth is light, and all of it follows `--level`: cards lit from above, rings of turned metal catching it, fields and slots milled into the dark, a veil of `ground` where words lie on the stage.
 
 ## Shapes
 
@@ -24,7 +26,7 @@ Controls are pills, one-pixel lines, finishes round.
 
 ## Motion
 
-All is heavy, as on rails. Light never switches: after level, finish, and shade, the name and the panel ease over `--duration-move` and the scene settles in about as long, while the control answers at once. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. Sections rise once.
+All is heavy, as on rails. Light never switches: after level, finish, and shade, the name and the panel ease over `--duration-move` and the scene settles in about as long, while the control answers at once. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. A section of a further screen rises once (`data-rise`).
 
 ## Voice
 
@@ -32,57 +34,105 @@ Short, physical, calm, as a maker speaks.
 
 ## Components
 
-### Navigation
-
-Name, three quiet links, a counting pill, no bar. No links on a phone.
-
 ### Button
 
-An outlined pill; the main one accent-filled, glowing with the light.
+A turned metal ring round a dark face, a filament below; the main one is the light itself.
 
 ### Link
 
-Quiet, underlined on hover; the current one keeps an accent line.
+Quiet words over a slit of light.
+
+### Segmented control
+
+A slot milled for a few choices; the chosen one is a brass cap.
+
+### Dropdown menu
+
+A tray with a pilot at each row.
 
 ### Input
 
-Sunken, label above, error below. The dimmer is a thin rail filled to the level, its thumb glowing as bright.
+Milled into the dark, label above, error below, a slit of light on its floor.
+
+### Textarea
+
+The same field, with a knurled corner.
+
+### Search
+
+A milled channel, a brass loupe, a clearing rivet.
 
 ### Select
 
-The platform's list.
+A dimmer's dial beside the choice.
 
 ### Checkbox
 
-A rounded square; on, accent and a tick.
+A seat for a brass rivet; the tick is punched in.
+
+### Radio
+
+A small bulb on its screw base; the chosen one burns.
 
 ### Switch
 
-A pill; on, its knob is a small lamp.
+The lamp's own lever in a hex nut, with a pilot lamp.
 
-### Card
+### Slider
 
-Words at the bottom: name, sentence, one link.
+A lit groove, a knurled thumb. With `data-dimmer` it lights the whole page.
 
-### List with statuses
+### Navigation
 
-Hairline rows, a small status pill or an action at the right.
+Places hang from a rod under small shades. The first screen has no rod: a name, three links, a counting button; no links on a phone.
 
 ### Tabs
 
-On a hairline, a line of light under the chosen one.
+The slit under the chosen one shines down into its panel.
+
+### Accordion
+
+A screw head turns a quarter to open.
+
+### Card
+
+A picture light: its rail and cone widen to the hand.
+
+### List
+
+Hairline rows, numbers struck on brass plates, a lamp beside each status.
+
+### Table
+
+A ledger under a double rule; a heading sorts.
+
+### Badge
+
+A riveted plate, its status in colour and word.
+
+### Avatar
+
+Initials or a face in a brass washer, a pilot for presence.
+
+### Tooltip
+
+An engraved tag with a brass eye, swinging in on its cord.
 
 ### Dialog
 
-Lit from above, over a scrim: heading, rows, two actions.
+Lit by a brass rail, over a scrim; actions in a `form method="dialog"`.
 
 ### Message
 
-One sentence on its status's soft colour.
+A pilot lamp and one sentence.
+
+### Progress and loading
+
+A filament in a glass tube, hot as far as the work is; with no figure, a knurled dial.
 
 ### Empty state
 
-A dashed frame: what is missing, what fills it, one action.
+An unlit bulb on a twice-ruled sheet, what is missing, one action.
 
 ## Do's and Don'ts
 
@@ -95,6 +145,7 @@ A dashed frame: what is missing, what fills it, one action.
 - [ ] Is the first screen an unboxed, window-high stage with the object, its name, and one control panel, where the light's control changes picture and page?
 - [ ] Does dimming darken room, panels, and glows, with words still readable?
 - [ ] Once the scene runs, is every letter of the name whole, in front of the scene, and readable where it lies over lit metal?
+- [ ] Without its colour, is each control still a part of the object's workshop, none a plain browser control?
 - [ ] Does each further screen of the stage move the camera to another view of the object, with that screen's words?
 - [ ] Without the scene, does a still stand in its place and darken with the light?
 - [ ] Once the scene runs, do its metal, stone, wood, and glass each read as themselves?

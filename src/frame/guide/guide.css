@@ -27,7 +27,7 @@
 .found { content-visibility: auto; contain-intrinsic-size: auto 640px; }
 .room-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-sm) var(--space-xl); align-items: end; }
 
-.room-stage { display: grid; align-content: center; justify-items: center; gap: var(--space-lg); min-height: 20rem; padding: var(--space-xl) var(--space-lg); }
+.room-stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--space-lg); min-height: 20rem; padding: var(--space-xl) var(--space-lg); }
 .room[data-size="low"] .room-stage { min-height: 14rem; }
 .room[data-size="tall"] .room-stage { min-height: 30rem; }
 
@@ -53,11 +53,12 @@
 .swatch-disc { grid-row: span 2; }
 .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); }
 .levels-of-type { display: grid; }
-.levels-of-type li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
-.level-sample { overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.levels-of-type li { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
+/* A sample larger than its room is set smaller, so that its word stays whole. */
+.level-sample { overflow-x: clip; white-space: nowrap; padding-bottom: 0.12em; font-size: min(var(--size), 19cqi); }
 .level-figures { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
 .spaces { display: grid; gap: var(--space-md); }
-.spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, auto); gap: var(--space-md); align-items: center; }
+.spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 13rem) minmax(8rem, 1fr); gap: var(--space-md); align-items: center; }
 .space-bar { width: var(--s); max-width: 100%; }
 .corners, .shadows, .curves, .icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-xl) var(--space-lg); }
 .corners li, .shadows li, .curves li, .icons li { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); text-align: center; min-width: 0; }
@@ -90,7 +91,9 @@
 	.room-states, .room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
 	.room[data-size="wide"] .room-states { grid-template-columns: minmax(0, 1fr); }
 	.room-stage { padding-inline: 0; }
+	.faces { grid-template-columns: minmax(0, 1fr); }
 	.levels-of-type li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+	.level-sample { font-size: min(var(--size), 27cqi); }
 	.colour-groups { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {

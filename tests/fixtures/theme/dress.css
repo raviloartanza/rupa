@@ -1,0 +1,4 @@
+/* The plain guide needs one thing of its own: a dialog shown standing in its room. */
+.room .dialog {
+  position: static;
+}

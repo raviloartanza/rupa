@@ -522,6 +522,70 @@ p {
   }
 }
 
+/* --- The components the page itself has no place for --- */
+.segments,
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+textarea.input {
+  min-height: calc(var(--control-height) * 2);
+  padding-block: var(--space-sm);
+  border-radius: var(--radius-card);
+}
+.slider {
+  min-width: 8rem;
+  min-height: var(--control-height);
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.radio {
+  border-radius: 50%;
+}
+.table {
+  border-collapse: collapse;
+  text-align: left;
+}
+.table :is(th, td) {
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: var(--border-width) solid var(--color-line);
+  text-align: left;
+}
+.badge,
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+}
+.avatar {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+.tip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.tip .button {
+  min-width: var(--control-height);
+}
+.progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
 /* The page ends with room to spare under its last words: nothing may stay under a bar
    that floats over the lower edge. */
 .foot {

@@ -2,6 +2,8 @@
 // in the gallery and over the fixture. A new theme is checked by its folder alone.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { contrast, hexToOklch } from "../engine/colour";
 import { designDocument } from "../engine/document";
@@ -10,9 +12,11 @@ import { sections } from "../engine/prose";
 import { prompt } from "../engine/prompt";
 import { resolve } from "../engine/resolve";
 import { PREVIEWS } from "../previews";
-import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Pattern, type Theme } from "../engine/types";
+import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Part, type Pattern, type Theme } from "../engine/types";
+import { Guide } from "../frame/guide/guide";
+import { poseOf, STATES, type Specimens, type State } from "../frame/guide/types";
 import { theme as fixture } from "../../tests/fixtures/theme/theme";
-import { buildPattern, markupOf } from "../pattern/build";
+import { buildPattern, markupOf, specimensOf } from "../pattern/build";
 import { homeOf } from "./home";
 import { themes } from ".";
 import { framesOf } from "../../scripts/tour.mts";
@@ -118,12 +122,16 @@ describe.each(all)("$name", (theme) => {
   const motion = source("motion.js");
   const scene = source("scene.js");
   const code = [["recipes.css", recipes], ["motion.js", motion], ["scene.js", scene]] as const;
+  // What only the guide is drawn with: never in a prompt, and held to the look's values all the same.
+  const dressed = [["dress.css", source("dress.css")], ["specimens.tsx", source("specimens.tsx")], ["drawings.tsx", source("drawings.tsx")]] as const;
   let markup: string;
   let pattern: Pattern;
+  let specimens: Specimens;
 
   beforeAll(async () => {
     markup = await markupOf(theme.slug);
     pattern = await buildPattern(theme);
+    specimens = await specimensOf(theme.slug);
   });
 
   it("has its data complete", () => {
@@ -176,24 +184,69 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
-  it("shows every core component, each marked and in its states", () => {
-    for (const part of PARTS) expect(markup, part).toContain(`data-part="${part}"`);
-    const tags = [...markup.matchAll(/<[a-z][^>]*>/g)].map(([tag]) => tag);
-    const has = (part: string, state: RegExp) => tags.some((tag) => tag.includes(`data-part="${part}"`) && state.test(tag));
-    expect(has("button", /\sdisabled=""/), "a disabled button").toBe(true);
-    expect(has("input", /aria-invalid="true"/), "an input with an error").toBe(true);
-    expect(has("input", /\sdisabled=""/), "a disabled input").toBe(true);
-    expect(has("checkbox", /\schecked=""/), "a ticked checkbox").toBe(true);
-    expect(has("switch", /\schecked=""/), "a switch that is on").toBe(true);
-    expect(has("switch", /role="switch"/), "the switch is one to assistive technology").toBe(true);
-    expect(markup).toMatch(/aria-current="page"/);
-    expect(markup).toMatch(/aria-selected="true"/);
-    expect(markup).toMatch(/<dialog[^>]*data-part="dialog"/);
-    expect(new Set([...markup.matchAll(/data-status="([a-z]+)"/g)].map(([, status]) => status)).size).toBeGreaterThanOrEqual(2);
+  const drawn = (part: Part) => renderToStaticMarkup(specimens.parts[part]!.example);
+
+  it("gives its guide a specimen of every core component, marked, styled, and moving or said to rest", () => {
+    const tokens = resolve(theme, looks(theme)[0]);
+    for (const part of PARTS) {
+      const specimen = specimens.parts[part];
+      expect(specimen, part).toBeDefined();
+      expect(drawn(part), part).toContain(`data-part="${part}"`);
+      expect(specimen!.motion.length, `${part}: what moves, or that it rests`).toBeGreaterThan(0);
+      const figures = Object.values(specimen!.style).flat();
+      expect(figures.length, `${part}: its style in figures`).toBeGreaterThan(0);
+      for (const token of figures) expect(tokens[token], `${part}: ${token}`).toBeTruthy();
+    }
+  });
+
+  it("shows each component in all its states, no two drawn alike", () => {
+    // What assistive technology is told, where a state is one it can be told.
+    const SAID: Partial<Record<State, RegExp>> = {
+      disabled: /\s(?:disabled|aria-disabled)=/,
+      checked: /\schecked=""/,
+      invalid: /aria-invalid="true"/,
+      current: /aria-current="page"/,
+      busy: /aria-busy="true"|role="status"/,
+    };
+    for (const part of PARTS) {
+      const { states, show } = specimens.parts[part]!;
+      expect(states, part).toEqual(expect.arrayContaining([...STATES[part]]));
+      const copies = states.map((state) => [state, renderToStaticMarkup(show(poseOf(state), state))] as const);
+      expect(new Set(copies.map(([, copy]) => copy)).size, `${part}: two states drawn alike`).toBe(states.length);
+      for (const [state, copy] of copies) if (SAID[state]) expect(copy, `${part}, ${state}`).toMatch(SAID[state]);
+    }
+  });
+
+  it("builds its components on the platform's own, and styles every state they can be in", () => {
+    expect(drawn("dialog")).toMatch(/<dialog[^>]*data-part="dialog"/);
+    expect(drawn("switch")).toContain('role="switch"');
+    expect(drawn("checkbox")).toContain('type="checkbox"');
+    expect(drawn("radio")).toContain('type="radio"');
+    expect(drawn("slider")).toContain('type="range"');
+    expect(drawn("table")).toContain("<table");
+    expect(drawn("tabs")).toContain('role="tablist"');
+    const statuses = PARTS.flatMap((part) => [...drawn(part).matchAll(/data-status="([a-z]+)"/g)].map(([, status]) => status));
+    expect(new Set(statuses).size).toBeGreaterThanOrEqual(2);
     expect(markup, "a name of the application").toMatch(/data-brand=/);
     for (const state of [":hover", ":focus-visible", ":active", ":disabled", "[aria-invalid", ":checked", "[aria-selected", "[aria-current", "::backdrop", "prefers-reduced-motion"]) {
       expect(recipes, state).toContain(state);
     }
+  });
+
+  it("shows its guide on its page, its parts in order, and every link leading somewhere", async () => {
+    const { Page } = (await import(/* @vite-ignore */ at(`${home.code}/page.tsx`).href)) as { Page: ComponentType<{ guide?: ReactNode }> };
+    const whole = renderToStaticMarkup(createElement(Page, { guide: createElement(Guide, { theme, specimens }) }));
+    const ids = [...whole.matchAll(/\sid="([\w-]+)"/g)].map(([, id]) => id);
+    expect(ids.filter((id) => PARTS.some((part) => id === `guide-${part}`))).toEqual(PARTS.map((part) => `guide-${part}`));
+    expect(ids).toContain("guide");
+    expect(ids.filter((id, at) => ids.indexOf(id) !== at), "an id given twice").toEqual([]);
+    for (const [, to] of whole.matchAll(/\shref="#([\w-]*)"/g)) expect(ids, `#${to}`).toContain(to);
+  });
+
+  it("keeps its guide out of the prompt", () => {
+    expect(source("dress.css")).not.toBe("");
+    const text = prompt(pattern, resolve(theme, looks(theme)[0]));
+    expect(text).not.toMatch(/\.room\b|data-room|#guide|guide-|\.found\b/);
   });
 
   it("notes every component, and words every section of its design document", () => {
@@ -205,8 +258,9 @@ describe.each(all)("$name", (theme) => {
   });
 
   it("takes every value a look can change from a token", () => {
-    for (const [name, text] of code) {
-      expect(withoutComments(text).match(/#[0-9a-fA-F]{3,8}\b|\b0x[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?|oklab|lab|lch)\(\s*[\d.]|\boklch\(\s*[\d.]/g), name).toBeNull();
+    for (const [name, text] of [...code, ...dressed]) {
+      // An anchor is not a colour.
+      expect(withoutComments(text).replace(/href="#[\w-]+"/g, "").match(/#[0-9a-fA-F]{3,8}\b|\b0x[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?|oklab|lab|lch)\(\s*[\d.]|\boklch\(\s*[\d.]/g), name).toBeNull();
     }
     const styles = withoutComments(recipes);
     // A measure of text is in rem: ch changes when the typeface arrives, and the line rewraps.
@@ -311,7 +365,7 @@ describe.each(all)("$name", (theme) => {
   });
 
   it("asks no other party for anything, and never names the gallery", () => {
-    for (const [name, text] of [...code, ["page.tsx", source("page.tsx")] as const]) {
+    for (const [name, text] of [...code, ...dressed, ["page.tsx", source("page.tsx")] as const]) {
       const clean = withoutComments(text).replaceAll("http://www.w3.org/2000/svg", "");
       expect(clean.match(/https?:\/\/|XMLHttpRequest|sendBeacon|WebSocket|EventSource|@import|url\(\s*["']?\/\//), name).toBeNull();
       expect(text, name).not.toMatch(/\brupa\b/i);
@@ -425,7 +479,12 @@ describe.each(all)("$name", (theme) => {
   });
 
   it("carries no name and no text of its invented application into the prompt", () => {
-    const names = namesOf(markup);
+    // The words of the page and of every example the guide shows, in each of its states.
+    const examples = PARTS.map((part) => {
+      const { states, show } = specimens.parts[part]!;
+      return drawn(part) + states.map((state) => renderToStaticMarkup(show(poseOf(state), state))).join("");
+    });
+    const names = namesOf(markup + examples.join(""));
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
     const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", start: "", still: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));

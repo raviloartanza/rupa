@@ -1,8 +1,12 @@
 // Object Stage's own page: what the visitor does with the lamp, and what the page answers.
 // No graphics card is claimed, so the still stands where the scene would and this is quick.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { ready } from "./frame-page";
+
+/** The first screen, and the large example of a component: the guide says the same words again. */
+const hero = (page: Page) => page.locator(".step-first");
+const example = (page: Page, part: string) => page.locator(`#guide-${part} > .room-stage`);
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/frame/object-stage");
@@ -12,10 +16,12 @@ test.beforeEach(async ({ page }) => {
 test("dims the page with the lamp, down to one line of text", async ({ page }) => {
   const root = page.locator("html");
   const level = () => root.evaluate((element) => element.style.getPropertyValue("--level"));
-  const light = page.getByRole("slider", { name: "Light" });
+  const light = hero(page).getByRole("slider", { name: "Light" });
 
   await light.fill("15");
-  await expect(page.locator("[data-shown]")).toHaveText("15%");
+  await expect(hero(page).locator("[data-shown]")).toHaveText("15%");
+  // The slider of the guide is the same dial.
+  await expect(example(page, "slider").locator("[data-shown]")).toHaveText("15%");
   expect(await level()).toBe("0.15");
   await expect(root).not.toHaveAttribute("data-ember", /.*/);
 
@@ -28,13 +34,13 @@ test("follows the choice of finish and shade, into the price, the still, and the
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.getByRole("button", { name: "Blackened", exact: true }).click();
-  await page.getByRole("button", { name: "Globe", exact: true }).click();
+  await hero(page).getByRole("button", { name: "Blackened", exact: true }).click();
+  await hero(page).getByRole("button", { name: "Globe", exact: true }).click();
   await expect(page.locator("[data-total]")).toHaveText("€480");
   await expect(page.locator('[data-still-shade="globe"]')).toHaveCSS("display", "inline");
   await expect(page.locator('[data-still-shade="dome"]')).toHaveCSS("display", "none");
 
-  await page.getByRole("button", { name: "Put it in the bag" }).click();
+  await hero(page).getByRole("button", { name: "Put it in the bag" }).click();
   const bag = page.getByRole("dialog", { name: "Your bag" });
   await expect(bag).toContainText("Blackened, globe shade");
   await expect(bag).toContainText("€480");
@@ -44,32 +50,49 @@ test("follows the choice of finish and shade, into the price, the still, and the
   expect(errors).toEqual([]);
 });
 
-test("moves along its tabs with the arrow keys, and says what an address lacks", async ({ page }) => {
-  await page.getByRole("tab", { name: "Measures" }).focus();
+test("works its examples: tabs by the arrow keys, a ledger by its headings, a dialog and a menu by Escape", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  const tabs = example(page, "tabs");
+  await tabs.getByRole("tab", { name: "Measures" }).focus();
   await page.keyboard.press("ArrowRight");
-  const care = page.getByRole("tab", { name: "Care" });
+  const care = tabs.getByRole("tab", { name: "Care" });
   await expect(care).toBeFocused();
   await expect(care).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Care" })).toBeVisible();
+  await expect(tabs.getByRole("tabpanel", { name: "Care" })).toBeVisible();
 
-  const email = page.getByRole("textbox", { name: "Email for the news from the bench" });
-  await email.fill("noor@example.com");
-  await page.getByRole("button", { name: "Pin the ticket" }).click();
-  await expect(email).toHaveAttribute("aria-invalid", "false");
-  await expect(page.getByText("Pinned. We write to you when it is on the bench.")).toBeVisible();
+  const ledger = example(page, "table");
+  const shades = () => ledger.locator("tbody td:nth-child(2)").allTextContents();
+  await ledger.getByRole("button", { name: "Shade" }).click();
+  expect(await shades()).toEqual(["Cone", "Dome", "Globe"]);
+  await ledger.getByRole("button", { name: "Shade" }).click();
+  expect(await shades()).toEqual(["Globe", "Dome", "Cone"]);
+  await expect(ledger.locator("th:nth-child(2)")).toHaveAttribute("aria-sort", "descending");
 
-  await email.fill("noor");
-  await page.getByRole("button", { name: "Pin the ticket" }).click();
-  await expect(email).toHaveAttribute("aria-invalid", "true");
-  await expect(email).toBeFocused();
+  const opener = example(page, "dialog").getByRole("button", { name: "Open it over the page" });
+  await opener.click();
+  await expect(example(page, "dialog").locator("dialog:modal")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(example(page, "dialog").locator("dialog")).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  const menu = example(page, "menu").locator("details");
+  await menu.locator("summary").focus();
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toHaveAttribute("open", /.*/);
+  expect(errors).toEqual([]);
 });
 
-// A control already in view takes the focus without a scroll, and no scroll means no rising.
+// A screen an agent composes from the look may let a section rise, and the theme's page has
+// none: one is put under the guide. A control already in view takes the focus without a
+// scroll, and no scroll means no rising.
 test("shows a section that holds the focus before it has risen", async ({ page }) => {
-  const section = page.locator("form.ticket");
+  await page.locator("main").evaluate((main) => main.insertAdjacentHTML("beforeend", '<section data-rise><button type="button">Further</button></section>'));
+  const section = page.locator("section[data-rise]");
   await expect(section).toHaveCSS("opacity", "0");
 
-  await page.getByRole("textbox", { name: "Name under the foot" }).evaluate((field: HTMLElement) => field.focus({ preventScroll: true }));
+  await section.getByRole("button").evaluate((button: HTMLElement) => button.focus({ preventScroll: true }));
   await expect(section).toHaveCSS("opacity", "1");
 });
 
@@ -101,27 +124,43 @@ test("answers the pointer on every control, and shows one that is not to be had"
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
 
+  test.setTimeout(240_000);
   const controls = [
-    ".brand",
-    "nav .link:not([aria-current])",
-    "header .button",
-    "[data-add]",
-    '.segment[aria-pressed="true"]',
-    '.segment[aria-pressed="false"]',
-    ".round",
-    '.swatch[aria-pressed="true"]',
-    '.swatch[aria-pressed="false"]',
-    ".dim",
-    ".select",
-    "[data-email]",
-    ".checkbox",
-    ".switch",
-    '[role="tab"][aria-selected="true"]',
-    '[role="tab"][aria-selected="false"]',
+    ".bar .brand",
+    ".bar .link:not([aria-current])",
+    ".bar .button",
+    ".step-first [data-add]",
+    '.step-first .segment[aria-pressed="true"]',
+    '.step-first .segment[aria-pressed="false"]',
+    ".step-first .round",
+    '.step-first .swatch[aria-pressed="true"]',
+    '.step-first .swatch[aria-pressed="false"]',
+    ".step-first .dim",
+    ...[
+      ["button", ".button-main"],
+      ["link", ".link:not([aria-current])"],
+      ["segmented", '.segment[aria-pressed="false"]'],
+      ["menu", ".menu-item:not(:disabled)"],
+      ["input", ".input"],
+      ["textarea", ".input"],
+      ["search", ".input"],
+      ["select", ".select"],
+      ["checkbox", ".checkbox"],
+      ["radio", ".radio:not(:checked)"],
+      ["switch", ".switch"],
+      ["navigation", ".place:not([aria-current])"],
+      ["tabs", '[role="tab"][aria-selected="false"]'],
+      ["accordion", "summary"],
+      ["list", ".entry"],
+      ["table", ".sort"],
+      ["tooltip", ".round"],
+    ].map(([part, selector]) => `#guide-${part} > .room-stage ${selector}`),
   ];
   const alike: string[] = [];
   for (const selector of controls) {
     const control = page.locator(selector).first();
+    // A press elsewhere has closed the tray.
+    if (selector.includes(".menu-item")) await example(page, "menu").locator("details").evaluate((menu: HTMLDetailsElement) => (menu.open = true));
     await control.scrollIntoViewIfNeeded();
     const take = () => control.screenshot({ animations: "disabled" });
     const differs = async (state: string, rest: Buffer) => (await changed(rest, await take())) < 30 && alike.push(`${selector} ${state}`);
@@ -130,17 +169,18 @@ test("answers the pointer on every control, and shows one that is not to be had"
     const rest = await take();
     const box = (await control.boundingBox())!;
     // The dimmer is taken by its thumb, at 70% of the rail, so that the press leaves the light as it is.
-    await page.mouse.move(box.x + (selector === ".dim" ? 11 + (box.width - 22) * 0.7 : box.width / 2), box.y + box.height / 2);
+    await page.mouse.move(box.x + (selector.endsWith(".dim") ? 14 + (box.width - 28) * 0.7 : box.width / 2), box.y + box.height / 2);
     await differs("pointed at", rest);
     await page.mouse.down();
     await differs("pressed", rest);
     // Let go elsewhere, so that nothing is pressed through: the dimmer where it is, so that it is not dragged.
-    if (selector !== ".dim") await page.mouse.move(0, 0);
+    if (!selector.endsWith(".dim")) await page.mouse.move(0, 0);
     await page.mouse.up();
     await page.keyboard.press("Escape"); // a list a press has opened
     await control.evaluate((element: HTMLElement) => element.blur());
 
-    if (await control.evaluate((element) => element.matches("a"))) continue;
+    // A link, a summary, and a ledger's heading are never disabled.
+    if (await control.evaluate((element) => element.matches("a, summary, .sort"))) continue;
     const before = await take();
     await control.evaluate((element) => element.toggleAttribute("disabled", true));
     await differs("disabled", before);

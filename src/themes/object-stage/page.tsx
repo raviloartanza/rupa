@@ -97,7 +97,7 @@ function Still() {
 export function Page({ guide }: { guide?: ReactNode }) {
   return (
     <div>
-      <header className="bar" data-part="navigation">
+      <header className="bar">
         <a className="brand" href="#top" data-brand="">
           Holm &amp; Ash
         </a>
@@ -137,7 +137,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
                 <div className="row">
                   <label className="dimmer">
                     <span>Light</span>
-                    <input className="dim" data-part="input" data-dimmer="" type="range" min="0" max="100" step="1" defaultValue="70" />
+                    <input className="dim" data-part="slider" data-dimmer="" type="range" min="0" max="100" step="1" defaultValue="70" />
                     <output data-shown="">70%</output>
                   </label>
                   <div className="group segments levels" role="group" aria-label="Light presets">
@@ -194,176 +194,22 @@ export function Page({ guide }: { guide?: ReactNode }) {
               <p>The inside is white, so the metal stays quiet and the table stays bright.</p>
             </div>
           </section>
-          <section className="step" aria-labelledby="t-apart">
+          <section className="step" id="bench" aria-labelledby="t-apart">
             <div className="say">
               <h2 id="t-apart">Six parts, no glue.</h2>
               <p>Shade, lamp, holder, stem, dial, and foot come off with the key in the box, and can be had again.</p>
             </div>
           </section>
-          <section className="step" aria-labelledby="t-whole">
+          <section className="step" id="order" aria-labelledby="t-whole">
             <div className="say">
               <h2 id="t-whole">Made one at a time.</h2>
               <p>Three weeks from your order to your table.</p>
-              <a className="button button-main" data-part="button" href="#order">
+              <a className="button button-main" data-part="button" href="#top">
                 Order yours
               </a>
             </div>
           </section>
         </div>
-
-        <section className="band" id="bench" aria-labelledby="t-shades">
-          <header className="head" data-rise="">
-            <h2 id="t-shades">Three shades, one foot</h2>
-            <p>Change the shade any evening. They share the same holder.</p>
-          </header>
-          <div className="cards">
-            <article className="card" data-part="card" data-rise="">
-              <h3>Dome</h3>
-              <p>Spun from one disc of brass. Throws the light down, onto the page you are reading.</p>
-              <a className="link" data-part="link" href="#top" data-show="dome">
-                Light the dome
-              </a>
-            </article>
-            <article className="card" data-part="card" data-rise="">
-              <h3>Globe</h3>
-              <p>Mouth-blown opal. The whole room gets an even, soft share.</p>
-              <a className="link" data-part="link" href="#top" data-show="globe">
-                Light the globe
-              </a>
-            </article>
-            <article className="card" data-part="card" data-rise="">
-              <h3>Cone</h3>
-              <p>Deep and narrow, in the same brass: a tight pool for the work in your hands.</p>
-              <a className="link" data-part="link" href="#top" data-show="cone">
-                Light the cone
-              </a>
-            </article>
-          </div>
-
-          <div className="pair">
-            <div className="tabs" data-part="tabs" data-rise="">
-              <div role="tablist" aria-label="About the lamp">
-                <button type="button" role="tab" id="tab-make" aria-selected="true" aria-controls="panel-make">
-                  Measures
-                </button>
-                <button type="button" role="tab" id="tab-care" aria-selected="false" aria-controls="panel-care" tabIndex={-1}>
-                  Care
-                </button>
-                <button type="button" role="tab" id="tab-send" aria-selected="false" aria-controls="panel-send" tabIndex={-1}>
-                  Sending
-                </button>
-              </div>
-              <div role="tabpanel" id="panel-make" aria-labelledby="tab-make">
-                <dl className="measures">
-                  <div>
-                    <dt>Height</dt>
-                    <dd>46 cm</dd>
-                  </div>
-                  <div>
-                    <dt>Foot</dt>
-                    <dd>19 cm across</dd>
-                  </div>
-                  <div>
-                    <dt>Weight</dt>
-                    <dd>3.8 kg</dd>
-                  </div>
-                </dl>
-              </div>
-              <div role="tabpanel" id="panel-care" aria-labelledby="tab-care" hidden>
-                <p>Wipe the brass with a dry cloth. It darkens where you touch it, and that is meant to happen.</p>
-              </div>
-              <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
-                <p>Packed in wool felt and card. Sent within Europe at no charge.</p>
-              </div>
-            </div>
-
-            <div className="work" data-rise="">
-              <h3>On the bench this week</h3>
-              <ul className="list" data-part="list">
-                <li data-status="positive">
-                  <span>No. 212, spun and polished</span>
-                  <span className="status">Done</span>
-                </li>
-                <li data-status="caution">
-                  <span>No. 213, enamel in the kiln</span>
-                  <span className="status">Firing</span>
-                </li>
-                <li data-status="danger">
-                  <span>No. 214, cord not yet here</span>
-                  <span className="status">Held</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section className="band" id="order" aria-labelledby="t-order">
-          <header className="head" data-rise="">
-            <h2 id="t-order">Your order ticket</h2>
-            <p>It goes on the nail above the bench and stays with your lamp until it leaves.</p>
-          </header>
-          <form className="ticket" data-rise="" noValidate>
-            <label className="field">
-              <span>Name under the foot</span>
-              <input className="input" data-part="input" type="text" name="engraving" defaultValue="For Noor" autoComplete="off" />
-            </label>
-            <label className="field">
-              <span>Email for the news from the bench</span>
-              <input className="input" data-part="input" data-email="" type="email" name="email" defaultValue="noor" aria-invalid="true" aria-describedby="email-error" autoComplete="off" />
-              <span className="error" id="email-error">
-                Write an address such as name@example.com.
-              </span>
-            </label>
-            <label className="field">
-              <span>Ticket number</span>
-              <input className="input" data-part="input" type="text" name="ticket" defaultValue="215" disabled />
-            </label>
-            <label className="field">
-              <span>Cord length</span>
-              <select className="select" data-part="select" name="cord" defaultValue="2">
-                <option value="1">1.2 m</option>
-                <option value="2">2 m</option>
-                <option value="3">3.5 m</option>
-              </select>
-            </label>
-            <label className="check">
-              <input className="checkbox" data-part="checkbox" type="checkbox" name="sample" defaultChecked />
-              <span>Send a small piece of the finish first</span>
-            </label>
-            <label className="check">
-              <input className="switch" data-part="switch" type="checkbox" role="switch" name="news" defaultChecked />
-              <span>Tell me when it is on the bench</span>
-            </label>
-            <div className="actions">
-              <button type="button" className="button button-main" data-part="button" data-send="">
-                Pin the ticket
-              </button>
-              <button type="button" className="button" data-part="button" disabled>
-                Print it
-              </button>
-            </div>
-          </form>
-
-          <div className="messages" data-rise="">
-            <p className="message" data-part="message" data-status="positive" role="status" data-said="Pinned. We write to you when it is on the bench.">
-              Your sample of brushed brass left on Tuesday.
-            </p>
-            <p className="message" data-part="message" data-status="caution">
-              Globe shades take one more week while the glassworks is closed.
-            </p>
-            <p className="message" data-part="message" data-status="danger">
-              The card for ticket 209 was declined.
-            </p>
-          </div>
-
-          <div className="empty" data-part="empty" data-rise="">
-            <h3>No lamps saved yet</h3>
-            <p>Save one you like and it waits here, with its finish and its shade.</p>
-            <a className="button" data-part="button" href="#top">
-              Make one up
-            </a>
-          </div>
-        </section>
 
         {guide}
       </main>
