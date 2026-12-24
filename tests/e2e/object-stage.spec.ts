@@ -726,3 +726,38 @@ test("lets the still go before its clock is held", async ({ page }) => {
   await page.evaluate(() => window.rupaClock!.seek(0));
   await expect(page.locator(".still")).toBeHidden();
 });
+
+// Multisampling averages before tone mapping: left so, one very bright sample takes its pixel
+// and the edge of what shines steps.
+test("smooths the edges of what shines as far as those of what does not", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the size is set here");
+  test.setTimeout(240_000);
+  await withGraphics(page);
+  await page.addInitScript(() => void (window.rupaHeld = true));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto("/frame/object-stage");
+  await page.waitForFunction(() => window.rupaClock, undefined, { timeout: 180_000 });
+  // The dial, whose face is rimmed with light far past white.
+  await page.locator("[data-story] > section").nth(1).evaluate((step) => scrollTo(0, step.getBoundingClientRect().top + scrollY));
+  // Read in the task that drew it: after that the drawing is gone.
+  const drawn = await page.evaluate(() => {
+    window.rupaClock!.seek(0.001);
+    return document.querySelector<HTMLCanvasElement>("[data-scene] canvas")!.toDataURL();
+  });
+  const { data, info: size } = await sharp(Buffer.from(drawn.split(",")[1], "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const light = (at: number) => 0.2126 * data[at * 3] + 0.7152 * data[at * 3 + 1] + 0.0722 * data[at * 3 + 2];
+  let part = 0, bright = 0;
+  for (let at = 2; at < size.width * size.height - 2; at++) {
+    const value = light(at), before = light(at - 1), after = light(at + 1);
+    const low = Math.min(before, after), high = Math.max(before, after);
+    // A pixel part-way across a strong edge, with flat ground on both sides.
+    if (high - low < 90 || value < low + 4 || value > high - 4) continue;
+    if (Math.abs(light(at - 2) - before) > 12 || Math.abs(light(at + 2) - after) > 12) continue;
+    part++;
+    if (value > low + 0.8 * (high - low)) bright++;
+  }
+  // Smoothed evenly, such pixels lie all the way across: a fifth of them near the bright side.
+  expect(part).toBeGreaterThan(100);
+  expect(bright / part).toBeLessThan(0.33);
+});

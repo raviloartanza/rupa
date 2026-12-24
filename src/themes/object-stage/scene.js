@@ -1,22 +1,17 @@
-// The container's data-level (0 to 100), -shade, -finish, and -turn (radians) say what to show. Scroll moves the camera
-// between STATIONS; a drag turns the lamp.
+// The container's data-level (0 to 100), -shade, -finish, and -turn (radians) say what to show; scroll moves between
+// STATIONS, a drag turns the lamp.
 import * as THREE from "three/webgpu";
-import { atan, emissive, float, lights, materialColor, mix as blend, mrt, mx_noise_float, mx_worley_noise_float, normalLocal, normalMap, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { atan, emissive, float, lights, materialColor, mrt, mx_noise_float, mx_worley_noise_float, normalLocal, normalMap, normalView, output, pass, positionLocal, positionViewDirection, positionWorld, saturation, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 
-export const files = {
-	"bench-colour.webp": "the worn wood of the bench", "bench-normal.webp": "its grain and scratches", "plaster-colour.webp": "the wall behind",
-};
-export const tokenNames = [
-	"color-ground", "color-ink", "color-accent",
-	"object-stage-metal", "object-stage-stone", "object-stage-wood", "object-stage-wall", "object-stage-glass",
-];
+export const files = { "bench-colour.webp": "the worn wood of the bench", "bench-normal.webp": "its grain and scratches", "plaster-colour.webp": "the wall behind" };
+export const tokenNames = ["color-ground", "color-ink", "color-accent", "object-stage-metal", "object-stage-stone", "object-stage-wood", "object-stage-wall", "object-stage-glass"];
 
 const LOOP = 8, HOME = -0.42; // seconds a loop; the unturned angle
 const JOINT = [1.55, 3.38, 0], BULB = [1.55, 2.72, 0], LEAN = 0.27; // of the head
-// Each finish of the metal: [colour left, roughness, brushed grain, lacquer, relief].
+// Finishes: [colour left, roughness, grain, lacquer, relief].
 const FINISHES = { brushed: [1, 0.42, 0.7, 0.4, 1], polished: [1, 0.12, 0.01, 1, 0.1], blackened: [0.035, 0.52, 0.3, 0.16, 0.7] };
-// How far each part rises when drawn apart.
+// Each part's rise, drawn apart.
 const PULLED = { weight: 0.62, collar: 1.05, stem: 1.5, socket: 0.7, bulb: -0.95 };
 const SHADES = {
 	dome: [[1.12, 2.47], [1.105, 2.64], [0.99, 2.85], [0.8, 3.04], [0.52, 3.2], [0.26, 3.27], [0.2, 3.36], [0.13, 3.38]],
@@ -33,7 +28,7 @@ const STATIONS = [
 	WHOLE,
 ];
 
-const GLOW = 1; // the layer of what glows, and of what can stand before it
+const GLOW = 1; // layer of what glows or can hide it
 const { clamp, lerp: mix, smoothstep } = THREE.MathUtils, fade = (from, to, x) => smoothstep(x, from, to);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -109,6 +104,8 @@ export function stage(textures, { lite = false } = {}) {
 	const [wood, grain, plaster] = textures, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.2, 60);
 	const glow = uniform(new THREE.Color()), facing = positionViewDirection.dot(normalView).saturate();
 	const standard = (parameters) => new THREE.MeshStandardNodeMaterial(parameters);
+	// See-through: premultiplied colour over the weighed picture, weight kept; alpha 0 adds.
+	const over = { mrtNode: mrt({ output }), blending: THREE.CustomBlending, blendSrc: THREE.DstAlphaFactor };
 	const coated = (parameters, more) => (lite ? standard(parameters) : new THREE.MeshPhysicalNodeMaterial({ ...parameters, ...more }));
 	const streaks = painted(4, 512, (g) => {
 		g.fillStyle = "white"; g.fillRect(0, 0, 4, 512); g.fillStyle = "black";
@@ -124,18 +121,15 @@ export function stage(textures, { lite = false } = {}) {
 		trim: coated({ metalness: 1, roughness: lite ? 0.26 : 0.32 }, { clearcoat: 0.5, clearcoatRoughness: 0.15 }),
 		knob: standard({ metalness: 1, roughness: 0.3 }), steel: standard({ metalness: 1, roughness: 0.45 }),
 		face: coated({ metalness: 1 }, { anisotropy: 0.6 }),
-		bench: standard({ roughness: 0.78 }),
-		block: standard({ roughness: 0.6 }),
-		wall: standard({ roughness: 0.95 }),
-		stone: standard({}),
+		bench: standard({ roughness: 0.78 }), block: standard({ roughness: 0.6 }), wall: standard({ roughness: 0.95 }), stone: standard({}),
 		enamel: standard({ roughness: 0.22, side: THREE.DoubleSide }), mark: standard({ roughness: 0.22 }),
 		cord: standard({ roughness: 0.75 }), paper: standard({ map: drawing, roughness: 0.86 }),
 		opal: standard({ roughness: 0.18 }),
-		glass: standard({ roughness: 0.03, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-		wire: standard({ roughness: 1 }), shadow: new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: "black" }),
+		glass: standard({ roughness: 0.03, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, ...over }),
+		wire: standard({ roughness: 1 }),
 	};
 	travertine(materials.stone); brushed(materials.face);
-	// Soft for free: each step of bias reads a half-size copy.
+	// Soft for free: each bias step reads a half-size copy.
 	const far = positionWorld.z.negate().smoothstep(0.3, 3), soft = (map, by) => texture(map).bias(by);
 	materials.bench.colorNode = saturation(soft(wood, far.mul(3)).rgb.mul(materialColor), 0.66);
 	materials.bench.normalNode = normalMap(soft(grain, far.mul(3)));
@@ -194,8 +188,8 @@ export function stage(textures, { lite = false } = {}) {
 
 	sheet(40, 22, materials.bench, [0, 0, 6.6]); put(mesh(new THREE.PlaneGeometry(40, 18), materials.wall), [0, 8, -4.4]);
 	// Contact shadows: [x, z, half width, half depth, dark].
-	materials.shadow.opacityNode = [[0, 0, 1.3, 1.3, 0.8], [-3, -0.75, 0.95, 0.65, 0.8], [-3.8, -0.05, 0.55, 0.55, 0.8], [2.1, 1.48, 0.32, 0.32, 0.7], [2.5, 1.15, 0.32, 0.32, 0.7], [-1.7, 1.95, 0.95, 0.14, 0.5]].reduce((sum, [x, z, w, d, dark]) => blend(sum, 1, positionWorld.xz.sub(vec2(x, z)).div(vec2(w, d)).length().remapClamp(0.35, 1, dark, 0)), float(0));
-	sheet(12, 7, materials.shadow, [0, 0.004, -0.5]).castShadow = false; sheet(2.9, 2.1, materials.paper, [-1.75, 0.012, 1.15], 0.32);
+	materials.bench.outputNode = vec4(output.rgb.mul([[0, 0, 1.3, 1.3, 0.8], [-3, -0.75, 0.95, 0.65, 0.8], [-3.8, -0.05, 0.55, 0.55, 0.8], [2.1, 1.48, 0.32, 0.32, 0.7], [2.5, 1.15, 0.32, 0.32, 0.7], [-1.7, 1.95, 0.95, 0.14, 0.5]].reduce((all, [x, z, w, d, dark]) => all.mul(positionWorld.xz.sub(vec2(x, z)).div(vec2(w, d)).length().remapClamp(0.35, 1, 1 - dark, 1)), float(1))), 1);
+	sheet(2.9, 2.1, materials.paper, [-1.75, 0.012, 1.15], 0.32);
 	const pencil = group(scene, [-1.7, 0.07, 1.95]); pencil.rotation.y = 0.5;
 	for (const [piece, along] of [[rod(0.055, 0.055, 1.7, block, 6), 0], [rod(0.006, 0.055, 0.2, block, 6), -0.95], [rod(0.058, 0.058, 0.13, trim), 0.9]]) put(piece, [along, 0, 0], lying, pencil);
 	put(slab(1.15, 0.62, 0.44, block, 0.035), [-3, 0.035, -0.75], [0, 0.42, 0]); put(slab(0.55, 0.55, 0.26, block, 0.03), [-3.8, 0.03, -0.05], [0, -0.2, 0]);
@@ -213,8 +207,8 @@ export function stage(textures, { lite = false } = {}) {
 	Object.assign(environment, { mapping: THREE.EquirectangularReflectionMapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
 	scene.environment = environment;
 	if (lite) {
-		const halo = new THREE.SpriteNodeMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-		halo.colorNode = glow.mul(uv().distance(0.5).mul(2).oneMinus().saturate().pow(2.2).mul(0.5));
+		const halo = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, ...over });
+		halo.colorNode = vec4(glow.mul(uv().distance(0.5).mul(2).oneMinus().saturate().pow(2.2).mul(0.5)), 0);
 		put(new THREE.Sprite(halo), up(...BULB), undefined, head).scale.setScalar(1.3);
 	}
 	lamp.traverse((node) => node.layers.enable(GLOW));
@@ -239,32 +233,37 @@ export function light(set) {
 	};
 }
 
-// Large screens: the lamp's glow drawn apart.
-function passes(renderer, set) {
-	const { scene, camera } = set, picture = pass(scene, camera, { samples: 4 });
-	const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
-	emitting.setLayers(Object.assign(new THREE.Layers(), { mask: 1 << GLOW }));
-	const halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
-	// At a quarter each blur is a size up, so the weights move down one.
-	halo.setResolutionScale(0.25); halo.bloomTintColors.forEach((tint, i) => tint.setScalar([2, 1, 1, 1, 0][i]));
-	const pipeline = new THREE.RenderPipeline(renderer, vec4(picture.getTextureNode().rgb.add(halo.rgb), 1));
+// The picture, and on a large screen the glow apart. A bright sample weighs less (in alpha, divided out), else
+// before tone mapping it takes its pixel: edges step.
+function passes(renderer, set, lite) {
+	const { scene, camera } = set, weight = output.r.max(output.g).max(output.b).mul(2).sub(1).max(1).reciprocal();
+	const picture = pass(scene, camera, { samples: 4 }).setMRT(mrt({ output: vec4(output.rgb.mul(weight), weight) }));
+	const drawn = picture.getTextureNode(), sampled = [picture];
+	let colour = drawn.rgb.div(drawn.a), emitting, halo;
+	if (!lite) {
+		emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
+		emitting.setLayers(Object.assign(new THREE.Layers(), { mask: 1 << GLOW }));
+		halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
+		// At a quarter each blur is a size up, so the weights move down one.
+		halo.setResolutionScale(0.25); halo.bloomTintColors.forEach((tint, i) => tint.setScalar([2, 1, 1, 1, 0][i]));
+		colour = colour.add(halo.rgb); sampled.unshift(emitting);
+	}
+	const pipeline = new THREE.RenderPipeline(renderer, vec4(colour, 1));
 	return {
 		pipeline,
-		async compile() {
-			await picture.compileAsync(renderer); camera.layers.set(GLOW); await emitting.compileAsync(renderer); camera.layers.set(0);
-		},
+		async compile() { for (const each of sampled) { camera.layers.set(each === picture ? 0 : GLOW); await each.compileAsync(renderer); } },
 		sample(samples) {
-			for (const { options, renderTarget } of [picture, emitting])
+			for (const { options, renderTarget } of sampled)
 				if (renderTarget.samples !== samples) { options.samples = renderTarget.samples = samples; renderTarget.dispose(); }
 		},
-		dispose: () => [pipeline, picture, emitting, halo].forEach((each) => each.dispose()),
+		dispose: () => [pipeline, ...sampled, halo].forEach((each) => each?.dispose()),
 	};
 }
 
 // `steps`: taken in order when frames are slow, and undone.
 export async function mount(container, tokens, options = {}) {
 	const folder = (options.files ?? "files").replace(/\/?$/, "/");
-	const lite = window.matchMedia("(max-width: 767px)").matches, renderer = new THREE.WebGPURenderer({ antialias: lite, powerPreference: "high-performance" });
+	const lite = window.matchMedia("(max-width: 767px)").matches, renderer = new THREE.WebGPURenderer({ alpha: false, powerPreference: "high-performance" }); // bare ground weighs too
 	await renderer.init();
 	Object.assign(renderer, { toneMapping: THREE.NeutralToneMapping, dithering: true, frameAutoUpdate: false });
 	Object.assign(renderer.shadowMap, { enabled: true, type: THREE.VSMShadowMap });
@@ -277,7 +276,7 @@ export async function mount(container, tokens, options = {}) {
 		}),
 	);
 	const set = stage(textures, { lite }), relight = light(set); relight(tokens);
-	const { scene, camera, materials, lamp, head, parts, shades, spot, inner } = set, film = lite ? null : passes(renderer, set);
+	const { scene, camera, materials, lamp, head, parts, shades, spot, inner } = set, film = passes(renderer, set, lite);
 
 	const quality = { scale: 1, detail: 1, samples: 4 };
 	let width = 1, height = 1, time = 0, frame = 0, began, shadowed, sought;
@@ -342,8 +341,7 @@ export async function mount(container, tokens, options = {}) {
 		camera.setViewOffset(width, height, (0.5 - seenX - aside) * width, (0.5 - seenY) * height, width, height);
 		camera.updateMatrixWorld(); renderer.updateFrame(step);
 		if (!shown) return;
-		if (film) film.pipeline.render();
-		else renderer.render(scene, camera);
+		film.pipeline.render();
 		wait(at);
 	};
 
@@ -369,9 +367,9 @@ export async function mount(container, tokens, options = {}) {
 
 	renderer.domElement.ariaHidden = "true"; size();
 	for (const map of textures) { renderer.initTexture(map); await nextFrame(); }
-	// Only what the camera sees compiles ahead, so place it first.
+	// Only what is seen compiles ahead: place the camera first.
 	draw(time, false); for (const shape of Object.values(shades)) { shape.visible = true; shape.scale.setScalar(1); }
-	await (film ? film.compile() : renderer.compileAsync(scene, camera));
+	await film.compile();
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);
 
 	const stop = () => (cancelAnimationFrame(frame), (frame = 0), (began = undefined));
@@ -386,13 +384,10 @@ export async function mount(container, tokens, options = {}) {
 			mapSize.setScalar(points); Object.assign(spot.shadow, { radius: (lite ? 5 : 9) * quality.detail, blurSamples: (lite ? 8 : 16) * quality.detail });
 			shadowed = "";
 		}
-		film?.sample(quality.samples); again();
+		film.sample(quality.samples); again();
 	};
-	const give = (change) => {
-		let before;
-		return { take: () => apply(change, (before = { ...quality })), undo: () => apply(before) };
-	};
-	const steps = [give({ detail: 0.5 }), ratio() * 0.8 > 1 && give({ scale: 0.8 }), ratio() > 1 && give({ scale: 0 }), film && give({ samples: 0 })].filter((step) => !!step);
+	const give = (change, before) => ({ take: () => apply(change, (before = { ...quality })), undo: () => apply(before) });
+	const steps = [give({ detail: 0.5 }), ratio() * 0.8 > 1 && give({ scale: 0.8 }), ratio() > 1 && give({ scale: 0 }), !lite && give({ samples: 0 })].filter((step) => !!step);
 
 	return {
 		steps,
@@ -406,7 +401,7 @@ export async function mount(container, tokens, options = {}) {
 				for (const map of ["map", "bumpMap"]) node.material?.[map]?.dispose();
 				node.geometry?.dispose(); node.material?.dispose();
 			});
-			[...textures, set.environment, spot, film, renderer].forEach((each) => each?.dispose());
+			[...textures, set.environment, spot, film, renderer].forEach((each) => each.dispose());
 			renderer.domElement.remove();
 		},
 	};
