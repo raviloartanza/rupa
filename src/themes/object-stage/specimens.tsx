@@ -590,7 +590,7 @@ export const specimens: Specimens = {
           <p className="card-title">Cone</p>
           <p>Deep and narrow.</p>
           <a className="link" href="#guide-card" data-state={state === "focus" ? "focus" : undefined}>
-            Light it
+            See the cone
           </a>
         </article>
       ),
