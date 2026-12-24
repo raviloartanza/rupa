@@ -655,6 +655,7 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   border-radius: 999px;
   color: var(--color-ink-soft);
   cursor: pointer;
+  transition: color var(--transition-duration-small);
 }
 .arrange input {
   position: absolute;
@@ -675,6 +676,17 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   border-color: var(--color-ink);
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   color: var(--color-ink);
+}
+/* Its fill is the mark's once that is laid, which travels (shell.css). */
+@media (forced-colors: none) {
+  .arrange[data-marked] label:has(:checked) {
+    border-color: transparent;
+    background: transparent;
+  }
+}
+.arrange .choice-mark {
+  box-shadow: none;
+  border: 1.5px solid var(--color-ink);
 }
 .arrange label:has(:disabled) {
   opacity: 0.45;

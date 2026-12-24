@@ -1,7 +1,9 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useRef } from "react";
 import { MODES } from "./mode";
+import { useMark } from "./use-mark";
 import { setMode, useMode } from "./use-mode";
 
 const LOOKS = { light: ["Light", Sun], dark: ["Dark", Moon], system: ["System", Monitor] } as const;
@@ -9,9 +11,12 @@ const LOOKS = { light: ["Light", Sun], dark: ["Dark", Moon], system: ["System", 
 /** The three modes, one of them on. Radios, so that the arrow keys move between them. */
 export function ModeSwitch() {
   const mode = useMode();
+  const group = useRef<HTMLFieldSetElement>(null);
+  useMark(group, "label:has(:checked)");
   return (
-    <fieldset className="inline-flex rounded-full border border-line bg-raised p-0.5">
+    <fieldset ref={group} className="inline-flex rounded-full border border-line bg-raised p-0.5">
       <legend className="sr-only">Mode</legend>
+      <i className="choice-mark mode-mark" aria-hidden="true" />
       {MODES.map((value) => {
         const [name, Icon] = LOOKS[value];
         return (

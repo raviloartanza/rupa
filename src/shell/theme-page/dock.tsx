@@ -5,9 +5,10 @@
 // Hidden, it draws itself into one round button.
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Component, Copy, Ellipsis, FileDown, Link2, Monitor, Pause, Play, RotateCcw, Smartphone } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { paletteById } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
+import { useMark } from "../use-mark";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
 import { Popover } from "./popover";
@@ -51,6 +52,8 @@ const VIEWS = { desktop: ["Desktop", Monitor], mobile: ["Mobile", Smartphone] } 
 
 export function Dock({ theme, served, ready, look, isDefault, phone, view, paused, guide, atGuide, hidden, copying, ...on }: Props) {
   const dock = useCapsule(hidden, served, ready);
+  const views = useRef<HTMLFieldSetElement>(null);
+  useMark(views, "label:has(:checked)");
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;
@@ -117,8 +120,9 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
             <>
               <i className="row-break" aria-hidden="true" />
               <i className="divide divide-wide" aria-hidden="true" />
-              <fieldset className="part views" style={at(3)}>
+              <fieldset ref={views} className="part views" style={at(3)}>
                 <legend className="sr-only">View</legend>
+                <i className="choice-mark" aria-hidden="true" />
                 {(Object.keys(VIEWS) as View[]).map((value) => {
                   const [name, Icon] = VIEWS[value];
                   return (

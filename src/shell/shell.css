@@ -38,6 +38,43 @@
   display: none;
 }
 
+/* The mark of a choice (motion/mark.ts): it lies under what is chosen and travels to the new
+   choice. Until it is laid, and where colours are forced, what is chosen wears its own. */
+/* The mode's labels are Tailwind's, which the fill of a laid mark is taken from here. */
+@media (forced-colors: none) {
+  fieldset[data-marked] > .mode-mark ~ label:has(:checked) {
+    border-color: transparent;
+    background: transparent;
+  }
+}
+.choice-mark.mode-mark {
+  box-shadow: none;
+  border: 1.5px solid var(--color-ink);
+}
+.choice-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  display: none;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+/* Always, not only once it is laid: the choice is measured from its group. */
+:has(> .choice-mark) {
+  position: relative;
+  isolation: isolate;
+}
+@media (forced-colors: none) {
+  [data-marked] > .choice-mark {
+    display: block;
+  }
+}
+
 /* The lights of the room turn up or down (DESIGN.md, Effects). */
 ::view-transition-old(root),
 ::view-transition-new(root) {

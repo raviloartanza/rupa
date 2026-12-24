@@ -10,6 +10,7 @@ import { morphPopover } from "../../motion/morph";
 import { CONTACT_URL, REPOSITORY_URL } from "../../site";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
+import { useMark } from "../use-mark";
 import { useMode } from "../use-mode";
 import type { Arrangement } from "./arrangement";
 import type { Breath } from "./breath";
@@ -84,6 +85,8 @@ export function Navbar({
   const bar = useRef<HTMLElement>(null);
   const small = useRef<HTMLButtonElement>(null);
   const full = useRef<HTMLDivElement>(null);
+  const arrange = useRef<HTMLFieldSetElement>(null);
+  useMark(arrange, "label:has(:checked)");
   const menus = useRef(new Set<string>());
   const mode = useMode();
   const ModeIcon = MODE_ICONS[mode];
@@ -229,8 +232,9 @@ export function Navbar({
                 <Dices size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span className="wide">Pick for me</span>
               </button>
-              <fieldset className="arrange">
+              <fieldset ref={arrange} className="arrange">
                 <legend className="sr-only">Arrangement</legend>
+                <i className="choice-mark" aria-hidden="true" />
                 {(
                   [
                     ["canvas", "Canvas", Orbit],

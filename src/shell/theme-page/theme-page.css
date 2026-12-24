@@ -264,6 +264,13 @@
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
+/* In a group their fill is the mark's once that is laid, which travels (shell.css). */
+@media (forced-colors: none) {
+  [data-marked] > :is(.view:has(:checked), .disc:has(:checked), .disc-own[data-on]) {
+    background: transparent;
+    box-shadow: none;
+  }
+}
 /* Forced colours take the fill and the shadow away: what is chosen keeps a border, which the
    ring of the keyboard, an outline, does not cover. */
 @media (forced-colors: active) {
@@ -525,6 +532,15 @@
 .pair:has(:checked) {
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+@media (forced-colors: none) {
+  .pairs[data-marked] > .pair:has(:checked) {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+.pairs > .choice-mark {
+  border-radius: var(--radius-panel);
 }
 .pair-name {
   overflow: hidden;

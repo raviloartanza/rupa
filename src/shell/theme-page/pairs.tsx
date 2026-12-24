@@ -1,12 +1,16 @@
 "use client";
 
 // The five pairs of typefaces: the theme's name set in each, and both faces named.
+import { useRef } from "react";
 import { pairById } from "../../engine/resolve";
 import type { Look, Theme } from "../../engine/types";
+import { useMark } from "../use-mark";
 import { Popover } from "./popover";
 
 export function Pairs({ theme, look, onChoose }: { theme: Theme; look: Look; onChoose: (pair: string) => void }) {
   const chosen = pairById(theme, look.pair);
+  const group = useRef<HTMLFieldSetElement>(null);
+  useMark(group, ":scope > label:has(:checked)");
   return (
     <>
       <button type="button" className="quiet pair-button" popoverTarget="pairs" aria-label={`Type: ${chosen.name}`} data-tip={`Type: ${chosen.name}`}>
@@ -15,8 +19,9 @@ export function Pairs({ theme, look, onChoose }: { theme: Theme; look: Look; onC
         </span>
       </button>
       <Popover id="pairs" label="Typefaces" width={320}>
-        <fieldset className="pairs">
+        <fieldset ref={group} className="pairs">
           <legend className="sr-only">Typefaces</legend>
+          <i className="choice-mark" aria-hidden="true" />
           {theme.pairs.map((pair) => {
             const faces = pair.heading === pair.text ? pair.heading : `${pair.heading} and ${pair.text}`;
             return (

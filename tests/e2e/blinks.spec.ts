@@ -148,3 +148,40 @@ test.describe("sheets of the dock", () => {
     await expect.poll(() => sheet.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
   });
 });
+
+test.describe("the mark of a choice", () => {
+  const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
+  const travels = async (page: Page, mark: Locator, from: Locator, to: Locator, press: () => Promise<unknown>) => {
+    const was = (await from.boundingBox())!;
+    await slow(page);
+    await press();
+    await moving(mark);
+    near(await shapeAt(mark, 0), was);
+    near(await shapeAt(mark, END), (await to.boundingBox())!);
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/themes/fixture");
+    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+  });
+
+  test("travels from palette to palette", async ({ page }) => {
+    if (page.viewportSize()!.width < 600) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+    const discs = page.locator(".palettes .disc");
+    await expect(page.locator(".palettes > .choice-mark")).toBeVisible();
+    await travels(page, page.locator(".palettes > .choice-mark"), discs.nth(0), discs.nth(1), () => discs.nth(1).locator("input").check());
+  });
+
+  test("travels from view to view", async ({ page }) => {
+    test.skip(page.viewportSize()!.width < 600, "a phone has one view");
+    const views = page.locator(".views .view");
+    await travels(page, page.locator(".views > .choice-mark"), views.nth(0), views.nth(1), () => views.nth(1).locator("input").check());
+  });
+
+  test("travels from pair to pair", async ({ page }) => {
+    await dock(page).getByRole("button", { name: /^Type/ }).click();
+    const pairs = page.locator("#pairs .pair");
+    await restingBox(page.locator("#pairs"));
+    await travels(page, page.locator(".pairs > .choice-mark"), pairs.nth(0), pairs.nth(1), () => pairs.nth(1).locator("input").check());
+  });
+});
