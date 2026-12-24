@@ -117,6 +117,8 @@ export function designDocument(pattern: Pattern, resolved: Tokens): string {
             "### Starting it",
             shared.start,
             code("js", pattern.start),
+            "### The still",
+            shared.still,
             ...(files.length ? ["### Files", table(pattern.slug, files)] : []),
           ),
         ]

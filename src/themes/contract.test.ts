@@ -269,6 +269,12 @@ describe.each(all)("$name", (theme) => {
     expect(Object.keys(its)).toEqual(expect.arrayContaining(["startScene", "readTokens", "thisDevice", "createJudge"]));
   });
 
+  it("lays a scene's still over its place, as a picture or, where none can be taken, without one", () => {
+    if (!scene) return;
+    expect(recipes).toMatch(/\.still img\s*\{[^}]*object-fit:\s*cover/);
+    expect(recipes).toMatch(/\.still:empty\s*\{[^}]*background/);
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);
@@ -396,7 +402,7 @@ describe.each(all)("$name", (theme) => {
     const names = namesOf(markup);
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
-    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", start: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
+    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", start: "", still: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
     const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);

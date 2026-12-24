@@ -24,6 +24,7 @@ const pattern: Pattern = {
     motion: "How the script runs.",
     scene: "How the scene runs.",
     start: "How the scene is started.",
+    still: "How the still is photographed.",
     techniques: "What every realistic scene does.",
     build: "Build in this order.",
     checks: ["Is this a shared check?"],
@@ -57,6 +58,11 @@ describe("the design document", () => {
   it("gives the code that starts a scene after the scene's own, and only with a scene", () => {
     expect(at(text, pattern.start)).toBeGreaterThan(at(text, pattern.scene));
     expect(designDocument({ ...pattern, scene: "" }, tokens)).not.toContain(pattern.start);
+  });
+
+  it("says how the still is made after it says how the scene starts, and only with a scene", () => {
+    expect(at(text, "How the still is photographed.")).toBeGreaterThan(at(text, pattern.start));
+    expect(designDocument({ ...pattern, scene: "" }, tokens)).not.toContain("How the still is photographed.");
   });
 
   it("starts with front matter that states the look's values", () => {

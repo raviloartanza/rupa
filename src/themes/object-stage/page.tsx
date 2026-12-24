@@ -36,14 +36,16 @@ function Glow({ id, stops }: { id: string; stops: [number, string, number][] }) 
 }
 
 /** The picture that stands before the scene is drawn, and where none can be. */
-const SHADE_SHOWN = `[data-still-shade] { display: none; }
+const DRAWN = `.drawn { position: absolute; inset: 8% 6% 4% auto; width: 52%; height: 88%; }
+@media (max-aspect-ratio: 4/5) { .drawn { inset: 6% 0 auto; width: 100%; height: 44%; } }
+[data-still-shade] { display: none; }
 ${["dome", "cone", "globe"].map((shade) => `[data-shade="${shade}"] [data-still-shade="${shade}"]`).join(", ")} { display: inline; }`;
 
 function Still() {
   return (
-    <svg className="still" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax meet" data-still="" aria-hidden="true">
-      {/* The shade the visitor chose. Here, not in the recipes: it belongs to this picture alone. */}
-      <style>{SHADE_SHOWN}</style>
+    <svg className="drawn" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax meet">
+      {/* Where the drawing stands, and the shade the visitor chose. Here, not in the recipes: they belong to this picture alone. */}
+      <style>{DRAWN}</style>
       <defs>
         <Glow id="object-stage-glow" stops={[[0, WARM, 0.5], [0.45, WARM, 0.18], [1, WARM, 0]]} />
         <Glow id="object-stage-pool" stops={[[0, tint(WARM, 70), 0.75], [0.5, tint(WARM, 40), 0.35], [1, WARM, 0]]} />
@@ -114,7 +116,9 @@ export function Page() {
         <div className="story" data-story="">
           <div className="view">
             <div className="stage" data-scene="" data-level="70" data-shade="dome" data-finish="brushed" data-turn="0">
-              <Still />
+              <div className="still" data-still="" aria-hidden="true">
+                <Still />
+              </div>
             </div>
           </div>
 
