@@ -389,6 +389,9 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       renderer.setRenderTarget(null);
       clearTo(ground);
       renderer.clear(true, true, false);
+      // What a whole floor will lie over is not drawn.
+      renderer.setScissor(0, size.y - floorTop - 1, size.x, floorTop + 1);
+      renderer.setScissorTest(floor >= 1);
       mistPass.material.uniforms.uShade.value = scenery.shade;
       renderer.render(mistPass.scene, screen);
       renderer.render(slabs, camera);
@@ -396,8 +399,13 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         floorPass.material.uniforms.uTop.value = floorTop;
         floorPass.material.uniforms.uShown.value = floor;
         floorPass.material.uniforms.uMirrored.value = mirrored ? 1 : 0;
+        // The floor's own lines and no others: elsewhere the whole window would only be
+        // gone through to be discarded.
+        renderer.setScissor(0, 0, size.x, size.y - floorTop + 2);
+        renderer.setScissorTest(true);
         renderer.render(floorPass.scene, screen);
       }
+      renderer.setScissorTest(false);
     },
     report() {
       const bytes = (t: WebGLRenderTarget) => t.width * t.height * 4;
