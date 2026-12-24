@@ -692,7 +692,8 @@ textarea.input {
 			linear-gradient(to bottom, color-mix(in oklab, var(--color-ground) 70%, transparent), transparent 14%);
 	}
 	.still img { object-position: top; }
-	.step { align-content: end; padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
+	.config { max-width: 100%; }
+	.step { align-content: end;padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }

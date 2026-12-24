@@ -707,6 +707,16 @@ test.describe("nothing blinks", () => {
   });
 });
 
+test("gives the panel the whole width of a screen held upright", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the sizes are set here");
+  // Short phones and small tablets: a panel narrower than the words wraps its rows.
+  for (const [width, height, wide] of [[390, 694, 358], [768, 1024, 544]]) {
+    await page.setViewportSize({ width, height });
+    const panel = () => hero(page).locator(".config").evaluate((element) => (element as HTMLElement).offsetWidth);
+    await expect.poll(panel, { message: `${width}x${height}` }).toBe(wide);
+  }
+});
+
 // The recorder's first picture: held at its start, the still's fade would lie over the scene.
 test("lets the still go before its clock is held", async ({ page }) => {
   await withGraphics(page);
