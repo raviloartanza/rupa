@@ -45,20 +45,15 @@ export function startScene(container, load, { files, onRate } = {}) {
   let seen = true;
   let watching = 0;
   let last;
-  let warming = 0;
 
   const tick = (now) => {
-    if (last !== undefined) {
-      // The first second of a start is the scene settling in, not the device's measure.
-      if (warming < 1000) warming += now - last;
-      else judge?.frame(now - last);
-    }
+    if (last !== undefined) judge?.frame(now - last);
     last = now;
     watching = requestAnimationFrame(tick);
   };
   const unwatch = () => {
     cancelAnimationFrame(watching);
-    watching = warming = 0;
+    watching = 0;
     last = undefined;
     judge?.rest();
   };
@@ -87,7 +82,13 @@ export function startScene(container, load, { files, onRate } = {}) {
     scene.update(readTokens(names)); // the look may have changed while it was on its way
     const steps = scene.steps ?? [];
     let taken = 0;
-    judge = createJudge({ steps: steps.length, refresh, onStep: (step) => steps[(taken = step) - 1](), onRate: (rate) => onRate?.(rate, taken) });
+    const onStep = (now) => {
+      if (now > taken) steps[taken].take();
+      else steps[now].undo();
+      taken = now;
+    };
+    // The seconds in which a scene starts, or wakes, are its settling in, not the device's measure.
+    judge = createJudge({ steps: steps.length, refresh, grace: 2000, onStep, onRate: (rate) => onRate?.(rate, taken) });
     const view = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
       settle();

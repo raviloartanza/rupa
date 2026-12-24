@@ -77,7 +77,7 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
   const listening = tells ? new PerformanceObserver((list) => blocks.push(...list.getEntries().map((entry) => ({ at: entry.startTime, ms: entry.duration })))) : undefined;
   listening?.observe({ type: "longtask", buffered: true });
 
-  const taken: { step: number; when: number; rate: number }[] = [];
+  const taken: { step: number; when: number; rate: number; back?: boolean }[] = [];
   const rates: { rate: number; step: number }[] = [];
   let built = 0;
   let last = 0;
@@ -95,10 +95,11 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
         });
         built = performance.now() - began;
         card = probe.seen.renderer && deviceOf(probe.seen.renderer);
-        scene.steps = scene.steps?.map((take, i) => () => {
-          taken.push({ step: i + 1, when: performance.now(), rate: last });
-          take();
-        });
+        const told = (step: number, run: () => void, back?: boolean) => () => {
+          taken.push({ step, when: performance.now(), rate: last, back });
+          run();
+        };
+        scene.steps = scene.steps?.map(({ take, undo }, i) => ({ take: told(i + 1, take), undo: told(i + 1, undo, true) }));
         return scene;
       },
     };
@@ -121,7 +122,7 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
       before = now;
     }
     if (card?.lost()) return { none: `${LOST} while the scene was watched: there is nothing to tell of this start.` };
-    return { first, arrived: sinceArrival(first), built, steps: taken.map(({ step, when, rate }) => ({ step, at: when - first, rate })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
+    return { first, arrived: sinceArrival(first), built, steps: taken.map(({ when, ...step }) => ({ ...step, at: when - first })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
   } finally {
     listening?.disconnect();
     view.dispose();
@@ -181,7 +182,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
       passes: probe.seen.passes,
       dof: probe.seen.dof,
       bloom: probe.seen.bloom,
-      samples: renderer?.samples ?? 0,
+      samples: (probe.seen.passes ? probe.seen.samples : renderer?.samples) ?? 0,
       shadows: shadowsOf(probe.seen.scene).length > 0,
       turns: "turn" in container.dataset,
       calm: matches("(prefers-reduced-motion: reduce)"),
@@ -207,7 +208,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
       if (config.ratio) renderer!.setPixelRatio(config.ratio);
       const turn = container.dataset.turn;
       const release = config.oldShadow ? holdShadows(shadowsOf(probe.seen.scene)) : undefined;
-      if (config.steps) scene!.steps!.forEach((take) => take());
+      if (config.steps) scene!.steps!.forEach((step) => step.take());
 
       const errors = card?.errors() ?? 0;
       const times: number[] = [];

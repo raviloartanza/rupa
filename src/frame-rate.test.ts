@@ -24,13 +24,23 @@ describe("the judge of frame rate", () => {
     expect(gaveUp()).toBe(0);
   });
 
-  it("steps down once a second under 45 frames, in order, and no further than there are steps", () => {
+  // One slow second is a hitch: a tab elsewhere, a texture on its way.
+  it("takes no step for one slow second alone", () => {
     const { judge, taken } = watch();
-    run(judge, 30, 1_020);
+    for (let i = 0; i < 5; i++) {
+      run(judge, 30, 1_020);
+      run(judge, 16, 1_020);
+    }
+    expect(taken).toEqual([]);
+  });
+
+  it("steps down after two seconds in a row under 45 frames, in order, and no further than there are steps", () => {
+    const { judge, taken } = watch();
+    run(judge, 30, 2_040);
     expect(taken).toEqual([1]);
-    run(judge, 30, 1_020);
+    run(judge, 30, 2_040);
     expect(taken).toEqual([1, 2]);
-    run(judge, 30, 5_000);
+    run(judge, 30, 10_000);
     expect(taken).toEqual([1, 2, 3]);
   });
 
@@ -55,12 +65,50 @@ describe("the judge of frame rate", () => {
     expect(taken.length).toBeGreaterThan(0);
   });
 
-  it("stays at the step that holds", () => {
+  it("tries the next better step after ten seconds at the screen's own rate", () => {
     const { judge, taken, gaveUp } = watch();
-    run(judge, 1000 / 30, 1_100);
-    run(judge, 1000 / 60, 20_000);
+    run(judge, 1000 / 30, 2_100);
+    run(judge, 1000 / 60, 9_000);
     expect(taken).toEqual([1]);
+    run(judge, 1000 / 60, 2_500);
+    expect(taken).toEqual([1, 0]);
     expect(gaveUp()).toBe(0);
+  });
+
+  it("goes back up one step at a time", () => {
+    const { judge, taken } = watch();
+    run(judge, 30, 4_100);
+    run(judge, 1000 / 60, 30_000);
+    expect(taken).toEqual([1, 2, 1, 0]);
+  });
+
+  it("stays where it is while it holds 45 but not the screen's own rate", () => {
+    const { judge, taken } = watch();
+    run(judge, 30, 2_100);
+    run(judge, 1000 / 50, 60_000);
+    expect(taken).toEqual([1]);
+  });
+
+  it("counts the steady seconds anew after one that was not", () => {
+    const { judge, taken } = watch();
+    run(judge, 30, 2_100);
+    for (let i = 0; i < 4; i++) {
+      run(judge, 1000 / 60, 7_000);
+      run(judge, 1000 / 50, 1_100);
+    }
+    expect(taken).toEqual([1]);
+  });
+
+  // So that the picture does not go back and forth for as long as the page is open (NFR-03).
+  it("leaves a step taken for good once the one above it has failed twice", () => {
+    const { judge, taken } = watch();
+    // A device that is slow with all of it, and fast with one step taken.
+    for (let at = 0; at < 90_000; ) {
+      const frame = taken.at(-1) ? 1000 / 60 : 30;
+      judge.frame(frame);
+      at += frame;
+    }
+    expect(taken).toEqual([1, 0, 1]);
   });
 
   it("does not count a gap, when the page was away or nothing moved", () => {
@@ -90,20 +138,32 @@ describe("the judge of frame rate", () => {
 
   it("does not judge the first moments, nor the moments after a step", () => {
     const { judge, taken } = watch({ grace: 1_500, gap: 5_000 });
-    run(judge, 100, 1_400);
+    run(judge, 100, 3_400);
     expect(taken).toEqual([]);
-    run(judge, 100, 1_200);
+    run(judge, 100, 200);
     expect(taken).toEqual([1]);
-    run(judge, 100, 2_300);
+    run(judge, 100, 3_300);
     expect(taken).toEqual([1]);
     run(judge, 100, 400);
     expect(taken).toEqual([1, 2]);
+  });
+
+  it("does not judge the first moments after a rest", () => {
+    const { judge, taken } = watch({ grace: 1_500, gap: 5_000 });
+    run(judge, 16, 3_000);
+    judge.rest();
+    run(judge, 100, 1_400);
+    run(judge, 16, 2_000);
+    expect(taken).toEqual([]);
   });
 
   it("does not take a screen that only shows 30 frames a second for a slow device", () => {
     const { judge, taken } = watch({ refresh: 30 });
     run(judge, 1000 / 30, 20_000);
     expect(taken).toEqual([]);
+    run(judge, 50, 2_100);
+    run(judge, 1000 / 30, 11_000);
+    expect(taken).toEqual([1, 0]);
   });
 
   it("does nothing where there is no step to take", () => {

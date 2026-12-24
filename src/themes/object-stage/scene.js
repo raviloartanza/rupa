@@ -243,7 +243,7 @@ function passes(renderer, set) {
 	return { scenePass, pipeline, compose, focus, range, spread, dispose: () => [pipeline, scenePass, halo].forEach((each) => each.dispose()) };
 }
 
-// `steps`: given up in order when frames are slow.
+// `steps`: given up in order when frames are slow, and taken back once they are not.
 export async function mount(container, tokens, options = {}) {
 	const folder = (options.files ?? "files").replace(/\/?$/, "/");
 	const lite = window.matchMedia("(max-width: 767px)").matches, renderer = new THREE.WebGPURenderer({ antialias: lite, powerPreference: "high-performance" });
@@ -355,8 +355,13 @@ export async function mount(container, tokens, options = {}) {
 	const loop = (milliseconds) => ((began ??= milliseconds - time * 1000), draw((milliseconds - began) / 1000), (frame = requestAnimationFrame(loop)));
 	const changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
-	const resolution = (value) => () => ((ratio = Math.min(ratio, value)), again()), flatten = () => (film.compose(false), again());
-	const smallerShadows = () => (spot.shadow.mapSize.setScalar(256), (shadowed = ""), again());
+	const resolution = (value) => {
+		let before;
+		return { take: () => ((before = ratio), (ratio = Math.min(ratio, value)), again()), undo: () => ((ratio = before), again()) };
+	};
+	const flatten = { take: () => (film.compose(false), again()), undo: () => (film.compose(true), again()) };
+	const shadows = (size) => (spot.shadow.mapSize.setScalar(size), (shadowed = ""), again());
+	const smallerShadows = { take: () => shadows(256), undo: () => shadows(lite ? 512 : 1024) };
 
 	return {
 		steps: [resolution(1), resolution(0.75), film ? flatten : smallerShadows],

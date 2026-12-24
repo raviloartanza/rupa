@@ -12,7 +12,7 @@ type Methods = Record<string, (this: never, ...args: never[]) => unknown>;
 
 export function reach() {
   const switches: Switches = {};
-  const seen: { renderer?: THREE.WebGPURenderer; scene?: THREE.Scene; camera?: THREE.Camera; passes: boolean; dof: boolean; bloom: boolean } = { passes: false, dof: false, bloom: false };
+  const seen: { renderer?: THREE.WebGPURenderer; scene?: THREE.Scene; camera?: THREE.Camera; passes: boolean; samples: number; dof: boolean; bloom: boolean } = { passes: false, samples: 0, dof: false, bloom: false };
   const undo: (() => void)[] = [];
 
   /** Puts `make(original)` in the place of a method, and remembers how to take it back. */
@@ -56,6 +56,8 @@ export function reach() {
   patch<{ renderTarget: THREE.RenderTarget }, [unknown]>(THREE.PassNode.prototype, "_setupRenderTarget", (setUp) => function (renderer) {
     setUp.call(this, renderer);
     seen.passes = true;
+    // As the pass asked for it, whatever is put in its place.
+    seen.samples = Math.max(seen.samples, this.renderTarget.samples);
     if (switches.passSamples !== undefined) this.renderTarget.samples = switches.passSamples;
   });
 

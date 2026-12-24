@@ -73,7 +73,8 @@ export function light(parts) {
 /**
  * Starts the scene in `container`. `options.files` is the address of the folder that holds
  * its files. Returns { update, seek, start, stop, dispose, steps }: `steps` are what to
- * give up, in order, on a device that cannot hold its frame rate.
+ * give up, in order, on a device that cannot hold its frame rate. Each is { take, undo }: it
+ * is taken when the rate is low, and undone when the scene has run steadily since.
  */
 export async function mount(container, tokens, options = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -103,6 +104,13 @@ export async function mount(container, tokens, options = {}) {
     renderer.render(parts.scene, parts.camera);
   };
 
+  const full = renderer.getPixelRatio();
+  const { tubularSegments, radialSegments } = parts.knot.geometry.parameters;
+  const knot = (segments, round) => {
+    parts.knot.geometry.dispose();
+    parts.knot.geometry = new THREE.TorusKnotGeometry(1.25, 0.46, segments, round);
+    draw(time);
+  };
   const size = () => {
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
@@ -174,15 +182,17 @@ export async function mount(container, tokens, options = {}) {
       renderer.domElement.remove();
     },
     steps: [
-      () => {
-        renderer.setPixelRatio(1);
-        size();
+      {
+        take: () => {
+          renderer.setPixelRatio(1);
+          size();
+        },
+        undo: () => {
+          renderer.setPixelRatio(full);
+          size();
+        },
       },
-      () => {
-        parts.knot.geometry.dispose();
-        parts.knot.geometry = new THREE.TorusKnotGeometry(1.25, 0.46, 96, 12);
-        draw(time);
-      },
+      { take: () => knot(96, 12), undo: () => knot(tubularSegments, radialSegments) },
     ],
   };
 }

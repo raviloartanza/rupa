@@ -57,7 +57,8 @@ function device({ renderer = "A graphics card", saveData = false, forced = false
 
 function sceneModule() {
   const taken: number[] = [];
-  const scene = { start: vi.fn(), stop: vi.fn(), update: vi.fn(), seek: vi.fn(), dispose: vi.fn(), steps: [() => taken.push(1), () => taken.push(2)] };
+  const step = (n: number) => ({ take: () => taken.push(n), undo: () => taken.push(-n) });
+  const scene = { start: vi.fn(), stop: vi.fn(), update: vi.fn(), seek: vi.fn(), dispose: vi.fn(), steps: [step(1), step(2)] };
   const mount = vi.fn(async () => scene);
   return { taken, scene, mount, load: vi.fn(async () => ({ mount, tokenNames: ["color-ink", "fixture-glow"] })) };
 }
@@ -92,13 +93,20 @@ describe("starting a scene", () => {
     expect(scene.start).toHaveBeenCalled();
   });
 
-  it("takes the scene's next step each second it stays under 45 frames a second", async () => {
+  it("takes the scene's next step when it stays under 45 frames a second, and gives it back when it runs steadily", async () => {
     const screen = device();
     const { load, taken } = sceneModule();
     startScene(container, load, { files: "/files/" });
     await screen.pass(500);
-    await screen.pass(3200, 1000 / 30);
+    // The seconds a scene starts in are not judged.
+    await screen.pass(1900, 1000 / 30);
+    expect(taken).toEqual([]);
+    await screen.pass(2300, 1000 / 30);
+    expect(taken).toEqual([1]);
+    await screen.pass(4300, 1000 / 30);
     expect(taken).toEqual([1, 2]);
+    await screen.pass(13_000);
+    expect(taken).toEqual([1, 2, -2]);
   });
 
   // A phone that saves its battery shows 30 frames a second however fast it draws.

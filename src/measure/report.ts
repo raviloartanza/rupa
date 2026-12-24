@@ -26,8 +26,8 @@ export type Visit =
       first: number;
       arrived: number;
       built: number;
-      /** Each step the judge took: when after the first frame, and the rate that made it. */
-      steps: { step: number; at: number; rate: number }[];
+      /** Each step the judge took or gave back: when after the first frame, and the rate that made it. */
+      steps: { step: number; at: number; rate: number; back?: boolean }[];
       rates: { rate: number; step: number }[];
       frames: Frame[];
       watched: number;
@@ -53,7 +53,7 @@ export function visitLines(visit: Visit): string[] {
   return [
     `First frame: ${seconds(visit.first)} s after opening the page, ${seconds(visit.arrived)} s after the page began to arrive (the scene took ${seconds(visit.built)} s to build)`,
     ...(visit.steps.length
-      ? visit.steps.map(({ step, at, rate }) => `Step ${step} taken ${seconds(at)} s after the first frame, at ${Math.round(rate)} frames a second`)
+      ? visit.steps.map(({ step, at, rate, back }) => `Step ${step} ${back ? "given back" : "taken"} ${seconds(at)} s after the first frame, at ${Math.round(rate)} frames a second`)
       : ["No step was taken"]),
     `Frames a second, each second the judge counted: ${visit.rates.map(({ rate, step }) => `${Math.round(rate)} (step ${step})`).join(", ") || "none"}`,
     `Longest frames in the first ${Math.round(visit.watched / 1000)} s: ${times(longest(visit.frames, 5)) || "none"}`,

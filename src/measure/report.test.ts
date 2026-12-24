@@ -23,7 +23,7 @@ const visit: Visit = {
   first: 2412,
   arrived: 1980,
   built: 1100,
-  steps: [{ step: 1, at: 2100, rate: 31.4 }],
+  steps: [{ step: 1, at: 2100, rate: 31.4 }, { step: 1, at: 16_000, rate: 60, back: true }],
   rates: [{ rate: 31.4, step: 0 }, { rate: 58.2, step: 1 }],
   frames: [
     { at: 100, ms: 412 },
@@ -39,6 +39,7 @@ describe("what a visitor gets", () => {
     const text = visitLines(visit).join("\n");
     expect(text).toContain("First frame: 2.4 s after opening the page, 2.0 s after the page began to arrive (the scene took 1.1 s to build)");
     expect(text).toContain("Step 1 taken 2.1 s after the first frame, at 31 frames a second");
+    expect(text).toContain("Step 1 given back 16.0 s after the first frame, at 60 frames a second");
     expect(text).toContain("31 (step 0), 58 (step 1)");
     expect(text).toContain("412 ms at 0.1 s, 80 ms at 9.0 s, 16 ms at 0.2 s");
     expect(text).toContain("Frames over 50 ms: 2 of 3 in 10 s");

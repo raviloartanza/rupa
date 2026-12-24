@@ -1,4 +1,4 @@
-import { NodeFrame, NodeUpdateType } from "three/webgpu";
+import { NodeFrame, NodeUpdateType, PassNode, PerspectiveCamera, Scene } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 import { deviceOf, reach } from "./probe";
 
@@ -33,6 +33,25 @@ describe("the device that draws", () => {
     fake.finish();
     await drained;
     expect(done).toBe(true);
+  });
+});
+
+describe("the multisampling of a scene's passes", () => {
+  // The renderer's own samples say nothing of a pass that asks for its own.
+  it("is seen as each pass asks for it, and is what the page takes away", () => {
+    const probe = reach();
+    const setUp = (samples: number) => {
+      const node = new PassNode(PassNode.COLOR, new Scene(), new PerspectiveCamera(), { samples });
+      (node as unknown as { _setupRenderTarget: (renderer: unknown) => void })._setupRenderTarget({ getOutputBufferType: () => 1016 });
+      return node.renderTarget.samples;
+    };
+
+    expect(setUp(4)).toBe(4);
+    expect(probe.seen.samples).toBe(4);
+    probe.switches.passSamples = 0;
+    expect(setUp(4)).toBe(0);
+    expect(probe.seen.samples).toBe(4);
+    probe.restore();
   });
 });
 

@@ -5,8 +5,11 @@ import { found } from "./modules.gen";
 /** A theme's `motion.js` and `scene.js`, once mounted: what a frame does with either. */
 export type Moving = { start: () => void; stop: () => void; seek: (seconds: number) => void; dispose: () => void };
 
-/** The scene also follows the look, and names what it can give up (NFR-03). */
-export type Scene = Moving & { update: (tokens: Tokens) => void; steps?: (() => void)[] };
+/** One thing a scene can give up to draw faster, and take back again. */
+export type Step = { take: () => void; undo: () => void };
+
+/** The scene also follows the look, and names what it can give up, what is missed least first (NFR-03). */
+export type Scene = Moving & { update: (tokens: Tokens) => void; steps?: Step[] };
 
 export type MotionModule = { mount: (root: HTMLElement) => Moving };
 export type SceneModule = {

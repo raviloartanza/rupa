@@ -37,7 +37,7 @@ export type Config = {
   oldShadow?: boolean;
   /** Drawings a frame. */
   draws?: number;
-  /** Take every step of the judge. It cannot be undone. */
+  /** Take every step of the judge. */
   steps?: boolean;
   /** Build the scene anew with this many samples: on its passes where it has them, else on the screen. */
   fresh?: { samples: number };
@@ -48,21 +48,21 @@ export type Config = {
 export function plan(found: Found): Config[] {
   const { renderer, passes } = found;
   const turns = found.turns && !found.calm;
-  const ratios = [1, 1.5, Math.min(found.screen, 2)].filter((ratio, i, all) => Math.abs(ratio - found.ratio) > 0.01 && all.indexOf(ratio) === i).sort((a, b) => a - b);
+  const ratios = [1, 1.5, Math.min(found.screen, 2), Math.min(found.screen, 2.5)].filter((ratio, i, all) => Math.abs(ratio - found.ratio) > 0.01 && all.indexOf(ratio) === i).sort((a, b) => a - b);
   const rows: (Config | false)[] = [
     { id: "shipped", name: "As shipped, step 0" },
     ...(renderer ? ratios.map((ratio) => ({ id: `ratio-${ratio}`, name: `Pixel ratio ${ratio}`, ratio })) : []),
     found.dof && { id: "no-dof", name: "Without depth of field", off: "dof" },
     found.bloom && { id: "no-bloom", name: "Without bloom", off: "bloom" },
-    passes && { id: "scene-only", name: "The scene alone, no passes", direct: true, standIn: "three draws the scene straight to the screen with a tone mapping of its own, so no depth of field, bloom, or edge smoothing" },
+    passes && { id: "scene-only", name: "The scene alone, no passes", direct: true, standIn: "three draws the scene straight to the screen with a tone mapping of its own, so without any of the passes and what they give: glow, depth of field, smoothed edges" },
     turns && { id: "turning", name: "Turning, shadow redrawn", turning: true },
     turns && found.shadows && { id: "turning-old-shadow", name: "Turning, shadow not redrawn", turning: true, oldShadow: true, standIn: "the scene redraws the shadow whenever it turns. At rest it redraws none, in any row" },
     found.timer && { id: "four", name: "As shipped, 4 drawings a frame", draws: 4 },
     { id: "again", name: "As shipped, again" },
     found.steps > 0 && { id: "steps", name: "After all the judge's steps", steps: true },
     // Last, because each of these builds the scene anew.
-    renderer && passes && { id: "msaa", name: "4 samples of multisampling", fresh: { samples: 4 }, standIn: "the shipped passes, built with multisampling on the scene's own, which the scene does not ask for" },
-    renderer && !passes && found.samples > 0 && { id: "no-msaa", name: "Without multisampling", fresh: { samples: 0 }, standIn: "the scene built without the multisampling it asks for" },
+    renderer && passes && !found.samples && { id: "msaa", name: "4 samples of multisampling", fresh: { samples: 4 }, standIn: "the shipped passes, built with multisampling on the scene's own, which the scene does not ask for" },
+    renderer && found.samples > 0 && { id: "no-msaa", name: "Without multisampling", fresh: { samples: 0 }, standIn: "the scene built without the multisampling it asks for" },
   ];
   return rows.filter((row): row is Config => !!row);
 }
