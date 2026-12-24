@@ -61,7 +61,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Hedvig Letters Serif with Hanken Grotesk.
 - **Components.** Each looks like a part of the lamp, made in the same workshop: brass that warms and lights when it is pressed, a switch like the lamp's own, a slider like its dimmer with a knurled thumb, checkboxes like brass rivets and radios like small bulbs, fields milled into the dark, tabs and accordions that let light through a slit, a tooltip like an engraved tag, progress as a filament that heats. The light of the page falls on them, and they lose it when the lamp is dimmed. Drawn by the browser, never 3D, quiet at rest.
 - **Motion.** Slow and heavy, as a camera on rails; light always changes over time and never switches.
-- **On a weak device** the background goes first (its blur, its glow, the detail of the workshop), then the shadows; the resolution and the clean edges of the lamp last.
+- **On a weak device** the shadows go first, at half their detail, then pixels, down to one a CSS pixel, and the clean edges of a large screen last. The background has no step of its own: its softness costs nothing, its glow is drawn at a quarter already, and a workshop that loses objects would be a visible jump.
 - **Realism.** Tone mapping: Khronos PBR Neutral, because the visitor's own colour has to stay recognisable on the lamp. The techniques of `TOOLKIT.md` (Realistic shaders) it uses:
 
   | Technique | Shows | Large screen | Phone |
@@ -72,10 +72,11 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
   | Subsurface scattering | Light inside the opal shade | An emissive light that wraps the shade | The same |
   | Soft shadows | The only light throws them | 1024 | 512 |
   | Contact shadow | Things rest on the table | A blurred blob under each | The same |
-  | Emissive bloom | The filament glows | Computed | A halo sprite |
-  | Depth of field | The workshop lies behind | What stands behind is drawn small and blurred beforehand, never the lamp | A plain wall; nothing sharp far off |
+  | Emissive bloom | The filament glows | Computed from the lamp alone, drawn apart at a quarter of the size | A halo sprite |
+  | Soft background | The workshop lies behind | The farther a texture lies, the smaller the copy it is read from; no blur pass, and never the lamp | The same |
+  | Multisampling | The lamp's edges are clean at the screen's own pixels, at most 2 a CSS pixel | 4 samples | 4 samples |
 
-  Left out: caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; computed ambient occlusion and computed subsurface scattering, because beside a picture without them nobody sees the difference, and they cost frames.
+  Left out: depth of field, because at half resolution it doubled the edge of the stem and cost 6.6 of 17 ms on the PO's laptop; caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; computed ambient occlusion and computed subsurface scattering, because beside a picture without them nobody sees the difference, and they cost frames.
 
 ### Toy World
 
