@@ -3,10 +3,12 @@
 // Build first; with RUPA_FIXTURE=1, on the build and here, for the fixture.
 //
 // The frame's clock is held, so every frame is drawn at its own moment however long it
-// takes, which without a graphics card is long. The frames are shared between several
-// browsers, each with a graphics process of its own: a share starts by walking the tour up
-// to its first frame, drawing nothing on the way, so that all that eases is where it has
-// to be.
+// takes, which without a graphics card is long. At each frame the hero's values stand
+// where the theme's loop has them, set as its own controls would set them: no pointer,
+// no press, no scroll. The frames are shared between several browsers, each with a
+// graphics process of its own: a share starts by walking the loop up to its first frame,
+// drawing nothing on the way, so that all that eases is where it has to be. A rich scene
+// is quicker drawn by one browser: RUPA_WORKERS=1.
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,13 +17,14 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import { chromium, type Page } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import ffmpeg from "ffmpeg-static";
 import sharp from "sharp";
 import { PREVIEWS } from "../src/previews.ts";
 import { homeOf } from "../src/themes/home.ts";
 import { allThemes, themeBySlug } from "../src/themes/index.ts";
-import { framesOf, shares, type Act } from "./tour.mts";
+import { readValues, setValues, shares, wayAt } from "./loop.mts";
+import type { Loop } from "../src/engine/types.ts";
 
 declare global {
   interface Window {
@@ -39,12 +42,12 @@ const view = (viewport: { width: number; height: number }, preview: (typeof PREV
 });
 const VIEWS = {
   desktop: view({ width: 1280, height: 800 }, PREVIEWS.desktop, false),
-  mobile: view({ width: 390, height: 844 }, PREVIEWS.mobile, true),
+  mobile: view({ width: 390, height: 694 }, PREVIEWS.mobile, true),
 };
 type View = (typeof VIEWS)[keyof typeof VIEWS];
 
 /** More browsers than this get slower: each draws on several cores already. */
-const WORKERS = Math.max(1, Math.min(3, availableParallelism() - 1));
+const WORKERS = Number(process.env.RUPA_WORKERS) || Math.max(1, Math.min(3, availableParallelism() - 1));
 /** The share of pixels that may differ between the frame after the last and the first. */
 const SEAM = 0.001;
 
@@ -72,65 +75,8 @@ function hold() {
   }
 }
 
-const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
-
-/** The tour's hand: does the acts of a frame to the page. */
-function hand(page: Page, view: View) {
-  let pointer: [number, number] = [-0.05, 0.5]; // off the window, as before anyone touched it
-  let from = pointer;
-  let down = false;
-  let scroll = [0, 0];
-  const move = () => page.mouse.move(pointer[0] * view.viewport.width, pointer[1] * view.viewport.height);
-
-  return async (acts: Act[]) => {
-    for (const act of acts) {
-      if (act.kind === "move") {
-        if (act.start) from = pointer;
-        const way = ease(act.progress);
-        pointer = [from[0] + (act.to[0] - from[0]) * way, from[1] + (act.to[1] - from[1]) * way];
-        await move();
-      } else if (act.kind === "down") await page.mouse.down();
-      else if (act.kind === "up") await page.mouse.up();
-      else if (act.kind === "press") {
-        // Under the pointer where it can be seen; a finger leaves no hover, so it only clicks.
-        const spot = await page.evaluate(
-          ([selector, touch]) => {
-            const element = document.querySelector<HTMLElement>(selector as string);
-            if (!element) throw new Error(`the tour presses ${selector}, which the page lacks`);
-            const box = element.getBoundingClientRect();
-            const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-            if (!touch && box.width && x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight) return { x, y };
-            element.click();
-          },
-          [act.selector, view.touch] as const,
-        );
-        if (!spot) continue;
-        pointer = [spot.x / view.viewport.width, spot.y / view.viewport.height];
-        await move();
-        await page.mouse.down();
-        down = true;
-      } else if (act.kind === "release") {
-        if (down) await page.mouse.up();
-        down = false;
-      } else {
-        if (act.start) {
-          scroll = await page.evaluate((to) => {
-            const most = document.documentElement.scrollHeight - window.innerHeight;
-            const element = typeof to === "string" ? document.querySelector(to) : null;
-            if (typeof to === "string" && !element) throw new Error(`the tour scrolls to ${to}, which the page lacks`);
-            const goal = element ? element.getBoundingClientRect().top + window.scrollY : (to as number) * most;
-            return [window.scrollY, Math.max(0, Math.min(most, goal))];
-          }, act.to);
-        }
-        const top = scroll[0] + (scroll[1] - scroll[0]) * ease(act.progress);
-        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
-      }
-    }
-  };
-}
-
 /** Takes the pictures of the frames from `from` to before `to`, in a browser of its own. */
-async function record(address: string, view: View, frames: Act[][], [from, to]: [number, number], folder: string) {
+async function record(address: string, view: View, { seconds: length, values }: Loop, [from, to]: [number, number], folder: string) {
   // Without it a headless browser on Linux snaps each letter to whole pixels, and the text of
   // a preview is spaced unevenly; a screen of two pixels to a point does not.
   const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
@@ -142,11 +88,11 @@ async function record(address: string, view: View, frames: Act[][], [from, to]: 
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(address);
     await page.waitForFunction(() => window.rupaClock, undefined, { timeout: 120_000 });
-    // A picture further down has to be there by the time the tour scrolls to it.
     await page.evaluate(() => Promise.all([...document.images].map((image) => ((image.loading = "eager"), image.decode().catch(() => {})))));
-    const act = hand(page, view);
+    const starts = await page.evaluate(readValues, values);
     for (let frame = 0; frame < to; frame++) {
-      await act(frames[frame]);
+      const way = wayAt(frame / view.fps, length);
+      await page.evaluate(setValues, [values, values.map((value, i) => starts[i] + (value.to - starts[i]) * way)] as [Loop["values"], number[]]);
       // The last second before the share is drawn, for a theme that leaves trails on its canvas.
       await page.evaluate(
         ([seconds, skip]) => {
@@ -254,15 +200,14 @@ try {
     const began = Date.now();
     const folder = join(temporary, which);
     mkdirSync(folder);
-    const frames = framesOf(theme.tour, view.fps, view.touch);
-    const count = frames.length - 1;
+    const count = Math.round(theme.loop.seconds * view.fps);
     // The last share takes one picture more: the frame that has to equal the first.
     const parts = shares(count, WORKERS);
     parts[parts.length - 1][1] = count + 1;
-    await Promise.all(parts.map((part) => record(address, view, frames, part, folder)));
+    await Promise.all(parts.map((part) => record(address, view, theme.loop, part, folder)));
 
     const seam = await apart(join(folder, name(0)), join(folder, name(count)));
-    if (seam > SEAM) throw new Error(`${which}: ${(seam * 100).toFixed(2)}% of the picture jumps where the loop closes: the tour must end where it began`);
+    if (seam > SEAM) throw new Error(`${which}: ${(seam * 100).toFixed(2)}% of the picture jumps where the loop closes: what the hero moves by itself must come round in the loop's time`);
 
     const video = join(temporary, `${which}.mp4`);
     const { data, quality } = await encode(view, folder, count, video);

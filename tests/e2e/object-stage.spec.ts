@@ -2,6 +2,7 @@
 // No graphics card is claimed, so the still stands where the scene would and this is quick.
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { readValues, setValues } from "../../scripts/loop.mts";
 import { theme } from "../../src/themes/object-stage/theme";
 import { ready } from "./frame-page";
 
@@ -29,6 +30,23 @@ test("dims the page with the lamp, down to one line of text", async ({ page }) =
   await light.fill("0");
   expect(await level()).toBe("0");
   await expect(root).toHaveAttribute("data-ember", "");
+});
+
+// The recorder moves these as the loop has them: a value the page did not take up would
+// record a lamp that stands still.
+test("dims and turns by its preview's loop as by its own dial", async ({ page }) => {
+  const { values } = theme.loop;
+  const starts = await page.evaluate(readValues, values);
+  const set = (to: number[]) => page.evaluate(setValues, [values, to] as [typeof values, number[]]);
+
+  await set(values.map(({ to }) => to));
+  await expect(hero(page).locator("[data-shown]")).toHaveText("25%");
+  expect(await page.locator("html").evaluate((root) => root.style.getPropertyValue("--level"))).toBe("0.25");
+  await expect(page.locator("[data-scene]")).toHaveAttribute("data-turn", "0.45");
+
+  await set(starts);
+  await expect(hero(page).locator("[data-shown]")).toHaveText("70%");
+  await expect(page.locator("[data-scene]")).toHaveAttribute("data-turn", "0");
 });
 
 test("follows the choice of finish and shade, into the price, the still, and the bag", async ({ page }) => {

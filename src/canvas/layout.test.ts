@@ -23,11 +23,13 @@ describe("layoutFor", () => {
     expect(layout.centre + layout.pitch.y - layout.slab.height / 2).toBeLessThan(layout.floorTop);
   });
 
-  it("stands a phone's panels upright, 65% of its width, with its neighbours at all four edges", () => {
+  it("stands a phone's panels upright, in the shape of a phone's screen, with its neighbours at all four edges", () => {
     const layout = layoutFor(390, 844);
     expect(layout.device).toBe("phone");
     expect(layout.view).toBe("mobile");
-    expect(layout.slab).toEqual({ width: 254, height: 550 });
+    // 65% of the width, and 9:16 (DESIGN.md, Layout).
+    expect(layout.slab).toEqual({ width: 254, height: 452 });
+    expect(layout.slab.width / layout.slab.height).toBeCloseTo(9 / 16, 2);
     expect(layout.floorTop).toBe(776);
     const { slab, pitch, centre, width, floorTop } = layout;
     expect(width / 2 - pitch.x + slab.width / 2).toBeGreaterThan(0);

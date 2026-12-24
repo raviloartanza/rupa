@@ -36,16 +36,14 @@ export type Palette = { id: string; name: string; tone: Tone; colours: Colours; 
  */
 export type Pair = { id: string; name: string; heading: string; text: string; tokens: Tokens };
 
-/** One thing the recorder does, `at` this many seconds into the tour (docs/ARCHITECTURE.md, Previews). */
-export type Step =
-  /** The pointer travels there, as shares of the window, over this long; `held` keeps its button down. */
-  | { at: number; move: [x: number, y: number]; over?: number; held?: boolean }
-  /** The element of this selector is pressed. */
-  | { at: number; press: string }
-  /** The page scrolls, over this long, to the element of this selector or to this share of its way down. */
-  | { at: number; scroll: string | number; over: number }
-  /** The tour closes here, and the first frame follows: the page is as it was at the start. */
-  | { at: number; end: true };
+/** A value the hero goes through in its preview: a control of it, or an attribute of one of
+    its elements, taken from what the default look has to `to` and back. */
+export type Swing = { selector: string; attribute?: string; to: number };
+
+/** A theme's preview: how long it is, 7 to 9 seconds, and the values its hero goes through
+    meanwhile (docs/ARCHITECTURE.md, Previews). What moves by itself in the hero comes round
+    in the same time. */
+export type Loop = { seconds: number; values: Swing[] };
 
 export type Theme = {
   slug: string;
@@ -68,7 +66,7 @@ export type Theme = {
   turn: number;
   /** The tokens no look changes: sizes, spaces, corners, shadows, durations, and the theme's own. */
   tokens: Tokens;
-  tour: Step[];
+  loop: Loop;
 };
 
 export type Look = { palette: string | { own: Oklch }; pair: string };

@@ -1,5 +1,5 @@
 // The fixture: one plain theme with every core component and state, five palettes, five
-// pairs, a small scene with one file, and a tour. It proves the engine, the theme contract,
+// pairs, a small scene with one file, and a loop. It proves the engine, the theme contract,
 // the recorder, and the prompt until the first real theme stands, and it is the shape a new
 // theme starts from. The gallery never shows it, and no build holds it unless
 // RUPA_FIXTURE=1.
@@ -114,20 +114,6 @@ export const theme: Theme = {
     "ease-spring": "cubic-bezier(0.34, 1.4, 0.64, 1)",
     "fixture-hero-height": "92svh",
   },
-  tour: [
-    { at: 0.4, move: [0.72, 0.42], over: 1.4 },
-    { at: 2, press: "[data-tour=spring]" },
-    { at: 3, move: [0.5, 0.5], over: 0.6 },
-    { at: 3.2, scroll: "#harbours", over: 1.4 },
-    { at: 4.9, press: "[data-tour=add]" },
-    { at: 6, press: "[data-tour=cancel]" },
-    { at: 6.1, scroll: "#tables", over: 0.8 },
-    { at: 7, press: "[data-tour=week]" },
-    { at: 7.4, press: "[data-tour=today]" },
-    // Back to the start, in time for everything that eases to come to rest.
-    { at: 7.5, scroll: 0, over: 0.8 },
-    { at: 8.35, press: "[data-tour=neap]" },
-    { at: 8.55, move: [-0.1, 0.5], over: 0.2 },
-    { at: 10, end: true },
-  ],
+  // Its knot turns once in the loop; its hero has no value that moves.
+  loop: { seconds: 8, values: [] },
 };

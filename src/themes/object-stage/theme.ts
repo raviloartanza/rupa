@@ -143,24 +143,13 @@ export const theme: Theme = {
     "ease-out": "cubic-bezier(0.22, 1, 0.36, 1)",
     "ease-spring": "cubic-bezier(0.34, 1, 0.44, 1)",
   },
-  // The lamp at rest, dimmed and brought up, turned, its finish and shade changed and, as the camera leaves, put
-  // back; the camera goes to the dial and past the parts, the workshop's components pass, and the page returns as it
-  // was. It lasts as long as the scene's own loop, so that the end meets the start.
-  tour: [
-    { at: 0.3, move: [0.68, 0.36], over: 0.6 },
-    { at: 1, press: '[data-level-set="15"]' },
-    { at: 2.3, press: '[data-level-set="100"]' },
-    { at: 2.9, press: 'button[data-turn-by="0.6"]' },
-    { at: 3.4, press: 'button[data-finish="blackened"]' },
-    { at: 4, press: 'button[data-shade="globe"]' },
-    { at: 4.7, press: 'button[data-finish="brushed"]' },
-    { at: 4.9, press: 'button[data-shade="dome"]' },
-    { at: 5.1, press: 'button[data-turn-by="-0.6"]' },
-    { at: 5.3, scroll: "[data-story] > section:nth-of-type(2)", over: 0.8 },
-    { at: 6.4, scroll: "[data-story] > section:nth-of-type(4)", over: 1.1 },
-    { at: 9.56, press: '[data-level-set="70"]' },
-    { at: 9.6, scroll: 0, over: 0.8 },
-    { at: 10.4, move: [0.5, 0.5], over: 0.4 },
-    { at: 12, end: true },
-  ],
+  // The lamp dims slowly and comes up again while it turns a little. The scene's own movement
+  // comes round in the same time (LOOP in scene.js).
+  loop: {
+    seconds: 8,
+    values: [
+      { selector: "[data-dimmer]", to: 25 },
+      { selector: "[data-scene]", attribute: "data-turn", to: 0.45 },
+    ],
+  },
 };

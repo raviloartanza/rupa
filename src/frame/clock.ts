@@ -6,19 +6,20 @@ import type { Moving } from "../themes/modules";
 export type Clock = { seek: (seconds: number) => void };
 
 export function heldClock(parts: () => (Moving | undefined)[]): Clock {
-  /** The moment each animation was first seen at: those there at the start began at 0. */
+  /** The moment each animation began: those there at the start at 0, and one first seen
+      later at the moment drawn before, since which whatever set it off has happened. */
   const born = new WeakMap<Animation, number>();
-  let first = true;
+  let last = 0;
   return {
     seek(seconds) {
       for (const part of parts()) part?.seek(seconds);
       // Asked for after the parts have drawn, so that a transition they set off is here.
       for (const animation of document.getAnimations()) {
-        if (!born.has(animation)) born.set(animation, first ? 0 : seconds);
+        if (!born.has(animation)) born.set(animation, last);
         animation.pause();
         animation.currentTime = (seconds - born.get(animation)!) * 1000;
       }
-      first = false;
+      last = seconds;
     },
   };
 }

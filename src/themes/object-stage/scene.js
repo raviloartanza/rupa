@@ -15,7 +15,7 @@ export const tokenNames = [
 	"object-stage-metal", "object-stage-stone", "object-stage-wood", "object-stage-wall", "object-stage-glass",
 ];
 
-const LOOP = 12, HOME = -0.42; // seconds in which all that moves by itself comes round; how the lamp stands unturned
+const LOOP = 8, HOME = -0.42; // seconds in which all that moves by itself comes round; how the lamp stands unturned
 const JOINT = [1.55, 3.38, 0], BULB = [1.55, 2.72, 0], LEAN = 0.27; // the shade's joint, the bulb, and the head's lean
 // Each finish of the metal: [colour left, roughness, brushed grain, lacquer, relief].
 const FINISHES = { brushed: [1, 0.42, 0.7, 0.4, 1], polished: [1, 0.12, 0.01, 1, 0.1], blackened: [0.035, 0.52, 0.3, 0.16, 0.7] };

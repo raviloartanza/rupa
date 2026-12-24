@@ -1,4 +1,4 @@
-// The scene: one solid knot with a fine grain, turning once in ten seconds, leaning
+// The scene: one solid knot with a fine grain, turning once in eight seconds, leaning
 // towards the pointer, and riding higher when the hero asks for it. Its colours come from the
 // tokens, and its one file has a stand-in made here.
 import * as THREE from "three";
@@ -8,8 +8,8 @@ export const files = { "grain.webp": "the grain on the surface of the knot" };
 /** Every custom property `mount` reads, by its name without the dashes. */
 export const tokenNames = ["color-accent", "color-surface", "color-sunken", "fixture-glow"];
 
-/** A turn takes this long; the loop of a recording is a whole number of turns. */
-const TURN = 10;
+/** A turn takes this long, the length of the loop its preview is recorded over. */
+const LOOP = 8;
 
 const narrow = () => window.matchMedia("(max-width: 767px)").matches;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -97,7 +97,7 @@ export async function mount(container, tokens, options = {}) {
     lean.x += (aim.x - lean.x) * near;
     lean.y += (aim.y - lean.y) * near;
     level += ((container.dataset.level === "high" ? 1 : 0) - level) * near;
-    const turn = (seconds / TURN) * Math.PI * 2;
+    const turn = (seconds / LOOP) * Math.PI * 2;
     parts.knot.rotation.set(0.35 + lean.y * 0.4, turn + lean.x * 0.6, 0);
     parts.knot.position.y = -0.2 + level * 0.55 + Math.sin(turn * 2) * 0.08;
     renderer.render(parts.scene, parts.camera);

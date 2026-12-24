@@ -2,6 +2,7 @@
 // (docs/ARCHITECTURE.md, Testing Strategy). A new theme is tried here without a change.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readValues } from "../../scripts/loop.mts";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { ready, withGraphics } from "./frame-page";
@@ -17,7 +18,7 @@ async function open(page: Page, slug: string) {
   return seen;
 }
 
-for (const { slug, name } of [fixture, ...themes]) {
+for (const { slug, name, loop } of [fixture, ...themes]) {
   test.describe(name, () => {
     test("has nothing serious for axe to find, asks no other party, and logs no error", async ({ page, baseURL }) => {
       const seen = await open(page, slug);
@@ -25,6 +26,12 @@ for (const { slug, name } of [fixture, ...themes]) {
       expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(" ")}`)).toEqual([]);
       expect(seen.requests.filter((url) => !url.startsWith(baseURL!) && !/^(data|blob):/.test(url))).toEqual([]);
       expect(seen.errors).toEqual([]);
+    });
+
+    test("has every value its preview's loop moves", async ({ page }) => {
+      await open(page, slug);
+      const now = await page.evaluate(readValues, loop.values);
+      expect(now.filter((value) => !Number.isFinite(value))).toEqual([]);
     });
 
     test("stands whole where WebGL is off", async ({ page }) => {

@@ -32,10 +32,10 @@ export function Page({ guide }: { guide?: ReactNode }) {
             <h1>Plan the morning around the water.</h1>
             <p className="lead">Choose the tide you sail on, and the almanac answers with the hour.</p>
             <div className="choice" role="group" aria-label="Tide">
-              <button type="button" className="button" data-part="button" data-choose="low" data-tour="neap" aria-pressed="true">
+              <button type="button" className="button" data-part="button" data-choose="low" aria-pressed="true">
                 Neap tide
               </button>
-              <button type="button" className="button" data-part="button" data-choose="high" data-tour="spring" aria-pressed="false">
+              <button type="button" className="button" data-part="button" data-choose="high" aria-pressed="false">
                 Spring tide
               </button>
             </div>
@@ -93,10 +93,10 @@ export function Page({ guide }: { guide?: ReactNode }) {
           <h2 data-rise="">Tables</h2>
           <div className="tabs" data-part="tabs">
             <div role="tablist" aria-label="Range">
-              <button type="button" role="tab" id="tab-today" aria-selected="true" aria-controls="panel-today" data-tour="today">
+              <button type="button" role="tab" id="tab-today" aria-selected="true" aria-controls="panel-today">
                 Today
               </button>
-              <button type="button" role="tab" id="tab-week" aria-selected="false" aria-controls="panel-week" tabIndex={-1} data-tour="week">
+              <button type="button" role="tab" id="tab-week" aria-selected="false" aria-controls="panel-week" tabIndex={-1}>
                 This week
               </button>
             </div>
@@ -140,7 +140,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
               <span>Include swell height</span>
             </label>
             <div className="actions">
-              <button type="button" className="button button-main" data-part="button" data-tour="add" data-open="add">
+              <button type="button" className="button button-main" data-part="button" data-open="add">
                 Add a harbour
               </button>
               <button type="button" className="button" data-part="button" disabled>
@@ -183,7 +183,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
           <input className="input" data-part="input" type="text" name="harbour-code" autoComplete="off" />
         </label>
         <div className="actions">
-          <button type="button" className="button" data-part="button" data-close="" data-tour="cancel">
+          <button type="button" className="button" data-part="button" data-close="">
             Not now
           </button>
           <button type="button" className="button button-main" data-part="button" data-close="">
