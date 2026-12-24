@@ -33,7 +33,7 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     ended.abort();
     cancelAnimationFrame(frame);
     // Those out of sight are skipped again. One in sight would be bare for a frame: it waits.
-    for (const room of rooms) if (!within(room, 0)) room.removeAttribute("data-drawn");
+    rooms.filter((room) => !within(room, 0)).forEach((room) => room.removeAttribute("data-drawn")); // all read, then written
     arrived?.();
   };
   const step = (now = 0) => {
