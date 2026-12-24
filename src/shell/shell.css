@@ -75,6 +75,69 @@
   }
 }
 
+/* A label or an icon that changes: the old one fades over the new, which holds the width
+   (shell/give.tsx). */
+.swap {
+  position: relative;
+  display: inline-grid;
+}
+.swap > span {
+  display: grid;
+  place-items: center;
+}
+.swap > .swap-was {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  pointer-events: none;
+  animation: swap-out var(--transition-duration-press) linear forwards;
+}
+.swap > .swap-now {
+  animation: swap-in var(--transition-duration-small) var(--ease-settle);
+}
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+/* What comes fades in, and what goes fades out before it is taken away. */
+:root .presence {
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    scale var(--transition-duration-small) var(--ease-settle),
+    background-color var(--transition-duration-press),
+    color var(--transition-duration-press);
+}
+@starting-style {
+  :root .presence {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+:root .presence[data-gone] {
+  opacity: 0;
+  scale: 0.9;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .presence {
+    transition-duration: 1ms;
+  }
+  .swap > .swap-was {
+    display: none;
+  }
+  .swap > .swap-now {
+    animation: none;
+  }
+}
+
 /* The lights of the room turn up or down (DESIGN.md, Effects). */
 ::view-transition-old(root),
 ::view-transition-new(root) {

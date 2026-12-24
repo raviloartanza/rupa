@@ -139,6 +139,15 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
 }
 
 /* --- Nothing found -------------------------------------------------------------------- */
+.nothing[data-gone] {
+  /* Out of the way of what comes back, where it stands. */
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+:root .nothing[data-gone] {
+  scale: 1;
+}
 .nothing {
   display: flex;
   flex-direction: column;
@@ -389,6 +398,9 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   transition:
     background-color var(--transition-duration-press),
     color var(--transition-duration-press),
+    border-color var(--transition-duration-press),
+    box-shadow var(--transition-duration-press),
+    opacity var(--transition-duration-small),
     scale var(--transition-duration-press) var(--ease-settle);
 }
 .pill,
@@ -437,9 +449,8 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   background-color: var(--color-ink-active);
 }
 /* The thin line of the theme's light, under what is at work. */
-.navbar .pill[data-on]::after,
-.navbar .pill:has(+ :popover-open)::after,
-.nav-search:focus-within::after {
+.navbar .pill::after,
+.nav-search::after {
   content: "";
   position: absolute;
   right: 16px;
@@ -448,6 +459,18 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   height: 2px;
   border-radius: 2px;
   background: var(--light);
+  opacity: 0;
+  scale: 0.4 1;
+  pointer-events: none;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    scale var(--transition-duration-small) var(--ease-settle);
+}
+.navbar .pill[data-on]::after,
+.navbar .pill:has(+ :popover-open)::after,
+.nav-search:focus-within::after {
+  opacity: 1;
+  scale: 1;
 }
 .chip {
   display: inline-flex;
@@ -487,9 +510,15 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
     opacity var(--transition-duration-small) var(--ease-settle),
     visibility var(--transition-duration-small);
 }
+.navbar {
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
 .gallery[data-flying] .navbar {
   visibility: hidden;
   opacity: 0;
+  transition:
+    opacity var(--transition-duration-small) var(--ease-settle),
+    visibility 0s var(--transition-duration-small);
 }
 /* The capsule: two round ends and a middle, which grow and shrink by transforms alone. */
 .nav-capsule {

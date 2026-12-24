@@ -10,8 +10,10 @@ import { morphPopover } from "../../motion/morph";
 import { CONTACT_URL, REPOSITORY_URL } from "../../site";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
+import { Presence, Swap } from "../give";
 import { useMark } from "../use-mark";
 import { useMode } from "../use-mode";
+import { useSlide } from "../use-slide";
 import type { Arrangement } from "./arrangement";
 import type { Breath } from "./breath";
 import { GROUP_NAMES, GROUPS, isOn, LABELS, LONGEST, type countsOf, type Group, type Query } from "./find";
@@ -40,6 +42,8 @@ type Props = {
   onHow(): void;
   /** No theme stands: nothing to search, filter, pick, arrange, or pause. */
   empty: boolean;
+  /** Out of the way while the canvas flies: not to be reached. */
+  away: boolean;
 };
 
 const MODE_ICONS = { light: Sun, dark: Moon, system: Monitor };
@@ -81,6 +85,7 @@ export function Navbar({
   onPause,
   onHow,
   empty,
+  away,
 }: Props) {
   const bar = useRef<HTMLElement>(null);
   const small = useRef<HTMLButtonElement>(null);
@@ -89,9 +94,10 @@ export function Navbar({
   useMark(arrange, "label:has(:checked)");
   const menus = useRef(new Set<string>());
   const mode = useMode();
-  const ModeIcon = MODE_ICONS[mode];
   const filtering = isOn(query);
   useCapsule(bar, small, full, open, sheet);
+  useSlide(full, ":scope > :not(.nav-filters, .nav-actions), :scope > .nav-filters > *, :scope > .nav-actions > *");
+  useSlide(small, ":scope > *");
   usePointerNear(bar, small, full, breath);
   useBeside(bar, sheet && !!open, breath);
 
@@ -118,7 +124,9 @@ export function Navbar({
       return (
         <button key={value} type="button" className="chip" aria-pressed={on} disabled={!on && !count} onClick={() => onToggle(group, value)}>
           <span>{(LABELS[group] as Record<string, string>)[value]}</span>
-          <span className="type-label">{count}</span>
+          <Swap value={count} className="type-label">
+            {(count) => count}
+          </Swap>
         </button>
       );
     });
@@ -136,7 +144,7 @@ export function Navbar({
   const at = (index: number) => ({ "--i": index }) as CSSProperties;
 
   return (
-    <header ref={bar} className="navbar" data-open={open === undefined ? "served" : String(open)} onFocus={focused} onBlur={blurred}>
+    <header ref={bar} className="navbar" data-open={open === undefined ? "served" : String(open)} inert={away} onFocus={focused} onBlur={blurred}>
       <div className="nav-capsule" aria-hidden="true">
         <i />
         <i />
@@ -146,7 +154,13 @@ export function Navbar({
       <button ref={small} type="button" className="nav-small" tabIndex={-1} aria-hidden="true" onClick={() => breath.current?.open()}>
         <Mark />
         {!empty && <Search size={18} strokeWidth={1.75} />}
-        {filtering && <span className="type-label">{found}</span>}
+        <Presence value={filtering ? found : undefined}>
+          {(found, gone) => (
+            <span className="type-label presence" {...gone}>
+              <Swap value={found}>{(found) => found}</Swap>
+            </span>
+          )}
+        </Presence>
         <span className="mode-dot" data-mode={mode} />
       </button>
 
@@ -174,24 +188,29 @@ export function Navbar({
                 onFocus={() => breath.current?.hold("search", true)}
                 onBlur={() => breath.current?.hold("search", false)}
               />
-              {filtering && (
-                <span className="type-label" aria-hidden="true">
-                  {found}
-                </span>
-              )}
-              {query.q && (
-                <button
-                  type="button"
-                  className="nav-icon nav-clear"
-                  aria-label="Clear the search"
-                  onClick={() => {
-                    onSearch("");
-                    search.current?.focus();
-                  }}
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              )}
+              <Presence value={filtering ? found : undefined}>
+                {(found, gone) => (
+                  <span className="type-label presence" aria-hidden="true" {...gone}>
+                    <Swap value={found}>{(found) => found}</Swap>
+                  </span>
+                )}
+              </Presence>
+              <Presence value={query.q ? true : undefined}>
+                {(_, gone) => (
+                  <button
+                    type="button"
+                    className="nav-icon nav-clear presence"
+                    aria-label="Clear the search"
+                    onClick={() => {
+                      onSearch("");
+                      search.current?.focus();
+                    }}
+                    {...gone}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </Presence>
             </div>
 
             <div className="nav-filters" style={at(2)}>
@@ -207,7 +226,13 @@ export function Navbar({
                   <div key={group}>
                     <button type="button" className="pill" popoverTarget={`filter-${group}`} data-on={query[group].length > 0 || undefined}>
                       {GROUP_NAMES[group]}
-                      {query[group].length > 0 && <span className="type-label">{query[group].length}</span>}
+                      <Presence value={query[group].length || undefined}>
+                        {(on, gone) => (
+                          <span className="type-label presence" {...gone}>
+                            <Swap value={on}>{(on) => on}</Swap>
+                          </span>
+                        )}
+                      </Presence>
                       <ChevronDown size={14} aria-hidden="true" />
                     </button>
                     <div id={`filter-${group}`} popover="auto" className="menu" onBeforeToggle={opening} onToggle={toggled} role="group" aria-label={GROUP_NAMES[group]}>
@@ -216,11 +241,13 @@ export function Navbar({
                   </div>
                 ),
               )}
-              {filtering && (
-                <button type="button" className="pill nav-reset" onClick={onClear}>
-                  Clear
-                </button>
-              )}
+              <Presence value={filtering ? true : undefined}>
+                {(_, gone) => (
+                  <button type="button" className="pill nav-reset presence" onClick={onClear} {...gone}>
+                    Clear
+                  </button>
+                )}
+              </Presence>
             </div>
           </>
         )}
@@ -288,7 +315,7 @@ export function Navbar({
           </a>
           {!empty && (
             <button type="button" className="nav-icon" title={paused ? "Play previews" : "Pause previews"} aria-label={paused ? "Play previews" : "Pause previews"} onClick={onPause}>
-              {paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />}
+              <Swap value={paused}>{(paused) => (paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />)}</Swap>
               <span className="sheet-name" aria-hidden="true">
                 {paused ? "Play previews" : "Pause previews"}
               </span>
@@ -299,7 +326,12 @@ export function Navbar({
           ) : (
             <>
               <button type="button" className="nav-icon" title="Mode" aria-label="Mode" popoverTarget="mode-menu">
-                <ModeIcon size={18} strokeWidth={1.5} aria-hidden="true" />
+                <Swap value={mode}>
+                  {(mode) => {
+                    const Icon = MODE_ICONS[mode];
+                    return <Icon size={18} strokeWidth={1.5} aria-hidden="true" />;
+                  }}
+                </Swap>
               </button>
               <div id="mode-menu" popover="auto" className="menu" onBeforeToggle={opening} onToggle={toggled}>
                 <ModeSwitch />

@@ -214,6 +214,8 @@
   transition:
     background-color var(--transition-duration-press),
     color var(--transition-duration-press),
+    box-shadow var(--transition-duration-press),
+    opacity var(--transition-duration-small),
     scale var(--transition-duration-press) var(--ease-settle);
 }
 .quiet:hover:not(:disabled),
@@ -354,6 +356,9 @@
     opacity: 1;
     translate: -50% 0;
   }
+}
+[data-tip]:active::after {
+  opacity: 0;
 }
 /* Its menu says it better than its name. */
 [data-tip]:has(+ :popover-open)::after,
@@ -708,6 +713,9 @@
     opacity var(--transition-duration-small),
     translate var(--transition-duration-breathe) var(--ease-settle);
 }
+.note:empty::before {
+  content: attr(data-said) / "";
+}
 .note[data-error] {
   border-color: var(--color-danger);
   color: var(--color-danger);
@@ -851,7 +859,7 @@
   .copy {
     padding: 0 2px;
   }
-  .copy > svg {
+  .copy > .copy-icon {
     display: none;
   }
 }

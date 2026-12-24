@@ -2,7 +2,7 @@
 // to a hundredth and read at moments of their own clock, so that no test waits for one or
 // judges it by the speed of this machine.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openBar } from "./gallery-page";
+import { frontBox, openBar, openCanvas, SLOW, still } from "./gallery-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
 
@@ -166,7 +166,10 @@ test.describe("the mark of a choice", () => {
   });
 
   test("travels from palette to palette", async ({ page }) => {
-    if (page.viewportSize()!.width < 600) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+    if (page.viewportSize()!.width < 600) {
+      await dock(page).getByRole("button", { name: /^Palette/ }).click();
+      await restingBox(page.locator("#palette"));
+    }
     const discs = page.locator(".palettes .disc");
     await expect(page.locator(".palettes > .choice-mark")).toBeVisible();
     await travels(page, page.locator(".palettes > .choice-mark"), discs.nth(0), discs.nth(1), () => discs.nth(1).locator("input").check());
@@ -183,5 +186,89 @@ test.describe("the mark of a choice", () => {
     const pairs = page.locator("#pairs .pair");
     await restingBox(page.locator("#pairs"));
     await travels(page, page.locator(".pairs > .choice-mark"), pairs.nth(0), pairs.nth(1), () => pairs.nth(1).locator("input").check());
+  });
+});
+
+test.describe("what changes gives way", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+  const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
+
+  test("the words of the copy button cross over to the next", async ({ page }) => {
+    await page.goto("/themes/fixture");
+    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await slow(page);
+    await dock(page).getByRole("button", { name: "Copy prompt" }).click();
+    const button = dock(page).locator(".copy");
+    await expect(button).toHaveAttribute("data-state", "copied");
+    // The old words and icon are still there, going, and kept from what is read.
+    await expect(button.locator(".swap-was").filter({ hasText: /Copy|Copying/ })).toHaveAttribute("aria-hidden", "true");
+    await expect(button.locator(".swap-was svg")).toHaveCount(1);
+    await expect(button).toHaveAccessibleName("Copied");
+  });
+
+  test("a message that goes keeps its words and its width", async ({ page }) => {
+    await page.goto("/themes/fixture");
+    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await dock(page).getByRole("button", { name: "Copy prompt" }).click();
+    const note = page.locator(".note");
+    await expect(note).toHaveAttribute("data-shown");
+    await expect(note).toContainText("Prompt copied.");
+    const width = (await note.boundingBox())!.width;
+    await expect(note).not.toHaveAttribute("data-shown", { timeout: 15_000 });
+    expect((await note.boundingBox())!.width).toBeCloseTo(width, 0);
+    // Said once: there is no text left to be read again.
+    await expect(note).toHaveText("");
+  });
+
+  test("the bar slides to make room for what comes into it", async ({ page }) => {
+    test.skip(!laptop(page), "the bar of a laptop is one row");
+    await page.goto("/");
+    await openBar(page);
+    const pick = page.getByRole("button", { name: "Pick for me" });
+    const was = (await pick.boundingBox())!;
+    await page.getByRole("button", { name: "Kind" }).click();
+    await restingBox(page.locator("#filter-kind"));
+    await slow(page);
+    await page.locator("#filter-kind").getByRole("button", { name: /^Shops/ }).click();
+    await moving(pick);
+    // It starts where it was, though the page has been laid out with the new items.
+    expect(Math.abs((await shapeAt(pick, 0)).x - was.x)).toBeLessThan(2);
+    expect(Math.abs((await shapeAt(pick, END)).x - was.x)).toBeGreaterThan(10);
+  });
+
+  test("what says that nothing fits fades as the themes come back", async ({ page }) => {
+    await page.goto("/?q=nothing-is-called-this");
+    const nothing = page.locator(".nothing");
+    await expect(nothing).toBeVisible();
+    await nothing.evaluate((element) => element.getAnimations().forEach((animation) => animation.finish()));
+    await slow(page);
+    await page.getByRole("button", { name: "Clear search and filters" }).click();
+    await expect(nothing).toHaveAttribute("data-gone", "true", { timeout: 1000 });
+    expect(await nothing.evaluate((element) => [(element as HTMLElement).inert, getComputedStyle(element).position])).toEqual([true, "absolute"]);
+  });
+
+  test("the navbar fades as the canvas flies, and is out of reach at once", async ({ page }) => {
+    test.skip(!laptop(page), "one window of it is enough");
+    test.slow();
+    await openCanvas(page);
+    await still(page);
+    await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+    const box = await frontBox(page);
+    await slow(page);
+    // Read frame by frame for as long as the gallery stands: the page it flies to replaces it.
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { bar: [number, boolean][] }).bar = [] as [number, boolean][]);
+      const read = () => {
+        const bar = document.querySelector<HTMLElement>(".navbar");
+        if (bar) seen.push([Number(getComputedStyle(bar).opacity), bar.inert]);
+        requestAnimationFrame(read);
+      };
+      read();
+    });
+    await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+    await expect(page).toHaveURL(/\/themes\//, SLOW);
+    const seen = await page.evaluate(() => (window as unknown as { bar: [number, boolean][] }).bar);
+    expect(seen.some(([opacity]) => opacity > 0 && opacity < 1)).toBe(true);
+    expect(seen.filter(([opacity]) => opacity < 1).every(([, inert]) => inert)).toBe(true);
   });
 });

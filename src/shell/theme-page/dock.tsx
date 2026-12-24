@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { paletteById } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
+import { Swap } from "../give";
 import { useMark } from "../use-mark";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
@@ -48,6 +49,8 @@ type Props = {
 /** Its place among what fades in as the capsule opens. */
 const at = (place: number) => ({ "--place": place }) as CSSProperties;
 
+const COPYING = { ready: "Copy prompt", copying: "Copying", copied: "Copied" } as const;
+
 const VIEWS = { desktop: ["Desktop", Monitor], mobile: ["Mobile", Smartphone] } as const;
 
 export function Dock({ theme, served, ready, look, isDefault, phone, view, paused, guide, atGuide, hidden, copying, ...on }: Props) {
@@ -79,7 +82,11 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
   const extras = (
     <>
       {control("Default look", <RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" />, on.onDefault, isDefault)}
-      {control(paused ? "Play" : "Pause", paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />, on.onPause)}
+      {control(
+        paused ? "Play" : "Pause",
+        <Swap value={paused}>{(paused) => (paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />)}</Swap>,
+        on.onPause,
+      )}
       {control("Copy link", <Link2 size={18} strokeWidth={1.5} aria-hidden="true" />, on.onLink)}
       {control("Download DESIGN.md", <FileDown size={18} strokeWidth={1.5} aria-hidden="true" />, on.onDownload)}
     </>
@@ -150,8 +157,10 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
           )}
           <div className="part part-copy" style={at(5)}>
             <button type="button" className="copy" data-state={copying.state} onClick={on.onCopy}>
-              {copying.state === "copied" ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <Copy size={16} strokeWidth={1.75} aria-hidden="true" />}
-              <span>{{ ready: "Copy prompt", copying: "Copying", copied: "Copied" }[copying.state]}</span>
+              <Swap value={copying.state === "copied"} className="copy-icon">
+                {(copied) => (copied ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <Copy size={16} strokeWidth={1.75} aria-hidden="true" />)}
+              </Swap>
+              <Swap value={copying.state}>{(state) => COPYING[state]}</Swap>
               {/* The light of the theme runs once around the button; a new copy runs it again. */}
               {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
             </button>

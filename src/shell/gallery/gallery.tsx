@@ -9,6 +9,7 @@ import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Box, Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
 import { growDialog } from "../../motion/morph";
+import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
 import { handPreview, markInside } from "../theme-page/handoff";
 import { lookKey } from "../theme-page/look";
@@ -517,20 +518,23 @@ export function Gallery({ entries }: { entries: Entry[] }) {
           if (how.current) growDialog(how.current, document.querySelector(".nav-how"));
         }}
         empty={entries.length === 0}
+        away={flying}
       />
       <main>
         <div ref={opening} className="opening" onAnimationEnd={() => setDissolved(true)}>
           <h1 className="type-display">Pick a look. Your agent builds it.</h1>
           <p>{lineFor(entries.length)}</p>
         </div>
-        {filtering && found.length === 0 && (
-          <div className="nothing">
-            <p className="type-title">No theme fits that yet.</p>
-            <button type="button" className="pill pill-main" onClick={clear}>
-              Clear search and filters
-            </button>
-          </div>
-        )}
+        <Presence value={filtering && found.length === 0 ? true : undefined}>
+          {(_, gone) => (
+            <div className="nothing presence" {...gone}>
+              <p className="type-title">No theme fits that yet.</p>
+              <button type="button" className="pill pill-main" onClick={clear}>
+                Clear search and filters
+              </button>
+            </div>
+          )}
+        </Presence>
         <Grid
           list={list}
           entries={entries}

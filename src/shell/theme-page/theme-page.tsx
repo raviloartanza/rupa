@@ -5,7 +5,7 @@
 // and written back to both; the frame is told of each change by message and never loaded
 // again (docs/ARCHITECTURE.md, Data Flow).
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { designDocument } from "../../engine/document";
 import { defaultLook } from "../../engine/look";
@@ -17,6 +17,9 @@ import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
 import { growDialog, shrinkDialog } from "../../motion/morph";
+import { CURVE, DURATION } from "../../motion/names";
+import { isReduced } from "../../motion/reduced";
+import { Swap } from "../give";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
@@ -43,7 +46,8 @@ const kept = (slug: string) => {
   }
 };
 
-type Note = { text: string; error?: boolean; times: number };
+/** What was said keeps its words as it fades. */
+type Note = { text: string; error?: boolean; times: number; shown: boolean };
 
 export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
   const router = useRouter();
@@ -246,10 +250,25 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     fetchPattern().catch(() => {});
   }, [fetchPattern]);
 
-  const say = (text: string, error = false) => setNote((was) => ({ text, error, times: (was?.times ?? 0) + 1 }));
+  // The line's width moves to that of its new words: it is by itself, and no page is laid out.
+  const line = useRef<HTMLParagraphElement>(null);
+  const wide = useRef(0);
+  useLayoutEffect(() => {
+    const element = line.current;
+    if (!element || !note?.shown) return void (wide.current = 0);
+    element.getAnimations().forEach((one) => one.constructor === Animation && one.cancel());
+    const [from, to] = [wide.current, element.offsetWidth];
+    wide.current = to;
+    // Words that run to two lines would wrap anew at every width between.
+    if (!from || from === to || element.offsetHeight > 48 || isReduced()) return;
+    const move = { duration: DURATION.small * 1000, easing: `cubic-bezier(${CURVE.settle})` };
+    element.animate([{ width: `${from}px`, whiteSpace: "nowrap", overflow: "clip" }, { width: `${to}px`, whiteSpace: "nowrap", overflow: "clip" }], move);
+  }, [note]);
+
+  const say = (text: string, error = false) => setNote((was) => ({ text, error, times: (was?.times ?? 0) + 1, shown: true }));
   useEffect(() => {
-    if (!note?.text || note.error) return;
-    const gone = window.setTimeout(() => setNote((was) => was && { ...was, text: "" }), STAYS);
+    if (!note?.shown || note.error) return;
+    const gone = window.setTimeout(() => setNote((was) => was && { ...was, shown: false }), STAYS);
     return () => window.clearTimeout(gone);
   }, [note]);
   useEffect(() => {
@@ -387,8 +406,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           </div>
         )}
       </div>
-      <p className="note" role="status" data-error={note?.error || undefined} data-shown={!!note?.text || undefined}>
-        {note?.text}
+      {/* Said once: as it goes it holds its words for the eye alone, which the styles draw. */}
+      <p ref={line} className="note" role="status" data-error={note?.error || undefined} data-shown={note?.shown || undefined} data-said={note?.text}>
+        {note?.shown ? <Swap value={note.text}>{(text) => text}</Swap> : ""}
       </p>
       <div className="sr-only" aria-live="polite">
         {spoken}
