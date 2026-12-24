@@ -1,6 +1,7 @@
 // Object Stage's own page: what the visitor does with the lamp, and what the page answers.
 // No graphics card is claimed, so the still stands where the scene would and this is quick.
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { ready } from "./frame-page";
 
 test.beforeEach(async ({ page }) => {
@@ -70,4 +71,80 @@ test("shows a section that holds the focus before it has risen", async ({ page }
 
   await page.getByRole("textbox", { name: "Name under the foot" }).evaluate((field: HTMLElement) => field.focus({ preventScroll: true }));
   await expect(section).toHaveCSS("opacity", "1");
+});
+
+/** The relative luminance of a colour in sRGB, and the contrast of two (WCAG 2.2). */
+const luminance = (colour: ArrayLike<number>) =>
+  [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+    const value = colour[i] / 255;
+    return sum + weight * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  }, 0);
+const ratio = (one: ArrayLike<number>, other: ArrayLike<number>) => {
+  const [low, high] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+};
+
+/** How many pixels of two pictures of one size differ so that an eye finds them. */
+async function changed(one: Buffer, other: Buffer) {
+  const [a, b] = await Promise.all([one, other].map((picture) => sharp(picture).removeAlpha().raw().toBuffer()));
+  let pixels = 0;
+  for (let at = 0; at < Math.min(a.length, b.length); at += 3) {
+    if (ratio(a.subarray(at, at + 3), b.subarray(at, at + 3)) > 1.4) pixels++;
+  }
+  return pixels;
+}
+
+// The shared checklist: each control looks different pointed at, pressed, and disabled. Each is
+// photographed in its own box, so that a control which only moves does not count as changed.
+test("answers the pointer on every control, and shows one that is not to be had", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "a pointer that hovers");
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  const controls = [
+    ".brand",
+    "nav .link:not([aria-current])",
+    "header .button",
+    "[data-add]",
+    '.segment[aria-pressed="true"]',
+    '.segment[aria-pressed="false"]',
+    ".round",
+    '.swatch[aria-pressed="true"]',
+    '.swatch[aria-pressed="false"]',
+    ".dim",
+    ".select",
+    "[data-email]",
+    ".checkbox",
+    ".switch",
+    '[role="tab"][aria-selected="true"]',
+    '[role="tab"][aria-selected="false"]',
+  ];
+  const alike: string[] = [];
+  for (const selector of controls) {
+    const control = page.locator(selector).first();
+    await control.scrollIntoViewIfNeeded();
+    const take = () => control.screenshot({ animations: "disabled" });
+    const differs = async (state: string, rest: Buffer) => (await changed(rest, await take())) < 30 && alike.push(`${selector} ${state}`);
+
+    await page.mouse.move(0, 0);
+    const rest = await take();
+    const box = (await control.boundingBox())!;
+    // The dimmer is taken by its thumb, at 70% of the rail, so that the press leaves the light as it is.
+    await page.mouse.move(box.x + (selector === ".dim" ? 11 + (box.width - 22) * 0.7 : box.width / 2), box.y + box.height / 2);
+    await differs("pointed at", rest);
+    await page.mouse.down();
+    await differs("pressed", rest);
+    // Let go elsewhere, so that nothing is pressed through: the dimmer where it is, so that it is not dragged.
+    if (selector !== ".dim") await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await page.keyboard.press("Escape"); // a list a press has opened
+    await control.evaluate((element: HTMLElement) => element.blur());
+
+    if (await control.evaluate((element) => element.matches("a"))) continue;
+    const before = await take();
+    await control.evaluate((element) => element.toggleAttribute("disabled", true));
+    await differs("disabled", before);
+    await control.evaluate((element) => element.removeAttribute("disabled"));
+  }
+  expect(alike).toEqual([]);
 });
