@@ -104,7 +104,7 @@ export function mount(root) {
 			requestAnimationFrame(() => folds.forEach((fold, i) => {
 				for (const flight of fold.getAnimations()) flight.cancel();
 				const height = fold.offsetHeight;
-				// Words go with the fold: a late frame sets two clocks apart.
+				// One clock: a late frame sets two apart.
 				fold.toggleAttribute("data-shutting", height < was[i]);
 				if (height !== was[i]) move(fold, { height: [`${was[i]}px`, `${height}px`], overflow: ["clip", "clip"] }).onfinish = () => fold.removeAttribute("data-shutting");
 			}));

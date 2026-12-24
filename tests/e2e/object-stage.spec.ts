@@ -81,6 +81,13 @@ test("lays no filter over the scene behind its words", async ({ page }) => {
   expect(filters.filter((filter) => filter !== "none")).toEqual([]);
 });
 
+// The right of a wide screen is the lamp's, its foot included.
+test("keeps the panel off the lamp on a screen not much wider than tall", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const right = await hero(page).locator(".config").evaluate((panel) => panel.getBoundingClientRect().right);
+  expect(right).toBeLessThan(1024 * 0.56);
+});
+
 test("is no wider than a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => document.fonts.ready);

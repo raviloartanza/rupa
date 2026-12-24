@@ -151,7 +151,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .say, .head, .tabs { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }
 .name, .say { position: relative; }
-/* A shadow: a blur filter costs every frame. */
+/* A blur filter costs every frame. */
 .name::before, .say::before {
 	--soft: calc(var(--space-lg) * 2); color: color-mix(in oklab, var(--color-ground) 80%, transparent);
 	content: var(--pool, none); position: absolute; inset: calc(var(--soft) - var(--space-xl)); z-index: -1; pointer-events: none;
@@ -171,7 +171,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 [data-ember] .ember { opacity: 1; }
 
 .config {
-	display: grid; gap: var(--space-md); width: 34rem; max-width: 100%; padding: var(--space-md); border-radius: var(--radius-large);
+	display: grid; gap: var(--space-md); width: 34rem; max-width: min(100%, 48vmax); padding: var(--space-md); border-radius: var(--radius-large);
 	border: var(--border-width) solid color-mix(in oklab, var(--color-line) calc(var(--level) * 100%), transparent);
 	background: color-mix(in oklab, var(--color-surface) calc(var(--level) * 74%), transparent);
 	transition: var(--slow); transition-property: background-color, border-color;

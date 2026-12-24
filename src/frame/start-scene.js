@@ -80,7 +80,7 @@ export function startScene(container, load, { files, onRate } = {}) {
     if (gone.signal.aborted) return void made.dispose();
     names = tokenNames;
     scene = made;
-    // Taking a look costs much: only a changed one.
+    // Taking a look costs much.
     const now = readTokens(names);
     if (names.some((name) => now[name] !== given[name])) scene.update(now);
     const steps = scene.steps ?? [];

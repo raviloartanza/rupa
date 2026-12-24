@@ -24,7 +24,7 @@ const SHADES = {
 	cone: [[0.7, 2.25], [0.24, 3.2], [0.13, 3.38]],
 };
 // Camera places; `frame` and `seen` are [wide, tall].
-const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[5.4, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]] };
+const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[8, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]] };
 const STATIONS = [
 	WHOLE,
 	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]] },
@@ -49,7 +49,6 @@ function colour(value) {
 const tiled = (made, data) => Object.assign(made, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, colorSpace: data ? THREE.NoColorSpace : THREE.SRGBColorSpace, needsUpdate: true });
 // `data`: gloss or relief, not colour.
 function painted(width, height, draw, data) {
-	// Kept in memory: no waiting on the card.
 	const canvas = Object.assign(document.createElement("canvas"), { width, height }); draw(canvas.getContext("2d", { willReadFrequently: true }));
 	return tiled(new THREE.CanvasTexture(canvas), data);
 }
@@ -240,7 +239,7 @@ export function light(set) {
 	};
 }
 
-// Large screens: multisampled, the lamp's glow drawn apart.
+// Large screens: the lamp's glow drawn apart.
 function passes(renderer, set) {
 	const { scene, camera } = set, picture = pass(scene, camera, { samples: 4 });
 	const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
@@ -339,7 +338,8 @@ export async function mount(container, tokens, options = {}) {
 		const swing = side + now.x * 0.06 + Math.sin(round) * 0.022, rise = above + now.y * 0.035 + Math.cos(round) * 0.008;
 		camera.position.setFromSphericalCoords(far, Math.PI / 2 - rise, swing).add(to); camera.position.y = Math.max(0.45, camera.position.y);
 		camera.lookAt(to);
-		camera.setViewOffset(width, height, (0.5 - seenX) * width, (0.5 - seenY) * height, width, height);
+		const aside = tall ? 0 : clamp((1.6 - camera.aspect) * 0.27, 0, 0.07) * (1 - fade(0, 1, at));
+		camera.setViewOffset(width, height, (0.5 - seenX - aside) * width, (0.5 - seenY) * height, width, height);
 		camera.updateMatrixWorld(); renderer.updateFrame(step);
 		if (!shown) return;
 		if (film) film.pipeline.render();
@@ -347,7 +347,7 @@ export async function mount(container, tokens, options = {}) {
 		wait(at);
 	};
 
-	// 1 to 2 device pixels a CSS one; a zoom changes it.
+	// 1 to 2 device pixels a CSS one.
 	const ratio = () => Math.max(Math.min(1, window.devicePixelRatio), Math.min(2, window.devicePixelRatio) * quality.scale);
 	const size = () => {
 		width = container.clientWidth || 1; height = container.clientHeight || 1; renderer.setPixelRatio(ratio()); renderer.setSize(width, height, false);
@@ -368,7 +368,6 @@ export async function mount(container, tokens, options = {}) {
 	document.documentElement.addEventListener("pointerleave", () => (aim.x = aim.y = 0), { signal });
 
 	renderer.domElement.ariaHidden = "true"; size();
-	// A texture a frame.
 	for (const map of textures) { renderer.initTexture(map); await nextFrame(); }
 	// Only what the camera sees compiles ahead, so place it first.
 	draw(time, false); for (const shape of Object.values(shades)) { shape.visible = true; shape.scale.setScalar(1); }
@@ -379,7 +378,7 @@ export async function mount(container, tokens, options = {}) {
 	const loop = (milliseconds) => ((began ??= milliseconds - time * 1000), draw((milliseconds - began) / 1000), (frame = requestAnimationFrame(loop)));
 	const changes = new MutationObserver(redraw);
 	changes.observe(container, { attributes: true }); window.addEventListener("scroll", redraw, { passive: true, signal });
-	// Blur in shadow texels: soft alike at any size.
+	// Blur in texels: soft at any size.
 	const apply = (change) => {
 		Object.assign(quality, change);
 		const { mapSize } = spot.shadow, points = (lite ? 512 : 1024) * quality.detail;
