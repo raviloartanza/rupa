@@ -34,6 +34,7 @@ const pattern: Pattern = {
   motion: "export function mount(root) {}",
   scene: "export async function mount(container, tokens) {}",
   start: "export function startScene() {}",
+  faces: { "Instrument Sans": { weights: [400, 500, 700], standIn: '@font-face{font-family:"Instrument Sans Fallback";src:local("Arial")}' } },
   files: [{ name: "grain.webp", size: 1234, sha256: "ab".repeat(32), source: "made by us", licence: "ours", use: "the grain of the shape" }],
 };
 const tokens = resolve(theme, { palette: "chalk", pair: "plain" });
@@ -72,11 +73,16 @@ describe("the design document", () => {
     expect(text).toContain('display: { fontFamily: "Instrument Sans", fontSize: 5.5rem, fontWeight: 600, lineHeight: 1.02, letterSpacing: -0.025em }');
   });
 
-  it("gives the custom properties whole, with no family only this build has", () => {
+  it("gives the custom properties whole, as written", () => {
     expect(text).toContain("  --text-display: clamp(2.75rem, 7vw, 5.5rem);");
-    expect(text).toContain('  --font-display: "Instrument Sans", sans-serif;');
-    expect(text).not.toContain("Fallback");
+    expect(text).toContain('  --font-display: "Instrument Sans", "Instrument Sans Fallback", sans-serif;');
+  });
+
+  it("says which weights of each typeface to load, the nearest a family has, and gives its stand-in", () => {
     expect(text).toContain("The typefaces, from Google Fonts: Instrument Sans.");
+    // 400 and 600 are asked for; this family of the test has no 600.
+    expect(text).toContain("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap");
+    expect(text).toContain('@font-face{font-family:"Instrument Sans Fallback";src:local("Arial")}');
   });
 
   it("leaves out what nothing in the theme reads", () => {

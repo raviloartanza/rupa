@@ -150,4 +150,6 @@ export type Pattern = {
   /** What starts the scene and looks after it, as the frame runs it; empty without a scene. */
   start: string;
   files: FileEntry[];
+  /** Every typeface a look can name: the weights Google Fonts has of it, and a stand-in of the same measure. */
+  faces: Record<string, { weights: number[]; standIn: string }>;
 };

@@ -275,6 +275,15 @@ describe.each(all)("$name", (theme) => {
     expect(recipes).toMatch(/\.still:empty\s*\{[^}]*background/);
   });
 
+  it("gives every look the weights to load and a stand-in for each family its stacks name", () => {
+    for (const look of looks(theme)) {
+      const text = prompt(pattern, resolve(theme, look));
+      const link = text.match(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/)![0];
+      for (const [, family] of text.matchAll(/^\s*--[\w-]*font-[\w-]+: "([^"]+)"/gm)) expect(link, family).toContain(`family=${family.replaceAll(" ", "+")}`);
+      for (const [, family] of text.matchAll(/"([^"]+) Fallback"(?=, )/g)) expect(text, family).toContain(`@font-face{font-family:"${family} Fallback";`);
+    }
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);

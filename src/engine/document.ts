@@ -1,7 +1,7 @@
 // The design document, in the DESIGN.md format: the tokens as front matter, then the
 // sections in the order of docs/PRD.md (The prompt), with the theme's own files inside
-// them. Only values depend on the look, and the number of lines does not, so two documents
-// of one theme compare line by line.
+// them. Only values depend on the look (and a stand-in less where one family serves both
+// faces), so two documents of one theme compare line by line.
 import { SITE_URL } from "../site";
 import { rule } from "./css";
 import { COLOUR_NAMES, PART_TITLES, PARTS, type FileEntry, type Pattern, type Tokens } from "./types";
@@ -29,10 +29,6 @@ const family = (stack: string) => stack.split('"')[1] ?? stack;
 
 /** The largest a fluid size becomes, since the format reads no clamp(). */
 const largest = (size: string) => (size.startsWith("clamp(") ? size.slice(size.lastIndexOf(",") + 1, -1).trim() : size);
-
-/** A build may name a stand-in face of its own in a stack, which no other project has. */
-const portable = (tokens: Tokens): Tokens =>
-  Object.fromEntries(Object.entries(tokens).map(([name, value]) => [name, name.includes("font-") ? value.replace(/"[^"]+ Fallback",\s*/g, "") : value]));
 
 function frontMatter(pattern: Pattern, tokens: Tokens, read: Read): string {
   const scale = (prefix: string, names: string[]) =>
@@ -68,12 +64,36 @@ const code = (language: string, text: string) => `\`\`\`${language}\n${text.trim
 
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts.filter(Boolean)].join("\n\n");
 
-function customProperties(tokens: Tokens, read: Read): string {
+/** Which tokens give the weights each face is asked for; what names no weight draws at 400. */
+const WEIGHTS: Record<string, string[]> = { "font-display": ["weight-display", "weight-heading"], "font-body": ["weight-body", "weight-strong"] };
+
+/** The one request that loads each family at the weights the look uses, each the nearest it has. */
+function fontsAddress(faces: Pattern["faces"], stacks: string[], tokens: Tokens): string {
+  const asked = new Map<string, Set<number>>();
+  for (const name of stacks) {
+    const has = faces[family(tokens[name])]?.weights ?? [400];
+    const weights = asked.get(family(tokens[name])) ?? new Set<number>();
+    for (const wanted of [400, ...(WEIGHTS[name] ?? []).map((weight) => Number(tokens[weight]))]) {
+      weights.add(has.reduce((best, weight) => (Math.abs(weight - wanted) < Math.abs(best - wanted) ? weight : best)));
+    }
+    asked.set(family(tokens[name]), weights);
+  }
+  const families = [...asked].map(([name, weights]) => {
+    const list = [...weights].sort((a, b) => a - b).join(";");
+    return `family=${name.replaceAll(" ", "+")}${list === "400" ? "" : `:wght@${list}`}`;
+  });
+  return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
+}
+
+function customProperties(faces: Pattern["faces"], tokens: Tokens, read: Read): string {
   const stacks = Object.keys(tokens).filter((name) => name === "font-display" || name === "font-body" || name.includes("-font-"));
-  const faces = [...new Set(stacks.map((name) => family(tokens[name])))];
+  const families = [...new Set(stacks.map((name) => family(tokens[name])))];
   const used = Object.fromEntries(Object.entries(tokens).filter(([name]) => read(name)));
   return [
-    `The typefaces, from Google Fonts: ${faces.join(", ")}.`,
+    `The typefaces, from Google Fonts: ${families.join(", ")}. Load only the weights this look uses, from Google Fonts or from files the project serves:`,
+    code("html", `<link rel="stylesheet" href="${fontsAddress(faces, stacks, tokens)}">`),
+    "Declare these stand-ins of the same measure with the properties below; they keep each line in its place until the typeface arrives.",
+    code("css", families.map((name) => faces[name]?.standIn ?? "").filter(Boolean).join("\n")),
     "Declare these custom properties on `:root`, as written. Every colour, size, space, corner, shadow, and duration of the look comes from them.",
     code("css", rule(":root", used)),
   ].join("\n\n");
@@ -86,9 +106,8 @@ const table = (slug: string, files: FileEntry[]) =>
     ...files.map((file) => `| \`${file.name}\` | ${SITE_URL}/files/${slug}/${file.name} | ${file.size} | \`${file.sha256}\` | ${file.use} |`),
   ].join("\n");
 
-export function designDocument(pattern: Pattern, resolved: Tokens): string {
+export function designDocument(pattern: Pattern, tokens: Tokens): string {
   const { prose, shared, outlines, notes, files } = pattern;
-  const tokens = portable(resolved);
   const unused = new Set(pattern.unused);
   const read: Read = (name) => !unused.has(name);
   const parts = PARTS.map((part) => [`### ${PART_TITLES[part]}`, notes[part], code("", outlines.parts[part] ?? "")].join("\n\n"));
@@ -96,7 +115,7 @@ export function designDocument(pattern: Pattern, resolved: Tokens): string {
   return `${[
     frontMatter(pattern, tokens, read),
     `# ${pattern.name}`,
-    section("Tokens", customProperties(tokens, read)),
+    section("Tokens", customProperties(pattern.faces, tokens, read)),
     section("Overview", prose.Overview),
     section("Colors", prose.Colors),
     section("Typography", prose.Typography),

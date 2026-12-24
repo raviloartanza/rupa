@@ -7,6 +7,7 @@ import { outline } from "../engine/outline";
 import { checklist, sections } from "../engine/prose";
 import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Theme } from "../engine/types";
 import { unreadTokens } from "../engine/unused";
+import { fallbackFace } from "../frame/fallbacks";
 import { homeOf } from "../themes/home";
 
 const project = new URL("../../", import.meta.url);
@@ -16,6 +17,29 @@ const read = (path: string) => readFileSync(at(path), "utf8");
 const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-scene.js"];
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
+
+/** What Google Fonts holds of each family, as next/font carries it. */
+const FONTS = "node_modules/next/dist/compiled/@next/font/dist/google/font-data.json";
+type FontData = Record<string, { weights: string[]; axes?: { tag: string; min: number; max: number }[] }>;
+
+/** The typefaces a theme's stacks name, each with its weights and its stand-in. */
+function facesOf(theme: Theme): Pattern["faces"] {
+  const data = JSON.parse(read(FONTS)) as FontData;
+  const stacks = [theme.tokens, ...theme.pairs.map((pair) => pair.tokens)]
+    .flatMap((tokens) => Object.entries(tokens))
+    .filter(([name]) => name.includes("font-"));
+  const families = new Set(stacks.map(([, stack]) => stack.split('"')[1]).filter(Boolean));
+  return Object.fromEntries(
+    [...families].map((family) => {
+      const { weights, axes = [] } = data[family];
+      const range = axes.find((axis) => axis.tag === "wght");
+      const has = range
+        ? Array.from({ length: 9 }, (_, i) => (i + 1) * 100).filter((weight) => weight >= range.min && weight <= range.max)
+        : weights.map(Number).filter(Boolean);
+      return [family, { weights: has, standIn: fallbackFace(family) }];
+    }),
+  );
+}
 
 /** The markup of a theme's page, without the preload hints React adds for its pictures. */
 export async function markupOf(slug: string): Promise<string> {
@@ -59,5 +83,6 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     scene,
     start: scene ? START.map((path) => read(path).replace(/^import .*\n/gm, "").trim()).join("\n\n") : "",
     files,
+    faces: facesOf(theme),
   };
 }
