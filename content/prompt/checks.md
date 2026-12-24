@@ -1,7 +1,7 @@
 - [ ] Is `DESIGN.md` at the project's root, as given?
 - [ ] Is every name, text, and figure on screen the project's or its owner's, with each placeholder named in your reply?
 - [ ] Does everything the project did before, or was asked to do, work?
-- [ ] Does every colour in your rules and scripts come from a custom property of Tokens, mixed where it is shaded, with none written as a value?
+- [ ] Does every colour in your rules and scripts come from a custom property of Tokens, mixed where it is shaded, with none written as a value? A scene's black, white, grey, tint factors, and data textures are not counted.
 - [ ] Do corners, spacing, shadows, and durations come from those properties, apart from the measures the stylesheet itself holds?
 - [ ] Are the named typefaces loaded at the weights given, and is each used where Typography says?
 - [ ] Are the stand-in faces declared, so that headings and controls keep their number of lines when the typefaces arrive?
@@ -15,7 +15,7 @@
 - [ ] Does a wrong entry in a field say under it what to enter?
 - [ ] Does every view that can be empty say what is missing and what would fill it?
 - [ ] Does each dialog close with Escape and give the focus back to what opened it?
-- [ ] Does each movement under Motion that the project's screens have happen with its duration and easing?
+- [ ] Does each movement under Motion that the project's screens have happen as Motion says?
 - [ ] Under reduced motion, does nothing move by itself, while everything still works?
 - [ ] Is every component that was not listed made by the rule under Components, with no new value?
 - [ ] Is nothing added that the document lists under Don't?

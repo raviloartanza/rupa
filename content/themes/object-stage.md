@@ -12,11 +12,11 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 ## Layout
 
-**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object two thirds across, a little low; its name huge at the left, behind it, cut along its outline; lower left, a short line and one control panel, at most `34rem`. The name ends by 63% of a wide stage, so only the end of its last letter passes behind the object, and within its column on a phone: the script sets a longer one smaller. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
+**The first screen** is a window-high stage that stays while words pass over it, one screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left, behind it, cut along its outline; lower left, a short line and one control panel, at most `34rem`. The name ends by 63% of a wide stage, so its end passes behind the object's left side, and within its column on a phone: the script sets a longer one smaller. A name of several words goes on lines of its own (`<br>`), and the longest is fitted. If your object stands elsewhere, move the script's 63% with it, or the object itself by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. The `ground` closes over the stage from below, above, and the words' side. **Further steps** move the camera to a part or view and say one thing where there is room. **Below**, bands at `layout-width`, `space-section` apart: cards, tabs beside a list, a form as one ticket, messages, a foot.
 
 ## Elevation & Depth
 
-Depth is light: a veil over the stage as strong as the lamp, cards lit from above, sunken fields.
+Depth is light: cards lit from above as far as the lamp is up, a veil of `ground` where words lie on the stage, sunken fields.
 
 ## Shapes
 
@@ -24,7 +24,7 @@ Controls are pills, one-pixel lines, finishes round.
 
 ## Motion
 
-All is heavy, as on rails. Light never switches: after level, finish, and shade, the scene, the name, and the panel ease over `--duration-move`, while the control answers at once. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. Sections rise once.
+All is heavy, as on rails. Light never switches: after level, finish, and shade, the name and the panel ease over `--duration-move` and the scene settles in about as long, while the control answers at once. Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in a twelve-second loop. Sections rise once.
 
 ## Voice
 
@@ -66,7 +66,7 @@ Words at the bottom: name, sentence, one link.
 
 ### List with statuses
 
-Hairline rows, a small status pill at the right.
+Hairline rows, a small status pill or an action at the right.
 
 ### Tabs
 
@@ -116,10 +116,10 @@ Slow frames give up resolution first, then depth of field (a phone, the detail o
 
 ## The scene
 
-**The light** is the object's own, following `data-level` and warming before it goes out; metal mirrors an environment computed from it. The still, before the scene and without it, is `.still`: the photograph, dimmed by `--level`. The name lies over it, and is cut where the object stands in front once the scene runs.
+**The light** is the object's own, following `data-level` and warming before it goes out. The still is dimmed by `--level`; the name lies over it, and once the scene runs is cut where the object stands in front.
 
-**The camera** has a place for each screen of the story, with wide and tall framings. The scene needs `three` 0.188 or later.
+**The camera** has wide and tall framings. The scene needs `three` 0.188 or later.
 
-**Its own controls** are the dimmer and two turn buttons (0.6 radians a press), at every width, and on a wide screen the light's presets (15, 70, 100). The finish swatches, the shade choice, the price, and the bag were the shown application's.
+**Its own controls** are the dimmer and two turn buttons (0.6 radians a press), at every width, and on a wide screen the light's presets (Low 15, Evening 70, Full 100).
 
-**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen.
+**What stands in it** suits the project: the one thing it is about, large, giving the light or alone under it, with a few small things of its trade half in shadow. A booking practice might stand a desk lamp over its open appointment book, propped on a block; a shop its product; a studio its tool. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep one light, real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen. With the lamp go `STATIONS`, `paint`, the contact shadows, the outlines in `hide`, and all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, and where `draw` puts the light.

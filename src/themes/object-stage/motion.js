@@ -44,8 +44,8 @@ export function mount(root) {
 	};
 	root.addEventListener("keydown", arrows, { signal });
 
-	// A name too long for its room is set smaller: at most 63% of a wide stage, where only the end of
-	// its last letter passes behind the object, and at most its column on a tall one.
+	// A name too long for its room is set smaller, by its longest line: to end at 63% of a wide stage,
+	// just behind the object, or within its column on a tall one.
 	const fit = () => {
 		const name = find("[data-behind]");
 		if (!name || !stage) return;
