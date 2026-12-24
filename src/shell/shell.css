@@ -144,6 +144,15 @@
   animation-duration: var(--transition-duration-light);
   animation-timing-function: var(--ease-settle);
 }
+/* Between the gallery and a theme's page (theme-page/handoff.ts). */
+:root[data-crossing="into"]::view-transition-group(theme-stage) {
+  animation-duration: var(--transition-duration-fly);
+  animation-timing-function: var(--ease-travel);
+}
+:root[data-crossing]::view-transition-old(root),
+:root[data-crossing]::view-transition-new(root) {
+  animation-duration: var(--transition-duration-breathe);
+}
 /* No input waits for it. */
 ::view-transition {
   pointer-events: none;

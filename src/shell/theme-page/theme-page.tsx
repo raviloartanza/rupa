@@ -23,15 +23,17 @@ import { Swap } from "../give";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
-import { reachedFromInside, releasePreview, takePreview } from "./handoff";
+import { arrived, cross, reachedByPress, reachedFromInside, releasePreview, spendPress, takePreview } from "./handoff";
 import { addressOf, initialLook, lookKey, stored } from "./look";
 import { useMedia } from "./use-media";
 import "./theme-page.css";
 
 /** What stands for "not read yet": the server knows neither address nor storage. */
 const SERVER = "server";
-/** The frame is shown after this long whatever it says. */
-const PATIENCE = 4000;
+/** A frame that has said nothing for this long is shown as it is: it is broken, or nearly. A
+    theme that is slow to draw is waited for, its preview playing over it (DESIGN.md, Into
+    the theme). */
+const PATIENCE = 30_000;
 /** How long the cover takes to give way, and how long a message stays. */
 const [GIVES_WAY, STAYS] = [240, 4000];
 /** A change that follows the last one this soon is written to the address once the changes
@@ -77,6 +79,10 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const [atGuide, setAtGuide] = useState(false);
   const [covered, setCovered] = useState(true);
   const [handed] = useState(() => takePreview(theme.slug));
+  // Come to from inside the gallery by no press of the visitor's, as by the browser's way
+  // forward: nothing flies or grows into the page, so it fades in over what stands.
+  const [arrives] = useState(() => reachedFromInside() && !reachedByPress());
+  useEffect(spendPress, []);
   const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
   const [note, setNote] = useState<Note>();
   const [spoken, setSpoken] = useState("");
@@ -153,16 +159,19 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     tell({ type: "rupa:pause", paused });
   }, [paused, tell]);
 
-  // The canvas sleeps under this page, ready for the way back.
+  // The canvas sleeps under this page, ready for the way back, once the page covers it.
   const visit = room?.visit;
-  useEffect(() => visit?.(theme.slug), [visit, theme.slug]);
+  useLayoutEffect(() => visit?.(theme.slug, arrives ? DURATION.small * 1000 : 0), [visit, theme.slug, arrives]);
+  // A crossing from the grid is drawn once this page stands.
+  useLayoutEffect(arrived, []);
   // It comes back over the page before the page goes, so that nothing is cut.
   const cover = room?.cover;
   const leaving = useRef(false);
   const retrace = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
-    void (cover?.() ?? Promise.resolve()).then(() => window.history.back());
+    // The canvas fades in over the theme; where the grid stands instead, the two cross.
+    void (cover?.() ?? Promise.resolve()).then(() => (document.querySelector(".room[data-on]") ? window.history.back() : cross(() => window.history.back())));
   }, [cover]);
   const back = useCallback(() => (reachedFromInside() ? retrace() : router.push("/")), [router, retrace]);
   const onBack = (event: MouseEvent) => {
@@ -343,7 +352,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const vars = tokens && ({ "--light": tokens["color-accent"], "--theme-ground": tokens["color-ground"] } as CSSProperties);
 
   return (
-    <main className="theme-page" data-slab={slab || undefined} style={vars}>
+    <main className="theme-page" data-slab={slab || undefined} data-arrive={arrives || undefined} style={vars}>
       <h1 className="sr-only">{theme.name}</h1>
       <p className="sr-only">
         A theme for your application, shown on an invented one: {theme.application}. {theme.traits.join(", ")}.

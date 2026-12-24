@@ -4,14 +4,14 @@
 // grid; where the device can draw it, the canvas takes over in the room behind the page
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Box, Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
 import { growDialog } from "../../motion/morph";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
-import { handPreview, markInside } from "../theme-page/handoff";
+import { arrived, cross, handPreview, markInside } from "../theme-page/handoff";
 import { lookKey } from "../theme-page/look";
 import { useMedia } from "../theme-page/use-media";
 import { useClient } from "../use-client";
@@ -138,6 +138,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   /** The focus is being moved to where the room already is. */
   const following = useRef(false);
 
+  // A crossing from a theme's page is drawn once this one stands.
+  useLayoutEffect(arrived, []);
+
   useEffect(() => {
     // Asked of the window itself: `sheet` still says what the server said.
     const made = createBreath(setOpen, window.matchMedia(SHEET).matches);
@@ -194,10 +197,14 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       return;
     }
     flush();
-    // From the grid there is no flight, but the preview that plays goes with the visitor.
+    // From the grid there is no flight, but the panel grows into the theme, and the preview
+    // that plays goes with the visitor.
     const video = event.currentTarget.querySelector("video");
     if (video) handPreview(entry.slug, video);
     else markInside();
+    const box = event.currentTarget.querySelector<HTMLElement>(".picture-box");
+    event.preventDefault();
+    cross(() => router.push(`/themes/${entry.slug}`), box);
   };
 
   // --- What the canvas says.

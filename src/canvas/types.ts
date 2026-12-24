@@ -161,8 +161,9 @@ export type CanvasHandle = {
   back(): Promise<boolean>;
   /** Fades the canvas out over the page under it, then sleeps. */
   reveal(): Promise<void>;
-  /** Wakes and fades the canvas back over the page, as it was left. */
-  resurface(): Promise<void>;
+  /** Wakes and fades the canvas back over the page, as it was left: at once where nothing
+      is over it to fade in against. */
+  resurface(atOnce?: boolean): Promise<void>;
   /** The room flattens and its panels slide into these boxes. Resolves false if turned back. */
   lineUp(boxes: readonly Box[]): Promise<boolean>;
   /** Out of these boxes and back into the round, from a canvas that was away or lined up. */

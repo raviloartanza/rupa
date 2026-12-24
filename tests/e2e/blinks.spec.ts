@@ -2,7 +2,7 @@
 // to a hundredth and read at moments of their own clock, so that no test waits for one or
 // judges it by the speed of this machine.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { frontBox, openBar, openCanvas, SLOW, still } from "./gallery-page";
+import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
 
@@ -270,5 +270,76 @@ test.describe("what changes gives way", () => {
     const seen = await page.evaluate(() => (window as unknown as { bar: [number, boolean][] }).bar);
     expect(seen.some(([opacity]) => opacity > 0 && opacity < 1)).toBe(true);
     expect(seen.filter(([opacity]) => opacity < 1).every(([, inert]) => inert)).toBe(true);
+  });
+});
+
+test.describe("into a theme and out of it", () => {
+  /** A press on the panel in front. */
+  const fly = async (page: Page) => {
+    await openCanvas(page);
+    await still(page);
+    await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+    const box = await frontBox(page);
+    await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+    await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
+    await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
+  };
+
+  test("the preview stays for as long as the theme takes to draw its first frame", async ({ page }) => {
+    await page.clock.install();
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/frame/fixture*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/themes/fixture", { waitUntil: "domcontentloaded" });
+    const cover = page.getByTestId("cover");
+    await expect(cover).toBeVisible();
+    await expect(page.locator(".theme-page iframe")).toBeAttached();
+    await page.clock.fastForward(10_000);
+    await expect(cover).not.toHaveAttribute("data-gone");
+    release();
+    await expect(cover).toBeHidden({ timeout: 60_000 });
+  });
+
+  test("the browser's way back shows the room at once, never a bare ground", async ({ page }) => {
+    test.slow();
+    await fly(page);
+    // Read as the theme's page is taken out of the document, before anything is drawn.
+    await page.evaluate(() => {
+      const watch = new MutationObserver(() => {
+        if (document.querySelector(".theme-page")) return;
+        watch.disconnect();
+        (window as unknown as { left: string }).left = getComputedStyle(document.querySelector(".room canvas")!.parentElement!).opacity;
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+    });
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { left?: string }).left), SLOW).toBe("1");
+  });
+
+  test("the theme's page fades in on the way forward", async ({ page }) => {
+    test.slow();
+    await fly(page);
+    await page.goBack();
+    await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+    await slow(page);
+    await page.goForward();
+    await expect.poll(() => page.locator(".theme-page").evaluate((element) => Number(getComputedStyle(element).opacity)), SLOW).toBeLessThan(0.9);
+  });
+
+  test("a panel of the grid grows into the theme, and the theme gives way to the grid", async ({ page }) => {
+    const crossing = () => page.evaluate(() => document.getAnimations().map((one) => (one.effect as KeyframeEffect).pseudoElement ?? "").filter((name) => name.startsWith("::view-transition-group")));
+    await page.goto("/?q=northlight");
+    await slow(page);
+    // The slowed movements of the page's own arrival would never let it count as still.
+    await page.locator('a[data-slug="sample-aurora"]').click({ force: true });
+    await expect.poll(crossing, SLOW).toContain("::view-transition-group(theme-stage)");
+    await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
+    await expect(page).toHaveURL(/\/themes\/sample-aurora$/);
+    await page.getByRole("link", { name: "Back to the gallery" }).click();
+    await expect(page).toHaveURL(/\/\?q=northlight$/);
+    await expect.poll(crossing, SLOW).toContain("::view-transition-group(root)");
   });
 });

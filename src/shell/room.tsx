@@ -32,8 +32,9 @@ export type Room = {
   show(on: boolean): void;
   /** Gives the canvas up for good: the grid takes over. */
   giveUp(): void;
-  /** A theme's page is up: the canvas sleeps under it. */
-  visit(slug: string): void;
+  /** A theme's page is up: the canvas sleeps under it, after so many milliseconds. What it
+      gives back says that the page has gone. */
+  visit(slug: string, after?: number): () => void;
   /** The theme whose page was seen last, which the way back flies out of. */
   visited(): string | undefined;
   /** Fades the canvas in over a theme's page, before the way back to the gallery. */
@@ -80,9 +81,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setReady(false);
       setOn(false);
     },
-    visit(slug: string) {
+    visit(slug: string, after = 0) {
       visited.current = slug;
-      void handle.current?.reveal();
+      const late = window.setTimeout(() => void handle.current?.reveal(), after);
+      return () => {
+        window.clearTimeout(late);
+        // The room is there at once: faded in from nothing, the bare ground would show
+        // between the theme and its panel, which holds the same picture.
+        void handle.current?.resurface(true);
+      };
     },
     visited: () => visited.current,
     cover() {

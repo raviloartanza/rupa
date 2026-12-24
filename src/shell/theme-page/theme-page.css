@@ -15,7 +15,14 @@
   /* What the dock takes of the lower edge, its margins and the room over it. */
   --dock-space: 96px;
   --gap: 20px;
-  transition: --light var(--transition-duration-light) var(--ease-settle);
+  transition:
+    --light var(--transition-duration-light) var(--ease-settle),
+    opacity var(--transition-duration-small) var(--ease-settle);
+}
+@starting-style {
+  .theme-page[data-arrive] {
+    opacity: 0;
+  }
 }
 
 /* --- The stage: the frame and what covers it until the theme is up --- */

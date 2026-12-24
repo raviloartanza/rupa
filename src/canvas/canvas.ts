@@ -1333,11 +1333,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return fly(1, slab);
   }
 
-  function resurface(): Promise<void> {
+  function resurface(atOnce = false): Promise<void> {
     wake();
     gsap.killTweensOf(root);
     tweened.add(root);
     root.style.pointerEvents = "";
+    if (atOnce) root.style.opacity = "1";
     if (root.style.opacity === "" || root.style.opacity === "1") return Promise.resolve();
     return new Promise((resolve) => {
       gsap.to(root, { opacity: 1, duration: reduced ? DURATION.fade : DURATION.small, ease: "none", onComplete: () => resolve(), onInterrupt: () => resolve() });
