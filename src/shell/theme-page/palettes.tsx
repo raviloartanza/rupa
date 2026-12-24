@@ -14,7 +14,8 @@ import { Popover } from "./popover";
 export function discOf(theme: Theme, choice: Look["palette"]): CSSProperties {
   const { colours } = coloursOf(theme, choice);
   const [ground, ink, accent] = (["ground", "ink", "accent"] as const).map((name) => formatOklch(colours[name]));
-  return { background: `conic-gradient(from 90deg, ${ink} 0 33.34%, ${accent} 0 66.67%, ${ground} 0)` };
+  // Named, not painted: the styles draw the disc, and take it from one colour to the next.
+  return { "--disc-ink": ink, "--disc-accent": accent, "--disc-ground": ground } as CSSProperties;
 }
 
 type Props = { theme: Theme; look: Look; onChoose: (palette: Look["palette"], live: boolean) => void };

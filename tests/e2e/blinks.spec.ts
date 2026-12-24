@@ -1,7 +1,7 @@
 // Nothing blinks in the shell (PRD, The theme; DESIGN.md, Motion). The movements are slowed
 // to a hundredth and read at moments of their own clock, so that no test waits for one or
 // judges it by the speed of this machine.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Frame, type Locator, type Page } from "@playwright/test";
 import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
@@ -341,5 +341,67 @@ test.describe("into a theme and out of it", () => {
     await page.getByRole("link", { name: "Back to the gallery" }).click();
     await expect(page).toHaveURL(/\/\?q=northlight$/);
     await expect.poll(crossing, SLOW).toContain("::view-transition-group(root)");
+  });
+});
+
+test.describe("a new look", () => {
+  const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
+  const open = async (page: Page, address = "/themes/fixture") => {
+    await page.goto(address);
+    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    return page.frame({ url: /\/frame\/fixture/ })!;
+  };
+  const named = (frame: Frame) => frame.evaluate(() => document.documentElement.style.getPropertyValue("--font-display"));
+  const type = async (page: Page, pair: RegExp) => {
+    await dock(page).getByRole("button", { name: /^Type/ }).click();
+    await restingBox(page.locator("#pairs"));
+    await page.locator("#pairs").getByRole("radio", { name: pair }).check({ force: true });
+  };
+
+  test("a typeface is fetched before anything is set in it", async ({ page }) => {
+    const frame = await open(page);
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/_next/static/media/*.woff2", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await type(page, /^Buoy/);
+    // Nothing is set in a stand-in: not the theme, and not the names in the list.
+    await page.waitForTimeout(400);
+    expect(await named(frame)).toContain("Instrument Sans");
+    await expect(page.locator("#pairs .pair-name").last()).toHaveCSS("opacity", "0");
+    release();
+    await expect.poll(() => named(frame)).toContain("Nunito");
+    expect(await frame.evaluate(() => [...document.fonts].some((face) => face.family.includes("Nunito") && face.status === "loaded"))).toBe(true);
+    await expect(page.locator("#pairs .pair-name").last()).toHaveCSS("opacity", "1");
+  });
+
+  test("the page holds its place as the typeface changes, where the browser holds none itself", async ({ page }) => {
+    const frame = await open(page);
+    const top = () => frame.evaluate(() => Math.round((window as unknown as { read: Element }).read.getBoundingClientRect().top));
+    await frame.evaluate(() => {
+      document.documentElement.style.overflowAnchor = "none";
+      const guide = document.getElementById("guide")!;
+      window.scrollTo({ top: window.scrollY + guide.getBoundingClientRect().top + guide.offsetHeight * 0.7, behavior: "instant" });
+      const texts = [...guide.querySelectorAll("h2, h3, p, li")];
+      (window as unknown as { read: Element }).read = texts.find((text) => text.getBoundingClientRect().top >= 0)!;
+    });
+    const was = await top();
+    await type(page, /^Journal/);
+    await expect.poll(() => named(frame)).toContain("Playfair");
+    expect(Math.abs((await top()) - was)).toBeLessThan(3);
+  });
+
+  test("the colours of the dock's own disc go by way of each other", async ({ page }) => {
+    await open(page, "/themes/fixture?own=d9480f");
+    if (page.viewportSize()!.width < 600) {
+      await dock(page).getByRole("button", { name: /^Palette/ }).click();
+      await restingBox(page.locator("#palette"));
+    }
+    await slow(page);
+    await page.getByRole("radio", { name: "Sand" }).check({ force: true });
+    const moved = () => page.locator(".disc-own > span").evaluate((disc) => disc.getAnimations({ subtree: true }).map((one) => (one as CSSTransition).transitionProperty));
+    await expect.poll(moved).toContain("--disc-ink");
   });
 });

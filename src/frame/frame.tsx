@@ -24,6 +24,50 @@ declare global {
   }
 }
 
+/** As long as a typeface is waited for; after that the theme is shown in what there is. */
+const FACES_WAIT = 8000;
+
+/** Resolves once the typefaces these tokens name can be drawn, at the weights they are used. */
+function fetched(tokens: Tokens) {
+  const text = document.body.textContent ?? "";
+  const faces = [
+    ["display", "weight-display"],
+    ["display", "weight-heading"],
+    ["body", "weight-body"],
+    ["body", "weight-strong"],
+  ].map(([role, weight]) => document.fonts.load(`${tokens[weight]} 16px ${tokens[`font-${role}`].split(",")[0]}`, text));
+  return Promise.race([Promise.all(faces).catch(() => {}), new Promise((done) => setTimeout(done, FACES_WAIT))]);
+}
+
+/** The first thing that begins within the window, or else what its top edge cuts: found by
+    the boxes, since a press finds nothing while a look is spreading. */
+function readAtTop() {
+  let element: Element = document.body;
+  for (;;) {
+    const next = [...element.children].find((child) => {
+      const box = child.getBoundingClientRect();
+      return box.height > 0 && box.bottom > 0 && !/fixed|sticky|absolute/.test(getComputedStyle(child).position);
+    });
+    if (!next) return element;
+    if (next.getBoundingClientRect().top >= 0) return next;
+    element = next;
+  }
+}
+
+/** Changes what stands above the window's place without moving what is read: not every
+    browser holds it by itself, so it is held here alone. */
+function holding(change: () => void) {
+  if (window.scrollY <= 0) return change();
+  const root = document.documentElement;
+  const read = readAtTop();
+  const own = root.style.overflowAnchor;
+  root.style.overflowAnchor = "none";
+  const was = read.getBoundingClientRect().top;
+  change();
+  window.scrollBy({ top: read.getBoundingClientRect().top - was, behavior: "instant" });
+  root.style.overflowAnchor = own;
+}
+
 /** Two frames on, what was drawn is on the screen. */
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
@@ -45,7 +89,7 @@ function live(theme: Theme) {
   const shell = window.parent !== window ? window.parent : null;
   const say = (message: FromFrame) => shell?.postMessage(message, window.location.origin);
 
-  let tokens: Tokens;
+  let tokens!: Tokens;
   let motion: Moving | undefined;
   let scene: Scene | undefined;
   let view: ReturnType<typeof startScene> | undefined;
@@ -60,6 +104,20 @@ function live(theme: Theme) {
   };
   write(parseLook(theme, new URLSearchParams(window.location.search)));
   delete root.dataset.pending; // frame-boot.js hid the default look until this moment
+
+  /** How many looks have been asked for: only the last one is taken. */
+  let asked = 0;
+  const take = async (look: Look, spread: boolean) => {
+    const turn = ++asked;
+    const next = resolve(theme, look);
+    const retyped = next["font-display"] !== tokens["font-display"] || next["font-body"] !== tokens["font-body"];
+    // A typeface is fetched before it is named: nothing is set in a stand-in on the way.
+    if (retyped) await fetched(next);
+    if (turn !== asked || signal.aborted) return;
+    const change = () => (retyped ? holding(() => write(look)) : write(look));
+    if (spread && document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(change);
+    else change();
+  };
 
   /** Runs what may run and rests what may not: paused, hidden, or held. The scene also rests out of view. */
   const settle = () => {
@@ -91,7 +149,7 @@ function live(theme: Theme) {
     if (made) readout = meter(window.location.hostname);
   });
 
-  void Promise.all([moving, drawn, document.fonts.ready])
+  void Promise.all([moving, drawn, fetched(tokens).then(() => document.fonts.ready)])
     .then(painted)
     .then(() => (held ? arrived() : undefined))
     .then(() => {
@@ -131,11 +189,7 @@ function live(theme: Theme) {
         paused = message.paused;
         root.toggleAttribute("data-paused", paused);
         settle();
-      } else if (message.spread && document.startViewTransition && !calm.matches && !document.hidden) {
-        document.startViewTransition(() => write(message.look));
-      } else {
-        write(message.look);
-      }
+      } else void take(message.look, message.spread === true);
     },
     { signal },
   );

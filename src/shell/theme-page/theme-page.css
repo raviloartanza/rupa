@@ -1,6 +1,22 @@
 /* The theme's page (DESIGN.md, Theme page): the theme is the room, and the dock floats in it. */
 
 /* The accent of the theme in front, which the room takes slowly (DESIGN.md, Color). */
+/* A disc's three colours, which run from one look to the next. */
+@property --disc-ink {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --disc-accent {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --disc-ground {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
 @property --light {
   syntax: "<color>";
   inherits: true;
@@ -314,12 +330,22 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
+  background: conic-gradient(from 90deg, var(--disc-ink) 0 33.34%, var(--disc-accent) 0 66.67%, var(--disc-ground) 0) border-box;
   box-shadow: 0 0 0 1px var(--color-edge);
   pointer-events: none;
-  transition: scale var(--transition-duration-small) var(--ease-settle);
+  transition:
+    scale var(--transition-duration-small) var(--ease-settle),
+    color var(--transition-duration-small),
+    box-shadow var(--transition-duration-small),
+    --disc-ink var(--transition-duration-light) var(--ease-settle),
+    --disc-accent var(--transition-duration-light) var(--ease-settle),
+    --disc-ground var(--transition-duration-light) var(--ease-settle);
 }
 .disc:hover > span {
   scale: 1.14;
+}
+.disc-own > span {
+  border: 1px solid transparent;
 }
 .disc-own[data-on] > span {
   color: transparent;
@@ -331,6 +357,13 @@
 .pair-button {
   font-size: 1.125rem;
   line-height: 1;
+}
+.pair-name,
+.pair-faces {
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+.pairs:not([data-faced]) :is(.pair-name, .pair-faces) {
+  opacity: 0;
 }
 
 /* The name of a control, over it, for a pointer and for the keyboard. */
