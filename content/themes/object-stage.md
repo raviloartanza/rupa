@@ -92,13 +92,13 @@ A dashed frame: what is missing, what fills it, one action.
 
 ## Checks
 
-- [ ] Is the first screen an unboxed, window-high stage where light, material, and form change picture and page?
+- [ ] Is the first screen an unboxed, window-high stage with the object, its name, and one control panel, where the light's control changes picture and page?
 - [ ] Does dimming darken room, panels, and glows, with words still readable?
-- [ ] Is the name huge behind the object, cut along its outline?
-- [ ] Does scroll take the camera close, low, apart, and back, each step's words with their view?
-- [ ] Does a still stand before the scene and without it, following light and choices?
-- [ ] Do metal, stone, wood, and glass each read as themselves?
-- [ ] On a phone, is the object in the upper half and the lowest part free?
+- [ ] Once the scene runs, is the name huge behind the object, cut where the object stands in front of it?
+- [ ] Does each further screen of the stage move the camera to another view of the object, with that screen's words?
+- [ ] Without the scene, does a still stand in its place and darken with the light?
+- [ ] Once the scene runs, do its metal, stone, wood, and glass each read as themselves?
+- [ ] On a phone, is the object in the upper half, with the lowest `96px` of the first screen free?
 
 ## Techniques
 

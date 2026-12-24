@@ -41,11 +41,9 @@ const refreshRate = () =>
 
 /**
  * Starts the scene over its still, where this device can draw it, and looks after it.
- * @param {HTMLElement} container The element the scene draws in, already holding the still.
- * @param {() => Promise<any>} load Fetches the scene's module: `() => import("./scene.js")`.
- * @param {object} options
- * @param {string} [options.files] The folder the scene's files are in.
- * @param {(rate: number, stepsTaken: number) => void} [options.onRate] Told each second's frame rate.
+ * @param {HTMLElement} container Holds the still; the scene draws here.
+ * @param {() => Promise<any>} load Fetches the scene's module.
+ * @param {{ files?: string, onRate?: (rate: number, stepsTaken: number) => void }} [options]
  */
 export function startScene(container, load, { files, onRate } = {}) {
   const gone = new AbortController();

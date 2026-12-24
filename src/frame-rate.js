@@ -5,17 +5,12 @@ const WANTED = 45;
 const WINDOW = 1000;
 
 /**
- * @typedef {object} Options
- * @property {number} steps How many steps there are to take.
- * @property {(step: number) => void} onStep Takes a step, numbered from 1.
- * @property {() => void} [onGiveUp] Even with every step taken the rate does not hold; told once.
- * @property {(rate: number) => void} [onRate] Told the rate of each second judged.
- * @property {number} [refresh] The frames a second the screen can show at all.
- * @property {number} [grace] Unjudged at the start and after each step: shaders compile and videos begin.
- * @property {number} [gap] A gap longer than this is not a slow frame: the page was away, or nothing moved.
+ * `steps` there are to take and `onStep` takes each, numbered from 1; `onGiveUp` is told once,
+ * when the last did not help, and `onRate` each second's rate. `refresh` is what the screen can
+ * show, `grace` goes unjudged at the start and after a step, and a `gap` longer than that is not
+ * a slow frame: the page was away, or nothing moved.
+ * @param {{ steps: number, onStep(step: number): void, onGiveUp?(): void, onRate?(rate: number): void, refresh?: number, grace?: number, gap?: number }} options
  */
-
-/** @param {Options} options */
 export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, grace = 0, gap = 250 }) {
   // A screen held to 30 frames a second (a phone saving power) is not a slow device.
   const floor = Math.min(WANTED, refresh * 0.75);
