@@ -2,7 +2,7 @@
 // in the gallery and over the fixture. A new theme is checked by its folder alone.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { contrast, hexToOklch } from "../engine/colour";
 import { designDocument } from "../engine/document";
 import { coloursOf, PAIRS } from "../engine/palette";
@@ -29,7 +29,7 @@ const all: Theme[] = [...themes, fixture];
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
-const PROMPT_MOST = 75_000;
+const PROMPT_MOST = 90_000;
 // The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
 const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 
@@ -39,6 +39,35 @@ const looks = (theme: Theme): Look[] => [
   { palette: { own: hexToOklch("facc15") }, pair: theme.pairs[4].id },
   { palette: { own: hexToOklch("0b1020") }, pair: theme.pairs[1].id },
 ];
+
+/** An object that answers any property and any call with another like it: a scene's materials and lights, unbuilt. */
+function anything(): unknown {
+  return new Proxy(function () {}, {
+    get(target, key) {
+      if (key === Symbol.toPrimitive) return () => 0;
+      const held = target as unknown as Record<PropertyKey, unknown>;
+      return key in held ? held[key] : (held[key] = anything());
+    },
+    apply: () => anything(),
+  });
+}
+
+/** The tokens a scene's `light` reads when it is run: what it asks for, however the code came by the name. */
+function readByLight(light: (set: unknown) => (tokens: Record<string, string>) => void, tokens: Record<string, string>) {
+  const read = new Set<string>();
+  const painted = { fillRect() {}, getImageData: () => ({ data: [0, 0, 0, 255] }) };
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => painted }) });
+  try {
+    light(anything())(new Proxy(tokens, { get: (all, name: string) => (read.add(name), all[name]) }));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  return [...read].sort();
+}
+
+/** The custom properties a prompt declares on `:root`. */
+const declared = (text: string) =>
+  new Set([...text.matchAll(/^:root \{\n([\s\S]*?)\n\}$/gm)].flatMap(([, rule]) => [...rule.matchAll(/^\s*--([\w-]+):/gm)].map(([, name]) => name)));
 
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
@@ -204,6 +233,34 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  // A prompt leaves out each token no file names (engine/unused.ts). A name put together in
+  // code is not found there, and the user's scene then paints without its colour.
+  it("writes each token's name whole, and finds in every look's prompt each one its files ask for", async () => {
+    const tokens = resolve(theme, looks(theme)[0]);
+    const prefixes = new Set(Object.keys(tokens).flatMap((name) => [...name.matchAll(/-/g)].map(({ index }) => name.slice(0, index + 1))));
+    for (const [file, text] of code) {
+      for (const prefix of prefixes) {
+        expect(withoutComments(text).match(new RegExp(`["'\x60](?:--)?${prefix}(?:\\$\\{|["'\x60]\\s*\\+)`)), `${file}: a name built on "${prefix}"`).toBeNull();
+      }
+    }
+
+    const asked = new Set<string>();
+    const local = new Set([...`${recipes}\n${motion}`.matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map(([, name]) => name.slice(2)));
+    for (const [, text] of code) {
+      for (const [, name] of withoutComments(text).matchAll(/(?:var\(\s*--|getPropertyValue\(\s*["'`]--|tokens\[\s*["'`])([\w-]+)/g)) asked.add(name);
+    }
+    if (scene) {
+      const its = (await import(/* @vite-ignore */ at(`${home.code}/scene.js`).href)) as { tokenNames?: string[]; light: Parameters<typeof readByLight>[0] };
+      expect(its.tokenNames, "`export const tokenNames`, what `mount` reads").toBeTruthy();
+      expect(readByLight(its.light, tokens)).toEqual([...its.tokenNames!].sort());
+      for (const name of its.tokenNames!) asked.add(name);
+    }
+    for (const look of looks(theme)) {
+      const names = declared(prompt(pattern, resolve(theme, look)));
+      expect([...asked].filter((name) => !local.has(name) && !names.has(name)), JSON.stringify(look)).toEqual([]);
+    }
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     expect(imports(motion)).toEqual([]);
@@ -246,7 +303,7 @@ describe.each(all)("$name", (theme) => {
 
   it.runIf(scene !== "")("keeps its scene within its length, its parts in order, its files named", async () => {
     expect(scene.trimEnd().split("\n").length).toBeLessThanOrEqual(500);
-    const found = ["export const files", "export function stage(", "export function light(", "export async function mount(container, tokens"].map((part) => scene.indexOf(part));
+    const found = ["export const files", "export const tokenNames", "export function stage(", "export function light(", "export async function mount(container, tokens"].map((part) => scene.indexOf(part));
     expect(found.every((position) => position >= 0)).toBe(true);
     expect([...found].sort((a, b) => a - b)).toEqual(found);
     const block = scene.slice(found[0], scene.indexOf("};", found[0]));

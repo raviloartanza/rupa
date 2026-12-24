@@ -5,6 +5,8 @@ import * as THREE from "three";
 
 /** The files it loads, and what each is for. */
 export const files = { "grain.webp": "the grain on the surface of the knot" };
+/** Every custom property `mount` reads, by its name without the dashes. */
+export const tokenNames = ["color-accent", "color-surface", "color-sunken", "fixture-glow"];
 
 /** A turn takes this long; the loop of a recording is a whole number of turns. */
 const TURN = 10;
@@ -76,7 +78,7 @@ export function light(parts) {
 export async function mount(container, tokens, options = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow() ? 1.5 : 2));
-  const grain = await new THREE.TextureLoader().loadAsync(`${options.files ?? "files/"}grain.webp`).catch(standIn);
+  const grain = await new THREE.TextureLoader().loadAsync(`${(options.files ?? "files").replace(/\/?$/, "/")}grain.webp`).catch(standIn);
   const parts = stage(grain);
   const relight = light(parts);
   relight(tokens);

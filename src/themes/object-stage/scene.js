@@ -11,6 +11,11 @@ import { ao } from "three/addons/tsl/display/GTAONode.js";
 export const files = {
 	"bench-colour.webp": "the worn wood of the bench", "bench-normal.webp": "its grain and scratches", "plaster-colour.webp": "the wall behind",
 };
+/** Every custom property `mount` reads, by its name without the dashes. */
+export const tokenNames = [
+	"color-ground", "color-ink", "color-accent",
+	"object-stage-metal", "object-stage-stone", "object-stage-wood", "object-stage-wall", "object-stage-glass",
+];
 
 const LOOP = 12, HOME = -0.42; // seconds in which all that moves by itself comes round; how the lamp stands unturned
 const JOINT = [1.55, 3.38, 0], BULB = [1.55, 2.72, 0], LEAN = 0.27; // the shade's joint, the bulb, and the head's lean
@@ -215,16 +220,20 @@ export function stage(textures, { lite = false } = {}) {
 // Colours from the tokens; returns what sets them again.
 export function light(set) {
 	return (tokens) => {
-		const token = (name) => colour(tokens[`object-stage-${name}`]), ink = colour(tokens["color-ink"]);
+		const token = (name) => {
+			if (!tokens[name]) console.warn(`The scene was not given --${name} and paints grey in its place: declare it on :root.`);
+			return colour(tokens[name] || "grey");
+		};
+		const ink = token("color-ink"), wood = token("object-stage-wood"), stone = token("object-stage-stone"), glass = token("object-stage-glass");
 		// The light is the accent at full strength.
-		const lamp = colour(tokens["color-accent"]); lamp.multiplyScalar(1 / Math.max(lamp.r, lamp.g, lamp.b, 0.05)).lerp(colour("white"), 0.5);
-		Object.assign(set, { lampColour: lamp, metalColour: token("metal") }); set.ambient.color.copy(colour(tokens["color-ground"]));
+		const lamp = token("color-accent"); lamp.multiplyScalar(1 / Math.max(lamp.r, lamp.g, lamp.b, 0.05)).lerp(colour("white"), 0.5);
+		Object.assign(set, { lampColour: lamp, metalColour: token("object-stage-metal") }); set.ambient.color.copy(token("color-ground"));
 		const paint = { // [colour, how much of it]
-			trim: [set.metalColour], knob: [set.metalColour], steel: [ink, 0.4], bench: [token("wood"), 2.6], block: [token("wood"), 1.6], wall: [token("wall"), 1.5], stone: [token("stone"), 0.72], enamel: [ink, 0.14], mark: [ink, 0.9],
-			cord: [token("stone"), 0.07], paper: [ink, 0.34], opal: [token("glass"), 0.7], glass: [token("glass")], wire: [token("glass"), 0],
+			trim: [set.metalColour], knob: [set.metalColour], steel: [ink, 0.4], bench: [wood, 2.6], block: [wood, 1.6], wall: [token("object-stage-wall"), 1.5], stone: [stone, 0.72], enamel: [ink, 0.14], mark: [ink, 0.9],
+			cord: [stone, 0.07], paper: [ink, 0.34], opal: [glass, 0.7], glass: [glass], wire: [glass, 0],
 		};
 		for (const [name, [value, much = 1]] of Object.entries(paint)) set.materials[name].color.copy(value).multiplyScalar(much);
-		surroundings(set.environment, lamp, token("wood").multiply(lamp).multiplyScalar(0.55));
+		surroundings(set.environment, lamp, wood.clone().multiply(lamp).multiplyScalar(0.55));
 	};
 }
 
@@ -253,6 +262,7 @@ function passes(renderer, set) {
 
 // Starts the scene in `container`; `steps` are what to give up, in order, when frames are slow.
 export async function mount(container, tokens, options = {}) {
+	const folder = (options.files ?? "files").replace(/\/?$/, "/");
 	const lite = window.matchMedia("(max-width: 767px)").matches, renderer = new THREE.WebGPURenderer({ antialias: lite, powerPreference: "high-performance" });
 	await renderer.init();
 	Object.assign(renderer, { toneMapping: THREE.NeutralToneMapping, dithering: true, frameAutoUpdate: false }); // each drawing is its own frame
@@ -260,7 +270,7 @@ export async function mount(container, tokens, options = {}) {
 	const textures = await Promise.all(
 		Object.keys(files).map(async (name) => {
 			const even = name.includes("normal") ? [128, 128, 255, 255] : name.includes("bench") ? [112, 74, 48, 255] : [128, 128, 128, 255]; // An even surface for a file that does not arrive.
-			const loaded = await new THREE.TextureLoader().loadAsync(`${options.files ?? "files/"}${name}`).catch(() => new THREE.DataTexture(new Uint8Array(even), 1, 1));
+			const loaded = await new THREE.TextureLoader().loadAsync(`${folder}${name}`).catch(() => new THREE.DataTexture(new Uint8Array(even), 1, 1));
 			if (lite && loaded.image.width > 512) loaded.image = painted(512, 512, (g) => g.drawImage(loaded.image, 0, 0, 512, 512)).image;
 			return tiled(loaded, !name.includes("colour"));
 		}),
