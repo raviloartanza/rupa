@@ -143,6 +143,37 @@ test("answers the pointer with the lamp off", async ({ page }, info) => {
   expect(silent).toEqual([]);
 });
 
+// The glow under a warmed button is light too: it stays below the words, whatever the light's colour.
+test("keeps a main button's words readable as it warms", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "a pointer that hovers");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // A blue light takes white words, which a white glow can swallow.
+  await page.goto("/frame/object-stage?palette=own&own=3b6fd4");
+  await ready(page);
+  await page.locator("[data-dimmer]").first().fill("100");
+  const button = page.locator(".step-first [data-add]");
+  const { ink, words } = await button.evaluate((element) => {
+    const paint = document.createElement("canvas").getContext("2d")!;
+    paint.fillStyle = getComputedStyle(element).color;
+    paint.fillRect(0, 0, 1, 1);
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const box = range.getBoundingClientRect(), own = element.getBoundingClientRect();
+    return {
+      ink: [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3),
+      words: { left: Math.round(box.left - own.left), top: Math.round(box.top - own.top), width: Math.round(box.width), height: Math.round(box.height) },
+    };
+  });
+  await page.addStyleTag({ content: ".step-first [data-add] { color: transparent !important; }" });
+  for (const state of ["pointed at", "pressed"]) {
+    await button.hover();
+    if (state === "pressed") await page.mouse.down();
+    const { data } = await sharp(await button.screenshot({ animations: "disabled" })).extract(words).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const against = Array.from({ length: data.length / 3 }, (_, i) => ratio(ink, data.subarray(i * 3, i * 3 + 3))).sort((one, two) => one - two);
+    expect(against[Math.floor(against.length / 10)], state).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 // Forced colours take away backgrounds and shadows, which is what these states are drawn with.
 test("shows what is set and chosen when the system forces its colours", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "the system's colours are the same at every size");

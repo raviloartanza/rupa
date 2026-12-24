@@ -100,11 +100,11 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	box-shadow: inset 0 1px 0 var(--color-ink), inset 0 -5px 8px -3px color-mix(in oklab, var(--color-ground) 34%, transparent), 0 0 calc(var(--level) * 34px) var(--halo);
 }
 .button-main:hover {
-	translate: 0 -1px; --warmth: radial-gradient(70% 100% at 50% 118%, var(--color-ink), transparent 68%);
+	translate: 0 -1px; --warmth: radial-gradient(70% 60% at 50% 118%, var(--color-ink), transparent 68%);
 	box-shadow: inset 0 1px 0 var(--color-ink), 0 0 calc(var(--level) * 54px) var(--heat);
 }
 .button-main:active {
-	translate: 0 1px; --warmth: radial-gradient(75% 150% at 50% 108%, var(--color-ink), transparent 74%);
+	translate: 0 1px; --warmth: radial-gradient(75% 55% at 50% 108%, var(--color-ink), transparent 74%);
 	box-shadow: var(--shadow-pressed), 0 0 calc(var(--level) * 22px) var(--heat);
 }
 /* Waiting: the filament travels. */
