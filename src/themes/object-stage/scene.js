@@ -239,9 +239,9 @@ function passes(renderer, set, lite) {
 	const { scene, camera } = set, weight = output.r.max(output.g).max(output.b).mul(2).sub(1).max(1).reciprocal();
 	const picture = pass(scene, camera, { samples: 4 }).setMRT(mrt({ output: vec4(output.rgb.mul(weight), weight) }));
 	const drawn = picture.getTextureNode(), sampled = [picture];
-	let colour = drawn.rgb.div(drawn.a), emitting, halo;
+	let colour = drawn.rgb.div(drawn.a), halo;
 	if (!lite) {
-		emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
+		const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
 		emitting.setLayers(Object.assign(new THREE.Layers(), { mask: 1 << GLOW }));
 		halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
 		// At a quarter each blur is a size up, so the weights move down one.

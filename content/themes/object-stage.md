@@ -12,7 +12,7 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 ## Layout
 
-**The first screen** is a window-high stage that stays as words pass over it, a screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel. The scene never cuts or covers a letter. The name ends by 58% of a wide stage, short of the lit parts, and in its column on a phone: the script shrinks a longer one. A name of several words takes a line each (`<br>`). If your object stands elsewhere, move that 58%, or it by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. **Further steps** move the camera to a part or view and say one thing where there is room.
+**The first screen** is a window-high stage that stays as words pass over it, a screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel. The scene never cuts or covers a letter. The name ends by 58% of a wide stage, short of the lit parts, and in its column on a phone: the script shrinks a longer one. A name of several words takes a line each (`<br>`). If your object stands elsewhere, move that 58%, or the object by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. **Further steps** move the camera to a part or view and say one thing where there is room.
 
 **An application screen** has no stage: the `.places` rod, then `.band`s, each opened by a `.head`. A list beside a form: `.pair`, fields one under another, the main button last. A table: a `.row` of `.search`, `.segments`, and `.select` above it. A dashboard: `.cards`, one figure (`.price`) and its `.progress` or `.status` each, then the table. A message stands above what it speaks of.
 
@@ -164,8 +164,8 @@ Slow frames give up shadows, pixels (at least 1 a CSS pixel), then smooth edges.
 
 ## The scene
 
-The scene needs `three` 0.188 or later.
+Needs `three` 0.188 or later.
 
 **Its own controls**: the dimmer and two turn buttons (0.6 radians a press) at every width, and the light's presets (Low 15, Evening 70, Full 100) on a wide screen.
 
-**What stands in it** is large, giving the light or under it, with a few small things of its trade half in shadow. A booking practice might stand a lamp over its appointment book. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5, as `stage` places them; nearer the camera a face that stands upright is in shadow. Keep real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen. With the lamp go all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, and where `draw` puts the light.
+**What stands in it** is large, giving the light or under it, with a few small things of its trade half in shadow. A booking practice might stand a lamp over its appointment book. The camera looks almost level and the near edge of the bench is dark, so what lies flat shows as a sliver: things stand, or lean back. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5; nearer the camera a face that stands upright is in shadow. Keep real materials, contact with a surface, depth behind, and a first-screen control that changes what is seen. With the lamp go all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, and where `draw` puts the light.
