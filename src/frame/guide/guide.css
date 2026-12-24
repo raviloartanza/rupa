@@ -37,6 +37,8 @@
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
+/* The way to a room draws what it brings near, contained as it is anyway, so nothing moves for it. */
+.room[data-drawn], .found[data-drawn] { content-visibility: visible; contain: content; }
 /* A name that takes two lines keeps them apart. */
 .room-head h3, .found > h3 { line-height: 1.1; }
 

@@ -94,6 +94,35 @@ for (const { slug, name } of [fixture, ...themes]) {
       await expect(page.locator("#guide-tooltip")).toBeFocused();
     });
 
+    // Rooms out of sight are skipped, and a fast way could outrun the browser's drawing of them.
+    test("draws every room the way passes, in the frame that passes it", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const bare = await page.evaluate(
+        () =>
+          new Promise<string[]>((done) => {
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-empty"]')!.click();
+            const found = new Set<string>();
+            let last = -1, still = 0, frames = 0;
+            // Asked for after the way's own frame, so each look comes after its step.
+            const look = () => {
+              for (const room of document.querySelectorAll("#guide .room, #guide .found")) {
+                const box = room.getBoundingClientRect();
+                if (box.bottom > 0 && box.top < innerHeight && !room.firstElementChild!.checkVisibility({ contentVisibilityAuto: true })) found.add(room.id);
+              }
+              still = last === scrollY ? still + 1 : 0;
+              last = scrollY;
+              if (still < 20 || ++frames < 30) requestAnimationFrame(look);
+              else done([...found]);
+            };
+            requestAnimationFrame(look);
+          }),
+      );
+      expect(bare).toEqual([]);
+      // The last room may sit lower than the top: it lands there, or where the page ends.
+      const short = async () => Math.min(await offset(page, "guide-empty"), await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY));
+      await expect.poll(async () => Math.abs(await short())).toBeLessThan(4);
+    });
+
     test("gives the page back when the visitor takes it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const places = await page.evaluate(
