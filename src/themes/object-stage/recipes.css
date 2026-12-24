@@ -27,7 +27,7 @@
 	--turned: inset 0 1px 0 color-mix(in oklab, var(--color-ink) calc(var(--level) * 24%), transparent), inset 0 -1px 0 var(--color-shadow);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; scrollbar-color: var(--rim) var(--color-ground); }
+html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; }
 ::selection { background: var(--color-accent-text); color: var(--color-ground); }
 body {
 	margin: 0; overflow-x: clip; color: var(--color-ink); -webkit-font-smoothing: antialiased;
@@ -133,13 +133,13 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 			linear-gradient(90deg, color-mix(in oklab, var(--color-ground) 82%, transparent), color-mix(in oklab, var(--color-ground) 55%, transparent) 30%, transparent 52%);
 	}
 }
-/* The scene's photograph, before the scene and without it. It dims with the light. */
+/* The scene's still, before it and without it. It dims too. */
 .still { position: absolute; inset: 0; }
 .still img {
 	display: block; width: 100%; height: 100%; object-fit: cover;
 	filter: brightness(min(1.3, calc(0.12 + var(--level) * 1.25))); transition: filter var(--slow);
 }
-/* Without a photograph: the light alone, falling on a dark bench. */
+/* Without a photograph: light on a dark bench. */
 .still:empty {
 	background:
 		radial-gradient(56% 16% at 66% 82%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 34%), transparent), transparent),
@@ -175,7 +175,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 /* On a short screen the first words lie on the still's light. */
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) {
 	.story:not(:has(canvas)) .step-first :is(.name, .say) { --pool: ""; }
-	/* Close at the top, so that the object above keeps its light. */
+	/* Close at the top: the object keeps its light. */
 	.step-first .name::before { inset: calc(var(--space-md) * -1) calc(var(--space-lg) * -1) calc(var(--space-xl) * -1); filter: blur(var(--space-md)); }
 }
 .say > p, .head p { max-width: 26rem; color: var(--color-ink-soft); font-size: var(--text-lead); }
@@ -197,7 +197,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	display: flex; flex: 1; align-items: center; gap: var(--space-sm); color: var(--color-ink-soft); font-size: var(--text-small);
 	& output { min-width: 2.75rem; font-variant-numeric: tabular-nums; }
 }
-/* --value (0 to 1) is how far a slider is turned; the lamp's own follows --level. */
+/* --value (0 to 1): how far a slider is turned. The lamp's follows --level. */
 .dim {
 	appearance: none; flex: 1; width: 4rem; min-width: 4rem; height: var(--control-height); margin: 0; cursor: pointer; background: transparent; border-radius: var(--radius-control);
 	--value: var(--level);
@@ -255,7 +255,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 
 .band { display: grid; gap: var(--space-xl); max-width: var(--layout-width); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0; }
-/* An animation leaves the element's own transitions alone. */
+/* An animation leaves transitions alone. */
 [data-rise] { opacity: 0; }
 [data-rise][data-in] { opacity: 1; animation: rise var(--duration-scene) var(--ease-out) backwards; }
 @keyframes rise { from { opacity: 0; translate: 0 var(--space-lg); } }
@@ -359,7 +359,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&:disabled { cursor: default; color: var(--color-ink-soft); background: transparent; }
 }
 
-/* Disabled comes last, so no state wins over it. */
+/* Disabled comes last, so it wins. */
 :is(.button, .segment, .round, .swatch, [role="tab"]):is(:disabled, [aria-disabled="true"]) {
 	border-style: dashed; border-color: var(--color-edge); color: var(--color-ink-soft); cursor: default; translate: none; box-shadow: none;
 }
@@ -534,7 +534,7 @@ textarea.input {
 	}
 }
 .clear::before { content: "\00d7"; font: var(--text-lead) / 1 var(--font-body); }
-/* Where the browser cannot dress a list, it is the platform's own. */
+/* A browser that cannot dress a list keeps its own. */
 @supports (appearance: base-select) {
 	.select, .select::picker(select) { appearance: base-select; }
 	.select {
@@ -718,4 +718,9 @@ textarea.input {
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	*, *::before, *::after { transition: none !important; animation: none !important; }
+}
+/* Forced colours would erase these states. */
+@media (forced-colors: active) {
+	.radio, .checkbox, .dim, .progress, .segments, .swatch, .place::before, [role="tab"]::after { forced-color-adjust: none; }
+	[aria-current="true"], [aria-current="true"] td { text-decoration: underline; }
 }

@@ -120,6 +120,57 @@ async function changed(one: Buffer, other: Buffer) {
   return pixels;
 }
 
+// Forced colours take away backgrounds and shadows, which is what these states are drawn with.
+test("shows what is set and chosen when the system forces its colours", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the system's colours are the same at every size");
+  const states = [
+    ["radio", "input:checked", "checked"],
+    ["radio", "input:not(:checked)", "visibility"],
+    ["checkbox", "input:checked", "checked"],
+    ["slider", ".dim", "visibility"],
+    ["segmented", "[aria-pressed=true]", "aria-pressed"],
+    ["progress", "progress", "value"],
+    ["tabs", "[role=tab][aria-selected=true]", "aria-selected"],
+    ["navigation", "[aria-current=page]", "aria-current"],
+    ["list", "[aria-current=true]", "aria-current"],
+    ["table", "tr[aria-current=true]", "aria-current"],
+  ] as const;
+
+  /** How many pixels each state is worth: its picture against the same control without it. */
+  async function worth(forcedColors: "none" | "active") {
+    await page.emulateMedia({ forcedColors, reducedMotion: "reduce" });
+    await page.goto("/frame/object-stage");
+    await ready(page);
+    // Every room at its true height, so that nothing moves between a picture and the next.
+    await page.addStyleTag({ content: ".room, .found { content-visibility: visible !important }" });
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    const counts: number[] = [];
+    for (const [part, selector, state] of states) {
+      const control = example(page, part).locator(selector).first();
+      await control.scrollIntoViewIfNeeded();
+      // A little room around it, for a mark that sits on its edge.
+      const box = (await control.boundingBox())!;
+      const clip = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 };
+      const take = () => page.screenshot({ clip, animations: "disabled" });
+      const set = await take();
+      await control.evaluate((element: HTMLInputElement, state) => {
+        if (state === "checked") element.checked = false;
+        else if (state === "value") element.value = 0 as unknown as string;
+        else if (state === "visibility") element.style.visibility = "hidden";
+        else element.removeAttribute(state);
+      }, state);
+      counts.push(await changed(set, await take()));
+    }
+    return counts;
+  }
+
+  const plain = await worth("none");
+  const forced = await worth("active");
+  // A colour change that goes with a mark may be lost; the mark itself has to stay.
+  const lost = states.map(([part, , state], i) => (forced[i] < Math.min(120, plain[i] / 2) ? `${part} ${state}: ${forced[i]} of ${plain[i]}` : "")).filter(Boolean);
+  expect(lost).toEqual([]);
+});
+
 // A plate is read whatever its metal: black steel takes dark figures no better than any dark ground.
 test("reads the figures on a number plate in every palette", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "the colours are the same at every size");

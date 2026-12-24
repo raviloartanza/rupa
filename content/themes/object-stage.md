@@ -167,7 +167,7 @@ Slow frames give up resolution first, then depth of field (a phone, the detail o
 
 ## The scene
 
-**The light** is the object's own, following `data-level` and warming before it goes out. The still is dimmed by `--level`. The words lie over still and scene alike, on a shadow of the `ground`.
+**The light** is the object's own, following `data-level` and warming before it goes out. The still is dimmed by `--level`.
 
 **The camera** has wide and tall framings. The scene needs `three` 0.188 or later.
 
