@@ -55,6 +55,16 @@ function wire() {
     },
     { signal },
   );
+  // The dialog that stands in the guide goes back to its place once it is put away. A close is
+  // told late, so one that has been opened again since is left alone.
+  window.addEventListener(
+    "close",
+    (event) => {
+      const dialog = event.target as HTMLDialogElement;
+      if (dialog.dataset.name === "ticket" && !dialog.open) dialog.open = true;
+    },
+    { signal, capture: true },
+  );
   // A dialog's own form closes it; any other has nowhere to go.
   window.addEventListener("submit", (event) => (event.target as HTMLFormElement).method !== "dialog" && event.preventDefault(), { signal });
   fill();

@@ -314,14 +314,14 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 			linear-gradient(var(--color-ground), var(--color-ground)) center / 18px 4px no-repeat,
 			radial-gradient(circle at 38% 30%, var(--metal-lit), var(--metal-mid) 45%, var(--metal-deep));
 		box-shadow: var(--turned), 0 2px 5px var(--color-shadow);
-		transition: var(--duration-quick) var(--ease-spring); transition-property: rotate, box-shadow;
+		transition: var(--duration-quick) var(--ease-spring); transition-property: rotate, transform, box-shadow;
 	}
 	&:hover::after { rotate: 18deg; box-shadow: var(--turned), 0 0 calc(var(--level) * 16px) var(--halo); }
 	&:active::after { rotate: 45deg; }
 	&[aria-disabled="true"] { cursor: default; color: var(--color-ink-soft); }
 	&[aria-disabled="true"]::after { rotate: none; opacity: 0.45; box-shadow: none; }
 }
-.accordion details[open] summary::after { rotate: 90deg; box-shadow: var(--turned), 0 0 calc(var(--level) * 20px) var(--heat); }
+.accordion details[open] summary::after { transform: rotate(90deg); box-shadow: var(--turned), 0 0 calc(var(--level) * 20px) var(--heat); }
 .accordion details::details-content { height: 0; overflow: clip; transition: height var(--slow), content-visibility var(--duration-move) allow-discrete; }
 .accordion details[open]::details-content { height: auto; }
 .accordion details > :not(summary) { padding: 0 var(--space-2xl) var(--space-lg) 0; color: var(--color-ink-soft); }
@@ -416,6 +416,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .num .sort { justify-content: flex-end; }
 th[aria-sort] .sort { color: var(--color-ink); box-shadow: inset 0 -2px var(--color-accent); }
+th[aria-sort] .sort:hover { box-shadow: inset 0 -4px var(--color-accent); }
 th[aria-sort] .sort::after { opacity: 1; }
 th[aria-sort="ascending"] .sort::after { rotate: 225deg; }
 

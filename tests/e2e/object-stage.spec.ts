@@ -74,8 +74,10 @@ test("works its examples: tabs by the arrow keys, a ledger by its headings, a di
   await opener.click();
   await expect(example(page, "dialog").locator("dialog:modal")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(example(page, "dialog").locator("dialog")).toBeHidden();
   await expect(opener).toBeFocused();
+  // Put away, it stands in the page again, so the room is never left with its opener alone.
+  await expect(example(page, "dialog").locator("dialog:modal")).toHaveCount(0);
+  await expect(example(page, "dialog").locator("dialog")).toBeVisible();
 
   const menu = example(page, "menu").locator("details");
   await menu.locator("summary").focus();
@@ -151,16 +153,20 @@ test("answers the pointer on every control, and shows one that is not to be had"
       ["navigation", ".place:not([aria-current])"],
       ["tabs", '[role="tab"][aria-selected="false"]'],
       ["accordion", "summary"],
-      ["list", ".entry"],
-      ["table", ".sort"],
+      ["list", ".entry:not([aria-current])"],
+      ["table", "th:not([aria-sort]) .sort"],
+      ["table", "th[aria-sort] .sort"],
       ["tooltip", ".round"],
     ].map(([part, selector]) => `#guide-${part} > .room-stage ${selector}`),
   ];
   const alike: string[] = [];
   for (const selector of controls) {
     const control = page.locator(selector).first();
-    // A press elsewhere has closed the tray.
-    if (selector.includes(".menu-item")) await example(page, "menu").locator("details").evaluate((menu: HTMLDetailsElement) => (menu.open = true));
+    // A press elsewhere, or Escape, closes the tray: it is opened again to be looked at.
+    const shown = async () => {
+      if (selector.includes(".menu-item")) await example(page, "menu").locator("details").evaluate((menu: HTMLDetailsElement) => (menu.open = true));
+    };
+    await shown();
     await control.scrollIntoViewIfNeeded();
     const take = () => control.screenshot({ animations: "disabled" });
     const differs = async (state: string, rest: Buffer) => (await changed(rest, await take())) < 30 && alike.push(`${selector} ${state}`);
@@ -181,6 +187,7 @@ test("answers the pointer on every control, and shows one that is not to be had"
 
     // A link, a summary, and a ledger's heading are never disabled.
     if (await control.evaluate((element) => element.matches("a, summary, .sort"))) continue;
+    await shown();
     const before = await take();
     await control.evaluate((element) => element.toggleAttribute("disabled", true));
     await differs("disabled", before);

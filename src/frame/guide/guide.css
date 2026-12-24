@@ -44,7 +44,7 @@
 .room-figure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); min-width: 0; }
 .room-motion li { display: grid; gap: var(--space-xs); }
 .room-how { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
-.room-replay { justify-self: start; }
+.room-replay { justify-self: start; min-height: var(--control-height); }
 [data-token] { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* The foundations. */

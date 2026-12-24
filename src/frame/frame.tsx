@@ -117,7 +117,8 @@ function live(theme: Theme) {
       const typing = event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]");
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typing) return;
       if (event.key === "h" || event.key === "H") say({ type: "rupa:key", key: "h" });
-      else if (event.key === "Escape" && !document.querySelector("dialog[open]")) say({ type: "rupa:key", key: "Escape" });
+      // A dialog over the page takes Escape itself. One that stands in a page, as in a guide, does not.
+      else if (event.key === "Escape" && !document.querySelector("dialog:modal")) say({ type: "rupa:key", key: "Escape" });
     },
     { signal },
   );
