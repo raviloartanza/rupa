@@ -69,12 +69,12 @@ function travertine(material) {
 	material.colorNode = materialColor.mul(tone).mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26)));
 	material.roughnessNode = pit.mix(0.46, 0.95);
 }
-// Gone where too fine to see.
+// Rounded ridges, gone where too fine to hold still.
 function knurl(material) {
-	const at = positionLocal, around = atan(at.z, at.x).mul(36 / Math.PI), along = at.y.mul(36 / Math.PI / 0.165);
-	const one = around.add(along).fract().sub(0.5).sign(), two = around.sub(along).fract().sub(0.5).sign();
+	const at = positionLocal, around = atan(at.z, at.x).mul(72), along = at.y.mul(72 / 0.165);
+	const a = around.add(along), b = around.sub(along), one = a.sin(), two = b.sin();
 	const slope = vec3(at.z.negate(), 0, at.x).normalize().mul(one.add(two)).add(vec3(0, one.sub(two), 0));
-	const deep = select(at.y.abs().lessThan(0.047), along.fwidth().smoothstep(0.25, 0.7).oneMinus().mul(0.25), 0);
+	const deep = select(at.y.abs().lessThan(0.047), a.fwidth().max(b.fwidth()).smoothstep(1.6, 4).oneMinus().mul(0.3), 0);
 	material.normalNode = transformNormalToView(normalLocal.add(slope.mul(deep))).normalize();
 }
 // A little domed, so light falls unevenly.
