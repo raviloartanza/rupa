@@ -13,6 +13,7 @@ import { createLabel } from "./labels";
 import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
 import { createMedia, type Media } from "./media";
+import { toHold } from "./hold";
 import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
 import { boxPose, cover, focalOf, inside, quadOf, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
@@ -263,7 +264,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       seen: false,
     };
     slabs.set(key, slab);
-    mediaOf(theme).load();
+    if (pictured(slab)) mediaOf(theme).load();
     return slab;
   }
 
@@ -284,6 +285,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     y: (layout.height / 2) * zoom.value + layout.pitch.y * 0.75,
   });
 
+  /** Whether a slab's still is held. On the endless canvas every slab that stands is near
+      the view; a gathering stands every match, however far, and holds only those that are. */
+  function pictured(slab: Standing) {
+    if (!gathered || slab.seen) return true;
+    const { x, y } = reach();
+    return Math.abs(slab.now.x - place.x) < x && Math.abs(slab.now.y - place.y) < y;
+  }
+
   /** The endless canvas holds only the slabs in view and a ring around them. */
   function fill() {
     if (gathered || dive.e > 0 || line.e > 0) return;
@@ -301,12 +310,18 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       wanted.add(key);
       if (!slabs.has(key)) stand(key, themeAt(column, row), placeOf(layout, column, row));
     }
+    const left: number[] = [];
     for (const slab of [...slabs.values()]) {
       if (wanted.has(slab.key)) continue;
       // One still on its way stays until it has arrived or left the view.
       if (slab.t < 1 && Math.abs(slab.now.x - place.x) < x && Math.abs(slab.now.y - place.y) < y) continue;
       remove(slab);
+      left.push(slab.theme);
     }
+    // A still's texture is held only for the slabs that stand.
+    if (!left.length) return;
+    const standing = new Set([...slabs.values()].map((slab) => slab.theme));
+    for (const theme of left) if (!standing.has(theme)) media[theme]?.unload();
   }
 
   /** Sends a slab from where it is now to where it now belongs. */
@@ -626,6 +641,37 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       }
     }
     media.forEach((own, theme) => own.play(wanted.has(theme)));
+    trim(wanted, most);
+  }
+
+  /** When each preview last played or stood. */
+  const used: number[] = [];
+
+  /** Only the nearest are held: as many videos as may play, and as many again. */
+  function trim(wanted: ReadonlySet<number>, most: number) {
+    const standing = new Map<number, { distance: number; inView: boolean; pictured: boolean }>();
+    for (const slab of slabs.values()) {
+      const at = standing.get(slab.theme);
+      standing.set(slab.theme, {
+        distance: Math.min(at?.distance ?? Infinity, slab.middle),
+        inView: !!at?.inView || slab.seen,
+        pictured: !!at?.pictured || pictured(slab),
+      });
+    }
+    const now = performance.now();
+    const videos = media.flatMap((own, id) => {
+      if (!own.video) return [];
+      const here = standing.get(id);
+      if (here || wanted.has(id)) used[id] = now;
+      return [{ id, playing: wanted.has(id), inView: !!here?.inView, distance: here?.distance ?? Infinity, used: used[id] ?? 0 }];
+    });
+    const kept = toHold(videos, 2 * most);
+    for (const { id } of videos) if (!kept.has(id)) media[id].letGo();
+    // What stands near shows its still until its video has a picture.
+    for (const [theme, at] of standing) {
+      if (at.pictured) mediaOf(theme).load();
+      else media[theme]?.unload();
+    }
   }
 
   function colours(now: number) {
@@ -1566,6 +1612,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         drifting,
         quality: step,
         playing: media.flatMap((own, theme) => (own?.playing ? [panels[theme].slug] : [])),
+        held: {
+          videos: media.filter((own) => own?.video).length,
+          textures: media.reduce((sum, own) => sum + (own?.textures ?? 0), 0),
+        },
         slabs: [...slabs.values()]
           .filter((slab) => slab.seen)
           .map((slab) => ({ slug: panels[slab.theme].slug, quad: slab.quad, ghost: slab.ghost, light: slab.light, opacity: slab.room.uniforms.uOpacity.value })),

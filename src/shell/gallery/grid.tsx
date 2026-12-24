@@ -5,6 +5,7 @@
 // the canvas does not run. While the canvas is on the screen it is kept, out of sight.
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type MouseEvent, type RefObject } from "react";
+import { toHold } from "../../canvas/hold";
 import type { Entry } from "./entries";
 import { LABELS } from "./find";
 
@@ -17,6 +18,8 @@ type Props = {
   picked: string | null;
   /** The grid is what is seen: its panels move as they are gathered. */
   seen: boolean;
+  /** The canvas stands in its place, and holds the previews itself. */
+  hidden: boolean;
   /** Themes this browser holds a look of. */
   mine: ReadonlySet<string>;
   /** The previews move: the grid is in sight and nothing has paused them. */
@@ -29,13 +32,13 @@ type Props = {
   onRest(slug: string | null): void;
 };
 
-export function Grid({ list, entries, found, picked, seen, mine, playing, onRefused, onOpen, onFocus, onBlur, onRest }: Props) {
+export function Grid({ list, entries, found, picked, seen, hidden, mine, playing, onRefused, onOpen, onFocus, onBlur, onRest }: Props) {
   useGathering(list, found, seen);
   const refused = useRef(onRefused);
   useEffect(() => {
     refused.current = onRefused;
   });
-  usePlayback(list, entries, playing, found, refused);
+  usePlayback(list, entries, playing, hidden, found, refused);
 
   return (
     <ul ref={list} className="themes" aria-label="Themes">
@@ -104,31 +107,62 @@ function useGathering(list: RefObject<HTMLUListElement | null>, found: ReadonlyS
 }
 
 /** As many previews as a device plays at once, in the grid as on the canvas. */
-const most = () => (window.innerWidth >= 1024 ? 6 : window.innerWidth >= 768 ? 4 : 2);
+const most = () => (window.innerWidth >= 1024 ? 6 : window.innerWidth >= 768 ? 3 : 1);
 
-/** Only the previews in view play: a video is made for a panel as it first comes into sight. */
+/** Ends a video for good: its element and its decoder go, and the still shows again. */
+function letGo(video: HTMLVideoElement) {
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  video.remove();
+}
+
+/**
+ * Those in view play, nearest the middle first, a video made for a panel as it first does.
+ * Only the nearest are held, as on the canvas (docs/ARCHITECTURE.md, The canvas): as many
+ * as may play and as many again, and one in view never goes back to its still.
+ */
 function usePlayback(
   list: RefObject<HTMLUListElement | null>,
   entries: readonly Entry[],
   playing: boolean,
+  hidden: boolean,
   found: ReadonlySet<string>,
   refused: RefObject<() => void>,
 ) {
+  /** When each panel's video last played. */
+  const used = useRef(new WeakMap<Element, number>());
+  useEffect(() => {
+    const element = list.current;
+    if (element && hidden) element.querySelectorAll("video").forEach(letGo);
+  }, [list, hidden]);
+
   useEffect(() => {
     const element = list.current;
     if (!element || !playing) return;
+    const inView = new Set<Element>();
+    /** Enough of it in view to play. */
     const seen = new Set<Element>();
 
     const settle = () => {
-      let count = 0;
-      for (const [i, panel] of [...element.querySelectorAll("a")].entries()) {
-        const box = panel.querySelector<HTMLElement>(".picture-box")!;
+      const boxes = [...element.querySelectorAll<HTMLElement>(".picture-box")];
+      const distance = (box: Element) => {
+        const { left, top, width, height } = box.getBoundingClientRect();
+        return width ? Math.hypot(left + width / 2 - window.innerWidth / 2, top + height / 2 - window.innerHeight / 2) : Infinity;
+      };
+      const play = new Set<Element>(
+        boxes
+          .filter((box) => seen.has(box))
+          .sort((a, b) => distance(a) - distance(b))
+          .slice(0, most()),
+      );
+      for (const [i, box] of boxes.entries()) {
         let video = box.querySelector("video");
-        if (!seen.has(box) || count >= most()) {
+        if (!play.has(box)) {
           video?.pause();
           continue;
         }
-        count++;
+        used.current.set(box, performance.now());
         if (!video) {
           const phone = window.innerWidth < 768;
           const preview = phone ? entries[i].mobile : entries[i].desktop;
@@ -146,17 +180,24 @@ function usePlayback(
           if (error.name === "NotAllowedError") refused.current();
         });
       }
+      const holding = boxes.flatMap((box, id) =>
+        box.querySelector("video") ? [{ id, playing: play.has(box), inView: inView.has(box), distance: distance(box), used: used.current.get(box) ?? 0 }] : [],
+      );
+      const kept = toHold(holding, 2 * most());
+      for (const { id } of holding) if (!kept.has(id)) letGo(boxes[id].querySelector("video")!);
     };
 
     const watch = new IntersectionObserver(
       (changes) => {
         for (const change of changes) {
-          if (change.isIntersecting) seen.add(change.target);
+          if (change.isIntersecting) inView.add(change.target);
+          else inView.delete(change.target);
+          if (change.intersectionRatio >= 0.35) seen.add(change.target);
           else seen.delete(change.target);
         }
         settle();
       },
-      { threshold: 0.35 },
+      { threshold: [0, 0.35] },
     );
     // After the page has loaded, so that no video holds up the stills.
     const start = () => element.querySelectorAll(".picture-box").forEach((box) => watch.observe(box));

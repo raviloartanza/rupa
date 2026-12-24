@@ -26,6 +26,8 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
   let still: Texture | null = null;
   let moving: VideoTexture | null = null;
   let asked = false;
+  /** Counted up when the still is given up: one asked for before then is not held. */
+  let wave = 0;
   let live = false;
   let wanted = false;
   let callback = 0;
@@ -49,6 +51,10 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     get video() {
       return video;
     },
+    /** How many textures it holds: its still's, its video's, or none. */
+    get textures() {
+      return Number(!!still) + Number(live);
+    },
     texture(): Texture | null {
       return live ? moving : still;
     },
@@ -60,12 +66,13 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     load() {
       if (asked || gone) return;
       asked = true;
+      const mine = wave;
       const image = new Image();
       image.decoding = "async";
       image.src = preview.still;
       image.decode().then(
         () => {
-          if (gone || live) return;
+          if (gone || live || mine !== wave) return;
           still = new Texture(image);
           still.generateMipmaps = false;
           still.minFilter = LinearFilter;
@@ -76,6 +83,22 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
         // A still that does not arrive leaves the slab loading; its video may still play.
         () => {},
       );
+    },
+    /** Gives up the still's texture, until it is loaded again. */
+    unload() {
+      wave++;
+      asked = false;
+      still?.dispose();
+      still = null;
+    },
+    /** Gives up the video, its decoder and its texture, so that the still stands again once
+        it is loaded. A page that holds the element keeps it. */
+    letGo() {
+      if (!video || taken()) return;
+      stop();
+      // The still was given up when the video's picture came.
+      if (!still) asked = false;
+      media.version++;
     },
     play(on: boolean) {
       wanted = on;
@@ -108,20 +131,30 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     },
     dispose() {
       gone = true;
-      if (video && !taken()) {
-        video.pause();
-        video.cancelVideoFrameCallback?.(callback);
-        video.removeAttribute("src");
-        video.load();
-        video.remove();
-      }
+      if (video && !taken()) stop();
       moving?.dispose();
       still?.dispose();
     },
   };
 
+  /** Stops the element for good and drops it with its texture. */
+  function stop() {
+    const element = video!;
+    element.pause();
+    element.cancelVideoFrameCallback?.(callback);
+    element.removeAttribute("src");
+    element.load();
+    element.remove();
+    video = null;
+    moving?.dispose();
+    moving = null;
+    live = false;
+    counted = { frames: 0, dropped: 0 };
+  }
+
   function frame() {
-    callback = video!.requestVideoFrameCallback(frame);
+    if (!video) return;
+    callback = video.requestVideoFrameCallback(frame);
     live = true;
     media.version++;
     media.uploads++;

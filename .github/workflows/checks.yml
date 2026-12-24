@@ -145,3 +145,44 @@ jobs:
       # Every page's figures, not only those of a page past its limit.
       - run: node scripts/perf-figures.mts
         if: always()
+
+  # The gallery with 100 themes (PRD, NFR-03): one build more, for the tests that count what
+  # it holds there and for Lighthouse's measure of the gallery alone. The same tests run on
+  # the fifteen of the other builds, against the same limits.
+  many:
+    name: 100 themes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RUPA_FIXTURE: "1"
+      RUPA_SAMPLES: "100"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run test:e2e -- --project=laptop --project=tablet --project=phone tests/e2e/many.spec.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-results-many
+          path: test-results/
+          retention-days: 7
+      - run: npx lhci autorun --config=tests/perf/lighthouserc.cjs
+        env:
+          LH_PRESET: mobile
+          LH_ONLY: /
+      - run: node scripts/perf-figures.mts
+        if: always()
+      - run: npx lhci autorun --config=tests/perf/lighthouserc.cjs
+        env:
+          LH_PRESET: desktop
+          LH_ONLY: /
+      - run: node scripts/perf-figures.mts
+        if: always()

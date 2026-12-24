@@ -107,6 +107,8 @@ export type CanvasReport = {
   drifting: boolean;
   quality: number;
   playing: string[];
+  /** What is held of the previews: video elements, and textures of stills and videos. */
+  held: { videos: number; textures: number };
   slabs: SlabReport[];
   draws: number;
   triangles: number;

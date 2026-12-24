@@ -92,6 +92,26 @@ describe("a preview's video", () => {
     expect(made[0].remove).not.toHaveBeenCalled();
   });
 
+  it("lets go of its video, its decoder and its texture, and plays anew when wanted again", () => {
+    const media = play();
+    media.letGo();
+    expect(made[0].pause).toHaveBeenCalled();
+    expect(made[0].remove).toHaveBeenCalled();
+    expect(media.video).toBeNull();
+    expect(media.texture()).toBeNull();
+    media.play(true);
+    expect(made).toHaveLength(2);
+    expect(made[1].play).toHaveBeenCalled();
+  });
+
+  it("keeps the element a page holds when it is asked to let go", () => {
+    const media = play();
+    holds({}, made[0]);
+    media.letGo();
+    expect(made[0].remove).not.toHaveBeenCalled();
+    expect(media.video).not.toBeNull();
+  });
+
   it("tells what its decoder counted since it was last asked, and nothing at rest", () => {
     const media = play();
     let counted = { totalVideoFrames: 120, droppedVideoFrames: 3 };
@@ -101,5 +121,47 @@ describe("a preview's video", () => {
     expect(media.tally()).toEqual({ frames: 60, dropped: 12 });
     media.play(false);
     expect(media.tally()).toBeNull();
+  });
+});
+
+describe("a preview's still", () => {
+  let decoded: (() => void)[] = [];
+  beforeEach(() => {
+    decoded = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        decode = () => new Promise<void>((done) => void decoded.push(done));
+      },
+    );
+  });
+  const holder = {} as HTMLElement;
+  const still = () => createMedia(preview, 0, 1.6, holder, events);
+  const arrive = async () => {
+    for (const done of decoded) done();
+    await Promise.resolve();
+  };
+
+  it("is a texture once it has arrived, and is given up and fetched again when asked", async () => {
+    const media = still();
+    media.load();
+    await arrive();
+    expect(media.texture()).not.toBeNull();
+    expect(media.bytes()).toBe(1280 * 800 * 4);
+    media.unload();
+    expect(media.texture()).toBeNull();
+    expect(media.bytes()).toBe(0);
+    media.load();
+    await arrive();
+    expect(media.texture()).not.toBeNull();
+  });
+
+  it("is not held when it arrives after it was given up", async () => {
+    const media = still();
+    media.load();
+    media.unload();
+    await arrive();
+    expect(media.texture()).toBeNull();
   });
 });

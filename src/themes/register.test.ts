@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { many } from "../../tests/fixtures/samples/many.mts";
 import { register } from "./register.mts";
 
 let root: string;
@@ -117,6 +118,22 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "public/previews/sample-two-desktop.0000000b.mp4"))).toBe(false);
   });
 
+  // The gallery is built for 100 themes (PRD, NFR-03): past its samples, a build shows them again.
+  it("can fill it with more samples than there are, sharing their pictures under slugs of their own", () => {
+    register(pathToFileURL(`${root}/`), true, 5);
+    expect(read("src/themes/list.gen.ts")).toMatch(/\.\.\.samples\.slice\(0, 5\)\];/);
+    expect(read("public/previews/sample-one-2-desktop.0000000a.mp4")).toBe("one");
+    expect(read("public/previews/sample-two-2-desktop.0000000b.mp4")).toBe("two");
+    expect(read("public/previews/sample-one-3-desktop.0000000a.mp4")).toBe("one");
+    expect(read("public/files/sample-one-3/grain.webp")).toBe("grain");
+    expect(read("src/themes/previews.gen.ts")).toContain('"sample-one-2": {"desktop":{"video":"/previews/sample-one-2-desktop.0000000a.mp4"}}');
+    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/sample-two-2/page.tsx"))).toBe(true);
+    run(false);
+    expect(existsSync(join(root, "public/previews/sample-one-3-desktop.0000000a.mp4"))).toBe(false);
+    expect(existsSync(join(root, "public/files/sample-one-2"))).toBe(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/sample-two-2"))).toBe(false);
+  });
+
   it("hold the fixture, its files, and its previews only when asked", () => {
     run(true);
     expect(read("src/themes/list.gen.ts")).toContain('from "../../tests/fixtures/theme/theme"');
@@ -126,5 +143,21 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "public/files/fixture"))).toBe(false);
     expect(existsSync(join(root, "public/previews/fixture-desktop.12345678.mp4"))).toBe(false);
     expect(existsSync(join(root, "public/previews/toy-world-desktop.0a1b2c3d.mp4"))).toBe(true);
+  });
+});
+
+describe("the samples past their number", () => {
+  const two = [
+    { slug: "sample-one", name: "Northlight" },
+    { slug: "sample-two", name: "Quire" },
+  ];
+
+  it("are the same again, each with a slug and a name of its own", () => {
+    expect(many(two, 5).map(({ slug, name }) => `${slug}/${name}`)).toEqual(["sample-one/Northlight", "sample-two/Quire", "sample-one-2/Northlight 2", "sample-two-2/Quire 2", "sample-one-3/Northlight 3"]);
+  });
+
+  it("are never more than the gallery is built for", () => {
+    expect(many(two, 500)).toHaveLength(100);
+    expect(new Set(many(two, 500).map(({ slug }) => slug)).size).toBe(100);
   });
 });

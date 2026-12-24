@@ -524,6 +524,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
           found={foundSlugs}
           picked={view === "grid" ? picked : null}
           seen={view === "grid"}
+          hidden={view === "canvas"}
           mine={mine}
           playing={view === "grid" && !paused}
           onRefused={() => room.setPaused(true)}
