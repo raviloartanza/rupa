@@ -37,4 +37,4 @@ Look at each picture: the whole subject, lit, with no words and no controls. The
 </div>
 ```
 
-The stylesheet fills the element with the picture and takes it away once the scene's canvas is there. Where no photograph can be taken, leave `<div class="still" data-still></div>` in its place, with nothing inside, not even a space: the stylesheet draws the look's light alone.
+Where no photograph can be taken, leave `<div class="still" data-still></div>` in its place, with nothing inside, not even a space: the stylesheet draws the look's light alone.

@@ -117,6 +117,8 @@
 @media (max-width: 767px) {
 	.room { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "replay" "states"; contain-intrinsic-size: auto 780px; }
 	.room-stage { padding-inline: 0; }
+	/* Under one another, a small example needs no tall bench to stand out. */
+	.room-stage, .room[data-size] .room-stage { min-height: 10rem; }
 	.room > .room-replay { justify-self: center; }
 	.room-states { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-lg) var(--space-sm); }
 	.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }

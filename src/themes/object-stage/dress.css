@@ -79,8 +79,14 @@
 .room-stage > .empty { max-width: 34rem; }
 .room-stage > .menu { margin-top: var(--space-md); }
 .room[data-room="menu"] .room-stage { align-content: start; min-height: 23rem; }
-.room-stage .dialog { position: relative; margin: 0; }
-.room-stage .dialog:not([open]) { display: none; }
+.room-stage .dialog { transition-property: opacity, translate, visibility; }
+/* In the column it takes the width there is; over the page it stands as the recipe has it. */
+.room-stage .dialog:not(:modal) { position: relative; margin: 0; width: auto; max-width: 27rem; }
+/* Shut, it keeps its place and fades, as the one over the page does. */
+.room-stage .dialog:not([open]) { display: grid; gap: var(--space-lg); visibility: hidden; opacity: 0; translate: 0 var(--space-lg); }
+/* Over the page from where it stood open, it still arrives. */
+.room-stage .dialog:modal { animation: bring var(--slow); }
+@keyframes bring { from { opacity: 0; translate: 0 var(--space-lg); } }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
 .room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; }
 .room[data-room="slider"] .dimmer { width: 100%; max-width: 32rem; font-size: var(--text-body); }
@@ -94,14 +100,16 @@
 .room-pose .picked { position: relative; display: grid; gap: var(--space-xs); justify-items: stretch; width: 100%; max-width: 9rem; align-content: start; }
 .room-pose .picked .tray .menu-item { min-height: var(--control-height); }
 .room-pose .select[data-state="open"]::picker-icon { rotate: 180deg; }
-.room-pose .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); animation: none; }
+.room-pose .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); }
 .room-pose .menu { display: grid; justify-items: center; max-width: 9rem; }
 .room-pose .accordion { width: 100%; max-width: 7.5rem; text-align: left; }
 .room-pose .accordion summary { gap: var(--space-sm); }
+.room-pose .accordion details > :not(summary) { padding-right: 0; }
 .room-pose .card { width: 10rem; max-width: 100%; min-height: 0; padding: var(--space-lg) var(--space-md) var(--space-md); text-align: left; }
 .room-pose .list { width: 100%; max-width: 13rem; text-align: left; }
+.room-pose .entry { gap: var(--space-sm); padding-inline: var(--space-xs); }
 .room-pose .table { width: 100%; max-width: 9rem; }
-.room-pose .dialog { position: relative; width: 14rem; max-width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; }
+.room-pose .dialog { position: relative; width: auto; max-width: 14rem; padding: var(--space-lg) var(--space-sm); text-align: center; }
 .room-pose .dialog .actions { justify-content: center; }
 .room-pose .message { max-width: 13rem; text-align: left; }
 .room-pose .empty { width: 16rem; max-width: 100%; padding: var(--space-lg) var(--space-md); }
@@ -179,6 +187,10 @@
 /* A phone: smaller discs in a tighter column, and a list's row given the whole width. */
 @media (max-width: 767px) {
 	.swatch-disc { width: 32px; height: 32px; }
+}
+/* The narrowest phone: the tray hangs from the bench's own edge, so none of it is cut. */
+@media (max-width: 359px) {
+	.room-stage > .menu { justify-self: start; }
 }
 @media (max-width: 1023px) {
 	.room[data-room="list"] .room-states { grid-template-columns: minmax(0, 1fr); }

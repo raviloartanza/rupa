@@ -153,7 +153,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
                   </div>
                 </div>
                 <div className="row">
-                  <div className="group" role="group" aria-label="Finish">
+                  <div className="group swatches" role="group" aria-label="Finish">
                     {FINISHES.map(([finish, words, more]) => (
                       <button type="button" className="swatch" data-part="button" data-finish={finish} data-price={more} data-words={words} aria-pressed={finish === "brushed"} key={finish}>
                         <span className="sr">{words}</span>

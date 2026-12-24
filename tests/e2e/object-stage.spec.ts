@@ -32,6 +32,31 @@ test("dims the page with the lamp, down to one line of text", async ({ page }) =
   await expect(root).toHaveAttribute("data-ember", "");
 });
 
+test("leaves the name's lowest letter clear of the line under it", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the widths from 1024 up are set here");
+  for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    // From the lowest ink of the name to the highest ink of the line, as the faces draw them.
+    const clear = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      const ink = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector)!;
+        const mark = document.createElement("span");
+        element.prepend(mark);
+        mark.style.cssText = "display:inline-block;vertical-align:baseline";
+        const base = mark.getBoundingClientRect().bottom;
+        mark.remove();
+        const style = getComputedStyle(element), pen = document.createElement("canvas").getContext("2d")!;
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const metrics = pen.measureText(element.textContent!);
+        return { top: base - metrics.actualBoundingBoxAscent, bottom: base + metrics.actualBoundingBoxDescent };
+      };
+      return ink(".step-first .say > p").top - ink(".step-first .name").bottom;
+    });
+    expect(clear, `${width}px wide`).toBeGreaterThan(4);
+  }
+});
+
 // The recorder moves these as the loop has them: a value the page did not take up would
 // record a lamp that stands still.
 test("dims and turns by its preview's loop as by its own dial", async ({ page }) => {
@@ -370,4 +395,215 @@ test("keeps the first screen's words readable over the brightest still on a shor
     for (let at = 0; at < under.length; at += 3) least = Math.min(least, ratio(ink, under.subarray(at, at + 3)));
     expect(least).toBeGreaterThanOrEqual(bound);
   }
+});
+
+/** What a page is looked at for while something moves. */
+type Sight = { of: string; what: "left" | "top" | "height" | "opacity" | "value" };
+
+/** Presses `press` and reads `sight` on every frame after, for a second and a half. */
+async function through(page: Page, press: string, { of, what }: Sight) {
+  await page.locator(press).scrollIntoViewIfNeeded({ timeout: 10_000 });
+  await page.waitForTimeout(600); // what was brought into view is drawn, and at rest
+  return page.evaluate(
+    ([press, of, what]) =>
+      new Promise<number[]>((done) => {
+        const read = () => {
+          const element = document.querySelector<HTMLInputElement>(of!);
+          if (!element) return NaN;
+          if (what === "value") return Number(element.value);
+          if (what === "opacity") return Number(getComputedStyle(element).opacity);
+          return element.getBoundingClientRect()[what as "left" | "top" | "height"];
+        };
+        const seen = [read()], began = performance.now();
+        document.querySelector<HTMLElement>(press!)!.click();
+        const look = () => {
+          seen.push(read());
+          if (performance.now() - began < 1500) requestAnimationFrame(look);
+          else done(seen.filter((value) => !Number.isNaN(value)));
+        };
+        requestAnimationFrame(look);
+      }),
+    [press, of, what],
+  );
+}
+
+/** Whether something was seen on its way from where it was to where it ended. */
+function passed(seen: number[], from = seen[0], to = seen.at(-1)!) {
+  const [low, high] = [Math.min(from, to), Math.max(from, to)], edge = (high - low) * 0.05;
+  return high > low && seen.some((value) => value > low + edge && value < high - edge);
+}
+
+const room = (part: string) => `#guide-${part} > .room-stage`;
+
+// PRD, "Nothing blinks": a choice travels, what opens closes the same way, a list sorted
+// slides into its order, and a value runs to the new one.
+test.describe("nothing blinks", () => {
+  test("carries the mark of a choice through the places between", async ({ page }) => {
+    const moves: [string, string][] = [
+      [`${room("segmented")} .segment:nth-child(3)`, `${room("segmented")} .mark`],
+      [`${room("tabs")} [role=tab]:nth-child(3)`, `${room("tabs")} .mark`],
+      [`${room("navigation")} .place:nth-child(4)`, `${room("navigation")} .mark`],
+    ];
+    for (const [press, mark] of moves) {
+      const seen = await through(page, press, { of: mark, what: "left" });
+      expect(passed(seen), mark).toBe(true);
+      // It ends where the choice is.
+      expect(Math.abs(seen.at(-1)! - (await page.locator(press).evaluate((chosen) => chosen.getBoundingClientRect().left)))).toBeLessThan(2);
+    }
+  });
+
+  test("leaves nothing lit where the mark was, and opens a dialog over the page without moving it", async ({ page }) => {
+    // The slit of a tab and the cap of a place left behind: how much of each shows, frame by frame.
+    for (const [from, to, pseudo] of [
+      [`${room("tabs")} [role=tab]:nth-child(1)`, `${room("tabs")} [role=tab]:nth-child(3)`, "::after"],
+      [`${room("navigation")} .place:nth-child(1)`, `${room("navigation")} .place:nth-child(4)`, "::before"],
+    ]) {
+      await page.locator(to).scrollIntoViewIfNeeded();
+      const lit = await page.evaluate(
+        ([from, to, pseudo]) =>
+          new Promise<number>((done) => {
+            let most = 0;
+            const read = () => {
+              const style = getComputedStyle(document.querySelector(from)!, pseudo);
+              // A slit shows by its width, a lit cap by its glow.
+              const size = pseudo === "::after" ? (style.scale === "none" ? 1 : parseFloat(style.scale)) : style.boxShadow === "none" ? 0 : 1;
+              most = Math.max(most, size * Number(style.opacity));
+            };
+            document.querySelector<HTMLElement>(to)!.click();
+            const began = performance.now();
+            const look = () => (read(), performance.now() - began < 800 ? requestAnimationFrame(look) : done(most));
+            requestAnimationFrame(look);
+          }),
+        [from, to, pseudo],
+      );
+      expect(lit, from).toBeLessThan(0.05);
+    }
+
+    // The room's dialog, opened over the page: in the middle of the window, the page where it was.
+    const open = page.locator(`${room("dialog")} [data-open]`);
+    await open.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000); // the rooms just brought near take their true heights
+    const place = () => open.evaluate((button) => [Math.round(scrollY), Math.round(button.getBoundingClientRect().top)]);
+    const before = await place();
+    // Pressed from the page itself: the test's own click would scroll it first.
+    await open.evaluate((button: HTMLElement) => button.click());
+    const dialog = page.locator(`${room("dialog")} dialog:modal`);
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return Math.max(Math.abs(box.left + box.width / 2 - innerWidth / 2), Math.abs(box.top + box.height / 2 - innerHeight / 2));
+        }),
+      )
+      .toBeLessThan(12);
+    expect(await place(), "opened").toEqual(before);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(`${room("dialog")} dialog[open]:not(:modal)`)).toBeVisible();
+    expect(await place(), "shut").toEqual(before);
+  });
+
+  test("closes all of a message's room, leaving no step for the last frame", async ({ page }) => {
+    const second = page.locator(`${room("message")} .message:nth-child(2)`);
+    await second.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000);
+    // Held a hair short of its end, then let go: what is under it must already stand where it stays.
+    const step = await second.evaluate(async (gone) => {
+      const under = gone.nextElementSibling!, top = () => under.getBoundingClientRect().top - gone.parentElement!.firstElementChild!.getBoundingClientRect().bottom;
+      gone.querySelector<HTMLElement>("[data-dismiss]")!.click();
+      const [fold] = gone.getAnimations();
+      fold.pause();
+      fold.currentTime = Number(fold.effect!.getComputedTiming().duration) - 0.01;
+      const held = top();
+      fold.finish();
+      await fold.finished;
+      await new Promise(requestAnimationFrame);
+      return Math.abs(top() - held);
+    });
+    // A border is never drawn thinner than a pixel until it goes.
+    expect(step).toBeLessThanOrEqual(2);
+  });
+
+  test("opens again from where it was when pressed on its way out", async ({ page }) => {
+    const summary = page.locator(`${room("menu")} summary`);
+    await summary.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000);
+    const dip = await summary.evaluate(async (button: HTMLElement) => {
+      const list = button.nextElementSibling!, read = () => Number(getComputedStyle(list).opacity), frame = () => new Promise(requestAnimationFrame);
+      button.click(); // shut
+      while (read() > 0.8) await frame();
+      const from = read();
+      button.click();
+      let least = from;
+      for (let i = 0; i < 6; i++) {
+        await frame();
+        least = Math.min(least, read());
+      }
+      return from - least;
+    });
+    expect(dip).toBeLessThan(0.2);
+  });
+
+  test("runs a height where the browser cannot size to auto", async ({ page }) => {
+    // Firefox and Safari have no `interpolate-size`: this takes it from this one too.
+    await page.addStyleTag({ content: ".accordion { interpolate-size: numeric-only !important; }" });
+    const second = `${room("accordion")} details:nth-child(2)`;
+    for (const turn of ["opening", "shutting"]) {
+      const seen = await through(page, `${second} summary`, { of: second, what: "height" });
+      expect(passed(seen), turn).toBe(true);
+    }
+  });
+
+  test("shuts the room's own dialog softly when it plays again", async ({ page }) => {
+    // It keeps its box while it fades: taken from the page at once, it would read no height.
+    const seen = await through(page, "#guide-dialog [data-replay]", { of: `${room("dialog")} .dialog`, what: "height" });
+    expect(Math.min(...seen)).toBeGreaterThan(0);
+  });
+
+  test("closes what opened, and slides what is sorted or put away", async ({ page }) => {
+    const menu = await through(page, `${room("menu")} summary`, { of: `${room("menu")} .menu-list`, what: "opacity" });
+    expect(passed(menu, 1, 0), "the menu").toBe(true);
+
+    const rises = await through(page, `${room("dialog")} [data-open]`, { of: `${room("dialog")} dialog`, what: "opacity" });
+    expect(passed(rises, 0, 1), "the dialog, opened").toBe(true);
+    await expect(page.locator(`${room("dialog")} dialog:modal`)).toBeVisible();
+    const dialog = await through(page, `${room("dialog")} dialog .button:not(.button-main)`, { of: "dialog[data-leaving]", what: "opacity" });
+    expect(passed(dialog, 1, 0), "the dialog").toBe(true);
+    await expect(page.locator("dialog[data-leaving]")).toHaveCount(0);
+
+    const rows = await through(page, `${room("table")} th:nth-child(2) .sort`, { of: `${room("table")} tbody tr:nth-child(1) td`, what: "top" });
+    expect(new Set(rows.map(Math.round)).size, "the ledger's rows").toBeGreaterThan(3);
+
+    const message = await through(page, `${room("message")} .message:nth-child(2) [data-dismiss]`, { of: `${room("message")} .message:nth-child(3)`, what: "top" });
+    expect(passed(message), "what is under a message put away").toBe(true);
+    await expect(page.locator(`${room("message")} .message:nth-child(2)`)).toBeHidden();
+  });
+
+  test("runs the light to a preset, and keeps one preset marked whatever the light", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "a phone has no presets");
+    const slider = await through(page, ".step-first [data-level-set='100']", { of: ".step-first [data-dimmer]", what: "value" });
+    expect(passed(slider, 70, 100)).toBe(true);
+    expect(await page.locator("html").evaluate((root) => root.style.getPropertyValue("--level"))).toBe("1");
+
+    // In the slow light of the preview's loop, and under the hand, the mark rests at the nearest.
+    const marked = await page.evaluate(() => {
+      const dimmer = document.querySelector<HTMLInputElement>(".step-first [data-dimmer]")!;
+      return Array.from({ length: 101 }, (_, level) => {
+        dimmer.value = String(100 - level);
+        dimmer.dispatchEvent(new Event("input", { bubbles: true }));
+        return [...document.querySelectorAll(".step-first [data-level-set][aria-pressed='true']")].map((preset) => preset.textContent).join();
+      });
+    });
+    expect(new Set(marked)).toEqual(new Set(["Full", "Evening", "Low"]));
+    expect(marked.filter((preset, at) => preset !== marked[at - 1])).toEqual(["Full", "Evening", "Low"]);
+  });
+
+  test("changes at once where less movement is asked for", async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const seen = await through(page, `${room("segmented")} .segment:nth-child(3)`, { of: `${room("segmented")} .mark`, what: "left" });
+    expect(passed(seen)).toBe(false);
+    expect(seen.at(-1)).toBeGreaterThan(seen[0]);
+    if (info.project.name === "phone") return; // no presets there
+    const slider = await through(page, ".step-first [data-level-set='100']", { of: ".step-first [data-dimmer]", what: "value" });
+    expect(passed(slider, 70, 100)).toBe(false);
+  });
 });

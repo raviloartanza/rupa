@@ -55,13 +55,28 @@ function wire() {
     },
     { signal },
   );
+  // The room's dialog leaves the column while it is over the page: its place is kept, so that
+  // nothing under the scrim moves. Told first, before the look's script takes it up.
+  window.addEventListener(
+    "click",
+    (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('.room-stage [data-open="ticket"]');
+      const dialog = button?.parentElement!.querySelector("dialog");
+      if (!button || !dialog?.open || dialog.matches(":modal")) return;
+      const stack = button.parentElement!;
+      stack.style.paddingTop = `${dialog.offsetHeight + parseFloat(getComputedStyle(stack).rowGap)}px`;
+    },
+    { signal, capture: true },
+  );
   // The dialog that stands in the guide goes back to its place once it is put away. A close is
   // told late, so one that has been opened again since is left alone.
   window.addEventListener(
     "close",
     (event) => {
       const dialog = event.target as HTMLDialogElement;
-      if (dialog.dataset.name === "ticket" && !dialog.open) dialog.open = true;
+      if (dialog.dataset.name !== "ticket" || dialog.open) return;
+      dialog.open = true;
+      dialog.parentElement!.style.paddingTop = "";
     },
     { signal, capture: true },
   );

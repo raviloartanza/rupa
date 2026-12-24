@@ -1,10 +1,10 @@
 - [ ] Is `DESIGN.md` at the project's root, as given?
 - [ ] Is every name, text, and figure on screen the project's or its owner's, with each placeholder named in your reply?
 - [ ] Does everything the project did before, or was asked to do, work?
-- [ ] Does every colour in your rules and scripts come from a custom property of Tokens, mixed where it is shaded, with none written as a value? A scene's black, white, grey, tint factors, and data textures are not counted.
-- [ ] Do corners, spacing, shadows, and durations come from those properties, apart from the measures the stylesheet itself holds?
+- [ ] Does every colour in your rules and scripts come from a property of Tokens, mixed where shaded? A scene's black, white, grey, tint factors, and data textures are not counted.
+- [ ] Do corners, spacing, shadows, and durations come from them too, apart from measures the stylesheet holds?
 - [ ] Are the named typefaces loaded at the weights given, and is each used where Typography says?
-- [ ] Are the stand-in faces declared, so that headings and controls keep their number of lines when the typefaces arrive?
+- [ ] Are the stand-in faces declared, so headings and controls keep their lines as typefaces arrive?
 - [ ] Is the first screen of each view composed as Layout says?
 - [ ] Does each view rearrange as Layout says at 820 and at 390 pixels wide, with no sideways scroll?
 - [ ] At 320 pixels wide, and at 200% zoom, can every text be read and every control reached, with no sideways scroll?
@@ -15,9 +15,9 @@
 - [ ] Does a wrong entry in a field say under it what to enter?
 - [ ] Does every view that can be empty say what is missing and what would fill it?
 - [ ] Does each dialog close with Escape and give the focus back to what opened it?
-- [ ] Does each movement under Motion that the project's screens have happen as Motion says?
+- [ ] Does each movement the project has happen as Motion says?
 - [ ] Under reduced motion, does nothing move by itself, while everything still works?
-- [ ] Is every component that was not listed made by the rule under Components, with no new value?
+- [ ] Is every unlisted component made by the rule under Components, with no new value?
 - [ ] Is nothing added that the document lists under Don't?
 - [ ] Is no library added beyond the project's own and those the document names?
 - [ ] Where there is a scene, does its still show before it and without WebGL, and does the page work either way?

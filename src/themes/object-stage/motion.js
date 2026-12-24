@@ -1,69 +1,135 @@
-// The stage keeps its state in data- attributes, which the scene reads.
+// State is in data- attributes, which the scene reads. A movement takes an element's transition
+// timing, so there is none under reduced motion.
+
+const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
+
+const time = (element) => parseFloat(getComputedStyle(element).transitionDuration) * 1000;
+const move = (element, frames, timed = element) =>
+	element.animate(frames, { duration: time(timed), easing: getComputedStyle(timed).transitionTimingFunction.split(/,\s*(?=[a-z])/)[0] });
 
 export function mount(root) {
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), listening = new AbortController(), signal = listening.signal;
 	const find = (selector) => root.querySelector(selector), all = (selector) => root.querySelectorAll(selector);
-	const stage = find("[data-scene]");
-	let running = false;
+	const stage = find("[data-scene]"), over = new WeakSet();
+	let running = false, lit, nearest, frame = 0;
 
-	// One level of light for all that glows, and every dimmer tells it.
-	const light = (value) => {
+	// The mark under the chosen one; its styles make it travel.
+	const lay = (group) => {
+		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth;
+		mark.hidden = !chosen;
+		if (!chosen) return;
+		Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
+		if (!placed) mark.getAnimations().forEach((flight) => flight.finish()); // no travel from nowhere
+	};
+
+	const fold = (element, back) => {
+		const open = { height: `${element.offsetHeight}px`, opacity: 1, overflow: "clip" };
+		const shut = { height: "0px", opacity: 0, overflow: "clip", paddingBlock: 0, borderBlockWidth: 0, marginBottom: `-${getComputedStyle(element.parentElement).rowGap}` };
+		return move(element, back ? [shut, open] : [open, shut]);
+	};
+
+	// A closed dialog leaves as an inert, fading copy.
+	const leave = (dialog) => {
+		const copy = dialog.cloneNode(true);
+		delete copy.dataset.name;
+		Object.assign(copy, { open: true, inert: true }).dataset.leaving = "";
+		copy.style.transition = "none";
+		document.body.append(copy);
+		move(copy, { opacity: [1, 0], translate: ["0 0", "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
+	};
+
+	// Marked is the preset the light heads for, else the nearest, until another is plainly nearer.
+	const light = (value, heading) => {
 		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
+		lit = level;
 		if (stage) stage.dataset.level = String(level);
 		for (const dimmer of all("[data-dimmer]")) dimmer.value = String(level);
 		for (const shown of all("[data-shown]")) shown.textContent = `${level}%`;
 		page.style.setProperty("--level", String(level / 100));
 		page.toggleAttribute("data-ember", level < 8);
-		for (const preset of all("[data-level-set]")) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === level));
+		const presets = [...all("[data-level-set]")], away = (preset) => Math.abs(preset - level);
+		for (const { dataset } of presets) if (nearest === undefined || away(dataset.levelSet) < away(nearest) - 4) nearest = Number(dataset.levelSet);
+		nearest = heading ?? nearest;
+		for (const preset of presets) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === nearest));
+	};
+	// Light runs to a preset; only the end is read out.
+	const run = (preset) => {
+		const from = lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
+		let began;
+		const step = (now) => {
+			const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
+			for (const shown of all("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
+			light(Math.round(from + (to - from) * (1 - (1 - way) ** 3)), to);
+			if (way < 1) frame = requestAnimationFrame(step);
+		};
+		cancelAnimationFrame(frame);
+		light(from, to);
+		frame = requestAnimationFrame(step);
 	};
 
 	const select = (tab) => {
 		for (const other of tab.parentElement.querySelectorAll('[role="tab"]')) {
+			const panel = document.getElementById(other.getAttribute("aria-controls"));
 			other.setAttribute("aria-selected", String(other === tab));
 			other.tabIndex = other === tab ? 0 : -1;
-			document.getElementById(other.getAttribute("aria-controls")).hidden = other !== tab;
+			panel.hidden = panel.inert = other !== tab; // unheard at once
 		}
 	};
 
-	// A tray closes on a choice, on Escape, and on a press outside it.
 	const closeMenus = (but) => {
 		for (const menu of all("details.menu[open]")) if (menu !== but) menu.open = false;
 	};
 
-	// Sorted by the column pressed; pressed again, the other way.
 	const sort = (button) => {
-		const head = button.closest("th"), table = head.closest("table"), at = head.cellIndex;
+		const head = button.closest("th"), body = head.closest("table").tBodies[0], at = head.cellIndex;
 		const way = head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
 		for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
 		head.setAttribute("aria-sort", way);
-		const rows = [...table.tBodies[0].rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
-		table.tBodies[0].append(...(way === "ascending" ? rows : rows.reverse()));
+		const rows = [...body.rows], was = rows.map((row) => row.offsetTop + (parseFloat(getComputedStyle(row.cells[0]).translate.split(" ")[1]) || 0));
+		const order = [...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+		body.append(...(way === "ascending" ? order : order.reverse()));
+		rows.forEach((row, i) => {
+			for (const cell of row.cells) move(cell, { translate: [`0 ${was[i] - row.offsetTop}px`, "0 0"] }, button);
+		});
 	};
 
 	const click = (event) => {
 		closeMenus(event.target.closest("details.menu"));
 		if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
+		// Not every browser can run a height to `auto`.
+		const summary = event.target.closest(".accordion summary");
+		if (summary && !calm.matches) {
+			summary.parentElement.style.setProperty("--tall", `${summary.nextElementSibling.offsetHeight}px`);
+			void summary.offsetHeight; // read before it changes
+		}
 		const target = event.target.closest("button, a, [role='tab']");
 		if (!target) return;
 		const data = target.dataset;
 		if (target.getAttribute("role") === "tab") select(target);
-		else if (data.levelSet) light(data.levelSet);
+		else if (data.levelSet) run(target);
 		else if (data.turnBy && stage) stage.dataset.turn = String(Number(stage.dataset.turn) + Number(data.turnBy));
 		else if (data.open) {
 			const dialog = root.querySelector(`dialog[data-name="${data.open}"]`);
-			// Closed first, in case it stands open in the page.
+			// It may be open in the page.
 			dialog.close();
 			dialog.showModal();
 		} else if (data.close !== undefined) target.closest("dialog").close();
-		else if (data.dismiss !== undefined) target.closest("[data-part]").hidden = true;
-		else if (data.clear !== undefined) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
+		else if (data.dismiss !== undefined) {
+			const gone = target.closest(".message, [data-part]");
+			gone.inert = true; // for a screen reader it is gone
+			fold(gone).finished.then(() => Object.assign(gone, { hidden: true, inert: false }));
+		} else if (data.clear !== undefined) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
 		else if (target.classList.contains("segment")) {
-			for (const other of target.parentElement.children) other.setAttribute("aria-pressed", String(other === target));
+			for (const other of target.parentElement.querySelectorAll(".segment")) other.setAttribute("aria-pressed", String(other === target));
+		} else if (target.classList.contains("place")) {
+			target.parentElement.querySelector("[aria-current]")?.removeAttribute("aria-current");
+			target.setAttribute("aria-current", "page");
 		} else if (target.classList.contains("menu-item")) target.closest("details").open = false;
 		else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
-	// Outside the root too: the page's own edges.
+	// Dropped on arrival, so a resize cuts nothing.
+	root.addEventListener("transitionend", ({ target, pseudoElement }) => pseudoElement && target.style.removeProperty("--tall"), { signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
 	root.addEventListener("keydown", (event) => {
 		const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -80,18 +146,41 @@ export function mount(root) {
 		}
 		tip?.setAttribute("data-dismissed", "");
 	}, { signal });
-	// A tag put away comes back when asked for again.
 	for (const tip of all(".tip")) for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
-	// Any other slider's groove is lit as far as it is turned: --value, 0 to 1.
+	// --value: how far another slider is turned.
 	const turned = (slider) => slider.style.setProperty("--value", String((slider.value - slider.min) / ((slider.max || 100) - slider.min)));
 	root.addEventListener("input", ({ target }) => {
-		if (target.matches("[data-dimmer]")) light(target.value);
-		else if (target.type === "range") turned(target);
+		if (target.matches("[data-dimmer]")) {
+			cancelAnimationFrame(frame);
+			light(target.value);
+		} else if (target.type === "range") turned(target);
 	}, { signal });
 	for (const slider of all('input[type="range"]:not([data-dimmer])')) turned(slider);
 
-	// A name too long for its room is set smaller: to 58% of a wide stage, short of the
-	// object's lit parts, or to its column on a tall one.
+	const marked = [...all('.segments, .swatches, .places, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
+	const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target.closest("[data-marked]"))));
+	for (const group of marked) {
+		group.dataset.marked = "";
+		group.append(Object.assign(document.createElement("i"), { className: "mark", ariaHidden: "true" }));
+		lay(group);
+		for (const each of [group, ...group.children]) sized.observe(each);
+	}
+	const changed = new MutationObserver((changes) => {
+		for (const { target, attributeName, oldValue } of changes) {
+			if (attributeName === "hidden") {
+				if (oldValue !== null && !target.hidden && target.matches(".message")) fold(target, true);
+			} else if (attributeName === "open") {
+				if (target.matches("dialog:modal")) over.add(target);
+				else if (!target.open && over.delete(target)) leave(target);
+			} else {
+				const group = target.closest("[data-marked]");
+				if (group) lay(group);
+			}
+		}
+	});
+	changed.observe(root, { subtree: true, attributeOldValue: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current", "hidden", "open"] });
+
+	// A long name is set smaller, to 58% of a wide stage or its column on a tall one.
 	const fit = () => {
 		const name = find("[data-fit]");
 		if (!name || !stage) return;
@@ -103,14 +192,12 @@ export function mount(root) {
 		if (long > room) name.style.fontSize = `calc(var(--text-display) * ${room / long})`;
 	};
 
-	// On a further screen a section rises once, as it comes in.
 	const arrive = () => {
 		for (const element of all("[data-rise]")) {
 			if (calm.matches || element.getBoundingClientRect().top < window.innerHeight * 0.92) element.setAttribute("data-in", "");
 		}
 	};
 	for (const change of ["scroll", "resize"]) window.addEventListener(change, () => running && arrive(), { passive: true, signal });
-	// A focused section must be seen at once.
 	root.addEventListener("focusin", (event) => event.target.closest("[data-rise]")?.setAttribute("data-in", ""), { signal });
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
@@ -124,6 +211,15 @@ export function mount(root) {
 		start: () => ((running = true), arrive()),
 		stop,
 		seek() { stop(); arrive(); },
-		dispose: () => listening.abort(),
+		dispose() {
+			listening.abort();
+			cancelAnimationFrame(frame);
+			sized.disconnect();
+			changed.disconnect();
+			for (const group of marked) {
+				group.lastElementChild.remove();
+				delete group.dataset.marked;
+			}
+		},
 	};
 }
