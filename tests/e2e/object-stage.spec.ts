@@ -563,8 +563,15 @@ test.describe("nothing blinks", () => {
     const menu = await through(page, `${room("menu")} summary`, { of: `${room("menu")} .menu-list`, what: "opacity" });
     expect(passed(menu, 1, 0), "the menu").toBe(true);
 
-    const rises = await through(page, `${room("dialog")} [data-open]`, { of: `${room("dialog")} dialog`, what: "opacity" });
-    expect(passed(rises, 0, 1), "the dialog, opened").toBe(true);
+    // The room's dialog stands open: it goes over the page from there, and is never out on the way.
+    const opener = page.locator(`${room("dialog")} [data-open]`);
+    await opener.evaluate((button) => button.scrollIntoView({ block: "end", behavior: "instant" }));
+    const lit = await through(page, `${room("dialog")} [data-open]`, { of: `${room("dialog")} dialog`, what: "opacity" });
+    expect(Math.min(...lit), "the dialog, opened").toBeGreaterThan(0.9);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(`${room("dialog")} dialog[open]:not(:modal)`)).toHaveCSS("opacity", "1");
+    const tops = await through(page, `${room("dialog")} [data-open]`, { of: `${room("dialog")} dialog`, what: "top" });
+    expect(passed(tops), "from where it stood to the middle").toBe(true);
     await expect(page.locator(`${room("dialog")} dialog:modal`)).toBeVisible();
     const dialog = await through(page, `${room("dialog")} dialog .button:not(.button-main)`, { of: "dialog[data-leaving]", what: "opacity" });
     expect(passed(dialog, 1, 0), "the dialog").toBe(true);

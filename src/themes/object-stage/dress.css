@@ -84,9 +84,6 @@
 .room-stage .dialog:not(:modal) { position: relative; margin: 0; width: auto; max-width: 27rem; }
 /* Shut, it keeps its place and fades, as the one over the page does. */
 .room-stage .dialog:not([open]) { display: grid; gap: var(--space-lg); visibility: hidden; opacity: 0; translate: 0 var(--space-lg); }
-/* Over the page from where it stood open, it still arrives. */
-.room-stage .dialog:modal { animation: bring var(--slow); }
-@keyframes bring { from { opacity: 0; translate: 0 var(--space-lg); } }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
 .room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; }
 .room[data-room="slider"] .dimmer { width: 100%; max-width: 32rem; font-size: var(--text-body); }

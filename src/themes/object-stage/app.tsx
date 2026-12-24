@@ -56,15 +56,17 @@ function wire() {
     { signal },
   );
   // The room's dialog leaves the column while it is over the page: its place is kept, so that
-  // nothing under the scrim moves. Told first, before the look's script takes it up.
+  // nothing under the scrim moves, and it travels from there to the middle, one body that never
+  // goes out on the way. Told first, before the look's script takes it up.
   window.addEventListener(
     "click",
     (event) => {
       const button = (event.target as Element).closest<HTMLElement>('.room-stage [data-open="ticket"]');
       const dialog = button?.parentElement!.querySelector("dialog");
       if (!button || !dialog?.open || dialog.matches(":modal")) return;
-      const stack = button.parentElement!;
+      const stack = button.parentElement!, from = dialog.getBoundingClientRect(); // before its place is padded
       stack.style.paddingTop = `${dialog.offsetHeight + parseFloat(getComputedStyle(stack).rowGap)}px`;
+      requestAnimationFrame(() => travel(dialog, from)); // before the first picture of it over the page
     },
     { signal, capture: true },
   );
@@ -84,6 +86,16 @@ function wire() {
   window.addEventListener("submit", (event) => (event.target as HTMLFormElement).method !== "dialog" && event.preventDefault(), { signal });
   fill();
   return () => listening.abort();
+}
+
+/** Moves what now stands somewhere else from where it stood. */
+function travel(dialog: HTMLElement, from: DOMRect) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const to = dialog.getBoundingClientRect(), look = getComputedStyle(dialog);
+  dialog.animate(
+    { translate: [`${from.left - to.left}px ${from.top - to.top}px`, "0 0"] },
+    { duration: parseFloat(look.getPropertyValue("--duration-move")), easing: look.getPropertyValue("--ease-out") },
+  );
 }
 
 export function App() {
