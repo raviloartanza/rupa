@@ -93,6 +93,26 @@ describe("starting a scene", () => {
     expect(scene.start).toHaveBeenCalled();
   });
 
+  // Taking the look again costs a scene what making it cost: its colours, its lights, what it mirrors.
+  it("gives the new scene its tokens again only if the look changed while it was on its way", async () => {
+    const screen = device();
+    const { load, scene } = sceneModule();
+    startScene(container, load, { files: "/files/" });
+    await screen.pass(500);
+    expect(scene.update).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+    const other = device();
+    const again = sceneModule();
+    again.mount.mockImplementation(async () => {
+      vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: (name: string) => `another ${name}` }));
+      return again.scene;
+    });
+    startScene(container, again.load, { files: "/files/" });
+    await other.pass(500);
+    expect(again.scene.update).toHaveBeenCalledWith({ "color-ink": "another --color-ink", "fixture-glow": "another --fixture-glow" });
+  });
+
   it("takes the scene's next step when it stays under 45 frames a second, and gives it back when it runs steadily", async () => {
     const screen = device();
     const { load, taken } = sceneModule();

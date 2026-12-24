@@ -75,11 +75,14 @@ export function startScene(container, load, { files, onRate } = {}) {
     const { mount, tokenNames } = await load();
     const refresh = await refreshRate();
     if (gone.signal.aborted) return;
-    const made = await mount(container, readTokens(tokenNames), { files });
+    const given = readTokens(tokenNames);
+    const made = await mount(container, given, { files });
     if (gone.signal.aborted) return void made.dispose();
     names = tokenNames;
     scene = made;
-    scene.update(readTokens(names)); // the look may have changed while it was on its way
+    // The look may have changed while it was on its way. Taking the same one again costs as much as the first time.
+    const now = readTokens(names);
+    if (names.some((name) => now[name] !== given[name])) scene.update(now);
     const steps = scene.steps ?? [];
     let taken = 0;
     const onStep = (now) => {
