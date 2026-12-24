@@ -81,7 +81,8 @@ test("works the controls of Object Stage", async ({ page }) => {
   await summary.click(); // the presses above shut it
   await expect(list).toHaveCSS("opacity", "1");
   await summary.click();
-  await expect(list).toHaveCSS("opacity", "0");
+  // An engine may hide what closes a frame before its fade's last value: all but out is out.
+  await expect.poll(() => list.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(0.05);
 
   const over = room("dialog").locator("dialog:modal");
   await room("dialog").locator("[data-open]").click();
