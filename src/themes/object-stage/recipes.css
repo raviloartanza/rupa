@@ -294,6 +294,8 @@ dd { font: var(--text-heading) var(--font-display); }
 			linear-gradient(to top, var(--color-ground) 8%, color-mix(in oklab, var(--color-ground) 88%, transparent) 36%, transparent 57%),
 			linear-gradient(to bottom, color-mix(in oklab, var(--color-ground) 70%, transparent), transparent 14%);
 	}
+	/* The object stands high: a screen of another shape cuts the still's foot. */
+	.still img { object-position: top; }
 	.step { align-content: end; padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
 }
 @media (max-width: 767px) {

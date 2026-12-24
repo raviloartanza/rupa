@@ -6,7 +6,8 @@ import { chromium } from "playwright";
 
 const [address, folder] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
-for (const [name, width, height, scale] of [["still-wide", 1440, 900, 1], ["still-tall", 390, 844, 1.5]]) {
+// A laptop, an upright tablet, a phone: a picture of another shape loses the subject's edges.
+for (const [name, width, height, scale] of [["still-wide", 1440, 900, 1], ["still-mid", 820, 1180, 1.5], ["still-tall", 390, 844, 1.5]]) {
   // Under reduced motion the scene draws its resting frame and holds it.
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce" });
   // This browser draws without a graphics card, where the scene would not start: tell it otherwise.
@@ -24,15 +25,16 @@ for (const [name, width, height, scale] of [["still-wide", 1440, 900, 1], ["stil
 await browser.close();
 ```
 
-Look at both pictures: each shows the whole subject, lit, with no words and no controls. Then lay them under the scene, inside its element:
+Look at each picture: the whole subject, lit, with no words and no controls. Then lay them under the scene, inside its element:
 
 ```html
 <div data-scene>
   <picture class="still" data-still>
+    <source media="(max-aspect-ratio: 4/5) and (min-aspect-ratio: 3/5)" srcset="/still-mid.jpg">
     <source media="(max-aspect-ratio: 4/5)" srcset="/still-tall.jpg">
     <img src="/still-wide.jpg" alt="">
   </picture>
 </div>
 ```
 
-The stylesheet fills the element with the picture, lets it answer the look's controls as the words above say, and takes it away once the scene's canvas is there. Where no photograph can be taken, leave `<div class="still" data-still></div>` in its place, with nothing inside, not even a space: the stylesheet draws the look's light alone.
+The stylesheet fills the element with the picture and takes it away once the scene's canvas is there. Where no photograph can be taken, leave `<div class="still" data-still></div>` in its place, with nothing inside, not even a space: the stylesheet draws the look's light alone.
