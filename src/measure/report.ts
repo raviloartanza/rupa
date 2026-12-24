@@ -20,8 +20,11 @@ export type Row = {
 export type Visit =
   | { none: string }
   | {
-      /** Milliseconds from opening the page to the first frame, and of them the building. */
+      /** Milliseconds to the first frame from the opening of the page, which counts the time a
+          password takes to type, and from the moment its document began to arrive; and of
+          them the building. */
       first: number;
+      arrived: number;
       built: number;
       /** Each step the judge took: when after the first frame, and the rate that made it. */
       steps: { step: number; at: number; rate: number }[];
@@ -48,7 +51,7 @@ export function visitLines(visit: Visit): string[] {
   if ("none" in visit) return [visit.none];
   const slow = visit.frames.filter((frame) => frame.ms > 50).length;
   return [
-    `First frame: ${seconds(visit.first)} s after opening the page (the scene took ${seconds(visit.built)} s to build)`,
+    `First frame: ${seconds(visit.first)} s after opening the page, ${seconds(visit.arrived)} s after the page began to arrive (the scene took ${seconds(visit.built)} s to build)`,
     ...(visit.steps.length
       ? visit.steps.map(({ step, at, rate }) => `Step ${step} taken ${seconds(at)} s after the first frame, at ${Math.round(rate)} frames a second`)
       : ["No step was taken"]),

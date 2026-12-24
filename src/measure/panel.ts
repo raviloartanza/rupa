@@ -1,7 +1,6 @@
-// What the measuring page shows: how far it is, then the figures and the button that copies
-// them. It stands in a shadow tree, so that no theme's styles reach it, and in a modal dialog,
-// so that no press reaches the scene. Only the measuring page loads this.
-import { cells, rowName, type Report, type Row } from "./report";
+// What a measuring page shows: how far it is, then the figures and the button that copies
+// them. It stands in a shadow tree, so that no page's styles reach it, and in a modal dialog,
+// so that no press reaches what is measured. Only the measuring pages load this.
 
 const STYLE = `
 :host { all: initial; }
@@ -25,22 +24,44 @@ table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; font-varia
 th, td { border-bottom: 1px solid #ccc; padding: 6px 4px; text-align: right; vertical-align: top; }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
 tbody th { font-weight: 600; }
+tr.detail td { text-align: left; padding: 0 0 8px; color: #555; }
+tr.head th, tr.head td { border-bottom: 0; }
 th small { display: block; font-weight: 400; color: #555; }
 .wide { overflow-x: auto; }
 `;
 
-export function createPanel(page: Document = document) {
+export type Make = <K extends keyof HTMLElementTagNameMap>(name: K, text?: string, ...children: Node[]) => HTMLElementTagNameMap[K];
+
+export const list = (make: Make, items: string[]) => make("ul", undefined, ...items.map((item) => make("li", item)));
+
+/** A table's columns, each named for a screen reader too. */
+export const columns = (make: Make, names: string[]) =>
+  make(
+    "thead",
+    undefined,
+    make(
+      "tr",
+      undefined,
+      ...names.map((name) => {
+        const cell = make("th", name);
+        cell.scope = "col";
+        return cell;
+      }),
+    ),
+  );
+
+/** @param title what the run is called while it runs; `asked` what it asks of whoever waits. */
+export function createPanel(title: string, asked: string, page: Document = document) {
   const host = page.createElement("div");
   host.dataset.measure = "";
   const root = host.attachShadow({ mode: "open" });
 
-  const make = <K extends keyof HTMLElementTagNameMap>(name: K, text?: string, ...children: Node[]) => {
+  const make: Make = (name, text, ...children) => {
     const element = page.createElement(name);
     if (text !== undefined) element.textContent = text;
     element.append(...children);
     return element;
   };
-  const list = (items: string[]) => make("ul", undefined, ...items.map((item) => make("li", item)));
 
   const dialog = make("dialog");
   const heading = make("h1");
@@ -58,10 +79,10 @@ export function createPanel(page: Document = document) {
   };
   dialog.addEventListener("close", open);
 
-  const show = (state: string, title: string, ...children: Node[]) => {
+  const show = (state: string, name: string, ...children: Node[]) => {
     dialog.dataset.state = state;
-    heading.textContent = title;
-    // Not a `main`: the theme's page behind has its own.
+    heading.textContent = name;
+    // Not a `main`: the page behind has its own.
     const column = make("div", undefined, heading, ...children);
     column.className = "page";
     dialog.replaceChildren(column);
@@ -71,7 +92,7 @@ export function createPanel(page: Document = document) {
   const again = () => {
     const button = make("button", "Start again");
     button.type = "button";
-    // A new page is the only clean start: a fresh scene, judge, and first frame.
+    // A new page is the only clean start: nothing built, judged, or drawn yet.
     button.addEventListener("click", () => location.reload());
     return button;
   };
@@ -81,11 +102,12 @@ export function createPanel(page: Document = document) {
   status.setAttribute("aria-live", "polite");
 
   return {
+    make,
     /** How far the run is, from 0 to 1, and what it is at. */
     progress(done: number, what: string) {
       if (dialog.dataset.state !== "measuring") {
         bar.setAttribute("aria-label", "How far the run is");
-        show("measuring", "Measuring this scene", make("p", "Keep this tab in front and leave the window as it is: under a minute."), bar, status);
+        show("measuring", title, make("p", asked), bar, status);
       }
       bar.max = 1;
       bar.value = done;
@@ -95,11 +117,12 @@ export function createPanel(page: Document = document) {
       show("results", "The run was spoiled", make("p", `${why} The figures would be wrong, so there are none.`), again());
       heading.focus();
     },
-    stopped(title: string, why: string) {
-      show("results", title, make("p", why), again());
+    stopped(name: string, why: string) {
+      show("results", name, make("p", why), again());
       heading.focus();
     },
-    results({ device, visit, rows, unmeasured, notes }: Report, text: string) {
+    /** The button that copies `text`, then `content`. */
+    results(text: string, ...content: Node[]) {
       const copy = make("button", "Copy results");
       copy.type = "button";
       const said = make("p");
@@ -119,41 +142,7 @@ export function createPanel(page: Document = document) {
           said.textContent = "This browser refused the clipboard. The text below is selected: copy it by hand.";
         }
       });
-
-      const row = (each: Row) => {
-        const name = make("th", rowName(each), make("small", [each.canvas, each.note].filter(Boolean).join(" · ")));
-        name.scope = "row";
-        if (each.failed) {
-          const why = make("td", `not measured: ${each.failed}`);
-          why.colSpan = 3;
-          return make("tr", undefined, name, why);
-        }
-        const { rate, frame, gpu } = cells(each);
-        return make("tr", undefined, name, make("td", rate), make("td", frame), make("td", gpu));
-      };
-      const columns = ["Scene at rest", "fps", "Frame ms", "Card ms"].map((name) => {
-        const cell = make("th", name);
-        cell.scope = "col";
-        return cell;
-      });
-      const table = make("table", undefined, make("thead", undefined, make("tr", undefined, ...columns)), make("tbody", undefined, ...rows.map(row)));
-      const wide = make("div", undefined, table);
-      wide.className = "wide";
-      show(
-        "results",
-        "Results",
-        copy,
-        said,
-        shown,
-        make("h2", "What costs what"),
-        ...(unmeasured ? [make("p", `Not measured: ${unmeasured}`)] : [make("p", "Times are in milliseconds: the middle one, then the one 1 frame in 20 took longer than."), wide]),
-        make("h2", "What a visitor gets"),
-        list(visit),
-        make("h2", "This device"),
-        list(device.map(([name, value]) => `${name}: ${value}`)),
-        make("h2", "How to read the figures"),
-        list(notes),
-      );
+      show("results", "Results", copy, said, shown, ...content);
       heading.focus();
     },
     remove() {

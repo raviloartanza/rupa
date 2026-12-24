@@ -5,11 +5,14 @@
 import { drawnInSoftware, thisDevice } from "../frame/capability.js";
 import { readTokens, startScene } from "../frame/start-scene.js";
 import type { Scene, SceneModule } from "../themes/modules";
-import { rateOf, spoiled, spread, type Surroundings } from "./figures";
+import { describeDevice, matches, savesData, sinceArrival, webglName } from "./device";
+import { rateOf, spread } from "./figures";
+import { nextFrame, sleep, unlessHalted, watchSurroundings } from "./halt";
 import { createPanel } from "./panel";
 import { plan, type Config, type Found } from "./plan";
 import { deviceOf, holdShadows, reach, shadowsOf, type Device } from "./probe";
 import { asText, visitLines, type Report, type Row, type Visit } from "./report";
+import { sceneView } from "./scene-view";
 
 /** How long each part lasts, in milliseconds and frames. */
 export type Pace = {
@@ -40,19 +43,6 @@ const LOST = "The graphics device was lost";
 
 type Probe = ReturnType<typeof reach>;
 
-/** The promise, or the reason of the halt if that comes first: a hidden tab draws no frame. */
-function unlessHalted<T>(promise: Promise<T>, halt: AbortSignal): Promise<T> {
-  return new Promise((done, fail) => {
-    const stop = () => fail(new Error(String(halt.reason)));
-    if (halt.aborted) return stop();
-    halt.addEventListener("abort", stop, { once: true });
-    promise.then(done, fail).finally(() => halt.removeEventListener("abort", stop));
-  });
-}
-
-const nextFrame = () => new Promise<number>((done) => requestAnimationFrame(done));
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
 /** Calls `draw` once a frame and returns the time each counted frame took. */
 async function sample(pace: Omit<Pace, "watch" | "home">, halt: AbortSignal, draw: (counted: boolean) => void) {
   const gaps: number[] = [];
@@ -69,17 +59,6 @@ async function sample(pace: Omit<Pace, "watch" | "home">, halt: AbortSignal, dra
     draw(counting !== undefined);
   }
 }
-
-const surroundings = (container: HTMLElement): Surroundings => ({
-  hidden: document.visibilityState === "hidden",
-  width: container.clientWidth,
-  height: container.clientHeight,
-  ratio: window.devicePixelRatio,
-  scrolled: window.scrollY,
-});
-
-const matches = (query: string) => window.matchMedia(query).matches;
-const savesData = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /** Why the real page would show the still here. */
 function refusal() {
@@ -142,50 +121,25 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
       before = now;
     }
     if (card?.lost()) return { none: `${LOST} while the scene was watched: there is nothing to tell of this start.` };
-    return { first, built, steps: taken.map(({ step, when, rate }) => ({ step, at: when - first, rate })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
+    return { first, arrived: sinceArrival(first), built, steps: taken.map(({ step, when, rate }) => ({ step, at: when - first, rate })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
   } finally {
     listening?.disconnect();
     view.dispose();
   }
 }
 
-/** The name WebGL gives for the graphics card. */
-function webglName() {
-  const context = document.createElement("canvas").getContext("webgl2", { powerPreference: "high-performance" });
-  if (!context) return "no WebGL 2";
-  const known = context.getExtension("WEBGL_debug_renderer_info");
-  const name = String(context.getParameter(known ? known.UNMASKED_RENDERER_WEBGL : context.RENDERER));
-  context.getExtension("WEBGL_lose_context")?.loseContext();
-  return name;
-}
-
 /** What the rows found of the scene's own drawing. */
 type Drawing = { drawn: string; card: Device | undefined; ratio: number; canvas: string };
 
-async function describeDevice(scene: Drawing | undefined, idle: number): Promise<[string, string][]> {
-  type Battery = { charging: boolean; level: number };
-  const nav = navigator as Navigator & { getBattery?: () => Promise<Battery>; deviceMemory?: number };
-  const battery = await nav.getBattery?.().catch(() => undefined);
+const sceneDevice = (idle: number, scene: Drawing | undefined) => {
   const adapter = scene?.card?.adapter;
-  const onOff = (on: boolean) => (on ? "on" : "off");
-  return [
-    ...(adapter ? [["Graphics card, as WebGPU names it", [adapter.vendor, adapter.architecture, adapter.description, adapter.isFallbackAdapter ? "software fallback" : ""].filter(Boolean).join(" / ") || "not named"] as [string, string]] : []),
-    ["Graphics card, as WebGL names it", webglName()],
-    ...(scene ? [["Scene drawn with", scene.drawn], ["Graphics card timing", scene.card?.timer ? "yes" : "not available here"]] as [string, string][] : []),
-    ["Screen frame rate, with nothing drawing", `${Math.round(idle)} a second`],
-    ["Screen", `${window.screen.width}x${window.screen.height}, pixel ratio ${window.devicePixelRatio}`],
-    ["Window", `${window.innerWidth}x${window.innerHeight}, ${Math.round(window.innerWidth * window.devicePixelRatio)}x${Math.round(window.innerHeight * window.devicePixelRatio)} device pixels`],
-    ...(scene ? [["Scene canvas at step 0", `${scene.canvas} device pixels, pixel ratio ${Math.round(scene.ratio * 100) / 100}`]] as [string, string][] : []),
-    ["Pointer", `${matches("(pointer: coarse)") ? "touch" : "mouse or trackpad"}, ${navigator.maxTouchPoints} touch points`],
-    ["Form of the scene", matches("(max-width: 767px)") ? "lite (window under 768 px)" : "full"],
-    ["Processor threads", String(navigator.hardwareConcurrency ?? "not told")],
-    ["Memory", nav.deviceMemory ? `${nav.deviceMemory} GB or more` : "not told"],
-    ["Battery", battery ? `${battery.charging ? "charging" : "on battery"}, ${Math.round(battery.level * 100)}%` : "this browser does not say"],
-    ["Held by a power saver", idle < 35 ? "likely: the page gets about 30 frames a second with nothing drawing" : "no sign in the frame rate (a saver that only slows the graphics card cannot be seen from a page)"],
-    ["Data saver, reduced motion, forced colours", `${onOff(savesData())}, ${onOff(matches("(prefers-reduced-motion: reduce)"))}, ${onOff(matches("(forced-colors: active)"))}`],
-    ["Browser", navigator.userAgent],
-  ];
-}
+  return describeDevice(idle, {
+    named: adapter ? [["Graphics card, as WebGPU names it", [adapter.vendor, adapter.architecture, adapter.description, adapter.isFallbackAdapter ? "software fallback" : ""].filter(Boolean).join(" / ") || "not named"]] : [],
+    drawing: scene ? [["Scene drawn with", scene.drawn], ["Graphics card timing", scene.card?.timer ? "yes" : "not available here"]] : [],
+    canvas: scene ? [["Scene canvas at step 0", `${scene.canvas} device pixels, pixel ratio ${Math.round(scene.ratio * 100) / 100}`]] : [],
+    form: [["Form of the scene", matches("(max-width: 767px)") ? "lite (window under 768 px)" : "full"]],
+  });
+};
 
 /** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken. */
 async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, progress: (done: number, what: string) => void) {
@@ -340,13 +294,13 @@ function explain(idle: number, timed: boolean, standIns: Config[]) {
       ? "Card ms runs from the start of the first pass to the end of the last. A graphics card with little to do slows itself down, so a light row can read higher than at full speed. Browsers round the figure."
       : "This browser cannot time the graphics card. A row that reached the screen's rate was drawn again 4 times a frame: its time is that frame time divided by 4, the processor's share included.",
     "This is the frame alone: the theme's page around it, its dock, and its preview video are not running.",
-    "The first frame is timed from the opening of this page: what the browser already holds from an earlier run makes it come sooner.",
+    "The first frame is timed twice: from the opening of this page, which counts the time a password takes to type, and from the moment the page began to arrive. What the browser already holds from an earlier run makes it come sooner.",
   ];
 }
 
 export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal }: { slug: string; files: string; signal: AbortSignal }) {
   if (signal.aborted) return;
-  const panel = createPanel();
+  const panel = createPanel("Measuring this scene", "Keep this tab in front and leave the window as it is: under a minute.");
   signal.addEventListener("abort", () => panel.remove());
   if (!container || !load) return panel.stopped("Nothing to measure", "This theme has no scene.");
 
@@ -357,14 +311,8 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
   window.scrollTo(0, 0);
 
   const halt = new AbortController();
-  const start = surroundings(container);
-  const check = () => {
-    const why = spoiled(start, surroundings(container));
-    if (why) halt.abort(why);
-  };
-  for (const [target, type] of [[document, "visibilitychange"], [window, "resize"], [window, "scroll"]] as const) target.addEventListener(type, check, { signal: halt.signal });
   signal.addEventListener("abort", () => halt.abort("The page was left."), { once: true });
-  check();
+  watchSurroundings(container, halt);
 
   const probe = reach();
   try {
@@ -379,13 +327,13 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
       : await measureRows(container, load, files, probe, pace, idle, halt.signal, (done, what) => panel.progress(0.3 + done * 0.7, what));
     const report: Report = {
       title: `${slug}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
-      device: await describeDevice(device, idle),
+      device: await sceneDevice(idle, device),
       visit: visitLines(visit),
       rows,
       unmeasured: software ? "this browser draws in software, so no graphics card is at work here. Check that hardware acceleration is on, then measure again." : undefined,
       notes: software ? [] : explain(idle, !!device?.card?.timer, standIns),
     };
-    if (!halt.signal.aborted) panel.results(report, asText(report));
+    if (!halt.signal.aborted) panel.results(asText(report), ...sceneView(panel.make, report));
   } catch (error) {
     if (signal.aborted) return;
     if (halt.signal.aborted) panel.spoiled(String(halt.signal.reason));
