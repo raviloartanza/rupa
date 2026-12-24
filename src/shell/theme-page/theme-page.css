@@ -260,7 +260,7 @@
 .view:has(:checked),
 .disc:has(:checked),
 .disc-own[data-on],
-:is(.quiet, .row)[aria-current] {
+:is(.quiet, .row)[aria-current]:not(:disabled) {
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }

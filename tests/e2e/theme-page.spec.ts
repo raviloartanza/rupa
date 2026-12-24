@@ -425,6 +425,15 @@ for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
     await expect.poll(() => guideTop(page)).toBeGreaterThan(-4);
     if (phone(page)) await dock(page).getByRole("button", { name: "More" }).click();
     await expect(components(page)).toHaveAttribute("aria-current", "true");
+    // The one that is current keeps its fill under the pointer, as a chosen view does.
+    if (!phone(page)) {
+      const filled = () => components(page).evaluate((button) => getComputedStyle(button).backgroundColor);
+      await page.waitForTimeout(300);
+      const fill = await filled();
+      await components(page).hover();
+      await page.waitForTimeout(300);
+      expect(await filled()).toBe(fill);
+    }
     // The keyboard goes on from the guide, not from the top of the theme.
     if (phone(page)) await page.keyboard.press("Escape");
     await inside(page).locator("html").evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
