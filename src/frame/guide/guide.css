@@ -18,12 +18,13 @@
 .guide-body { display: grid; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
 
-/* One column of rooms, one rhythm. What is out of sight costs nothing. */
+/* One column of rooms, one rhythm. What is out of sight costs nothing; until it is drawn it
+   is taken to be as tall as such a room is at that width, so that the page's length holds. */
 .found, .room {
 	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); min-width: 0;
 	padding-block: var(--space-2xl); scroll-margin-top: 0;
 }
-.room { content-visibility: auto; contain-intrinsic-size: auto 920px; }
+.room { content-visibility: auto; contain-intrinsic-size: auto 1070px; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 640px; }
 .room-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-sm) var(--space-xl); align-items: end; }
 
@@ -86,6 +87,7 @@
 	.found, .room { scroll-margin-top: calc(var(--control-height) + var(--space-md)); }
 	.room-head, .room-notes { grid-template-columns: minmax(0, 1fr); }
 	.faces { gap: var(--space-md); }
+	.room { contain-intrinsic-size: auto 1400px; }
 }
 @media (max-width: 767px) {
 	.room-states, .room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
@@ -95,6 +97,8 @@
 	.levels-of-type li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
 	.level-sample { font-size: min(var(--size), 27cqi); }
 	.colour-groups { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+	.room { contain-intrinsic-size: auto 1650px; }
+	.found { contain-intrinsic-size: auto 800px; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.bead { transition: none; }

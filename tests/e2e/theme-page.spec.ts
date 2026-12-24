@@ -276,17 +276,18 @@ for (const each of [theme, ...themes]) {
     await up(page);
     const bar = (await dock(page).boundingBox())!;
     const root = inside(page).locator("html");
-    await root.evaluate((root) => root.ownerDocument.defaultView!.scrollTo({ top: root.scrollHeight, behavior: "instant" }));
-    // The lowest thing there is to read or to press.
+    // The lowest thing there is to read or to press, at the page's end. A guide draws what is
+    // out of sight only as it comes near, so the end is gone to again until it holds still.
     const lowest = () =>
-      root.evaluate((root) =>
-        Math.max(
+      root.evaluate((root) => {
+        root.ownerDocument.defaultView!.scrollTo({ top: root.scrollHeight, behavior: "instant" });
+        return Math.max(
           ...[...root.querySelectorAll("body *")]
             .filter((element) => element.matches("a, button, input, select, textarea, img") || [...element.childNodes].some((child) => child.nodeType === 3 && child.textContent!.trim()))
             .filter((element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
             .map((element) => element.getBoundingClientRect().bottom),
-        ),
-      );
+        );
+      });
     await expect.poll(lowest).toBeLessThanOrEqual(bar.y);
   });
 }
