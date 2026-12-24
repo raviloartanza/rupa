@@ -74,7 +74,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
   | Contact shadow | Things rest on the table | A blurred blob under each | The same |
   | Emissive bloom | The filament glows | Computed from the lamp alone, drawn apart at a quarter of the size | A halo sprite |
   | Soft background | The workshop lies behind | The farther a texture lies, the smaller the copy it is read from; no blur pass, and never the lamp | The same |
-  | Multisampling | The lamp's edges are clean at the screen's own pixels, at most 2 a CSS pixel | 4 samples | 4 samples |
+  | Multisampling | The lamp's edges are clean at the screen's own pixels, at most 2 a CSS pixel; a very bright sample weighs less in the average, so what shines is smoothed like the rest | 4 samples | 4 samples |
 
   Left out: depth of field, because at half resolution it doubled the edge of the stem and cost 6.6 of 17 ms on the PO's laptop; caustics, planar reflection, volumetric fog, and transmission glass, because nothing on the bench calls for them; computed ambient occlusion and computed subsurface scattering, because beside a picture without them nobody sees the difference, and they cost frames.
 
