@@ -90,8 +90,8 @@ export function mount(root) {
 	}, { signal });
 	for (const slider of all('input[type="range"]:not([data-dimmer])')) turned(slider);
 
-	// A name too long for its room is set smaller, by its longest line: to end at 58% of a wide stage,
-	// short of the object's lit parts, or within its column on a tall one.
+	// A name too long for its room is set smaller: to 58% of a wide stage, short of the
+	// object's lit parts, or to its column on a tall one.
 	const fit = () => {
 		const name = find("[data-fit]");
 		if (!name || !stage) return;
