@@ -148,3 +148,34 @@ test("answers the pointer on every control, and shows one that is not to be had"
   }
   expect(alike).toEqual([]);
 });
+
+// A photograph may be bright where the words lie on it: the ground closes under them all the same.
+test("keeps the first screen's words readable over the brightest still on a short phone", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the window is set by the test");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".still").evaluate((still) => {
+    still.innerHTML = `<img alt="" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9' fill='white'/></svg>">`;
+  });
+
+  // NFR-04: 3:1 for large text, the name; 4.5:1 for the line under it.
+  const words = [
+    [page.getByRole("heading", { level: 1 }), 3],
+    [page.locator(".step-first .say > p"), 4.5],
+  ] as const;
+  for (const [element, bound] of words) {
+    const ink = await element.evaluate((node) => {
+      const paint = document.createElement("canvas").getContext("2d")!;
+      paint.fillStyle = getComputedStyle(node).color;
+      paint.fillRect(0, 0, 1, 1);
+      return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+    // The words go, what lies under them stays.
+    await element.evaluate((node) => (node.style.color = "transparent"));
+    const under = await sharp(await element.screenshot({ animations: "disabled" })).removeAlpha().raw().toBuffer();
+
+    let least = Infinity;
+    for (let at = 0; at < under.length; at += 3) least = Math.min(least, ratio(ink, under.subarray(at, at + 3)));
+    expect(least).toBeGreaterThanOrEqual(bound);
+  }
+});

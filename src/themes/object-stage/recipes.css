@@ -98,15 +98,18 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .say, .head, .tabs, .work, .messages { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }
-/* A soft pool under later words. */
-@media (min-aspect-ratio: 4/5) {
-	.step + .step .say {
-		position: relative;
-		&::before {
-			content: ""; position: absolute; inset: calc(var(--space-xl) * -1); z-index: -1; pointer-events: none;
-			background: color-mix(in oklab, var(--color-ground) 80%, transparent); filter: blur(var(--space-lg));
-		}
-	}
+/* A soft pool under words that lie on the object. */
+.name, .say { position: relative; }
+.name::before, .say::before {
+	content: var(--pool, none); position: absolute; inset: calc(var(--space-xl) * -1); z-index: -1; pointer-events: none;
+	background: color-mix(in oklab, var(--color-ground) 80%, transparent); filter: blur(var(--space-lg));
+}
+@media (min-aspect-ratio: 4/5) { .step + .step .say { --pool: ""; } }
+/* On a short screen the first words lie on the still's light; a scene cuts the name along the object instead. */
+@media (max-aspect-ratio: 4/5) and (max-height: 740px) {
+	.story:not(:has(canvas)) .step-first :is(.name, .say) { --pool: ""; }
+	/* Close at the top, so that the object above keeps its light. */
+	.step-first .name::before { inset: calc(var(--space-md) * -1) calc(var(--space-lg) * -1) calc(var(--space-xl) * -1); filter: blur(var(--space-md)); }
 }
 .say > p, .head p { max-width: 26rem; color: var(--color-ink-soft); font-size: var(--text-lead); }
 /* Turned right down, one line is left. */
