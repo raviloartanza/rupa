@@ -1,0 +1,98 @@
+/* The plan of every guide: where things stand, at three widths. A theme's dress.css says what
+   they are made of. Not part of any look: no prompt carries it. */
+.guide {
+	display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: var(--space-2xl); align-items: start;
+	max-width: calc(var(--layout-width) + var(--layout-side) * 2); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0;
+}
+.guide-head { grid-column: 1 / -1; display: grid; gap: var(--space-md); padding-bottom: var(--space-2xl); }
+.guide-head p { max-width: 32rem; }
+
+/* The contents stay in sight, and end above the lower edge, where a bar may float. */
+.guide-contents {
+	position: sticky; top: var(--space-xl); display: grid; gap: var(--space-lg);
+	max-height: calc(100svh - var(--space-xl) - 96px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
+}
+.guide-contents-group { display: grid; gap: var(--space-xs); }
+.guide-contents a { display: flex; align-items: center; min-height: 32px; white-space: nowrap; }
+
+.guide-body { display: grid; min-width: 0; }
+.guide-group { display: grid; min-width: 0; }
+
+/* One column of rooms, one rhythm. What is out of sight costs nothing. */
+.found, .room {
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); min-width: 0;
+	padding-block: var(--space-2xl); scroll-margin-top: 0;
+}
+.room { content-visibility: auto; contain-intrinsic-size: auto 920px; }
+.found { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+.room-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-sm) var(--space-xl); align-items: end; }
+
+.room-stage { display: grid; align-content: center; justify-items: center; gap: var(--space-lg); min-height: 20rem; padding: var(--space-xl) var(--space-lg); }
+.room[data-size="low"] .room-stage { min-height: 14rem; }
+.room[data-size="tall"] .room-stage { min-height: 30rem; }
+
+.room-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-xl) var(--space-md); }
+.room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.room-states li { display: grid; grid-template-rows: minmax(5rem, auto) auto; justify-items: center; align-items: center; gap: var(--space-md); min-width: 0; }
+.room-pose { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
+
+.room-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
+.room-style, .room-motion, .room-motion ul { display: grid; gap: var(--space-md); }
+.room-style > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-md); }
+.room-style dd { display: grid; gap: var(--space-xs); min-width: 0; }
+.room-figure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); min-width: 0; }
+.room-motion li { display: grid; gap: var(--space-xs); }
+.room-how { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.room-replay { justify-self: start; }
+[data-token] { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* The foundations. */
+.colour-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-xl) var(--space-lg); align-items: start; }
+.colour-group, .colour-group ul { display: grid; gap: var(--space-md); }
+.swatch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--space-md); align-items: center; }
+.swatch-disc { grid-row: span 2; }
+.faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); }
+.levels-of-type { display: grid; }
+.levels-of-type li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
+.level-sample { overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.level-figures { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.spaces { display: grid; gap: var(--space-md); }
+.spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, auto); gap: var(--space-md); align-items: center; }
+.space-bar { width: var(--s); max-width: 100%; }
+.corners, .shadows, .curves, .icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-xl) var(--space-lg); }
+.corners li, .shadows li, .curves li, .icons li { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); text-align: center; min-width: 0; }
+.movement { display: grid; gap: var(--space-xl); }
+.rails { display: grid; gap: var(--space-md); }
+.rails li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; gap: var(--space-md); align-items: center; }
+.rail { container-type: inline-size; position: relative; display: block; height: 20px; }
+.bead { position: absolute; inset: 2px auto 2px 2px; width: 16px; transition: translate var(--d) var(--ease-out); }
+.movement[data-state~="run"] .bead { translate: calc(100cqw - 20px) 0; }
+.curves { max-width: 24rem; }
+.curves svg { width: 100%; max-width: 9rem; height: auto; overflow: visible; }
+.icons { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+.icons svg { width: 32px; height: 32px; }
+
+/* A tablet and a phone: the contents are a row that slides, above the rooms. */
+@media (max-width: 1023px) {
+	.guide { grid-template-columns: minmax(0, 1fr); }
+	.guide-contents {
+		top: 0; z-index: 4; display: flex; gap: var(--space-lg); max-height: none; margin-inline: calc(var(--layout-side) * -1);
+		padding: var(--space-sm) var(--layout-side); overflow: auto hidden; overscroll-behavior-x: contain;
+	}
+	.guide-contents-group { display: flex; align-items: center; gap: var(--space-md); }
+	.guide-contents ul { display: flex; gap: var(--space-xs); }
+	.guide-contents a { min-height: var(--control-height); padding-inline: var(--space-sm); }
+	.found, .room { scroll-margin-top: calc(var(--control-height) + var(--space-md)); }
+	.room-head, .room-notes { grid-template-columns: minmax(0, 1fr); }
+	.faces { gap: var(--space-md); }
+}
+@media (max-width: 767px) {
+	.room-states, .room[data-size="wide"] .room-states { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+	.room[data-size="wide"] .room-states { grid-template-columns: minmax(0, 1fr); }
+	.room-stage { padding-inline: 0; }
+	.levels-of-type li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+	.colour-groups { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.bead { transition: none; }
+}

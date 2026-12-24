@@ -51,7 +51,7 @@ function previews(folder: URL) {
 }
 
 /** `sample` where the theme's data is one of the samples', and its parts are the fixture's. */
-type Listed = { slug: string; from: string; scene: boolean; sample?: boolean };
+type Listed = { slug: string; from: string; scene: boolean; guide: boolean; sample?: boolean };
 
 const lines = (themes: Listed[], line: (theme: Listed, at: number) => string) => themes.map(line).join("\n");
 
@@ -90,18 +90,18 @@ const ROUTE = "// Written by src/themes/register.mts: a route of this theme's ow
  * Each theme's two routes, each with its frame's and its page's own imports: a stylesheet
  * reaches only the routes that import it (PRD, NFR-01).
  */
-const ROUTES: { folder: string; text: (slug: string, to: string) => string }[] = [
+const ROUTES: { folder: string; text: (slug: string, to: string, theme: Listed) => string }[] = [
   {
     folder: "src/app/frame/(themes)",
-    text: (slug, to) => `${ROUTE}
+    text: (slug, to, { guide }) => `${ROUTE}
 import "${to}/fonts";
 import { Page } from "${to}/page";
-import { FramePage, frameMetadata } from "@/frame/frame-page";
+${guide ? `import { specimens } from "${to}/specimens";\n` : ""}import { FramePage, frameMetadata } from "@/frame/frame-page";
 
 export const metadata = frameMetadata("${slug}");
 
 export default function Route() {
-  return <FramePage slug="${slug}" Page={Page} />;
+  return <FramePage slug="${slug}" Page={Page}${guide ? " specimens={specimens}" : ""} />;
 }
 `,
   },
@@ -127,13 +127,14 @@ function put(file: URL, text: string) {
 
 export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1", most = Number(process.env.RUPA_SAMPLES ?? Infinity)) {
   const home = new URL("src/themes/", root);
-  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: existsSync(new URL(`${slug}/scene.js`, home)) }));
+  const has = (folder: URL, file: string) => existsSync(new URL(file, folder));
+  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: has(home, `${slug}/scene.js`), guide: has(home, `${slug}/specimens.tsx`) }));
   const own = new URL(`${FIXTURE.folder}/`, root);
   const samples = fixture ? sampleSlugs(root, most) : [];
   if (fixture) {
-    const scene = existsSync(new URL("scene.js", own));
-    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene });
-    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, sample: true })));
+    const [scene, guide] = [has(own, "scene.js"), has(own, "specimens.tsx")];
+    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene, guide });
+    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, guide, sample: true })));
   }
 
   // The fixture's files and previews, and the samples', put where they are served from, or
@@ -161,10 +162,10 @@ export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE
   for (const { folder, text } of ROUTES) {
     const routes = new URL(`${folder}/`, root);
     for (const name of names(routes)) if (!listed.some(({ slug }) => slug === name)) rmSync(new URL(name, routes), { recursive: true, force: true });
-    for (const { slug, from } of listed) {
-      const route = `${folder}/${slug}`;
-      mkdirSync(new URL(`${slug}/`, routes), { recursive: true });
-      put(new URL(`${slug}/page.tsx`, routes), text(slug, posix.relative(route, posix.join("src/themes", from))));
+    for (const theme of listed) {
+      const route = `${folder}/${theme.slug}`;
+      mkdirSync(new URL(`${theme.slug}/`, routes), { recursive: true });
+      put(new URL(`${theme.slug}/page.tsx`, routes), text(theme.slug, posix.relative(route, posix.join("src/themes", theme.from)), theme));
     }
   }
 }

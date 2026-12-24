@@ -120,6 +120,23 @@ export const PARTS = [
 ] as const;
 export type Part = (typeof PARTS)[number];
 
+/** The core components a theme's guide shows, in their five groups and their order (PRD, The theme). */
+export const GROUPS = {
+  Actions: ["button", "link", "segmented", "menu"],
+  Forms: ["input", "textarea", "search", "select", "checkbox", "radio", "switch", "slider"],
+  Navigation: ["navigation", "tabs", "accordion"],
+  Content: ["card", "list", "table", "badge", "avatar", "tooltip"],
+  Feedback: ["dialog", "message", "progress", "empty"],
+} as const;
+export type Core = (typeof GROUPS)[keyof typeof GROUPS][number];
+
+export const CORE_TITLES: Record<Core, string> = {
+  button: "Button", link: "Link", segmented: "Segmented control", menu: "Dropdown menu", input: "Input", textarea: "Textarea",
+  search: "Search", select: "Select", checkbox: "Checkbox", radio: "Radio", switch: "Switch", slider: "Slider",
+  navigation: "Navigation", tabs: "Tabs", accordion: "Accordion", card: "Card", list: "List", table: "Table", badge: "Badge",
+  avatar: "Avatar", tooltip: "Tooltip", dialog: "Dialog", message: "Message", progress: "Progress and loading", empty: "Empty state",
+};
+
 /** How a theme's prose and the design document head each component. */
 export const PART_TITLES: Record<Part, string> = {
   navigation: "Navigation", button: "Button", link: "Link", input: "Input", select: "Select", checkbox: "Checkbox",

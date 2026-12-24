@@ -58,6 +58,16 @@ describe("the lists of themes", () => {
     expect(page).not.toContain("toy-world");
   });
 
+  it("hand a frame its theme's specimens, where it has them, and no other page", () => {
+    write("src/themes/toy-world/specimens.tsx");
+    run(false);
+    const frame = read("src/app/frame/(themes)/toy-world/page.tsx");
+    expect(frame).toContain('import { specimens } from "../../../../themes/toy-world/specimens";');
+    expect(frame).toContain('<FramePage slug="toy-world" Page={Page} specimens={specimens} />');
+    expect(read("src/app/(shell)/themes/(each)/toy-world/page.tsx")).not.toContain("specimens");
+    expect(read("src/app/frame/(themes)/object-stage/page.tsx")).not.toContain("specimens");
+  });
+
   it("take a theme's routes away with its folder", () => {
     run(false);
     rmSync(join(root, "src/themes/toy-world"), { recursive: true });
