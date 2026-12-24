@@ -58,9 +58,10 @@ public/files/<slug>/ ─────┘
 
 ### A scene
 
-`scene.js` is one plain module, at most 500 lines, that a stranger's agent can read. Its parts, in this order: `files`, the names and what each is for; `stage(...)`, what stands in the scene; `light(...)`, materials and lights from the tokens; `mount(container, tokens, { files })`, which builds it and returns `{ update(tokens), seek(seconds), start(), stop(), dispose(), steps }`. The frame starts and rests it; `steps` are the ways it makes itself cheaper, taken one by one as the frame rate asks.
+`scene.js` is one plain module, at most 500 lines, that a stranger's agent can read. Its parts, in this order: `files`, the names and what each is for; `tokenNames`, the properties of the look it takes, each written whole; `stage(...)`, what stands in the scene; `light(...)`, materials and lights from the tokens; `mount(container, tokens, { files })`, which builds it and returns `{ update(tokens), seek(seconds), start(), stop(), dispose(), steps }`. The frame starts and rests it; `steps` are the ways it makes itself cheaper, taken one by one as the frame rate asks.
 
 - **The still comes first, the scene follows by itself.** The scene's code is fetched once the page has settled, compiled with `renderer.compileAsync()`, and started without waiting for the visitor (FR-12). On the theme page the preview keeps playing over it until it is ready.
+- **One start for every scene.** `src/frame/start-scene.js`, with `src/frame/capability.js` (whether a device may start one) and `src/frame-rate.js` (the judge of the frame rate), is plain JavaScript that the frame runs and that a prompt with a scene carries whole, without its import lines.
 - **It is not started** without WebGL, on a device that saves data, under forced colours, or where WebGL is drawn in software: there the still stays, or on the theme page the preview. The tests and the recorder tell the page that it has a graphics card.
 - It stops when it is out of view, when the page is hidden, and when the shell's pause is on. Under reduced motion it draws one frame, and one more for each change.
 - **It judges its frame rate** second by second: under 45 frames a second it steps down (pixel ratio, shadows, then effects), as its `steps` name them, for the rest of the visit (NFR-03). On a phone the pixel ratio is at most 1.5.
@@ -80,7 +81,7 @@ public/files/<slug>/ ─────┘
 - **Light.** For each playing video a target of 8 by 5 points is drawn from its texture; neighbours, mist, and floor read their colour from it. The floor mirrors the slabs at a quarter of the resolution, blurred. No shadow map: in mode Light shadows are soft quads. Light is added and mirrored in linear colour and written as sRGB, and what is dimmed is dithered, so that mist and dark areas show no bands. A preview in full is drawn pixel for pixel.
 - **Flight.** The camera moves until the slab covers the window exactly; the theme page then stands under it with the same preview at the same time, and the canvas is left asleep, not thrown away, so the way back is instant. On an address opened directly the canvas is built when the visitor goes back.
 - It draws only when something moves or a video has a new frame, and sleeps when hidden.
-- **It steps down like a scene**, under 45 frames a second (22.5 on a screen held to 30 Hz): pixel ratio 2, 1.5, 1.25, 1; videos on a laptop 6, 5, 4, 4, on a tablet 3, 3, 2, 2, on a phone 1; the mirror goes at the last step. If that does not hold the rate, the grid takes over. One judge of the frame rate (`src/frame-rate.ts`) serves the scenes and the canvas. Tests set `window.__rupaGraphicsCard` to run it on software WebGL; its handle is then at `window.__rupaCanvas`, and `window.__rupaGovernor = false` leaves the frame rate and the previews unjudged.
+- **It steps down like a scene**, under 45 frames a second (22.5 on a screen held to 30 Hz): pixel ratio 2, 1.5, 1.25, 1; videos on a laptop 6, 5, 4, 4, on a tablet 3, 3, 2, 2, on a phone 1; the mirror goes at the last step. If that does not hold the rate, the grid takes over. One judge of the frame rate (`src/frame-rate.js`) serves the scenes and the canvas. Tests set `window.__rupaGraphicsCard` to run it on software WebGL; its handle is then at `window.__rupaCanvas`, and `window.__rupaGovernor = false` leaves the frame rate and the previews unjudged.
 
 ### Previews
 
@@ -166,7 +167,7 @@ A build with `RUPA_FIXTURE=1` has the fixture theme with its page and frame, and
 | Folder | Holds |
 | --- | --- |
 | `content/themes/` | The prose of each theme's design document |
-| `content/prompt/` | The parts every prompt shares: the task, the build order, the common checks |
+| `content/prompt/` | The parts every prompt shares: the task, the build order, the common checks, and how a scene is started and its still taken |
 | `src/app/` | Routes only: the shell under `(shell)`, the frames under `frame`, each with a root layout of its own; `global-not-found.tsx` serves an address that matches no route, which has no layout because there are two root layouts (`experimental.globalNotFound`) |
 | `src/themes/` | One folder per theme; the lists of them are written from the folders by `register.mts` |
 | `src/engine/`, `src/frame/`, `src/canvas/`, `src/shell/`, `src/motion/` | The parts above |

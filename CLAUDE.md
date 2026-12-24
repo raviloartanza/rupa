@@ -26,8 +26,8 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 
 ## Code conventions
 
-- **One source.** A theme's `recipes.css`, `motion.js`, and `scene.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three` (its `three/webgpu`, `three/tsl`, and `three/addons/...` entries are the same library), no build step, and no mention of Rupa.
-- **Design apart from content.** Nothing in a theme's styles, motion, scene, or prose names the invented application, its texts, or its figures: they live in `page.tsx` alone, so none reaches a prompt.
+- **One source.** A theme's `recipes.css`, `motion.js`, and `scene.js` are read as text into the prompt. Write them to be read by a stranger's agent: complete, plain, commented where a value has a reason, with no import but `three` (its `three/webgpu`, `three/tsl`, and `three/addons/...` entries are the same library), no build step, and no mention of Rupa. The start every scene shares (`src/frame/start-scene.js`, `src/frame/capability.js`, `src/frame-rate.js`) goes into the prompt the same way: they import only each other, and the build leaves those lines out.
+- **Design apart from content.** Nothing in a theme's styles, motion, scene, or prose names the invented application, its texts, or its figures: they live in `page.tsx` and in the modules beside it that only it needs (`app.tsx`), so none reaches a prompt.
 - **Values come from tokens.** In a theme's files every value a look can change is a custom property. A bare colour or typeface there is a mistake, and so is a bare radius, spacing, or duration: the prompt lists them by name.
 - **The engine is pure.** `src/engine/` touches no DOM, no React, no clock, and no storage. Token values are made in `resolve()` and nowhere else.
 - **A frame does not know the shell, and a theme does not know another theme.** Neither imports from the other; the shell reaches a frame by message only.
