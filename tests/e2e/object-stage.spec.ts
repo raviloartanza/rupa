@@ -104,6 +104,13 @@ test("follows the choice of finish and shade, into the price, the still, and the
   await expect(page.locator("[data-count]")).toHaveText("1");
   await bag.getByRole("button", { name: "Keep looking" }).click();
   await expect(bag).toBeHidden();
+
+  // Put away while the price still runs, it goes in at what was chosen.
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.step-first [data-shade="dome"]')!.click();
+    document.querySelector<HTMLElement>(".step-first [data-add]")!.click();
+  });
+  await expect(bag.getByRole("listitem").last()).toContainText("€440");
   expect(errors).toEqual([]);
 });
 
@@ -411,7 +418,7 @@ test("keeps the first screen's words readable over the brightest still on a shor
 });
 
 /** What a page is looked at for while something moves. */
-type Sight = { of: string; what: "left" | "top" | "height" | "opacity" | "value" };
+type Sight = { of: string; what: "left" | "top" | "height" | "opacity" | "value" | "figure" };
 
 /** Presses `press` and reads `sight` on every frame after, for a second and a half. */
 async function through(page: Page, press: string, { of, what }: Sight) {
@@ -424,6 +431,7 @@ async function through(page: Page, press: string, { of, what }: Sight) {
           const element = document.querySelector<HTMLInputElement>(of!);
           if (!element) return NaN;
           if (what === "value") return Number(element.value);
+          if (what === "figure") return Number(element.textContent!.replace(/\D/g, ""));
           if (what === "opacity") return Number(getComputedStyle(element).opacity);
           return element.getBoundingClientRect()[what as "left" | "top" | "height"];
         };
@@ -579,6 +587,21 @@ test.describe("nothing blinks", () => {
     });
     expect(lit.was).toBeLessThan(0.8);
     expect(lit.leaving).toBeLessThanOrEqual(lit.was);
+  });
+
+  test("runs the price to the new one, and lets new words and a new count take the old ones' place", async ({ page }) => {
+    const price = await through(page, '.step-first [data-shade="globe"]', { of: "[data-total]", what: "figure" });
+    expect(passed(price, 380, 420), "the price").toBe(true);
+    for (const [press, of] of [
+      ['.step-first [data-shade="cone"]', "[data-chosen]"],
+      [".step-first [data-add]", "[data-count]"],
+    ]) {
+      const seen = await through(page, press, { of, what: "opacity" });
+      expect(Math.min(...seen), of).toBeLessThan(0.9);
+      expect(seen.at(-1), of).toBe(1);
+    }
+    // What goes into the bag is what was chosen, however far the price has run.
+    await expect(page.locator("[data-bag]")).toContainText("€400");
   });
 
   // A late frame puts two clocks apart, and the words must not go by one of their own.

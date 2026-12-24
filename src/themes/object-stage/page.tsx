@@ -169,7 +169,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
                   </div>
                 </div>
                 <div className="row">
-                  <p className="price" aria-live="polite">
+                  <p className="price" aria-live="polite" aria-atomic="true">
                     <span data-total="">€380</span>
                     <small data-chosen="">Brushed, dome shade</small>
                   </p>
