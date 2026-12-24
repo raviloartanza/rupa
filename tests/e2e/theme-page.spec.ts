@@ -452,3 +452,28 @@ test("goes to the guide at once for a visitor who asks for less motion", async (
   await page.keyboard.press("Tab");
   expect(await inside(page).locator("html").evaluate(() => !!document.activeElement?.closest("#guide"))).toBe(true);
 });
+
+// DESIGN.md, Accessibility: forced colours take away the fill and the shadow a choice is drawn
+// with, so what is chosen keeps a border of the system's own.
+test("keeps what is chosen in the dock visible when the system forces its colours", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the system's colours are the same at every size");
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await open(page);
+  const border = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).borderTopWidth);
+  // A palette is its colours: they are still painted.
+  expect(await page.locator(".disc:not(.disc-own) > span").first().evaluate((disc) => getComputedStyle(disc).backgroundImage)).toContain("conic-gradient");
+  expect(await border(".view:has(:checked)")).toBe("2px");
+  expect(await border(".view:not(:has(:checked))")).toBe("0px");
+  expect(await border(".disc:has(:checked)")).toBe("2px");
+  expect(await border(".disc:not(.disc-own):not(:has(:checked))")).toBe("0px");
+  await (await control(page, "button", "Components")).click();
+  await expect(components(page)).toHaveAttribute("aria-current", "true");
+  expect(await border("button[aria-current]")).toBe("2px");
+  await dock(page).getByRole("button", { name: /^Type/ }).click();
+  expect(await border(".pair:has(:checked)")).toBe("2px");
+  expect(await border(".pair:not(:has(:checked))")).toBe("0px");
+});

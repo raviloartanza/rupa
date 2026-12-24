@@ -264,6 +264,22 @@
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
+/* Forced colours take the fill and the shadow away: what is chosen keeps a border, which the
+   ring of the keyboard, an outline, does not cover. */
+@media (forced-colors: active) {
+  .view:has(:checked),
+  .disc:has(:checked),
+  .disc-own[data-on],
+  .pair:has(:checked),
+  :is(.quiet, .row)[aria-current] {
+    border: 2px solid Highlight;
+  }
+  /* A palette is its colours. */
+  .disc > span,
+  .disc-mark {
+    forced-color-adjust: none;
+  }
+}
 .palettes,
 .views,
 .pairs {
