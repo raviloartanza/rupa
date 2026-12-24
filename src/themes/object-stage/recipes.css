@@ -31,12 +31,12 @@ body {
 	margin: 0; overflow-x: clip; color: var(--color-ink); -webkit-font-smoothing: antialiased;
 	font: var(--weight-body) var(--text-body) / var(--leading-body) var(--font-body);
 }
-h1, h2, h3 {
+h1, h2, h3, h4 {
 	margin: 0; font-family: var(--font-display); font-weight: var(--weight-heading); text-wrap: balance;
 	line-height: var(--leading-display); letter-spacing: var(--tracking-display);
 }
 h2 { font-size: var(--text-title); }
-h3 { font-size: var(--text-heading); }
+h3, h4 { font-size: var(--text-heading); }
 p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -276,6 +276,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 		mask-image: linear-gradient(var(--color-ink), transparent 84%);
 	}
 	& .card-title { color: var(--color-ink); font: var(--text-heading) var(--font-display); }
+	& .link { color: var(--color-accent-text); }
 	&:hover { --reach: 58%; border-color: var(--color-edge); translate: 0 -3px; }
 	&:focus-within { --reach: 58%; border-color: var(--rim); }
 	&[aria-current="true"] { --reach: 100%; border-color: var(--rim); }

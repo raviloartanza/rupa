@@ -26,6 +26,8 @@
 }
 .room { content-visibility: auto; contain-intrinsic-size: auto 1070px; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+/* A name that takes two lines keeps them apart. */
+.room-head h3, .found > h3 { line-height: 1.1; }
 .room-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: var(--space-sm) var(--space-xl); align-items: end; }
 
 .room-stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--space-lg); min-height: 20rem; padding: var(--space-xl) var(--space-lg); }

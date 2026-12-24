@@ -589,6 +589,9 @@ export const specimens: Specimens = {
         <article className="card" aria-current={state === "selected" || undefined} data-state={state === "focus" ? "focus-within" : pose["data-state"]}>
           <p className="card-title">Cone</p>
           <p>Deep and narrow.</p>
+          <a className="link" href="#guide-card" data-state={state === "focus" ? "focus" : undefined}>
+            Light it
+          </a>
         </article>
       ),
       style: { colour: ["color-surface", "color-line", "object-stage-metal", "color-accent"], type: ["font-display", "text-heading"], corners: ["radius-card"], spacing: ["space-xl", "space-lg"], shadow: ["shadow-raised"] },
@@ -801,7 +804,7 @@ export const specimens: Specimens = {
     },
     dialog: {
       about: "Lit from above by a brass rail, over a scrim. Its own actions close it.",
-      size: "tall",
+      size: "wide",
       example: (
         <div className="stack">
           <dialog className="dialog" data-part="dialog" data-name="ticket" aria-labelledby="g-dialog-name" open>
@@ -824,6 +827,7 @@ export const specimens: Specimens = {
         <dialog className="dialog" aria-label="Sample" open>
           <p className="card-title">Pin it?</p>
           <form method="dialog" className="actions">
+            <button className="button">Not yet</button>
             <button className="button button-main" aria-busy={state === "busy" || undefined}>
               Pin
             </button>
