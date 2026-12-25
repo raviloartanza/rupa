@@ -140,6 +140,9 @@ test.describe("sheets of the dock", () => {
     await moving(sheet);
     const button = (await opener.boundingBox())!;
     near(await shapeAt(sheet, 0), button);
+    // Whole before it has grown, or the page is read through it for most of the way.
+    const length = await sheet.evaluate((element) => Number(element.getAnimations().find((one) => one.constructor === Animation)!.effect!.getTiming().duration));
+    expect((await shapeAt(sheet, length * 0.45)).opacity).toBeGreaterThan(0.99);
     const whole = await shapeAt(sheet, END);
     near(whole, await restingBox(sheet));
     await page.keyboard.press("Escape");
@@ -152,12 +155,15 @@ test.describe("sheets of the dock", () => {
 test.describe("the mark of a choice", () => {
   const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
   const travels = async (page: Page, mark: Locator, from: Locator, to: Locator, press: () => Promise<unknown>) => {
-    const was = (await from.boundingBox())!;
+    // Both read at rest: with the typefaces in, or the dock still changes its width, and
+    // before the press, since the one that is pressed gives under the pointer and rises slowly.
+    await page.evaluate(() => document.fonts.ready);
+    const [was, want] = [(await from.boundingBox())!, (await to.boundingBox())!];
     await slow(page);
     await press();
     await moving(mark);
     near(await shapeAt(mark, 0), was);
-    near(await shapeAt(mark, END), (await to.boundingBox())!);
+    near(await shapeAt(mark, END), want);
   };
 
   test.beforeEach(async ({ page }) => {
@@ -491,6 +497,8 @@ test.describe("light and dark", () => {
     await openBar(page);
     await page.getByRole("button", { name: "Mode" }).click();
     await page.getByRole("radio", { name: "Dark" }).waitFor();
+    // The menu grows from the frame after the one it is shown in (motion/morph.ts).
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
     await finish(page);
   };
 
@@ -520,6 +528,19 @@ test.describe("light and dark", () => {
     await page.getByRole("radio", { name: "Dark" }).check({ force: true });
     await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
     near((await menu.boundingBox())!, was);
+  });
+
+  test("a press is not lost when it comes before the menu has been shown again", async ({ page }) => {
+    await switches(page);
+    await slow(page);
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    // No frame comes from here on, as on a machine that is behind: what would be done in
+    // the next one is still to be done when the next press lands.
+    await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+    await page.getByRole("radio", { name: "Light" }).check({ force: true });
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   });
 
   test("a third press sends it forward again", async ({ page }) => {

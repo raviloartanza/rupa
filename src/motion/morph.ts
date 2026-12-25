@@ -85,7 +85,7 @@ function run() {
     // whole of it, the words of both would be read through each other for as long.
     const appear = left
       ? [{ opacity: opening.opacity }, { opacity: opening.opacity, offset: 0.2 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }]
-      : [{ opacity: opening.opacity }, { opacity: 1, offset: 0.6 }, { opacity: 1 }];
+      : [{ opacity: opening.opacity }, { opacity: 1, offset: 0.4 }, { opacity: 1 }];
     shift(element, from, own, appear, isLarge(own));
   }
   for (const { element, was, opacity } of closing) {
@@ -127,7 +127,7 @@ export function growDialog(dialog: HTMLDialogElement, opener: Element | null) {
   if (opener) openers.set(dialog, opener);
   if (isReduced()) return;
   const own = boxOf(dialog);
-  shift(dialog, sourceOf(dialog) ?? own, own, [{ opacity: 0 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], true);
+  shift(dialog, sourceOf(dialog) ?? own, own, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], true);
 }
 
 /** Put on a dialog as its `onClose`: it goes back into what opened it. */

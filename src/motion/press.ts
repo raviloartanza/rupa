@@ -20,9 +20,15 @@ function controlAt(x: number, y: number) {
   );
 }
 
+/** Menus that the browser has shut for a handed press, to be shown again. */
+const shut: HTMLElement[] = [];
+const showAgain = () => shut.splice(0).forEach((menu) => menu.isConnected && !menu.matches(":popover-open") && menu.showPopover());
+
 export function pressThrough(transition: ViewTransition) {
   let pressed: { control: HTMLElement; menu: Element | null; x: number; y: number } | undefined;
   const down = (event: PointerEvent) => {
+    // Before this press is read: it may come before the frame that would have shown them.
+    showAgain();
     // A press that the page does find is left to the page.
     const control = event.target === document.documentElement && !event.button ? controlAt(event.clientX, event.clientY) : undefined;
     pressed = control && { control, menu: control.closest(":popover-open"), x: event.clientX, y: event.clientY };
@@ -38,7 +44,9 @@ export function pressThrough(transition: ViewTransition) {
     // in, and one that it opened, stay.
     const kept = [...document.querySelectorAll<HTMLElement>(":popover-open")].filter((menu) => menu === press.menu || !before.has(menu));
     if (press.menu instanceof HTMLElement && !kept.includes(press.menu)) kept.push(press.menu);
-    requestAnimationFrame(() => kept.forEach((menu) => menu.isConnected && !menu.matches(":popover-open") && menu.showPopover()));
+    // In the next frame, since the browser shuts them after this has run.
+    shut.push(...kept);
+    requestAnimationFrame(showAgain);
   };
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointerup", up, true);
