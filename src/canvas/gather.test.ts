@@ -71,10 +71,72 @@ describe("gather", () => {
     }
   });
 
+  /** The height of the window the floating bar lies over. */
+  const bar = (layout: ReturnType<typeof layoutFor>) => (layout.device === "phone" ? 64 : 76);
+  /** Where the panels of a gathering stand on the screen, seen from the top of the group. */
+  const seen = (count: number, layout: ReturnType<typeof layoutFor>) => {
+    const { offsets, zoom, reach } = gather(count, layout);
+    return offsets.map((at) => ({
+      top: layout.centre + (at.y + reach.y - layout.slab.height / 2) / zoom,
+      bottom: layout.centre + (at.y + reach.y + layout.slab.height / 2) / zoom,
+      side: (Math.abs(at.x) + layout.slab.width / 2) / zoom,
+    }));
+  };
+
+  it("stands up to fifteen matches whole on a laptop, and twelve on a tablet, between the bar and the floor", () => {
+    for (const [most, layouts] of [
+      [15, [laptop, layoutFor(1280, 720), layoutFor(1920, 1080)]],
+      [12, [layoutFor(820, 1180), layoutFor(768, 1024)]],
+    ] as const) {
+      for (const layout of layouts) {
+        for (let count = 2; count <= most; count++) {
+          const where = `${count} at ${layout.width}x${layout.height}`;
+          const { reach } = gather(count, layout);
+          expect(reach.x, where).toBeCloseTo(0);
+          expect(reach.y, where).toBeCloseTo(0);
+          for (const panel of seen(count, layout)) {
+            expect(panel.top, where).toBeGreaterThanOrEqual(bar(layout) - 1);
+            expect(panel.bottom, where).toBeLessThanOrEqual(layout.floorTop);
+            expect(panel.side, where).toBeLessThanOrEqual(layout.width / 2);
+          }
+        }
+      }
+    }
+  });
+
+  // Too many to stand at once: the first are whole, and a row that the floor cuts says that
+  // there are more.
+  it("starts at the first where there are too many, with a row cut by the floor", () => {
+    for (const [layout, counts] of [
+      [laptop, [16, 30]],
+      [layoutFor(1920, 1080), [24, 30]],
+      [layoutFor(820, 1180), [13, 15, 30]],
+      [phone, [5, 9, 15, 30]],
+      [layoutFor(360, 640), [5, 15]],
+      [layoutFor(430, 932), [5, 15]],
+    ] as const) {
+      for (const count of counts) {
+        const where = `${count} at ${layout.width}x${layout.height}`;
+        const panels = seen(count, layout);
+        const { reach } = gather(count, layout);
+        expect(reach.y, where).toBeGreaterThan(0);
+        expect(reach.x, where).toBeCloseTo(0);
+        expect(panels[0].top, where).toBeGreaterThanOrEqual(bar(layout) - 1);
+        expect(panels[0].bottom, where).toBeLessThanOrEqual(layout.floorTop);
+        for (const panel of panels) expect(panel.side, where).toBeLessThanOrEqual(layout.width / 2);
+        const cut = panels.find((panel) => panel.top < layout.floorTop && panel.bottom > layout.floorTop);
+        expect(cut, where).toBeDefined();
+        const shown = (layout.floorTop - cut!.top) / (cut!.bottom - cut!.top);
+        expect(shown, where).toBeGreaterThan(0.25);
+        expect(shown, where).toBeLessThan(0.85);
+      }
+    }
+  });
+
   it("ends the canvas at the group's edges: more than the window holds can be moved to, and no further", () => {
-    const { offsets, zoom, reach } = gather(15, laptop);
+    const { offsets, zoom, reach } = gather(30, laptop);
     expect(zoom).toBeGreaterThan(1);
-    expect(zoom).toBeLessThanOrEqual(1.75);
+    expect(zoom).toBeLessThanOrEqual(3.2);
     expect(reach.y).toBeGreaterThan(0);
     const lowest = Math.max(...offsets.map((at) => at.y));
     expect(reach.y).toBeLessThanOrEqual(lowest);

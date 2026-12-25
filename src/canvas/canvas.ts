@@ -1099,7 +1099,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     answer(null);
     tween(zoom, { value: group.zoom, duration, ease: EASE.travel });
     tween(calm, { value: 1, duration, ease: EASE.travel });
-    if (Math.hypot(place.x - centre.x, place.y - centre.y) > 1) void travelTo(centre, DURATION.fly, EASE.travel);
+    // Seen from the top of the group, which is the middle where the whole of it stands.
+    const start = { x: centre.x, y: centre.y - group.reach.y };
+    if (Math.hypot(place.x - start.x, place.y - start.y) > 1) void travelTo(start, DURATION.fly, EASE.travel);
   }
 
   /** The endless canvas comes back, at the place it was left. */

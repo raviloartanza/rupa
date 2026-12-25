@@ -199,6 +199,20 @@ test("gathers what matches, sends the rest into the dark, and comes back to the 
   expect((await report(page)).slabs.every((slab) => !slab.ghost)).toBe(true);
 });
 
+test("starts at the first of too many matches, whole and below the bar", async ({ page }) => {
+  await open(page);
+  const slugs = await page.locator(".themes a[data-slug]").evaluateAll((links) => links.map((link) => (link as HTMLElement).dataset.slug!));
+  await page.evaluate((all) => window.__rupaCanvas!.setMatches(all), slugs);
+  await still(page);
+  /** Where the first match's panel begins and ends, down the window. */
+  const first = async () => {
+    const panel = (await report(page)).slabs.find((slab) => !slab.ghost && slab.slug === slugs[0])!;
+    return { top: Math.min(...panel.quad.map(({ y }) => y)), bottom: Math.max(...panel.quad.map(({ y }) => y)) };
+  };
+  await expect.poll(async () => (await first()).top, SLOW).toBeGreaterThan(60);
+  await expect.poll(async () => (await first()).bottom, SLOW).toBeLessThan(page.viewportSize()!.height * 0.86);
+});
+
 test("goes dark when nothing matches, and says so", async ({ page }) => {
   once(page);
   await open(page, { address: "/?q=nothing-is-called-this" });
