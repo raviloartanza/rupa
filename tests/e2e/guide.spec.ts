@@ -158,6 +158,59 @@ for (const { slug, name } of [fixture, ...themes]) {
       await expect.poll(async () => Math.abs(await short())).toBeLessThan(4);
     });
 
+    // Old and new give way without a dark moment: the old place stays whole under the new one,
+    // which comes over it, and the two are read through each other no longer than a glance.
+    test("holds the old place whole until the new one is over it", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
+      await page.waitForFunction(onTheWay);
+      const seen = await page.evaluate(() => {
+        const flights = document.getAnimations().filter((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"));
+        flights.forEach((flight) => flight.pause());
+        const long = Math.max(...flights.map((flight) => Number(flight.effect!.getComputedTiming().endTime)));
+        const shown = (picture: string) => Number(getComputedStyle(document.documentElement, `::view-transition-${picture}(root)`).opacity);
+        const steps: { old: number; fresh: number }[] = [];
+        for (let at = 0; at <= long; at += 10) {
+          flights.forEach((flight) => (flight.currentTime = at));
+          steps.push({ old: shown("old"), fresh: shown("new") });
+        }
+        flights.forEach((flight) => flight.finish());
+        return { long, steps };
+      });
+      expect(Math.min(...seen.steps.map((step) => step.old))).toBe(1);
+      expect(seen.steps.at(-1)!.fresh).toBe(1);
+      expect(seen.steps.filter((step) => step.fresh > 0.2 && step.fresh < 0.8).length * 10).toBeLessThanOrEqual(150);
+      // Soft, not hurried: longer than a glance from end to end.
+      expect(seen.long).toBeGreaterThanOrEqual(900);
+    });
+
+    // A browser with no view transitions has no old picture to hold: the place is there at
+    // once and comes to rest from a short step away, in full.
+    test("never goes dark where there is no view transition", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const seen = await page.evaluate(
+        () =>
+          new Promise<{ faintest: number; moved: boolean }>((done) => {
+            Object.defineProperty(document, "startViewTransition", { value: undefined, configurable: true });
+            const room = document.getElementById("guide-tooltip")!;
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+            let faintest = 1, frames = 0;
+            const tops = new Set<number>();
+            const look = () => {
+              let strength = 1;
+              for (let element: Element | null = room; element; element = element.parentElement) strength *= Number(getComputedStyle(element).opacity);
+              faintest = Math.min(faintest, strength);
+              tops.add(Math.round(room.getBoundingClientRect().top));
+              if (++frames < 90) requestAnimationFrame(look);
+              else done({ faintest, moved: tops.size > 2 });
+            };
+            look();
+          }),
+      );
+      expect(seen).toEqual({ faintest: 1, moved: true });
+      await expect.poll(async () => Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
+    });
+
     test("gives the page back when the visitor takes it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
