@@ -23,7 +23,9 @@
     "pretest:e2e": "node src/themes/register.mts",
     "preprompt": "node src/themes/register.mts",
     "previews": "node --import ./scripts/source.mts scripts/previews.mts",
-    "prepreviews": "node src/themes/register.mts"
+    "prepreviews": "node src/themes/register.mts",
+    "stills": "node --import ./scripts/source.mts scripts/stills.mts",
+    "prestills": "node src/themes/register.mts"
   },
   "dependencies": {
     "gsap": "^3.15.1",

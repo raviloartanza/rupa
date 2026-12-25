@@ -1,5 +1,6 @@
 // Records a theme's preview of each view, and its still, from the built application
-// (docs/ARCHITECTURE.md, Previews): npm run previews -- <slug>
+// (docs/ARCHITECTURE.md, Previews): npm run previews -- <slug> [desktop|mobile]
+// Name a view to record it alone, where a change did not move the other's picture.
 // Build first; with RUPA_FIXTURE=1, on the build and here, for the fixture.
 //
 // The frame's clock is held, so every frame is drawn at its own moment however long it
@@ -9,13 +10,10 @@
 // graphics process of its own: a share starts by walking the loop up to its first frame,
 // drawing nothing on the way, so that all that eases is where it has to be. A rich scene
 // is quicker drawn by one browser: RUPA_WORKERS=1.
-import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type AddressInfo } from "node:net";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
 import ffmpeg from "ffmpeg-static";
@@ -24,14 +22,8 @@ import { PREVIEWS } from "../src/previews.ts";
 import { homeOf } from "../src/themes/home.ts";
 import { allThemes, themeBySlug } from "../src/themes/index.ts";
 import { readValues, setValues, shares, wayAt } from "./loop.mts";
+import { hold, keep, serve } from "./record.mts";
 import type { Loop } from "../src/engine/types.ts";
-
-declare global {
-  interface Window {
-    /** While set, nothing is drawn to a canvas on the screen. */
-    rupaSkip?: boolean;
-  }
-}
 
 /** Each view's window, in which the page is laid out, and the preview taken of it. */
 const view = (viewport: { width: number; height: number }, preview: (typeof PREVIEWS)[keyof typeof PREVIEWS], touch: boolean) => ({
@@ -53,27 +45,6 @@ const SEAM = 0.001;
 
 const run = promisify(execFile);
 const name = (frame: number) => `${String(frame).padStart(5, "0")}.png`;
-
-/** Before the page's own code: the clock is held, and the browser says it has a graphics card. */
-function hold() {
-  window.rupaHeld = true;
-  const gl = WebGL2RenderingContext.prototype;
-  const ask = gl.getParameter;
-  gl.getParameter = function (parameter: number) {
-    return parameter === 0x9246 ? "A graphics card" : ask.call(this, parameter);
-  };
-  // What is drawn to the screen may be left out on the way; what is drawn to a texture may
-  // be what the next frame is made from, and never is.
-  for (const call of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"] as const) {
-    const draw = gl[call] as (this: WebGL2RenderingContext, ...values: number[]) => void;
-    Object.assign(gl, {
-      [call](this: WebGL2RenderingContext, ...values: number[]) {
-        if (window.rupaSkip && ask.call(this, this.FRAMEBUFFER_BINDING) === null) return;
-        draw.apply(this, values);
-      },
-    });
-  }
-}
 
 /** Takes the pictures of the frames from `from` to before `to`, in a browser of its own. */
 async function record(address: string, view: View, { seconds: length, values }: Loop, [from, to]: [number, number], folder: string) {
@@ -149,37 +120,15 @@ async function described(file: string) {
   return `${size?.[1]}, ${size?.[2]} fps, ${said.match(/Duration: ([\d:.]+)/)?.[1]}`;
 }
 
-/** Puts a file under a name that says what it holds, in place of the one before. */
-function keep(folder: string, stem: string, kind: string, data: Buffer) {
-  const old = new RegExp(`^${stem}\\.[0-9a-f]{8}\\.${kind}$`);
-  for (const found of readdirSync(folder)) if (old.test(found)) rmSync(join(folder, found));
-  const file = `${stem}.${createHash("sha256").update(data).digest("hex").slice(0, 8)}.${kind}`;
-  writeFileSync(join(folder, file), data);
-  return file;
-}
-
-/** The last build, served on a port nobody else has. */
-async function serve() {
-  const port = await new Promise<number>((done) => {
-    const probe = createServer().listen(0, "127.0.0.1", () => {
-      const { port } = probe.address() as AddressInfo;
-      probe.close(() => done(port));
-    });
-  });
-  const server = spawn(process.execPath, ["scripts/serve.mts"], { env: { ...process.env, PORT: String(port) }, stdio: "ignore" });
-  const origin = `http://127.0.0.1:${port}`;
-  for (let tries = 0; tries < 100; tries++) {
-    if (await fetch(origin).then((answer) => answer.ok, () => false)) return { origin, stop: () => void server.kill() };
-    await sleep(200);
-  }
-  server.kill();
-  throw new Error("the built application did not start");
-}
-
 const slug = process.argv[2] ?? "";
 const theme = themeBySlug(slug);
 if (!theme) {
   console.error(`Name a theme: ${allThemes.map((one) => one.slug).join(", ") || "there is none yet"}`);
+  process.exit(1);
+}
+const only = process.argv[3];
+if (only && !(only in VIEWS)) {
+  console.error(`Name a view: ${Object.keys(VIEWS).join(", ")}, or none for both`);
   process.exit(1);
 }
 if (!existsSync(".next/standalone/server.js")) {
@@ -196,7 +145,7 @@ try {
   const address = `${server.origin}/frame/${slug}`;
   if (!(await fetch(address)).ok) throw new Error(`the build has no ${slug}: run \`npm run build\` first`);
 
-  for (const [which, view] of Object.entries(VIEWS)) {
+  for (const [which, view] of Object.entries(VIEWS).filter(([which]) => !only || which === only)) {
     const began = Date.now();
     const folder = join(temporary, which);
     mkdirSync(folder);
