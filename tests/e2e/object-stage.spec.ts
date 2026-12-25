@@ -771,6 +771,8 @@ test.describe("nothing blinks", () => {
   });
 
   test("keeps a tooltip and a menu inside the window, wherever their control stands", async ({ page }) => {
+    // A room not drawn holds what is fixed within it, and nothing in it moves.
+    await page.addStyleTag({ content: ".room, .found { content-visibility: visible !important; contain: none !important }" });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
     const within = (box: Locator) => box.evaluate((element) => [element.getBoundingClientRect().left, document.documentElement.clientWidth - element.getBoundingClientRect().right]);
     for (const side of ["left", "right"]) {
