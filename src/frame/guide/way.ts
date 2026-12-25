@@ -30,12 +30,13 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   };
 
   /** Goes there, and draws what is around the place until the heights there are the true ones: a
-      room takes its height when it is drawn, which moves the ones after it. */
+      room takes its height when it is drawn, which moves the ones after it. Two windows each way
+      take in what a browser draws by itself around the one in sight. */
   const land = () => {
     for (let turn = 0; turn < 8; turn++) {
       const off = left();
       if (Math.abs(off) >= 1) scrollBy({ top: off, behavior: "instant" });
-      const fresh = rooms.filter((room) => !room.hasAttribute("data-drawn") && within(room, 1));
+      const fresh = rooms.filter((room) => !room.hasAttribute("data-drawn") && within(room, 2));
       for (const room of fresh) room.setAttribute("data-drawn", "");
       if (!fresh.length && Math.abs(off) < 1) break;
     }
@@ -47,10 +48,17 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const distance = left();
   if (calm || Math.abs(distance) < 1) {
-    land();
-    rest();
+    // A scroll the browser had set off, by an address for one, may give one more step after it
+    // was overruled: the place is taken up again on the next few frames.
+    let frames = 0, again = 0;
+    const settle = () => {
+      land();
+      if (++frames < 4) again = requestAnimationFrame(settle);
+      else rest();
+    };
+    settle();
     arrived?.();
-    return () => {};
+    return () => cancelAnimationFrame(again);
   }
 
   const listening = new AbortController();
@@ -72,7 +80,9 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     if (nav && nav.getBoundingClientRect().bottom > 0 && nav.getBoundingClientRect().top < innerHeight) nav.style.viewTransitionName = "guide-contents";
     root.dataset.going = distance > 0 ? "down" : "up";
     const way = document.startViewTransition(land);
-    way.ready.catch(() => {}); // skipped before it began
+    // What a browser draws late moves the page: taken up while the new picture is still unseen. A
+    // way skipped before it began has nothing to take up.
+    way.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === latest && root.dataset.going && land())), () => {});
     void way.finished.finally(done);
     skip = () => way.skipTransition();
     // While it runs, a press lands on the page as a whole. A finger's tap finds its control

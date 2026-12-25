@@ -72,20 +72,22 @@ for (const { slug, name } of [fixture, ...themes]) {
     const onTheWay = () => document.getAnimations().filter((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")).length;
 
     // The page does not travel through the rooms, where it trembled: it is there at once, under the
-    // picture it had, and that picture takes its time. Looked at every frame.
+    // picture it had, and that picture takes its time. The room's own place is looked at every
+    // frame: that is what is seen, whatever a browser does with its count of the scroll.
     test("moves once on the way to a room, and takes a moment over it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const seen = await page.evaluate(
         () =>
           new Promise<{ places: number[]; longest: number }>((done) => {
+            const room = () => Math.round(document.getElementById("guide-tooltip")!.getBoundingClientRect().top / 8);
             document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
-            const places = [scrollY];
+            const places = [room()];
             let longest = 0, still = 0, began = 0;
             const look = (now: number) => {
-              const going = document.documentElement.hasAttribute("data-going");
+              const going = document.documentElement.hasAttribute("data-going"), place = room();
               if (going) longest = now - (began ||= now);
-              still = !going && places.at(-1) === scrollY ? still + 1 : 0;
-              if (places.at(-1) !== scrollY) places.push(scrollY);
+              still = !going && places.at(-1) === place ? still + 1 : 0;
+              if (places.at(-1) !== place) places.push(place);
               if (still < 30) requestAnimationFrame(look);
               else done({ places, longest });
             };
@@ -147,14 +149,24 @@ for (const { slug, name } of [fixture, ...themes]) {
       // On a narrow screen the entries are those of one group: its name brings them up.
       if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      const next = contents(page).getByRole("link", { name: "Card", exact: true });
+      const next = contents(page).getByRole("link", { name: "Avatar", exact: true });
       await contents(page).getByRole("link", { name: "Tooltip", exact: true }).click();
       await page.waitForFunction(onTheWay);
-      const box = (await next.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+      // The row of entries slides to its marked one: press where the link comes to stand.
+      const { x, y } = await next.evaluate(async (link) => {
+        let was = 0, still = 0, box = link.getBoundingClientRect();
+        for (let frame = 0; frame < 60 && still < 5; frame++) {
+          await new Promise(requestAnimationFrame);
+          box = link.getBoundingClientRect();
+          still = Math.abs(box.x - was) < 0.5 ? still + 1 : 0;
+          was = box.x;
+        }
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
       if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
-      await expect(page).toHaveURL(/#guide-card$/);
-      await expect.poll(async () => Math.abs(await offset(page, "guide-card"))).toBeLessThan(4);
+      await expect(page).toHaveURL(/#guide-avatar$/);
+      await expect.poll(async () => Math.abs(await offset(page, "guide-avatar"))).toBeLessThan(4);
     });
 
     test("goes at once where less movement is asked for", async ({ page }) => {

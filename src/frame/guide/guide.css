@@ -31,8 +31,9 @@
 :root[data-going] { --way: 48px; }
 :root[data-going="up"] { --way: -48px; }
 :root[data-going]::view-transition-group(root) { background: var(--color-ground); }
-:root[data-going]::view-transition-old(root) { animation: way-leave var(--duration-move) var(--ease-out) both, way-dim calc(var(--duration-move) * 0.6) ease-in-out both; }
-:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--duration-move) var(--ease-out) both, way-show var(--duration-move) ease-in-out both; }
+/* The old picture is nearly gone when the new one comes up, so two pages are never read at once. */
+:root[data-going]::view-transition-old(root) { animation: way-leave var(--duration-move) var(--ease-out) both, way-dim calc(var(--duration-move) * 0.45) ease-in-out both; }
+:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--duration-move) var(--ease-out) both, way-show calc(var(--duration-move) * 0.75) ease-in-out calc(var(--duration-move) * 0.25) both; }
 :root[data-going]::view-transition-group(guide-contents) { animation-duration: var(--duration-move); animation-timing-function: var(--ease-out); }
 :root[data-going]::view-transition-old(guide-contents) { display: none; }
 :root[data-going]::view-transition-new(guide-contents) { animation: none; }
