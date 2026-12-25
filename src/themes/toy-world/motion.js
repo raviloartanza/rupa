@@ -2,15 +2,76 @@
 export function mount(root) {
   const listening=new AbortController(), { signal }=listening;
   const on=(target, type, run, options) => target.addEventListener(type, run, { signal, ...options });
+  const undo=[]; // what dispose() takes back, beside the listeners
+
+  // [wiring]
+  // Write what a press and a key do here, with on(); a press acts by the button or link it landed on.
+  // .segments and tablists get a last child i.mark (aria-hidden), and data-marked: the mark takes the chosen key's offset box as translate, width, and height (data-off where none is), also when a size changes. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. These and the two below take --duration-move and --ease-spring.
+  // Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
+  // [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.
+  // [data-night]: the stage's data-hour is 1 while this checkbox differs from the stage's data-nightly, which it follows.
+  // Choosing unmarks the siblings: aria-pressed (.segment), aria-current (.spot "page", .card, .entry), aria-selected (tabs: tabindex 0 too, its panel alone shown, arrow keys).
+  // [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main. .clear: empty and focus its input. summary[aria-disabled] stays shut.
+  // details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own; Escape shuts it and focuses its summary.
+  // An opened menu's list, and a pointed or focused .tip-tag, get --shift (px) to stay inside the window. Escape sets data-dismissed on a .tip until pointer and focus leave.
+  // input[type=range] --value: its share of min to max, now and on input.
+  // [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
+  // .sort: flip its th's aria-sort, order the rows, and hop each from where it was seen, 6px aside half way, cancelling a hop still in flight.
+  // [code]
   const calm=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const find=(selector) => root.querySelector(selector), all=(selector, within=root) => [...within.querySelectorAll(selector)];
-  const stage=find("[data-scene]"), flags=new Set();
-  let opener, openedAt=0;
   const timing=(element) => { // the look's own time and curve
     const style=getComputedStyle(element), text=style.getPropertyValue("--duration-move").trim();
     return { duration: calm.matches ? 0 : parseFloat(text) * (text.endsWith("ms") ? 1 : 1000), easing: style.getPropertyValue("--ease-spring").trim() };
   };
+  const find=(selector) => root.querySelector(selector), all=(selector, within=root) => [...within.querySelectorAll(selector)];
+  const lay=(group, chose) => { // the mark travels to a newly chosen key
+    const chosen=group.querySelector('[aria-pressed="true"], [aria-selected="true"]'), mark=group.lastElementChild;
+    const placed=mark.offsetWidth && !mark.dataset.off, was=mark.style.translate;
+    mark.toggleAttribute("data-off", !chosen);
+    if (chosen) Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
+    if (!chose || !placed) mark.getAnimations().forEach((flight) => flight.finish()); // at once
+    else if (chosen && mark.style.translate !== was) mark.animate({ scale: ["1 1", "1.16 0.82", "0.95 1.08", "1 1"] }, timing(mark));
+  };
+  const groups=all('.segments, [role="tablist"]'), relay=({ target, attributeName: chose }) => target.closest("[data-marked]") && lay(target.closest("[data-marked]"), chose);
+  const sized=new ResizeObserver((entries) => entries.forEach(relay)), chosen=new MutationObserver((changes) => changes.forEach(relay));
+  for (const group of groups) {
+    group.dataset.marked = "";
+    group.append(Object.assign(document.createElement("i"), { className: "mark", ariaHidden: "true" }));
+    lay(group);
+    for (const each of [group, ...group.children]) sized.observe(each);
+  }
+  chosen.observe(root, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected"] });
+  undo.push(() => {
+    for (const observer of [sized, chosen]) observer.disconnect();
+    for (const group of groups) {
+      group.lastElementChild.remove();
+      delete group.dataset.marked;
+    }
+  });
 
+  const sort=(button) => { // rows hop over each other
+    const head=button.closest("th"), body=head.closest("table").tBodies[0], at=head.cellIndex;
+    const way=head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+    for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
+    head.setAttribute("aria-sort", way);
+    const rows=[...body.rows], was=rows.map((row) => row.cells[0].getBoundingClientRect().top); // where each is seen, mid-hop too
+    for (const row of rows) for (const cell of row.cells) cell.getAnimations().forEach((hop) => hop.constructor === Animation && hop.cancel());
+    const order=[...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+    body.append(...(way === "ascending" ? order : order.reverse()));
+    rows.forEach((row, i) => {
+      const far=was[i] - row.cells[0].getBoundingClientRect().top;
+      if (far) for (const cell of row.cells) cell.animate({ translate: [`0 ${far}px`, `${far > 0 ? -6 : 6}px ${far / 2}px`, "0 0"] }, timing(cell));
+    });
+  };
+  const dismiss=(note) => { // it squashes, and its room closes
+    note.inert=true;
+    const gap=parseFloat(getComputedStyle(note.parentElement).rowGap) || 0;
+    const shut={ height: "0px", paddingBlock: 0, borderBlockWidth: 0, marginTop: `-${gap}px`, scale: "0.8 0.4", opacity: 0, overflow: "clip" };
+    note.animate([{ height: `${note.offsetHeight}px`, scale: "1 1", opacity: 1, overflow: "clip" }, { scale: "1.04 0.86", opacity: 1, offset: 0.25 }, shut], timing(note))
+      .finished.then(() => Object.assign(note, { hidden: true, inert: false }));
+  };
+  const stage=find("[data-scene]"), flags=new Set();
+  let opener, openedAt=0;
   const open=(name, from) => { // a place opens: the scene turns to it
     const card=find(`.place[data-place="${name}"]`);
     if (!card || !stage) return;
@@ -38,24 +99,6 @@ export function mount(root) {
   };
   const next=() => (all("[data-pin]").find((pin) => !flags.has(pin.dataset.pin)) ?? find("[data-pin]"))?.dataset.pin;
 
-  const lay=(group, chose) => { // the mark travels to a newly chosen key
-    const chosen=group.querySelector('[aria-pressed="true"], [aria-selected="true"]'), mark=group.lastElementChild;
-    const placed=mark.offsetWidth && !mark.dataset.off, was=mark.style.translate;
-    mark.toggleAttribute("data-off", !chosen);
-    if (chosen) Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
-    if (!chose || !placed) mark.getAnimations().forEach((flight) => flight.finish()); // at once
-    else if (chosen && mark.style.translate !== was) mark.animate({ scale: ["1 1", "1.16 0.82", "0.95 1.08", "1 1"] }, timing(mark));
-  };
-  const groups=all('.segments, [role="tablist"]'), relay=({ target, attributeName: chose }) => target.closest("[data-marked]") && lay(target.closest("[data-marked]"), chose);
-  const sized=new ResizeObserver((entries) => entries.forEach(relay)), chosen=new MutationObserver((changes) => changes.forEach(relay));
-  for (const group of groups) {
-    group.dataset.marked = "";
-    group.append(Object.assign(document.createElement("i"), { className: "mark", ariaHidden: "true" }));
-    lay(group);
-    for (const each of [group, ...group.children]) sized.observe(each);
-  }
-  chosen.observe(root, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected"] });
-
   const only=(element, name, value = "true") => {
     for (const other of element.parentElement.children) if (other !== element && other.hasAttribute(name)) other.setAttribute(name, "false");
     element.setAttribute(name, value);
@@ -65,31 +108,11 @@ export function mount(root) {
       const panel=document.getElementById(other.getAttribute("aria-controls"));
       other.setAttribute("aria-selected", String(other === tab));
       other.tabIndex=other === tab ? 0 : -1;
-      if (panel) Object.assign(panel, { hidden: other !== tab }).dataset.shown="";
+      if (panel) panel.hidden=other !== tab;
     }
   };
   // --shift keeps a tray or a bubble inside the window.
   const keep=(box, from) => box.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - box.offsetWidth))}px`);
-  const sort=(button) => { // rows hop over each other
-    const head=button.closest("th"), body=head.closest("table").tBodies[0], at=head.cellIndex;
-    const way=head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
-    for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
-    head.setAttribute("aria-sort", way);
-    const rows=[...body.rows], was=rows.map((row) => row.getBoundingClientRect().top);
-    const order=[...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
-    body.append(...(way === "ascending" ? order : order.reverse()));
-    rows.forEach((row, i) => {
-      const far=was[i] - row.getBoundingClientRect().top;
-      if (far) for (const cell of row.cells) cell.animate({ translate: [`0 ${far}px`, `${far > 0 ? -6 : 6}px ${far / 2}px`, "0 0"] }, timing(cell));
-    });
-  };
-  const dismiss=(note) => { // it squashes, and its room closes
-    note.inert=true;
-    const gap=parseFloat(getComputedStyle(note.parentElement).rowGap) || 0;
-    const shut={ height: "0px", paddingBlock: 0, borderBlockWidth: 0, marginTop: `-${gap}px`, scale: "0.8 0.4", opacity: 0, overflow: "clip" };
-    note.animate([{ height: `${note.offsetHeight}px`, scale: "1 1", opacity: 1, overflow: "clip" }, { scale: "1.04 0.86", opacity: 1, offset: 0.25 }, shut], timing(note))
-      .finished.then(() => Object.assign(note, { hidden: true, inert: false }));
-  };
   const closeMenus=(but) => all("details.menu[open]").forEach((menu) => menu !== but && (menu.open=false));
 
   on(root, "click", (event) => {
@@ -115,6 +138,7 @@ export function mount(root) {
       const dialog=find(`dialog[data-name="${data.open}"]`);
       dialog.close();
       dialog.showModal();
+      dialog.querySelector(".button-main")?.focus(); // the main button keeps the thing, so it takes the focus
     } else if (data.dismiss !== undefined) dismiss(target.closest(".message"));
     else if (target.getAttribute("role") === "tab") select(target);
     else if (target.matches(".segment")) only(target, "aria-pressed");
@@ -151,8 +175,7 @@ export function mount(root) {
     for (const type of ["pointerenter", "focusin"]) on(tip, type, () => keep(tag, tip.getBoundingClientRect().left + (tip.offsetWidth - tag.offsetWidth) / 2));
     for (const type of ["pointerleave", "focusout"]) on(tip, type, () => tip.removeAttribute("data-dismissed"));
   }
-  for (const menu of all("details.menu")) on(menu, "toggle", (event, list=menu.querySelector(".menu-list")) =>
-    menu.open ? keep(list, menu.getBoundingClientRect().left) : list.getAnimations()); // shut: drops anew
+  for (const menu of all("details.menu")) on(menu, "toggle", () => menu.open && keep(menu.querySelector(".menu-list"), menu.getBoundingClientRect().left));
   // --value: how far a slider is turned, for its filled rail.
   const turned=(slider) => slider.style.setProperty("--value", String((slider.value - slider.min) / ((slider.max || 100) - slider.min)));
   on(root, "input", ({ target }) => target.type === "range" && turned(target));
@@ -167,16 +190,14 @@ export function mount(root) {
   });
   if (flap) on(flap, "change", hour);
   if (flap && stage) looks.observe(stage, { attributeFilter: ["data-nightly"] });
+  undo.push(() => looks.disconnect());
+  // [/wiring]
 
   return {
     start() {}, stop() {}, seek() {},
     dispose() {
       listening.abort();
-      for (const observer of [looks, sized, chosen]) observer.disconnect();
-      for (const group of groups) {
-        group.lastElementChild.remove();
-        delete group.dataset.marked;
-      }
+      for (const back of undo) back();
     },
   };
 }

@@ -27,6 +27,12 @@ const NOT_CARRIED = /^import .*\n|^ *\/\*\*[\s\S]*?\*\/\n|\/\*\* [^\n]*?\*\/ /gm
 /** No agent needs the space after a stylesheet's punctuation either; comments and strings stay as written. */
 const tight = (css: string) => css.replace(/(\/\*[\s\S]*?\*\/|"[^"]*")|;? +(?=\})|([{:;,]) +/g, (_, kept, mark) => kept ?? mark ?? "");
 
+/** What a script leaves to the project that takes it: of a block between `[wiring]` and `[/wiring]`, only the words before `[code]` are carried. */
+const WIRING = /^[ \t]*\/\/ \[wiring\]\n((?:[ \t]*\/\/.*\n)*?)[ \t]*\/\/ \[code\]\n[\s\S]*?\n[ \t]*\/\/ \[\/wiring\]\n/gm;
+/** What only measures a scene's start, for Rupa's own measuring page: a marked block, and the calls to what it holds. */
+const MEASURE = /^[ \t]*\/\/ \[measure\][\s\S]*?^[ \t]*\/\/ \[\/measure\]\n|\b(?:lap|rested)\([^()]*\);[ \t]?/gm;
+export const carried = (script: string) => script.replace(WIRING, "$1").replace(MEASURE, "");
+
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
 
@@ -105,8 +111,8 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
     recipes: tight(lean(recipes)),
-    motion: lean(motion),
-    scene: lean(scene),
+    motion: lean(carried(motion)),
+    scene: lean(carried(scene)),
     start: scene ? lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n")) : "",
     files,
     faces: facesOf(theme),

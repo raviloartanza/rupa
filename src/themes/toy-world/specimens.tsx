@@ -673,10 +673,10 @@ export const specimens: Specimens = {
           <p>The crates go back on the quay. Your flag stays where it is.</p>
           <div className="actions" data-end="">
             <button type="button" className="button" data-close="">
-              Keep them
+              Unload
             </button>
             <button type="button" className="button button-main" data-close="">
-              Unload
+              Keep them
             </button>
           </div>
         </dialog>
@@ -685,7 +685,7 @@ export const specimens: Specimens = {
       show: (pose, state) => (
         <dialog className="card dialog" aria-label="Unload" open {...pose}>
           <p>Unload?</p>
-          <button type="button" className="button button-main" aria-busy={state === "busy" || undefined}>
+          <button type="button" className="button" aria-busy={state === "busy" || undefined}>
             Unload
           </button>
         </dialog>

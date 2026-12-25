@@ -193,3 +193,6 @@
 @media (max-width: 1279px) {
 	.room-stage .table :is(th, td) { padding-inline: var(--space-sm); }
 }
+
+/* The figures of one specimen stand side by side. */
+.avatars { display: flex; flex-wrap: wrap; gap: var(--space-md); }

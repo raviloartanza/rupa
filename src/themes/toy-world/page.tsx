@@ -126,12 +126,12 @@ export function Page({ guide }: { guide?: ReactNode }) {
                   Go to the harbour
                 </button>
                 <div className="turns" role="group" aria-label="Turn the planet">
-                  <button type="button" className="button button-round" data-part="button" data-turn-by="-0.7" aria-label="Turn it to the left">
+                  <button type="button" className="button button-round" data-part="button" data-turn-by="-0.7" data-clear="" aria-label="Turn it to the left">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M14 6 8 12l6 6" />
                     </svg>
                   </button>
-                  <button type="button" className="button button-round" data-part="button" data-turn-by="0.7" aria-label="Turn it to the right">
+                  <button type="button" className="button button-round" data-part="button" data-turn-by="0.7" data-clear="" aria-label="Turn it to the right">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m10 6 6 6-6 6" />
                     </svg>

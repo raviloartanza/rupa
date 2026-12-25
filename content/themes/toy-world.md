@@ -12,11 +12,11 @@ A chunky round face for few large words on the sky; a soft geometric sans for th
 
 ## Layout
 
-**The first screen** is window-high sky and a planet about that large, with a horizon. Wide: its middle right of centre and low; on the free sky at the left a headline, two lines, the main action, two round turning keys. Phone: words above, the planet below, keys at the thumb. Only signs lie on the world, each clear above its roof; behind the horizon, at the rim with an arrow.
+**The first screen** is window-high sky and a planet about that large, with a horizon. Wide: its middle right of centre and low; on the free sky at the left a headline, two lines, the main action, two round turning keys. Phone: words above, the planet below, the turning keys in its two lower corners. Only signs lie on the world, each clear above its roof (behind the horizon, at the rim with an arrow; where it would cover words, it fades). Before the scene is drawn, and without it, they stand in a row under the words. A headline line holds about nine letters: keep the words short.
 
-**Further steps** move the camera round the planet or close to a place, large words on the sky beside it (above, on a phone). A card holds something to do, never plain text.
+**Further steps** move the camera round the planet or close to a place, large words on the sky beside it (above, on a phone). A card holds something to do, never plain text. Asked for no story, leave them out.
 
-**The planet is the menu:** a project's three to six main things are places on it, each known by its silhouette (tall, round, long), with a sign, a task of a few presses, and a flag that stays. No map or list; signs are buttons in order, and the planet turns to the one in focus.
+**The planet is the menu:** a project's three to six main things are places on it, each known by its silhouette (tall, round, long), with a sign, a task, and a flag. The task is what the owner already does there and no other (where there is none, a few presses); the flag stays while the project's own data says it is done, and the script stores nothing. No map or list; signs are buttons in order, and the planet turns to the one in focus.
 
 **An application screen** has no planet: the `.bar`, then the screen on `ground`. List beside form: two columns, one on a phone. Table: search, segments, and select above. Dashboard: an even grid of cards, then the table. An empty part takes the small island.
 
@@ -30,7 +30,7 @@ Thick ink lines, pill keys and tags, generous corners, no hairlines. Drawings ar
 
 ## Motion
 
-Springs with weight: squash, hop, settle, one soft overshoot at most, never fast. An answer starts at once. Nothing blinks: what appears grows from where it came, and every movement turns back midway. Reduced motion: all instant.
+Springs with weight: squash, hop, settle, one soft overshoot at most, never fast. An answer starts at once. Nothing blinks: what appears grows from where it came, and what can be undone turns back midway. Reduced motion: all instant.
 
 The planet follows the hand, rolls on, and slows; trains, boats, and clouds come round in eight seconds.
 
@@ -54,11 +54,11 @@ Keys in a tray; a block hops to the chosen one.
 
 ### Dropdown menu
 
-A tray of pieces, a stud on each.
+A tray of pieces, a stud on each. Places a bar cannot hold go at its end: `.bar-end > details.menu > summary.button + .menu-list > a.menu-item`.
 
 ### Input
 
-A slot that lifts when written in.
+A slot that lifts when written in. A wrong entry takes `aria-invalid`, and under it `span.error`: a worried face and what to enter.
 
 ### Textarea
 
@@ -149,15 +149,15 @@ A small island with a bare pole, what is missing, one action.
 ## Checks
 
 - [ ] Does a finger or mouse turn a large planet with a horizon, with weight?
-- [ ] Is each place reached by a button sign, finished in a few presses, keeping its flag?
+- [ ] Is each place reached by a button sign, its task done there, and its flag kept?
 - [ ] Do signs and words clear each other and the buildings, at every width and hour?
 - [ ] Does night light windows and lamps, words still readable?
-- [ ] Does every part have the ink line and a side, going down onto it when pressed?
+- [ ] Does each key, card, and slot have the ink line, and a key go down onto its side when pressed? Links, sort keys, unchosen segments and tabs, and avatars aside.
 
 ## The scene
 
 Needs `three` 0.188 or later.
 
-**Controls:** the stage's `data-turn`, `data-hour`, `data-face`, `data-close`, `data-flags`, and a `data-<place>` per activity carry the page to the scene, which writes each sign's screen place back.
+**Controls:** the stage's `data-` attributes (see the module's head) drive the scene, which writes each sign's place back. A sign: `nav.signs > button.sign[data-pin=name][data-open-place=name]`. A place's card: `.card.place[data-place=name][hidden]` with `.button.button-round.place-close[data-close]`, an `h2`, its task, and `[data-plant=name]`. The bar: `header.bar > a.brand` (`svg.spinner`, the name), then `.bar-end`: the progress `.track` and `label > input.switch[data-night]`.
 
-**The world:** `mount` takes `container.world`, or `pattern`, two small places that show how. Write the project's own as a module `world(kit)`, set it as `container.world`, put `data-world` on the scene's element, and send a `"world"` event. Compose every place, and all round it, from the kit: each known by its silhouette and a few large things, then small ones for a close look, with villages, woods, paths, and water between, so no side is bare. An activity is DOM controls in the place's card that write `data-<place>`; the place's `act` moves the world at once.
+**The world:** `mount` takes `container.world`, or `pattern`, a small one that shows how. Write the project's as a module `world(kit)` with the kit, light, and camera kept; set it as `container.world`, put `data-world` on the scene's element, send a `"world"` event. Build every place, and all round it, from the kit: a silhouette and a few large things, then small ones for a close look; villages, woods, paths, and water between, so no side is bare. Places are seen from above: lean what stands flat and upright back (`r: [-0.7, 0, 0]`), keep a place within 3 units tall or it runs under the bar, set places 30 to 55 degrees apart. An activity is DOM controls in the place's card that write `data-<place>`; its `act` moves the world at once. `STATIONS` takes a row for each screen of the story, its spot that screen's place.
