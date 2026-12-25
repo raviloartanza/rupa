@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ready, withGraphics } from "./frame-page";
 
 const staging = "http://staging-rupa.localhost:3100";
-const QUICK = { settle: 0, settleFrames: 1, length: 0, lengthFrames: 2, watch: 500, home: 1 };
+const QUICK = { settle: 0, settleFrames: 1, length: 0, lengthFrames: 2, watch: 500, home: 1, journey: 200 };
 
 const panel = (page: Page) => page.locator("[data-measure]");
 const button = (page: Page, name: string) => panel(page).getByRole("button", { name });
@@ -105,7 +105,9 @@ test("takes a large screen's passes apart", async ({ page }, info) => {
   await open(page, `${staging}/frame/object-stage?measure`);
   await results(page, 380_000);
 
-  const rows = ["Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "Without multisampling (stand-in)"];
+  await expect(panel(page)).toContainText("One slow scroll");
+  await expect(panel(page)).toContainText("Late frames between the stations");
+  const rows = ["At rest at station 1", "At rest at station 4", "Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "Without multisampling (stand-in)"];
   for (const row of rows) await expect(panel(page).getByRole("rowheader", { name: row })).toBeVisible();
   await expect(panel(page).getByRole("row").filter({ hasText: "not measured" })).toHaveCount(0);
 });

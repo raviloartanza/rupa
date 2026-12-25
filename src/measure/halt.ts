@@ -23,7 +23,7 @@ const surroundings = (element: HTMLElement): Surroundings => ({
 });
 
 /** Halts the run once the tab, the window, the zoom, or the scroll is not as it was, with what
-    is measured as `element`. */
+    is measured as `element`. A run that scrolls the page itself does so by `scroll`. */
 export function watchSurroundings(element: HTMLElement, halt: AbortController) {
   const start = surroundings(element);
   const check = () => {
@@ -32,4 +32,10 @@ export function watchSurroundings(element: HTMLElement, halt: AbortController) {
   };
   for (const [target, type] of [[document, "visibilitychange"], [window, "resize"], [window, "scroll"]] as const) target.addEventListener(type, check, { signal: halt.signal });
   check();
+  return {
+    scroll(top: number) {
+      window.scrollTo({ top, behavior: "instant" });
+      start.scrolled = window.scrollY;
+    },
+  };
 }

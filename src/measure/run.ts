@@ -11,7 +11,7 @@ import { nextFrame, sleep, unlessHalted, watchSurroundings } from "./halt";
 import { createPanel } from "./panel";
 import { plan, type Config, type Found } from "./plan";
 import { deviceOf, holdShadows, reach, shadowsOf, type Device } from "./probe";
-import { asText, visitLines, type Report, type Row, type Visit } from "./report";
+import { asText, journeyLines, visitLines, type Report, type Row, type Step, type Visit } from "./report";
 import { sceneView } from "./scene-view";
 
 /** How long each part lasts, in milliseconds and frames. */
@@ -24,10 +24,12 @@ export type Pace = {
   lengthFrames: number;
   /** How long the first start is watched. */
   watch: number;
-  /** Frames a lamp that turned is given to come home. */
+  /** Frames a lamp that turned is given to come home, and a camera to come to a station. */
   home: number;
+  /** How long the slow scroll through the story takes each way. */
+  journey: number;
 };
-const PACE: Pace = { settle: 500, settleFrames: 8, length: 1500, lengthFrames: 10, watch: 10_000, home: 20 };
+const PACE: Pace = { settle: 500, settleFrames: 8, length: 1500, lengthFrames: 10, watch: 10_000, home: 20, journey: 8000 };
 
 declare global {
   interface Window {
@@ -44,7 +46,7 @@ const LOST = "The graphics device was lost";
 type Probe = ReturnType<typeof reach>;
 
 /** Calls `draw` once a frame and returns the time each counted frame took. */
-async function sample(pace: Omit<Pace, "watch" | "home">, halt: AbortSignal, draw: (counted: boolean) => void) {
+async function sample(pace: Omit<Pace, "watch" | "home" | "journey">, halt: AbortSignal, draw: (counted: boolean) => void) {
   const gaps: number[] = [];
   let began: number | undefined;
   let counting: number | undefined;
@@ -142,8 +144,40 @@ const sceneDevice = (idle: number, scene: Drawing | undefined) => {
   });
 };
 
+/** Where each screen of the story the scene follows stands, the hero at the top; none without a story. */
+function screensOf(container: HTMLElement) {
+  const screens = [...(container.closest("[data-story]")?.querySelectorAll(":scope > section") ?? [])];
+  return screens.map((screen) => screen.getBoundingClientRect().top - screens[0].getBoundingClientRect().top);
+}
+
+/** One slow scroll from the hero to the end of the story and back, at one speed, each frame drawn
+    as the clock of the page says. */
+async function travel(tops: number[], each: number, halt: AbortSignal, scroll: (top: number) => void, seek: (seconds: number) => void) {
+  const end = tops.at(-1)!;
+  /** The station the page stands at, between two of them as a part. */
+  const station = (top: number) => {
+    const from = Math.max(0, tops.findLastIndex((at, i) => at <= top && i < tops.length - 1));
+    return from + (top - tops[from]) / (tops[from + 1] - tops[from]);
+  };
+  const steps: Step[] = [];
+  const began = await unlessHalted(nextFrame(), halt);
+  let last = began;
+  let drawn: Omit<Step, "ms"> | undefined;
+  for (;;) {
+    const now = await unlessHalted(nextFrame(), halt);
+    if (drawn) steps.push({ ms: now - last, ...drawn });
+    last = now;
+    const way = (now - began) / each;
+    if (way >= 2) return steps;
+    const top = end * (way < 1 ? way : 2 - way);
+    scroll(top);
+    seek(now / 1000);
+    drawn = { station: station(top), back: way >= 1 };
+  }
+}
+
 /** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken. */
-async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, progress: (done: number, what: string) => void) {
+async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, scroll: (top: number) => void, progress: (done: number, what: string) => void) {
   let scene: Scene | undefined;
   let card: Device | undefined;
   let clock = 0;
@@ -172,6 +206,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
 
     const { renderer } = probe.seen;
     const element = canvas();
+    const tops = screensOf(container);
     const ratio = renderer?.getPixelRatio() ?? (element?.clientWidth ? element.width / element.clientWidth : 1);
     const drawn = card ? (card.isWebGPU ? "WebGPU" : "WebGL 2") : element?.getContext("webgl2") ? "WebGL 2" : "not known";
     const device = { drawn, card, ratio, canvas: size() };
@@ -187,7 +222,13 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
       turns: "turn" in container.dataset,
       calm: matches("(prefers-reduced-motion: reduce)"),
       steps: scene!.steps?.length ?? 0,
+      stations: tops.length || 1,
       timer: !!card?.timer,
+    };
+    /** Takes the page to a screen of the story, and gives the camera the time to come there. */
+    const stand = async (station: number) => {
+      scroll(tops[station]);
+      await sample({ settle: 0, settleFrames: 0, length: 0, lengthFrames: pace.home }, halt, () => scene!.seek((clock += 0.1)));
     };
 
     const measureRow = async (config: Config): Promise<Row> => {
@@ -197,6 +238,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         Object.assign(probe.switches, found.passes ? { passSamples: config.fresh.samples } : { screenSamples: config.fresh.samples });
         await build();
       }
+      if (config.station !== undefined) await stand(config.station);
       // What is still queued from the row before would be timed as this row's.
       await unlessHalted(card?.drain() ?? Promise.resolve(), halt);
       // A lost device draws nothing, fast: no figure of it is worth anything.
@@ -259,6 +301,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         release?.();
         if (config.ratio) renderer!.setPixelRatio(ratio);
         Object.assign(probe.switches, { off: undefined, direct: false });
+        if (config.station !== undefined) await stand(0);
         if (config.turning) {
           // Home again before the next row, or its shadow would still be redrawn: a tenth of a
           // second of the scene's time a frame.
@@ -280,7 +323,22 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         rows.push({ name: config.name, canvas: "", standIn: !!config.standIn, failed: String(error) });
       }
     }
-    return { rows, device, standIns: list.filter((config) => config.standIn) };
+    // The last row may have built the scene anew with one thing changed: the scroll is the shipped one's.
+    let journey: string[] | undefined;
+    if (tops.length > 1 && !found.calm && scene) {
+      progress(1, "One slow scroll through the story, to its end and back.");
+      if (list.some((config) => config.fresh)) {
+        scene.dispose();
+        scene = undefined;
+        Object.assign(probe.switches, { passSamples: undefined, screenSamples: undefined });
+        await build();
+      }
+      await stand(0);
+      const steps = await travel(tops, pace.journey, halt, scroll, (seconds) => scene!.seek(seconds));
+      scroll(0);
+      journey = journeyLines(steps, 1000 / idle, tops.length);
+    }
+    return { rows, journey, device, standIns: list.filter((config) => config.standIn) };
   } finally {
     scene?.dispose();
   }
@@ -288,6 +346,7 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
 
 function explain(idle: number, timed: boolean, standIns: Config[]) {
   return [
+    "A station is a screen of the story: the camera at rest there, the page's words beside it. A frame of the slow scroll is late when it took more than one and a half of the screen's own.",
     "Each row is the shipped scene, drawn by its own code, with one thing changed from outside. A pass that is switched off is not drawn; its last picture is still read, at the same cost.",
     ...standIns.map((config) => `${config.name} (stand-in): ${config.standIn}.`),
     `Frames a second stop at the screen's own rate, here about ${Math.round(idle)}. A row at that rate may have room to spare.`,
@@ -301,7 +360,7 @@ function explain(idle: number, timed: boolean, standIns: Config[]) {
 
 export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal }: { slug: string; files: string; signal: AbortSignal }) {
   if (signal.aborted) return;
-  const panel = createPanel("Measuring this scene", "Keep this tab in front and leave the window as it is: under a minute.");
+  const panel = createPanel("Measuring this scene", "Keep this tab in front and leave the window as it is: about a minute and a half.");
   signal.addEventListener("abort", () => panel.remove());
   if (!container || !load) return panel.stopped("Nothing to measure", "This theme has no scene.");
 
@@ -313,7 +372,7 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
 
   const halt = new AbortController();
   signal.addEventListener("abort", () => halt.abort("The page was left."), { once: true });
-  watchSurroundings(container, halt);
+  const watcher = watchSurroundings(container, halt);
 
   const probe = reach();
   try {
@@ -323,14 +382,15 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
     const idle = 1000 / spread(await sample({ ...pace, settleFrames: 2, length: pace.length / 2 }, halt.signal, () => {}))!.median;
     // Drawn by the processor, a row would take minutes and tell nothing but that.
     const software = drawnInSoftware(webglName());
-    const { rows, device, standIns } = software
-      ? { rows: [], device: undefined, standIns: [] }
-      : await measureRows(container, load, files, probe, pace, idle, halt.signal, (done, what) => panel.progress(0.3 + done * 0.7, what));
+    const { rows, journey, device, standIns } = software
+      ? { rows: [], journey: undefined, device: undefined, standIns: [] }
+      : await measureRows(container, load, files, probe, pace, idle, halt.signal, watcher.scroll, (done, what) => panel.progress(0.3 + done * 0.65, what));
     const report: Report = {
       title: `${slug}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
       device: await sceneDevice(idle, device),
       visit: visitLines(visit),
       rows,
+      journey,
       unmeasured: software ? "this browser draws in software, so no graphics card is at work here. Check that hardware acceleration is on, then measure again." : undefined,
       notes: software ? [] : explain(idle, !!device?.card?.timer, standIns),
     };

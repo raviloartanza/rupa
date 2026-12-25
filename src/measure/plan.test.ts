@@ -13,6 +13,11 @@ describe("what is measured", () => {
     expect(ids(full)).toEqual(["shipped", "ratio-1", "ratio-1.5", "no-bloom", "scene-only", "turning", "turning-old-shadow", "four", "again", "steps", "no-msaa"]);
   });
 
+  it("looks at each screen of a scene's story at rest, after the hero", () => {
+    expect(ids({ ...phone, stations: 3 }).slice(0, 4)).toEqual(["shipped", "station-1", "station-2", "ratio-1"]);
+    expect(plan({ ...phone, stations: 3 })[2]).toMatchObject({ name: "At rest at station 2", station: 2 });
+  });
+
   it("switches off depth of field where a scene has it, and adds multisampling where it has none", () => {
     expect(ids({ ...full, dof: true, samples: 0 })).toEqual(expect.arrayContaining(["no-dof", "msaa"]));
   });

@@ -36,7 +36,23 @@ export type Visit =
     };
 
 /** `unmeasured` says why there are no rows, where there are none. */
-export type Report = { title: string; device: [string, string][]; visit: string[]; rows: Row[]; unmeasured?: string; notes: string[] };
+export type Report = { title: string; device: [string, string][]; visit: string[]; rows: Row[]; journey?: string[]; unmeasured?: string; notes: string[] };
+
+/** A frame of the slow scroll: how long it took, and where in the story what it drew stood. */
+export type Step = { ms: number; station: number; back: boolean };
+
+/** What one slow scroll through the story tells, `interval` being the screen's own time a frame. */
+export function journeyLines(steps: Step[], interval: number, stations: number): string[] {
+  const late = steps.filter((step) => step.ms > interval * 1.5);
+  const took = steps.reduce((sum, step) => sum + step.ms, 0);
+  const between = Array.from({ length: stations - 1 }, (_, from) => `${from} to ${from + 1}: ${late.filter((step) => Math.min(stations - 2, Math.floor(step.station)) === from).length}`);
+  const worst = [...late].sort((a, b) => b.ms - a.ms).slice(0, 8);
+  return [
+    `From the hero to the end of the story and back, ${Math.round(took / 1000)} s: ${late.length} of ${steps.length} frames came late, the longest ${Math.round(Math.max(0, ...steps.map((step) => step.ms)))} ms`,
+    `Late frames between the stations, both ways: ${between.join(", ")}`,
+    `The latest of them: ${worst.map((step) => `${Math.round(step.ms)} ms at station ${step.station.toFixed(1)} ${step.back ? "on the way back" : "on the way out"}`).join(", ") || "none"}`,
+  ];
+}
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 const figures = (spread: Spread | undefined) => (spread ? `${spread.median.toFixed(1)} / ${spread.worst.toFixed(1)}` : "-");
@@ -72,7 +88,7 @@ function line(row: Row) {
   return [rowName(row), row.canvas, rate, frame, gpu, row.calls ?? "-", ...(row.note ? [row.note] : [])].join(" | ");
 }
 
-export function asText({ title, device, visit, rows, unmeasured, notes }: Report): string {
+export function asText({ title, device, visit, rows, journey, unmeasured, notes }: Report): string {
   return [
     `Rupa scene measure: ${title}`,
     "",
@@ -84,6 +100,7 @@ export function asText({ title, device, visit, rows, unmeasured, notes }: Report
     "",
     "WHAT COSTS WHAT",
     ...(unmeasured ? [`Not measured: ${unmeasured}`] : [HEADINGS.join(" | "), ...rows.map(line)]),
+    ...(journey ? ["", "ONE SLOW SCROLL", ...journey] : []),
     "",
     "NOTES",
     ...notes,

@@ -21,6 +21,8 @@ export type Found = {
   calm: boolean;
   /** How many steps the scene can give up. */
   steps: number;
+  /** The screens of the story it follows, the hero the first of them: one where it follows none. */
+  stations?: number;
   /** Whether the graphics card can be timed. */
   timer: boolean;
 };
@@ -33,6 +35,8 @@ export type Config = {
   /** Draw the scene straight to the screen, past every pass. */
   direct?: boolean;
   turning?: boolean;
+  /** At rest at this screen of the story. */
+  station?: number;
   /** Leave the shadow map as it is while the lamp turns. */
   oldShadow?: boolean;
   /** Drawings a frame. */
@@ -51,6 +55,7 @@ export function plan(found: Found): Config[] {
   const ratios = [1, 1.5, Math.min(found.screen, 2), Math.min(found.screen, 2.5)].filter((ratio, i, all) => Math.abs(ratio - found.ratio) > 0.01 && all.indexOf(ratio) === i).sort((a, b) => a - b);
   const rows: (Config | false)[] = [
     { id: "shipped", name: "As shipped, step 0" },
+    ...Array.from({ length: Math.max(0, (found.stations ?? 1) - 1) }, (_, i) => ({ id: `station-${i + 1}`, name: `At rest at station ${i + 1}`, station: i + 1 })),
     ...(renderer ? ratios.map((ratio) => ({ id: `ratio-${ratio}`, name: `Pixel ratio ${ratio}`, ratio })) : []),
     found.dof && { id: "no-dof", name: "Without depth of field", off: "dof" },
     found.bloom && { id: "no-bloom", name: "Without bloom", off: "bloom" },

@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { asText, cells, visitLines, type Report, type Row, type Visit } from "./report";
+import { asText, cells, journeyLines, visitLines, type Report, type Row, type Visit } from "./report";
 
 const row: Row = { name: "As shipped, step 0", canvas: "1920x1080", rate: 41.6, frame: { median: 23.94, worst: 31.02 }, gpu: { median: 21.4, worst: 27.9 }, calls: 112 };
+
+describe("one slow scroll", () => {
+  it("tells how many frames came late, between which stations, and where the latest were", () => {
+    const steps = [
+      { ms: 16.7, station: 0, back: false },
+      { ms: 50, station: 0.9, back: false },
+      { ms: 33, station: 2, back: false },
+      { ms: 16.7, station: 1.5, back: true },
+      { ms: 40, station: 0.4, back: true },
+    ];
+    const [all, between, worst] = journeyLines(steps, 16.7, 3);
+    expect(all).toContain("3 of 5 frames came late, the longest 50 ms");
+    expect(between).toContain("0 to 1: 2, 1 to 2: 1");
+    expect(worst).toContain("50 ms at station 0.9 on the way out, 40 ms at station 0.4 on the way back, 33 ms at station 2.0 on the way out");
+    expect(journeyLines([steps[0]], 16.7, 3)[2]).toContain("none");
+  });
+});
 
 describe("a row of the table", () => {
   it("rounds to what can be told apart", () => {
