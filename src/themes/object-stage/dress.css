@@ -87,7 +87,7 @@
 /* Shut over the page, it takes no room until it is back: its place is being kept for it. */
 .room-stage [data-away] > .dialog:not([open]) { display: none; }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
-.room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; }
+.room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; scale: 1; }
 .room[data-room="slider"] .dimmer { width: 100%; max-width: 32rem; font-size: var(--text-body); }
 .room[data-room="slider"] .dim { min-height: 64px; }
 

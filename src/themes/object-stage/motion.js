@@ -1,5 +1,4 @@
-// State is in data- attributes, which the scene reads. A movement takes an element's transition
-// timing, so there is none under reduced motion.
+// State is in data- attributes, which the scene reads.
 
 const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
 
@@ -10,16 +9,16 @@ const move = (element, frames, timed = element) =>
 export function mount(root) {
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), listening = new AbortController(), signal = listening.signal;
 	const find = (selector) => root.querySelector(selector), all = (selector) => root.querySelectorAll(selector);
-	const stage = find("[data-scene]"), over = new WeakMap(); // each dialog over the page
-	let running = false, lit, nearest, frame = 0;
+	const stage = find("[data-scene]"), over = new WeakMap();
+	let lit, nearest, frame = 0, sorts = 0;
 
-	// The mark, which travels.
 	const lay = (group) => {
-		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth;
-		mark.hidden = !chosen;
+		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth && !mark.dataset.off;
+		mark.toggleAttribute("data-off", !chosen);
 		if (!chosen) return;
 		Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
-		if (!placed) mark.getAnimations().forEach((flight) => flight.finish()); // no travel from nowhere
+		// No travel from nowhere.
+		if (!placed) mark.getAnimations().forEach((flight) => flight.transitionProperty !== "opacity" && flight.finish());
 	};
 
 	const fold = (element, back) => {
@@ -28,7 +27,10 @@ export function mount(root) {
 		return move(element, back ? [shut, open] : [open, shut]);
 	};
 
-	// A closed dialog leaves as an inert, fading copy.
+	// Keeps a tag or menu in the window.
+	const keep = (box, from) => box.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - box.offsetWidth))}px`);
+
+	// A closing dialog leaves as a copy.
 	const leave = (dialog, { opacity = 1, translate = "none" } = {}) => {
 		over.delete(dialog);
 		const copy = dialog.cloneNode(true);
@@ -39,7 +41,7 @@ export function mount(root) {
 		move(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
 	};
 
-	// Marked: the preset the light heads for, else the nearest, with some hold.
+	// Marked: the preset headed for, else the nearest.
 	const light = (value, heading) => {
 		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
 		lit = level;
@@ -53,14 +55,14 @@ export function mount(root) {
 		nearest = heading ?? nearest;
 		for (const preset of presets) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === nearest));
 	};
-	// Light runs to a preset; only the end is read out.
+	// Only the end of a run is read out.
 	const run = (preset) => {
 		const from = lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
 		let began;
 		const step = (now) => {
 			const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
 			for (const shown of all("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
-			light(Math.round(from + (to - from) * (1 - (1 - way) ** 3)), to);
+			light(Math.round(from + (to - from) * way * way * (3 - 2 * way)), to);
 			if (way < 1) frame = requestAnimationFrame(step);
 		};
 		cancelAnimationFrame(frame);
@@ -89,15 +91,15 @@ export function mount(root) {
 		const rows = [...body.rows], was = rows.map((row) => row.offsetTop + (parseFloat(getComputedStyle(row.cells[0]).translate.split(" ")[1]) || 0));
 		const order = [...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
 		body.append(...(way === "ascending" ? order : order.reverse()));
-		rows.forEach((row, i) => {
-			for (const cell of row.cells) move(cell, { translate: [`0 ${was[i] - row.offsetTop}px`, "0 0"] }, button);
-		});
+		body.dataset.sorting = "";
+		const flights = rows.flatMap((row, i) => [...row.cells].map((cell) => move(cell, { translate: [`0 ${was[i] - row.offsetTop}px`, "0 0"] }, body))), mine = ++sorts;
+		flights.at(-1)?.finished.then(() => mine === sorts && body.removeAttribute("data-sorting"), () => {});
 	};
 
 	const click = (event) => {
 		closeMenus(event.target.closest("details.menu"));
 		if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
-		// Run here: not every engine sizes to `auto`. A press may shut a neighbour too.
+		// Not every engine animates to `auto`.
 		const summary = event.target.closest(".accordion summary");
 		if (summary && !calm.matches) {
 			const folds = [...summary.closest(".accordion").children], was = folds.map((fold) => fold.offsetHeight);
@@ -117,13 +119,14 @@ export function mount(root) {
 		else if (data.turnBy && stage) stage.dataset.turn = String(Number(stage.dataset.turn) + Number(data.turnBy));
 		else if (data.open) {
 			const dialog = root.querySelector(`dialog[data-name="${data.open}"]`);
-			// It may be open in the page.
 			dialog.close();
 			dialog.showModal();
+			// Never the button that destroys.
+			if (!dialog.querySelector("input, select, textarea, [autofocus]")) dialog.querySelector(".button-main")?.focus();
 		} else if (data.close !== undefined) target.closest("dialog").close();
 		else if (data.dismiss !== undefined) {
 			const gone = target.closest(".message, [data-part]");
-			gone.inert = true; // for a screen reader it is gone
+			gone.inert = true;
 			fold(gone).finished.then(() => Object.assign(gone, { hidden: true, inert: false }));
 		} else if (data.clear !== undefined) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
 		else if (target.classList.contains("segment")) {
@@ -135,7 +138,7 @@ export function mount(root) {
 		else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
-	// Shut before it arrives, a dialog leaves from where the press found it.
+	// Where a press found a dialog, it leaves from.
 	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
 	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
@@ -154,7 +157,13 @@ export function mount(root) {
 		}
 		tip?.setAttribute("data-dismissed", "");
 	}, { signal });
-	for (const tip of all(".tip")) for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
+	for (const tip of all(".tip")) {
+		const tag = tip.querySelector(".tip-tag");
+		const show = () => { const { left, width } = tip.getBoundingClientRect(); keep(tag, left + (width - tag.offsetWidth) / 2); };
+		for (const type of ["pointerenter", "focusin"]) tip.addEventListener(type, show, { signal });
+		for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
+	}
+	for (const menu of all("details.menu")) menu.addEventListener("toggle", () => menu.open && keep(menu.querySelector(".menu-list"), menu.getBoundingClientRect().left), { signal });
 	// --value: how far another slider is turned.
 	const turned = (slider) => slider.style.setProperty("--value", String((slider.value - slider.min) / ((slider.max || 100) - slider.min)));
 	root.addEventListener("input", ({ target }) => {
@@ -196,28 +205,19 @@ export function mount(root) {
 		words.selectNodeContents(name);
 		const long = words.getBoundingClientRect().width, wide = stage.clientWidth >= stage.clientHeight * 0.8;
 		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.58 - name.getBoundingClientRect().left : name.clientWidth;
-		if (long > room) name.style.fontSize = `calc(var(--text-display) * ${room / long})`;
+		const share = Math.min(room / long, (stage.clientHeight * 0.4) / name.offsetHeight);
+		if (share < 1) name.style.fontSize = `calc(var(--text-display) * ${share})`;
 	};
 
-	const arrive = () => {
-		for (const element of all("[data-rise]")) {
-			if (calm.matches || element.getBoundingClientRect().top < window.innerHeight * 0.92) element.setAttribute("data-in", "");
-		}
-	};
-	for (const change of ["scroll", "resize"]) window.addEventListener(change, () => running && arrive(), { passive: true, signal });
-	root.addEventListener("focusin", (event) => event.target.closest("[data-rise]")?.setAttribute("data-in", ""), { signal });
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
 	light(find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70);
 	fit();
 
-	arrive();
-
-	const stop = () => (running = false);
 	return {
-		start: () => ((running = true), arrive()),
-		stop,
-		seek() { stop(); arrive(); },
+		start() {},
+		stop() {},
+		seek() {},
 		dispose() {
 			listening.abort();
 			cancelAnimationFrame(frame);

@@ -30,6 +30,7 @@ h1, h2, h3, h4 {
 	margin: 0; font-family: var(--font-display); font-weight: var(--weight-heading); text-wrap: balance;
 	line-height: var(--leading-display); letter-spacing: var(--tracking-display);
 }
+strong, b { font-weight: var(--weight-strong); }
 h2 { font-size: var(--text-title); }
 h3, h4 { font-size: var(--text-heading); }
 p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
@@ -66,23 +67,24 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	min-height: var(--control-height); padding: 0 var(--space-lg); cursor: pointer;
 	border: var(--border-width) solid transparent; border-radius: var(--radius-control); background: transparent;
 	color: var(--color-ink); font: var(--weight-strong) var(--text-small) / 1.2 var(--font-body); text-decoration: none;
-	transition: var(--quick); transition-property: translate, box-shadow, color, border-color, background-color;
+	transition: var(--quick); transition-property: translate, box-shadow, color, border-color, background-color, --glow;
 }
+@property --glow { syntax: "<color>"; inherits: false; initial-value: transparent; }
 .button, .round {
 	--face: var(--color-surface);
-	--warmth: linear-gradient(transparent, transparent);
+	--warmth: radial-gradient(70% 90% at 50% 112%, var(--glow), transparent 70%);
 	border-width: calc(var(--border-width) * 2);
 	background: var(--warmth) padding-box, linear-gradient(var(--face), var(--face)) padding-box, var(--bezel) border-box;
 	box-shadow: inset 0 2px 5px var(--color-shadow), inset 0 -10px 10px -9px var(--heat), 0 3px 8px -2px var(--color-shadow);
 }
 :is(.button, .round):hover {
 	border-color: var(--color-ink);
-	--warmth: radial-gradient(70% 90% at 50% 112%, var(--halo), transparent 70%);
+	--glow: var(--halo);
 	box-shadow: inset 0 2px 5px var(--color-shadow), inset 0 -16px 16px -11px var(--heat), 0 6px 18px -6px var(--heat);
 }
 :is(.button, .round):active {
 	translate: 0 1px; transition-duration: var(--duration-press);
-	--warmth: radial-gradient(85% 130% at 50% 112%, var(--heat), transparent 74%);
+	--glow: var(--heat);
 	box-shadow: var(--shadow-pressed), inset 0 -3px 8px var(--heat);
 }
 .button-main, .button-main:hover, .button-main:active {
@@ -90,14 +92,15 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	color: var(--color-on-accent);
 }
 .button-main {
+	--warmth: radial-gradient(70% 60% at 50% 118%, var(--glow), transparent 68%);
 	box-shadow: inset 0 1px 0 var(--color-ink), inset 0 -5px 8px -3px color-mix(in oklab, var(--color-ground) 34%, transparent), 0 0 calc(var(--level) * 34px) var(--halo);
 }
 .button-main:hover {
-	translate: 0 -1px; --warmth: radial-gradient(70% 60% at 50% 118%, var(--color-ink), transparent 68%);
+	translate: 0 -1px; --glow: var(--color-ink);
 	box-shadow: inset 0 1px 0 var(--color-ink), 0 0 calc(var(--level) * 54px) var(--heat);
 }
 .button-main:active {
-	translate: 0 1px; --warmth: radial-gradient(75% 55% at 50% 108%, var(--color-ink), transparent 74%);
+	translate: 0 1px; --glow: var(--color-ink);
 	box-shadow: var(--shadow-pressed), 0 0 calc(var(--level) * 22px) var(--heat);
 }
 .button[aria-busy="true"] {
@@ -183,7 +186,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .dim {
 	appearance: none; flex: 1; width: 4rem; min-width: 4rem; height: var(--control-height); margin: 0; cursor: pointer; background: transparent; border-radius: var(--radius-control);
-	--value: var(--level);
+	--value: var(--level); transition: --ring var(--quick);
 	&:hover { --ring: color-mix(in oklab, var(--color-ink) 28%, transparent); }
 	&:active { --ring: color-mix(in oklab, var(--color-accent) 70%, transparent); }
 	&:disabled { cursor: default; opacity: 0.45; }
@@ -204,8 +207,9 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .dim::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--knurl); box-shadow: var(--lift); }
 .group { display: flex; gap: var(--space-xs); }
+@property --ring { syntax: "<color>"; inherits: true; initial-value: transparent; }
 [data-marked] { position: relative; isolation: isolate; }
-.mark { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; transition: var(--slow); transition-property: translate, width, height; }
+.mark { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; transition: var(--slow); transition-property: translate, width, height, opacity; &[data-off] { opacity: 0; } }
 .segments {
 	transition: var(--slow); flex-wrap: wrap; justify-self: start; padding: var(--space-xs); border-radius: var(--radius-large); background: var(--color-sunken); box-shadow: var(--milled);
 	&[aria-invalid="true"] { box-shadow: 0 0 0 var(--border-width) var(--color-danger); }
@@ -239,9 +243,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 
 .band { display: grid; gap: var(--space-xl); max-width: var(--layout-width); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0; }
-[data-rise] { opacity: 0; }
-[data-rise][data-in] { opacity: 1; animation: rise var(--duration-scene) var(--ease-out) backwards; }
-@keyframes rise { from { opacity: 0; translate: 0 var(--space-lg); } }
+.places ~ .band { padding-top: var(--space-xl); }
 .pair, .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); align-items: start; }
 .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-md); }
 
@@ -271,7 +273,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 :is([role="tab"], [role="tablist"] > .mark) {
 	&::after {
 		content: ""; position: absolute; inset: auto 0 calc(var(--border-width) * -1); height: 2px; pointer-events: none;
-		background: var(--color-accent); box-shadow: 0 0 10px var(--heat); scale: 0 1; transition: scale var(--quick);
+		background: var(--color-accent); box-shadow: 0 0 10px var(--heat); scale: 0 1; transition: var(--quick); transition-property: scale, box-shadow;
 	}
 	&::before {
 		content: ""; position: absolute; inset: 100% calc(var(--space-md) * -1) auto; height: var(--space-xl); pointer-events: none;
@@ -283,12 +285,15 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	position: relative; min-width: var(--control-height); padding: 0; border: 0; border-radius: 0; color: var(--color-ink-soft);
 	&:hover, &[aria-selected="true"] { color: var(--color-ink); }
 	&:hover::after { scale: 0.4 1; }
+	&:active { translate: 0 1px; }
 	&:active::after { scale: 0.75 1; }
 }
 [role="tab"][aria-selected="true"]::after, [role="tablist"] > .mark::after { scale: 1; }
 [role="tab"][aria-selected="true"]::before, [role="tablist"] > .mark::before { opacity: 1; }
-.tabs [role="tabpanel"] { grid-area: 2 / 1; padding-top: var(--space-sm); transition: opacity var(--quick) var(--duration-press); }
-.tabs [role="tabpanel"][hidden] { display: block !important; visibility: hidden; opacity: 0; transition: var(--quick); transition-property: opacity, visibility; }
+[role="tablist"]:has([aria-selected="true"]:hover) > .mark::after { box-shadow: 0 0 18px 2px var(--color-accent); }
+[role="tablist"]:has([aria-selected="true"]:active) > .mark::after { scale: 0.75 1; }
+.tabs [role="tabpanel"] { grid-area: 2 / 1; padding-top: var(--space-sm); transition: var(--quick); transition-property: opacity, translate, visibility; }
+.tabs [role="tabpanel"][hidden] { display: block !important; visibility: hidden; opacity: 0; translate: 0 var(--space-sm); }
 
 .accordion { width: 100%; border-top: var(--hair); }
 .accordion details { position: relative; border-bottom: var(--hair); transition: none var(--slow); }
@@ -331,7 +336,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	background: var(--color-surface); box-shadow: var(--turned), var(--shadow-floating);
 }
 .menu-list {
-	position: absolute; z-index: 4; top: calc(100% + var(--space-sm)); left: 0; min-width: 15rem; pointer-events: none;
+	position: absolute; z-index: 4; top: calc(100% + var(--space-sm)); --shift: 0px; left: var(--shift); min-width: 15rem; pointer-events: none;
 	visibility: hidden; scale: 0; opacity: 0; translate: 0 calc(var(--space-sm) * -1);
 	transition: opacity var(--quick), translate var(--quick), visibility var(--duration-quick), scale 0s var(--duration-quick);
 }
@@ -394,17 +399,19 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-small); font-variant-numeric: tabular-nums;
 	& th { padding: 0; border-bottom: 3px double var(--rim); color: var(--color-ink-soft); font-weight: var(--weight-strong); text-align: left; }
 	& td { height: var(--control-height); padding: var(--space-xs) var(--space-sm); border-bottom: var(--hair); }
-	& tbody td { transition: background-color var(--quick); }
+	& tbody { transition: none var(--slow); }
+	& tbody td { background: var(--wash) no-repeat left / 0 100%; transition: var(--quick); transition-property: background-color, background-size; }
+	& tbody[data-sorting] td { background-color: var(--color-ground); transition: none; }
 	& tbody tr:hover td { background-color: var(--catch); }
 	& tbody tr[aria-current="true"] td { background-color: var(--color-surface); }
-	& tbody tr[aria-current="true"] td:first-child, & tbody tr:hover td:first-child { background-image: var(--wash); }
+	& tbody tr[aria-current="true"] td:first-child, & tbody tr:hover td:first-child { background-size: 100% 100%; }
 	& .num { text-align: right; }
-	& .none td { height: calc(var(--control-height) * 2); color: var(--color-ink-soft); text-align: center; background: none; }
+	& tbody tr.none td { height: calc(var(--control-height) * 2); color: var(--color-ink-soft); text-align: center; background: none; }
 }
 .sort {
 	display: inline-flex; align-items: center; gap: var(--space-sm); width: 100%; min-height: var(--control-height); padding: 0 var(--space-sm); cursor: pointer;
 	border: 0; background: transparent; color: inherit; font: inherit; transition: var(--quick); transition-property: color, box-shadow;
-	&::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; opacity: 0; }
+	&::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; opacity: 0; transition: var(--quick); transition-property: opacity, rotate; }
 	&:hover { color: var(--color-ink); box-shadow: inset 0 -2px var(--color-edge); }
 	&:hover::after { opacity: 0.5; }
 }
@@ -438,17 +445,19 @@ th[aria-sort="ascending"] .sort::after { rotate: 225deg; }
 
 .tip { position: relative; display: inline-flex; }
 .tip-tag {
-	position: absolute; z-index: 5; bottom: calc(100% + var(--space-lg)); left: 50%; translate: -50% 0; width: max-content; max-width: 14rem;
+	position: absolute; z-index: 5; bottom: calc(100% + var(--space-lg)); --shift: 0px; left: calc(50% + var(--shift)); translate: -50% 0; width: max-content; max-width: 14rem;
+	--pin: calc(50% - var(--shift));
 	padding: var(--space-sm) var(--space-md) var(--space-lg); border: var(--wire); border-radius: var(--radius-card);
 	background:
-		radial-gradient(circle at 50% calc(100% - 10px), var(--color-ground) 0 2.5px, var(--metal-mid) 3px 5px, transparent 5.5px),
+		radial-gradient(circle at var(--pin) calc(100% - 10px), var(--color-ground) 0 2.5px, var(--metal-mid) 3px 5px, transparent 5.5px),
 		var(--color-surface);
 	color: var(--color-ink); box-shadow: var(--turned), var(--shadow-floating); font-size: var(--text-small); text-align: center; pointer-events: none;
-	transform-origin: 50% calc(100% + var(--space-lg)); opacity: 0; visibility: hidden;
-	transition: var(--quick); transition-property: opacity, visibility;
-	&::after { content: ""; position: absolute; top: calc(100% - 10px); left: 50%; width: 1px; height: calc(var(--space-lg) + 10px); background: var(--rim); }
+	/* Scaled to nothing, it never widens the page. */
+	transform-origin: var(--pin) calc(100% + var(--space-lg)); opacity: 0; visibility: hidden; scale: 0;
+	transition: opacity var(--quick), visibility var(--duration-quick), scale 0s var(--duration-quick);
+	&::after { content: ""; position: absolute; top: calc(100% - 10px); left: var(--pin); width: 1px; height: calc(var(--space-lg) + 10px); background: var(--rim); }
 }
-.tip:hover .tip-tag, .tip:has(:focus-visible) .tip-tag { opacity: 1; visibility: visible; animation: swing var(--slow); }
+.tip:hover .tip-tag, .tip:has(:focus-visible) .tip-tag { opacity: 1; visibility: visible; scale: 1; transition-delay: 0s; animation: swing var(--slow); }
 .tip[data-dismissed] .tip-tag { opacity: 0; visibility: hidden; }
 @keyframes swing { from { rotate: -10deg; } 55% { rotate: 4deg; } to { rotate: 0deg; } }
 
@@ -606,9 +615,9 @@ textarea.input {
 .checkbox {
 	appearance: none; width: 28px; height: 28px; margin: 0; cursor: pointer;
 	border: var(--wire); border-radius: calc(var(--radius-card) / 2); box-shadow: var(--milled);
-	background: radial-gradient(circle, var(--color-ground) 0 4px, var(--rim) 5px 6px, transparent 7px), var(--color-sunken);
-	transition: var(--quick); transition-property: scale, border-color, box-shadow;
-	&:hover { border-color: var(--color-ink); background: radial-gradient(circle, var(--halo) 0 6px, transparent 9px), var(--color-sunken); }
+	background: radial-gradient(circle, color-mix(in oklab, var(--halo) var(--lit), var(--color-ground)) 0 4px, color-mix(in oklab, var(--halo) var(--lit), var(--rim)) 5px 6px, transparent 7px), var(--color-sunken);
+	transition: var(--quick); transition-property: scale, border-color, box-shadow, --lit;
+	&:hover { border-color: var(--color-ink); --lit: 100%; }
 	&:active { scale: 0.9; border-color: var(--color-accent-text); }
 	&:checked {
 		border-color: var(--rim); box-shadow: var(--milled), 0 0 calc(var(--level) * 14px) var(--halo);

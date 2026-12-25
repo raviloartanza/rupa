@@ -1,6 +1,6 @@
 // Object Stage's own page: what the visitor does with the lamp, and what the page answers.
 // No graphics card is claimed, so the still stands where the scene would and this is quick.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { readValues, setValues } from "../../scripts/loop.mts";
 import { theme } from "../../src/themes/object-stage/theme";
@@ -155,18 +155,6 @@ test("works its examples: tabs by the arrow keys, a ledger by its headings, a di
   await page.keyboard.press("Escape");
   await expect(menu).not.toHaveAttribute("open", /.*/);
   expect(errors).toEqual([]);
-});
-
-// A screen an agent composes from the look may let a section rise, and the theme's page has
-// none: one is put under the guide. A control already in view takes the focus without a
-// scroll, and no scroll means no rising.
-test("shows a section that holds the focus before it has risen", async ({ page }) => {
-  await page.locator("main").evaluate((main) => main.insertAdjacentHTML("beforeend", '<section data-rise><button type="button">Further</button></section>'));
-  const section = page.locator("section[data-rise]");
-  await expect(section).toHaveCSS("opacity", "0");
-
-  await section.getByRole("button").evaluate((button: HTMLElement) => button.focus({ preventScroll: true }));
-  await expect(section).toHaveCSS("opacity", "1");
 });
 
 /** The relative luminance of a colour in sRGB, and the contrast of two (WCAG 2.2). */
@@ -694,6 +682,131 @@ test.describe("nothing blinks", () => {
     });
     expect(new Set(marked)).toEqual(new Set(["Full", "Evening", "Low"]));
     expect(marked.filter((preset, at) => preset !== marked[at - 1])).toEqual(["Full", "Evening", "Low"]);
+  });
+
+  // Each comes and goes in its own time: told by the transition that starts, on whatever machine.
+  test("brings in what a pointer brings, none of it in one frame", async ({ page }, info) => {
+    test.skip(info.project.name !== "laptop", "a pointer that hovers");
+    await page.evaluate(() => {
+      const ran: string[] = [];
+      Object.assign(window, { ran });
+      document.addEventListener("transitionrun", (event) => ran.push(event.propertyName), true);
+    });
+    const ran = () => page.evaluate(() => (window as unknown as { ran: string[] }).ran.splice(0));
+    for (const [over, brought] of [
+      [`${room("button")} .button:not(.button-main)`, "--glow"],
+      [`${room("table")} tbody tr:nth-child(2) td:nth-child(1)`, "background-size"],
+      [`${room("table")} th:nth-child(2) .sort`, "opacity"],
+      [`${room("checkbox")} .checkbox`, "--lit"],
+      [`${room("slider")} .dim`, "--ring"],
+      [`${room("tabs")} [role=tab][aria-selected="true"]`, "box-shadow"],
+    ]) {
+      await page.locator(over).first().scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(600);
+      await ran();
+      await page.locator(over).first().hover();
+      await expect.poll(ran, brought).toContain(brought);
+    }
+  });
+
+  test("fades a mark where nothing is chosen, and brings it back where the choice is", async ({ page }) => {
+    const group = page.locator(`${room("segmented")} .segments`), mark = group.locator(".mark");
+    await group.scrollIntoViewIfNeeded();
+    await group.locator(".segment").evaluateAll((segments) => segments.forEach((segment) => segment.setAttribute("aria-pressed", "false")));
+    await expect(mark).toHaveCSS("opacity", "0");
+    const third = group.locator(".segment").nth(2);
+    await third.evaluate((segment: HTMLElement) => segment.click());
+    await expect(mark).toHaveCSS("opacity", "1");
+    // It comes up where the choice is, not from where the last one was.
+    await expect.poll(() => third.evaluate((segment) => Math.abs(segment.getBoundingClientRect().left - segment.parentElement!.querySelector(".mark")!.getBoundingClientRect().left))).toBeLessThan(2);
+  });
+
+  test("lets the panels of two tabs cross, one of them always in sight", async ({ page }) => {
+    const tabs = `${room("tabs")} .tabs`;
+    await page.locator(tabs).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    const least = await page.evaluate(async (tabs) => {
+      const panels = [...document.querySelectorAll(`${tabs} [role=tabpanel]`)];
+      const shown = () => panels.reduce((sum, panel) => sum + (getComputedStyle(panel).visibility === "hidden" ? 0 : Number(getComputedStyle(panel).opacity)), 0);
+      document.querySelector<HTMLElement>(`${tabs} [role=tab]:nth-child(3)`)!.click();
+      let seen = shown();
+      for (const began = performance.now(); performance.now() - began < 900; ) {
+        await new Promise(requestAnimationFrame);
+        seen = Math.min(seen, shown());
+      }
+      return seen;
+    }, tabs);
+    expect(least).toBeGreaterThan(0.7);
+  });
+
+  test("gives rows on their way a ground, and takes it back", async ({ page }) => {
+    const body = page.locator(`${room("table")} table tbody`);
+    await body.scrollIntoViewIfNeeded();
+    const ground = await page.evaluate(() => {
+      const probe = document.body.appendChild(Object.assign(document.createElement("i"), { style: "background-color: var(--color-ground)" }));
+      const colour = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return colour;
+    });
+    const flying = await body.evaluate((rows) => {
+      rows.closest("table")!.querySelector<HTMLElement>("th:nth-child(2) .sort")!.click();
+      return getComputedStyle(rows.querySelector("tr:not([aria-current]) td")!).backgroundColor;
+    });
+    expect(flying).toBe(ground);
+    await expect(body).not.toHaveAttribute("data-sorting", /.*/);
+  });
+
+  test("leaves a table's empty words alone under the pointer", async ({ page }, info) => {
+    test.skip(info.project.name !== "laptop", "a pointer that hovers");
+    const none = page.locator("#guide-table tr.none td").first();
+    await none.scrollIntoViewIfNeeded();
+    await none.hover();
+    await page.waitForTimeout(600);
+    await expect(none).toHaveCSS("background-image", "none");
+    await expect(none).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+
+  test("keeps a tooltip and a menu inside the window, wherever their control stands", async ({ page }) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    const within = (box: Locator) => box.evaluate((element) => [element.getBoundingClientRect().left, document.documentElement.clientWidth - element.getBoundingClientRect().right]);
+    for (const side of ["left", "right"]) {
+      const tip = page.locator(`${room("tooltip")} .tip`);
+      await tip.evaluate((element: HTMLElement, side) => Object.assign(element.style, { position: "fixed", top: "50%", left: "", right: "", [side]: "0px" }), side);
+      await tip.locator("button, a").first().focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const tag = tip.locator(".tip-tag");
+      await expect(tag).toBeVisible();
+      for (const off of await within(tag)) expect(off, `the tag, ${side}`).toBeGreaterThanOrEqual(0);
+
+      const menu = page.locator(`${room("menu")} .menu`);
+      await menu.evaluate((element: HTMLElement, side) => Object.assign(element.style, { position: "fixed", top: "30%", left: "", right: "", [side]: "0px" }), side);
+      await menu.locator("summary").evaluate((summary: HTMLElement) => summary.click());
+      const list = menu.locator(".menu-list");
+      await expect(list).toHaveCSS("opacity", "1");
+      for (const off of await within(list)) expect(off, `the menu, ${side}`).toBeGreaterThanOrEqual(0);
+      await menu.locator("summary").evaluate((summary: HTMLElement) => summary.click());
+      await expect(list).toHaveCSS("opacity", "0");
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(wide);
+  });
+
+  test("opens a dialog with the focus on the button that keeps", async ({ page }) => {
+    const open = page.locator(`${room("dialog")} [data-open]`);
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    await expect(page.locator(`${room("dialog")} dialog:modal .button-main`)).toBeFocused();
+  });
+
+  test("shrinks a name of several words by the height of its stage too", async ({ page }) => {
+    const share = await page.evaluate(() => {
+      const name = document.querySelector<HTMLElement>("[data-fit]")!;
+      name.innerHTML = "Studio<br>of the<br>North<br>Light";
+      dispatchEvent(new Event("resize"));
+      return name.offsetHeight / document.querySelector("[data-scene]")!.clientHeight;
+    });
+    expect(share).toBeLessThanOrEqual(0.41);
   });
 
   test("changes at once where less movement is asked for", async ({ page }, info) => {

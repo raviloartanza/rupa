@@ -47,12 +47,12 @@ function painted(width, height, draw, data) {
 	const canvas = Object.assign(document.createElement("canvas"), { width, height }); draw(canvas.getContext("2d", { willReadFrequently: true }));
 	return tiled(new THREE.CanvasTexture(canvas), data);
 }
-function travertine(material) {
+// Travertine: shade (halved, to fit a picture) and gloss.
+function travertine() {
 	const at = positionLocal, grain = mx_noise_float(at.mul(48));
 	const depth = at.y.add(mx_noise_float(at.mul(2.8)).mul(0.03)).add(grain.mul(0.004));
 	const layers = (fine) => mx_noise_float(vec3(depth.mul(fine), at.xz.mul(2)));
 	const band = layers(28), vein = layers(95), seam = vein.abs().smoothstep(0, 0.16).oneMinus();
-	// Pits along the layers, here and there a long one.
 	const hole = (scale, size, long) => {
 		const place = vec3(at.x, depth.mul(long), at.z).mul(scale), near = mx_worley_noise_float(place), soft = near.fwidth().max(0.07);
 		const some = mx_noise_float(place.mul(0.45)).smoothstep(0.05, 0.4);
@@ -61,8 +61,30 @@ function travertine(material) {
 	const pit = hole(30, 0.3, 1.4).mul(band.smoothstep(-0.2, 0.3)).max(hole(11, 0.27, 2.8));
 	const tone = band.mul(0.4).add(vein.mul(0.2)).add(grain.mul(0.09)).sub(seam.mul(0.09)).add(1);
 	const warm = vein.sub(band).smoothstep(-0.3, 0.4).mix(vec3(1), vec3(1, 0.88, 0.73));
-	material.colorNode = materialColor.mul(tone).mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26)));
-	material.roughnessNode = pit.mix(0.46, 0.95);
+	return vec4(tone.mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26))).mul(0.5), pit.mix(0.46, 0.95));
+}
+// Worked out once: in every frame it makes a phone stutter.
+async function hewn(renderer, { geometry }, material, lite) {
+	const { points } = geometry.parameters, laid = geometry.attributes.uv, height = lite ? 768 : 1536;
+	// Rows by length along the profile; none underneath.
+	let along = 0;
+	const far = points.map((point, i) => (along += i > 1 ? point.distanceTo(points[i - 1]) : 0));
+	for (let i = 0; i < laid.count; i++) laid.setY(i, far[i % points.length] / along);
+	const picture = new THREE.RenderTarget(4096, height, { depthBuffer: false, anisotropy: 8, generateMipmaps: true, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter });
+	const maker = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, depthTest: false, blending: THREE.NoBlending });
+	maker.vertexNode = vec4(uv().mul(vec2(2, -2)).add(vec2(-1, 1)), 0, 1); maker.fragmentNode = travertine();
+	const mould = new THREE.Mesh(geometry, maker), camera = new THREE.OrthographicCamera();
+	mould.frustumCulled = false;
+	await renderer.compileAsync(mould, camera);
+	picture.scissorTest = true; renderer.autoClear = false;
+	for (let x = 0; x < 4096; x += 1024) {
+		picture.scissor.set(x, 0, 1024, height); renderer.setRenderTarget(picture); renderer.render(mould, camera);
+		await nextFrame();
+	}
+	renderer.setRenderTarget(null); renderer.autoClear = true; maker.dispose();
+	const kept = texture(picture.texture);
+	material.colorNode = materialColor.mul(kept.rgb.mul(2)); material.roughnessNode = kept.a;
+	return picture;
 }
 // Rounded ridges, gone where too fine to hold still.
 function knurl(material) {
@@ -77,7 +99,6 @@ function brushed(material) {
 	const at = positionLocal, across = at.x.mul(700), grain = mx_noise_float(vec2(across, at.z.mul(12))).mul(across.fwidth().smoothstep(0.6, 1.6).oneMinus()).mul(0.06);
 	material.normalNode = transformNormalToView(normalLocal.add(vec3(at.x.mul(5).add(grain), 0, at.z.mul(5)))).normalize();
 }
-// Falloff, rings, the holder's shadow.
 function enamelled(material, glow) {
 	const from = positionLocal.sub(vec3(0, BULB[1], 0)), far = from.length(), out = positionLocal.xz.length();
 	const rings = out.mul(130).sin().mul(out.mul(29).sin().add(1)).mul(0.012).add(1);
@@ -85,7 +106,6 @@ function enamelled(material, glow) {
 	const lit = glow.mul(far.div(0.73).pow(-3.5).add(0.05)).mul(holder).mul(rings);
 	material.emissiveNode = lit; material.mrtNode = mrt({ emissive: lit.mul(0.35) });
 }
-// What metal and glass mirror: the room.
 function surroundings(map, light, bench) {
 	const { data, width, height } = map.image;
 	for (let i = 0; i < width * height; i++) {
@@ -128,7 +148,7 @@ export function stage(textures, { lite = false } = {}) {
 		glass: standard({ roughness: 0.03, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, ...over }),
 		wire: standard({ roughness: 1 }),
 	};
-	travertine(materials.stone); brushed(materials.face);
+	brushed(materials.face);
 	// Soft for free: each bias step reads a half-size copy.
 	const far = positionWorld.z.negate().smoothstep(0.3, 3), soft = (map, by) => texture(map).bias(by);
 	materials.bench.colorNode = saturation(soft(wood, far.mul(3)).rgb.mul(materialColor), 0.66);
@@ -165,7 +185,7 @@ export function stage(textures, { lite = false } = {}) {
 	Object.assign(parts, { socket: group(head), bulb: group(head) });
 	const up = (x, y, z) => [x - JOINT[0], y - JOINT[1], z - JOINT[2]];
 	const on = (part, object, position) => put(object, position, undefined, parts[part]);
-	on("foot", lathe([[0, 0], [0.83, 0], [0.86, 0.03], [0.86, 0.3], [0.845, 0.33], [0.8, 0.345], [0, 0.345]], materials.stone));
+	const stone = on("foot", lathe([[0, 0], [0.83, 0], [0.86, 0.03], [0.86, 0.3], [0.845, 0.33], [0.8, 0.345], [0, 0.345]], materials.stone));
 	on("weight", lathe([[0, 0.04], [0.62, 0.04], [0.62, 0.2], [0, 0.2]], materials.steel));
 	on("collar", lathe([[0.36, 0.345], [0.36, 0.375], [0.33, 0.39], [0.16, 0.42], [0.1, 0.5], [0.095, 0.62], [0.06, 0.63]], trim));
 	const dial = group(parts.dial, [0, 0.175, 0.93]), knob = [[0, -0.065], [0.155, -0.065], [0.165, -0.055], [0.165, 0.055], [0.155, 0.065], [0, 0.065]];
@@ -212,7 +232,7 @@ export function stage(textures, { lite = false } = {}) {
 		put(new THREE.Sprite(halo), up(...BULB), undefined, head).scale.setScalar(1.3);
 	}
 	lamp.traverse((node) => node.layers.enable(GLOW));
-	return { scene, camera, materials, glow, lamp, head, parts, shades, dial, spot, inner, ambient, environment };
+	return { scene, camera, materials, glow, lamp, head, parts, shades, stone, dial, spot, inner, ambient, environment };
 }
 
 export function light(set) {
@@ -288,18 +308,19 @@ export async function mount(container, tokens, options = {}) {
 		({ level: Number(level) / 100, shade: shade in SHADES ? shade : "dome", finish: FINISHES[finish] ?? FINISHES.brushed, turn: Number(turn) });
 	const first = wanted();
 	const now = { ...first, at: scrolled(), dome: 0, globe: 0, cone: 0, x: 0, y: 0, [first.shade]: 1 };
-	const aim = { x: 0, y: 0, drag: 0 };
-
+	const aim = { x: 0, y: 0, drag: 0 }, led = {};
 	const draw = (seconds, shown = true) => {
 		const step = clamp(seconds - time, 0, 0.1), still = calm(), goal = wanted(); time = seconds;
 		const ease = (from, to, tau) => (still || Math.abs(to - from) < 2e-4 ? to : from + (to - from) * (1 - Math.exp(-step / tau)));
-		now.level = ease(now.level, goal.level, 0.19); now.at = ease(now.at, scrolled(), 0.24);
-		now.turn = ease(now.turn, goal.turn + aim.drag, 0.2); now.finish = now.finish.map((value, i) => ease(value, goal.finish[i], 0.25));
-		for (const name of Object.keys(SHADES)) now[name] = ease(now[name], Number(name === goal.shade), 0.16);
+		// Two easings in a row: from rest to rest.
+		const glide = (key, from, to) => ease(from, (led[key] = ease(led[key] ?? from, to, 0.15)), 0.15);
+		now.level = ease(now.level, goal.level, 0.1); now.at = ease(now.at, scrolled(), 0.24);
+		now.turn = glide("turn", now.turn, goal.turn); now.finish = now.finish.map((value, i) => glide(i, value, goal.finish[i]));
+		for (const name of Object.keys(SHADES)) now[name] = glide(name, now[name], Number(name === goal.shade));
 		now.x = ease(now.x, still ? 0 : aim.x, 0.18); now.y = ease(now.y, still ? 0 : aim.y, 0.18);
 		const round = still ? 0 : (seconds / LOOP) * Math.PI * 2, at = clamp(now.at, 0, STATIONS.length - 1);
 
-		lamp.rotation.y = HOME + now.turn * (1 - fade(0, 0.75, at) * (1 - fade(3.25, 4, at)));
+		lamp.rotation.y = HOME + (now.turn + aim.drag) * (1 - fade(0, 0.75, at) * (1 - fade(3.25, 4, at)));
 		const apart = fade(2.3, 2.95, at) * (1 - fade(3.2, 3.85, at));
 		for (const [part, by] of Object.entries(PULLED)) parts[part].position.y = apart * by;
 		parts.dial.position.z = apart * 0.85;
@@ -367,6 +388,7 @@ export async function mount(container, tokens, options = {}) {
 
 	renderer.domElement.ariaHidden = "true"; size();
 	for (const map of textures) { renderer.initTexture(map); await nextFrame(); }
+	const stone = await hewn(renderer, set.stone, materials.stone, lite);
 	// Only what is seen compiles ahead: place the camera first.
 	draw(time, false); for (const shape of Object.values(shades)) { shape.visible = true; shape.scale.setScalar(1); }
 	await film.compile();
@@ -401,7 +423,7 @@ export async function mount(container, tokens, options = {}) {
 				for (const map of ["map", "bumpMap"]) node.material?.[map]?.dispose();
 				node.geometry?.dispose(); node.material?.dispose();
 			});
-			[...textures, set.environment, spot, film, renderer].forEach((each) => each.dispose());
+			[...textures, stone, set.environment, spot, film, renderer].forEach((each) => each.dispose());
 			renderer.domElement.remove();
 		},
 	};
