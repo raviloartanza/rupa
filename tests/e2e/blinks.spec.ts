@@ -484,12 +484,19 @@ test.describe("a new look", () => {
   test("the page holds its place as the typeface changes, where the browser holds none itself", async ({ page }) => {
     const frame = await open(page);
     const top = () => frame.evaluate(() => Math.round((window as unknown as { read: Element }).read.getBoundingClientRect().top));
-    await frame.evaluate(() => {
+    await frame.evaluate(async () => {
       document.documentElement.style.overflowAnchor = "none";
       const guide = document.getElementById("guide")!;
       window.scrollTo({ top: window.scrollY + guide.getBoundingClientRect().top + guide.offsetHeight * 0.7, behavior: "instant" });
+      // What comes into sight takes its true height, which moves the rest: waited out first.
+      for (let height = 0, same = 0; same < 10; same = document.documentElement.scrollHeight === height ? same + 1 : 0) {
+        height = document.documentElement.scrollHeight;
+        await new Promise(requestAnimationFrame);
+      }
       const texts = [...guide.querySelectorAll("h2, h3, p, li")];
-      (window as unknown as { read: Element }).read = texts.find((text) => text.getBoundingClientRect().top >= 0)!;
+      // A text that moves with the page: one that sticks would keep its place whatever happened.
+      const moves = (element: Element | null): boolean => !element || (!/fixed|sticky/.test(getComputedStyle(element).position) && moves(element.parentElement));
+      (window as unknown as { read: Element }).read = texts.find((text) => text.getBoundingClientRect().top >= 0 && moves(text))!;
     });
     const was = await top();
     await type(page, /^Journal/);
