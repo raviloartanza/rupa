@@ -228,6 +228,60 @@ test.describe("what changes gives way", () => {
     expect((await list.boundingBox())!.y).toBe(was);
   });
 
+  test("filtering far down the grid takes the reader up to what is left, not there at once", async ({ page }) => {
+    // Idle, so that what moves the panels has been fetched.
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await openBar(page);
+    const box = page.getByRole("searchbox", { name: "Search themes" });
+    await box.click();
+    const from = await page.evaluate(() => scrollY);
+    expect(from).toBeGreaterThan(600);
+    const read = await page.evaluateHandle(() => {
+      const seen: number[] = [];
+      const look = () => {
+        seen.push(scrollY);
+        requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    await box.fill("zzzz");
+    await expect.poll(() => page.evaluate(() => scrollY), SLOW).toBe(0);
+    // On the way it was read at places between: the page was not put at its top in one frame.
+    const between = (await read.jsonValue()).filter((y) => y > from * 0.1 && y < from * 0.9);
+    expect(between.length).toBeGreaterThan(2);
+  });
+
+  test("the reader's own scroll takes over the way up", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await openBar(page);
+    const box = page.getByRole("searchbox", { name: "Search themes" });
+    await box.click();
+    // Watched from within the page: the way up is shorter than a round trip on a busy machine.
+    const way = await page.evaluateHandle(() => {
+      const from = scrollY;
+      const read = { from, at: -1, later: -1 };
+      const look = () => {
+        if (scrollY > from * 0.9) return void requestAnimationFrame(look);
+        dispatchEvent(new WheelEvent("wheel"));
+        read.at = scrollY;
+        setTimeout(() => (read.later = scrollY), 1500);
+      };
+      look();
+      return read;
+    });
+    await box.fill("zzzz");
+    await expect.poll(async () => (await way.jsonValue()).later, SLOW).toBeGreaterThanOrEqual(0);
+    const { at, later } = await way.jsonValue();
+    expect(at).toBeGreaterThan(0);
+    expect(later).toBe(at);
+    // The room held under the list goes once the reader is above it.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.locator(".themes")).toHaveCSS("margin-bottom", "0px");
+  });
+
   test("the words of the copy button cross over to the next", async ({ page }) => {
     await page.goto("/themes/fixture");
     await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });

@@ -100,7 +100,7 @@ function useGathering(list: RefObject<HTMLUListElement | null>, found: ReadonlyS
     const items = [...(list.current?.querySelectorAll<HTMLLIElement>("li") ?? [])];
     const changing = items.filter((item) => item.hasAttribute("data-out") === found.has(item.dataset.theme!));
     if (!changing.length) return;
-    const after = seen ? motion.current?.gathering(items) : undefined;
+    const after = seen ? motion.current?.gathering(items, list.current!) : undefined;
     for (const item of changing) item.toggleAttribute("data-out", !found.has(item.dataset.theme!));
     after?.();
   }, [list, found, seen]);
