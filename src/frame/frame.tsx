@@ -28,12 +28,15 @@ declare global {
 
 /** As long as a typeface is waited for; after that the theme is shown in what there is. */
 const FACES_WAIT = 8000;
+/** The printable letters of ASCII, which any page here has: they need no looking for. */
+const PLAIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
 
 /** Resolves once the typefaces these tokens name can be drawn, at the weights they are used. */
 function fetched(tokens: Tokens) {
   // Each letter once: the page's data holds far more text than it shows, and matching all of
   // it to the faces' ranges held a phone's thread.
-  const text = [...new Set(document.body.textContent)].join("");
+  const others = document.body.textContent?.replace(/[ -~\s]/g, "");
+  const text = PLAIN + [...new Set(others)].join("");
   const faces = [
     ["display", "weight-display"],
     ["display", "weight-heading"],
