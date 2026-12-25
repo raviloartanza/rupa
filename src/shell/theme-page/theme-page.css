@@ -99,6 +99,10 @@
 .note {
   view-transition-name: theme-note;
 }
+/* Back to the grid the page goes as one picture, under the grid that comes (shell.css). */
+:root[data-crossing="out"] :is(.stage, .dock, .note) {
+  view-transition-name: none;
+}
 ::view-transition-group(theme-stage) {
   animation-duration: var(--transition-duration-breathe);
   animation-timing-function: var(--ease-settle);

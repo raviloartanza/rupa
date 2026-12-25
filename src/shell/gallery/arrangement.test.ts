@@ -11,12 +11,13 @@ function run({
   renderer = "ANGLE (NVIDIA GeForce)" as string | null,
   trusted = false,
   refused = false,
+  search = "",
 }) {
   const root = { dataset: {} as Record<string, string> };
   const window_ = { __rupaGraphicsCard: trusted };
   const names = ["location", "localStorage", "matchMedia", "navigator", "document", "window"];
   const values = [
-    { pathname: path },
+    { pathname: path, search },
     {
       getItem: (key: string) => {
         if (refused) throw new Error("refused");
@@ -71,6 +72,12 @@ describe("the script that says a canvas is coming", () => {
 
   it("goes by the choice where the canvas was chosen under reduced motion", () => {
     expect(run({ reduced: true, stored: { "rupa.arrangement": "canvas" } }).canvas).toBe("coming");
+  });
+
+  it("says that the address asks for some themes, whatever draws the gallery", () => {
+    for (const search of ["?q=quire", "?kind=finance", "?a=1&mood=calm", "?tone=dark"]) expect(run({ search, renderer: null }).asked).toBe("");
+    for (const search of ["", "?q=", "?measure", "?equal=1"]) expect(run({ search }).asked).toBeUndefined();
+    expect(run({ search: "?q=quire", path: "/themes/a" }).asked).toBeUndefined();
   });
 
   it("does nothing, rather than fail, where storage is refused", () => {

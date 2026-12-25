@@ -437,18 +437,52 @@ test.describe("into a theme and out of it", () => {
     await expect.poll(() => page.locator(".theme-page").evaluate((element) => Number(getComputedStyle(element).opacity)), SLOW).toBeLessThan(0.9);
   });
 
-  test("a panel of the grid grows into the theme, and the theme gives way to the grid", async ({ page }) => {
+  test("a panel of the grid grows into the theme, and the grid comes back over the theme", async ({ page }) => {
     const crossing = () => page.evaluate(() => document.getAnimations().map((one) => (one.effect as KeyframeEffect).pseudoElement ?? "").filter((name) => name.startsWith("::view-transition-group")));
+    /** How strong the page that is left stands, at a part of the way through the crossing. */
+    const left = (part: number) =>
+      page.evaluate((part) => {
+        for (const one of document.getAnimations()) {
+          one.pause();
+          one.currentTime = Number(one.effect!.getComputedTiming().duration) * part;
+        }
+        return Number(getComputedStyle(document.documentElement, "::view-transition-old(root)").opacity);
+      }, part);
     await page.goto("/?q=northlight");
+    // Pressed where it will stand: the served grid is narrowed to what the address asks first.
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
     await slow(page);
     // The slowed movements of the page's own arrival would never let it count as still.
     await page.locator('a[data-slug="sample-aurora"]').click({ force: true });
     await expect.poll(crossing, SLOW).toContain("::view-transition-group(theme-stage)");
+    // The grid stands whole under the panel that grows over it: no bare ground around it.
+    for (const part of [0.25, 0.5]) expect(await left(part)).toBe(1);
     await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
     await expect(page).toHaveURL(/\/themes\/sample-aurora$/);
     await page.getByRole("link", { name: "Back to the gallery" }).click();
     await expect(page).toHaveURL(/\/\?q=northlight$/);
     await expect.poll(crossing, SLOW).toContain("::view-transition-group(root)");
+    // The grid comes over the theme, which stays whole under it: one page, no parts of its own.
+    expect(await crossing()).not.toContain("::view-transition-group(theme-stage)");
+    for (const part of [0.25, 0.5]) expect(await left(part)).toBe(1);
+  });
+
+  // The served page holds every theme: narrowed only once the script runs, it would move
+  // what a visitor is about to press.
+  test("an address that asks for some themes shows no grid before it has narrowed it", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/?q=northlight", { waitUntil: "commit" });
+    const themes = page.locator(".themes");
+    await expect(themes.locator("li").first()).toBeAttached();
+    expect(await themes.evaluate((element) => getComputedStyle(element).opacity)).toBe("0");
+    release();
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
+    await expect(themes).toHaveCSS("opacity", "1");
   });
 });
 
@@ -675,6 +709,32 @@ test.describe("canvas and grid", () => {
     await held.evaluate(({ out }) => out.forEach((one) => one.finish()));
     await expect.poll(off, SLOW).toBeGreaterThan(20);
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
+  });
+
+  // A flight of more than a second: a press in the middle of it is obeyed from where the
+  // panels are, without waiting for them to land.
+  test("takes a press while the panels fly to the grid, and turns them back", async ({ page }) => {
+    await openCanvas(page);
+    await openBar(page);
+    await patient(page);
+    // No frame from here, so the panels hang where they set out until the press is taken.
+    const release = await page.evaluateHandle(() => {
+      const real = window.requestAnimationFrame.bind(window);
+      const held: FrameRequestCallback[] = [];
+      window.requestAnimationFrame = (frame) => held.push(frame);
+      return () => {
+        window.requestAnimationFrame = real;
+        held.splice(0).forEach((frame) => real(frame));
+      };
+    });
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "to-grid");
+    await openBar(page);
+    await choose(page, "Canvas");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "to-canvas");
+    await release.evaluate((go) => go());
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
+    await expect.poll(async () => (await report(page)).moving, SLOW).toBe(false);
   });
 
   test("the grid stays until the canvas under it has been drawn", async ({ page }) => {

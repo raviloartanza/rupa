@@ -348,9 +348,9 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
   }
 }
 
-/* Where the canvas is coming, the served grid waits out of sight; it comes back by itself
-   if the canvas never does. */
-html[data-canvas="coming"] .gallery[data-view="served"] .themes,
+/* Where the canvas is coming, or the address asks for some themes, the served grid waits out
+   of sight; it comes back by itself if the script or the canvas never does. */
+html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .themes,
 .gallery[data-view="coming"] .themes {
   opacity: 0;
   pointer-events: none;
@@ -589,9 +589,10 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  /* It comes once the capsule has drawn most of the way in. */
+  /* It comes as the capsule starts to draw in, onto a capsule already emptied: one that
+     waited for the capsule to arrive left it blank meanwhile. */
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle) calc(var(--transition-duration-press) + var(--transition-duration-breathe) * 0.3),
+    opacity var(--transition-duration-small) var(--ease-settle) var(--transition-duration-press),
     visibility 0s;
 }
 .navbar[data-open="true"] .nav-small {
@@ -629,7 +630,7 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
 }
 /* The contents come as there is room for them, a moment apart, and leave at once. */
 .nav-full > * {
-  --after: calc(var(--transition-duration-breathe) * 0.2 + var(--i, 0) * var(--transition-duration-small) / 12);
+  --after: calc(var(--transition-duration-breathe) * 0.15 + var(--i, 0) * var(--transition-duration-small) / 12);
   transition:
     opacity var(--transition-duration-small) var(--ease-settle) var(--after),
     transform var(--transition-duration-small) var(--ease-settle) var(--after);

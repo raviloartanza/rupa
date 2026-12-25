@@ -144,28 +144,43 @@
   animation-duration: var(--transition-duration-light);
   animation-timing-function: var(--ease-settle);
 }
-/* Between the gallery and a theme's page (theme-page/handoff.ts). */
+/* Between the gallery and a theme's page (theme-page/handoff.ts). The page that is left
+   stays whole under what comes over it: no frame shows a bare ground, and no words are read
+   through others for longer than a glance. Into a theme, the panel grows over the grid. */
 :root[data-crossing="into"]::view-transition-group(theme-stage) {
   animation-duration: var(--transition-duration-fly);
   animation-timing-function: var(--ease-travel);
 }
-/* The panel's still gives way to the theme while the box has hardly grown. The still is cut
-   to the box; the theme is shown whole in it, at the scale the still has, where the window
-   is of another shape than the panel. */
+/* The theme comes over the panel's still while the box has hardly grown. The still is cut to
+   the box and stays under it; the theme is shown whole, at the scale the still has, where the
+   window is of another shape than the panel. */
 :root[data-crossing="into"]::view-transition-old(theme-stage),
 :root[data-crossing="into"]::view-transition-new(theme-stage) {
   width: 100%;
-  animation-duration: var(--transition-duration-small);
 }
 :root[data-crossing="into"]::view-transition-old(theme-stage) {
   overflow: clip;
+  animation: none;
 }
 :root[data-crossing="into"]::view-transition-new(theme-stage) {
   object-fit: contain;
+  animation: crossing-come var(--transition-duration-small) var(--ease-settle) both;
 }
-:root[data-crossing]::view-transition-old(root),
-:root[data-crossing]::view-transition-new(root) {
-  animation-duration: var(--transition-duration-breathe);
+:root[data-crossing]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-crossing="into"]::view-transition-new(root) {
+  animation: none;
+  opacity: 0;
+}
+/* Back from a theme, the grid comes over the theme's page, slow at both ends. */
+:root[data-crossing="out"]::view-transition-new(root) {
+  animation: crossing-come var(--transition-duration-breathe) var(--ease-travel) both;
+}
+@keyframes crossing-come {
+  from {
+    opacity: 0;
+  }
 }
 /* No input waits for it. */
 ::view-transition {
