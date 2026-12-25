@@ -96,7 +96,7 @@ A theme is one page of one invented application of its own kind, made as if that
 
 **No text is ever covered by a scene.** In no theme does an object stand in front of a letter; depth comes from light, shadow, and the camera.
 
-**Nothing blinks,** in a theme as in the shell. Nothing appears, goes, or changes its place from one frame to the next: the mark of a choice travels to the new choice, what opens closes the same way, a list that is sorted slides into its order, and a value runs to the new one. A small movement is quick, a large one a little longer, and none makes the visitor wait. Only where the visitor's system asks for less movement does a change come at once.
+**Nothing blinks,** in a theme as in the shell. Nothing appears, goes, or changes its place from one frame to the next: the mark of a choice travels to the new choice, what opens closes the same way, a list that is sorted slides into its order, and a value runs to the new one. A movement is soft: it starts at once, can be followed by the eye all the way, and comes to rest gently; a large one takes longer than a small one, and none makes the visitor wait for the next press. Only where the visitor's system asks for less movement does a change come at once.
 
 ### The prompt
 

@@ -65,7 +65,7 @@ Black and white are the workspace's two. The other neutrals are drawn from them,
 | `light` | the accent of the theme in front | the same | The tint of mist and floor, the thin line under the navbar's active control, the glow behind "Copy prompt". Never text, never a border that has to be seen |
 
 - Every text pair reaches at least 4.5:1 (lowest: `danger` on `ground` in Light, 5.33:1) and every control border at least 3:1 (lowest: `edge` on `ground` in Light, 3.64:1).
-- `light` changes over 600 ms when another theme comes to the front. Without a theme in front it is `ink` at 0.
+- `light` changes over `light` (Motion) when another theme comes to the front. Without a theme in front it is `ink` at 0.
 - The main action is `ground` on `ink`. There is one per view.
 - Hover moves the lightness of a token by 0.04, active by 0.08; disabled uses `ink-soft` on `raised`.
 - Selection inside a control is a fill of `ink` at 12% and a 1.5 px `ink` border, so it is seen without colour.
@@ -157,17 +157,18 @@ Four gestures, each with one meaning, and nothing moves outside them:
 
 | Duration | Value | For |
 | --- | --- | --- |
-| `press` | 120 ms | The answer to a press or a hover |
-| `small` | 240 ms | A control, a message, a menu |
-| `breathe` | 420 ms | Navbar, dock, sheets, and a menu that covers more than 15% of the window |
-| `light` | 600 ms | Lighting and dimming, the room's colour, the mode |
-| `fly` | 900 ms | Into a theme and out, to a result, between canvas and grid |
+| `press` | 160 ms | The answer to a press or a hover |
+| `small` | 360 ms | A control, a message, a menu |
+| `breathe` | 600 ms | Navbar, dock, sheets, and a menu that covers more than 15% of the window |
+| `light` | 900 ms | Lighting and dimming, the room's colour, the mode |
+| `fly` | 1300 ms | Into a theme and out, to a result, between canvas and grid |
 
 | Curve | Value | For |
 | --- | --- | --- |
-| `settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arriving, breathing |
-| `travel` | `cubic-bezier(0.7, 0, 0.2, 1)` | Flying |
+| `settle` | `cubic-bezier(0.35, 0.3, 0.1, 1)` | Arriving, breathing |
+| `travel` | `cubic-bezier(0.6, 0, 0.25, 1)` | Flying |
 
+- **Soft, not hurried.** The PO: "yang penting smooth, seamless, dan lembut (tidak terlalu cepat)" (what matters is smooth, seamless, and soft, not too fast). A movement starts within 100 ms of the press, is seen all the way, and comes to rest gently. What makes a movement look rushed is its top speed, not its length: no curve covers more than about a third of its way in the first fifth of its time, or runs at more than about three times its average speed.
 - Every movement can be interrupted and goes on from where it is. No input waits for a movement to end.
 - **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one, and a width that would change with it moves or holds. Into a theme and out of it, no frame shows the room, a still, or a bare ground between the preview and the living theme. A new look has no moment in the old type or without colour.
 - In the DOM, transforms, opacity, and clip-path move. A message's width and the height of the navbar's sheet also run, each out of the page's flow, and the colours of the dock's discs run. The rest is drawn by the canvas.
@@ -189,7 +190,7 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | Breathing bar | The capsule swells to show its contents and draws itself in to give the room back | Navbar, dock | `breathe`, `settle`; contents fade in 30 ms apart | It grows into a sheet |
 | Lights of the room | Changing the mode turns the light of the whole room up or down, and shadows and mirror come and go with it | Everywhere | `light` | The same |
 | New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; with a new pair the edge is narrow, so that two typefaces are not read through each other; while the own colour is being dragged the change is direct | The same |
-| Prompt taken | On "Copy prompt" the light of the theme runs once around the button and into it, and the label says what to do next | Dock | 600 ms; the prompt is on the clipboard before it starts | The same |
+| Prompt taken | On "Copy prompt" the light of the theme runs once around the button and into it, and the label says what to do next | Dock | `light`; the prompt is on the clipboard before it starts | The same |
 
 A theme's own scene and motion belong to the theme. What makes a realistic scene look real, technique by technique, stands with the theme's direction in [docs/research/theme-styles.md](docs/research/theme-styles.md), and its settings in the theme's design document.
 
