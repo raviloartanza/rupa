@@ -1,4 +1,4 @@
-// Judges the frame rate by the second, from the time whoever draws gives it.
+// Judges the frame rate second by second, from the time whoever draws gives it.
 
 const WANTED = 45;
 const WINDOW = 1000;
@@ -14,7 +14,7 @@ const FAILS = 2; // failed twice, a step stays
  * @param {{ steps: number, onStep(taken: number): void, onGiveUp?(): void, onRate?(rate: number): void, refresh?: number, grace?: number, gap?: number }} options
  */
 export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, grace = 0, gap = 250 }) {
-  // A screen held to 30 frames a second (power saving) is not a slow device.
+  // A screen held to 30 frames a second (a phone saving power) is not a slow device.
   const floor = Math.min(WANTED, refresh * 0.75);
   const full = Math.min(60, refresh) * 0.95;
   const failed = new Array(steps).fill(0);

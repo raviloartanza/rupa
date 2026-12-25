@@ -1,23 +1,23 @@
 - [ ] Is `DESIGN.md` at the project's root, as given?
 - [ ] Is every name, text, and figure the project's or its owner's, each placeholder named in your reply?
 - [ ] Does everything the project did before, or was asked to do, work?
-- [ ] Does every colour in your rules and scripts come from a property of Tokens, mixed where shaded? A scene's black, white, grey, tints, and data textures are not counted.
+- [ ] Does every colour in your rules and scripts come from a property of Tokens, mixed where shaded? A scene's black, white, grey, tints, and data textures aside.
 - [ ] Do corners, spacing, shadows, and durations too, apart from the stylesheet's own measures?
 - [ ] Are the named typefaces loaded at the weights given, used where Typography says, stand-ins declared?
 - [ ] Is the first screen of each view composed as Layout says?
-- [ ] Does each view rearrange as Layout says at 820 and at 390 pixels wide, with no sideways scroll?
-- [ ] At 320 pixels wide, and at 200% zoom, can every text be read and every control reached, with no sideways scroll?
+- [ ] Does each view rearrange as Layout says at 820 and 390 pixels, with no sideways scroll?
+- [ ] At 320 pixels, and at 200% zoom, is every text readable and every control reachable, with no sideways scroll?
 - [ ] Does text reach a contrast of 4.5:1 (3:1 from 24 pixels, or 19 pixels bold), and what shows a control's edge or state 3:1? Separators, ornament, and disabled controls aside.
-- [ ] Does every control work with the keyboard alone, in the order it is seen, with its focus visible?
+- [ ] Does every control work with the keyboard alone, in visual order, with focus visible?
 - [ ] On touch, is every control at least 44 by 44 pixels? Links in sentences aside; a checkbox or switch counts with its label.
 - [ ] Does each button, field, segment, and tab look different pointed at, focused, pressed, and disabled than at rest, and each link pointed at, focused, and current?
 - [ ] Does a wrong entry in a field say under it what to enter?
-- [ ] Does every view that can be empty say what is missing and what fills it?
-- [ ] Does each dialog close with Escape and give the focus back to what opened it?
-- [ ] Does each movement the project has happen as Motion says?
+- [ ] Does every empty view say what is missing and what fills it?
+- [ ] Does Escape close each dialog and give focus back to its opener?
+- [ ] Does each movement happen as Motion says?
 - [ ] Under reduced motion, does nothing move by itself and everything still work?
-- [ ] Is every unlisted component made by the rule under Components, with no new value?
+- [ ] Is every unlisted component made as Components says, with no new value?
 - [ ] Is nothing added that the document lists under Don't?
 - [ ] Is no library added beyond the project's own and those the document names?
 - [ ] Where there is a scene, does its still show before it and without WebGL, the page working either way?
-- [ ] Where there are files, did each match its SHA-256 before use?
+- [ ] Did each file match its SHA-256 before use?
