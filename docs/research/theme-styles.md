@@ -50,6 +50,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - *Ink Comic and Living Painting* both stand flat pictures in depth. Ink Comic is line on white paper, cut into panels; Living Painting has no line at all, only paint and daylight, in one picture that fills the window.
 - *Quiet Luxury and Living Painting* are both calm and full of daylight. Quiet Luxury is a real room with real materials; Living Painting never pretends to be real, and its brush is seen in everything.
 - *Toy World and Ink Comic* both have ink outlines. Toy World's line is even, around round solids in full colour, and every control stands on a step of ink; Ink Comic's is drawn with a brush, swells and breaks, and nothing in it has a side.
+- *Kinetic Type and Precision Dark* are both without a scene, made of type and lines; the direction of Kinetic Type says what parts them.
 - *Toy World and Color Playground* are both playful solids. Toy World is one outlined place seen from outside; Color Playground is loose shapes on a board.
 
 ## The pilots
@@ -96,12 +97,15 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 ### Kinetic Type
 
 - **Application.** The programme of a festival for type and print: three days, talks and workshops, a seat to book.
-- **The idea.** One word fills the window and is never at rest: its letters widen, narrow, and climb along a visible grid, and the whole programme is set inside it. Choosing a day sets the poster again, letter by letter.
-- **What carries it.** Variable type at the largest size a window takes, moved along its axes of width and weight by the pointer and the scroll; letters that run from one composition to the next within a beat, never a cut; lines of text that run along the edges of the grid. No scene, no picture, no shadow.
-- **Look.** Paper white `oklch(0.97 0.004 100)`, ink `oklch(0.16 0.005 270)`, signal red `oklch(0.62 0.23 28)`. Twelve columns, everything hangs from a line.
-- **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces.
+- **The idea.** One word fills the window and is never at rest. Its line is always full: when one letter takes room, by widening, the others give it, and the edges of the window are never left. The whole programme is set inside it along a visible grid. Choosing a day sets the poster again, letter by letter, in another word, another composition, and another field of colour.
+- **What carries it.** Variable type at the largest size a window takes, moved along its axes of width and weight by the pointer, a finger, and the scroll; letters that travel from one composition to the next, never a cut; lines of text that run along the edges of the grid. No scene, no picture, no shadow. It has to be as rich as a theme with 3D: scale, rhythm, and flat colour from edge to edge do that work.
+- **Look.** Paper white `oklch(0.97 0.004 100)`, ink `oklch(0.16 0.005 270)`, signal red `oklch(0.62 0.23 28)`. Twelve columns, everything hangs from a line. A day may turn the page: ink on paper, paper on red, paper on ink.
+- **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces, each with an axis of its own to move.
 - **Components.** Made of type and lines alone: a button is a word that widens under the pointer, a switch is ON and OFF changing their weights, progress is a number that fills its column. No surface, no shadow, no icon where a word or a figure does it.
-- **Motion.** Linear and exact, on a beat: 120 beats a minute, every movement begins and ends on one.
+- **Motion.** On a beat: 120 beats a minute, and every movement begins and ends on one. What is large takes two beats (a second) and eases at both ends; only a small mark moves inside one. A press is answered at once, and what it sets off lands on the beat. Exact, without a bounce, which belongs to Toy World, and never hurried.
+- **Nearest theme:** Precision Dark, which also has no scene and lives from type and lines. It is dark, small, and dense, its panes lie in depth, and its type keeps still; here one word is as large as the window, flat, in daylight colours, and always moving.
+- **On a weak device** the running lines rest first, then the wave moves fewer letters at a time; the answer to the pointer and the setting of a new day go last. A letter that changes its axes is drawn anew in every frame, so only the letters that move are, each in a box of its own that lays out nothing else.
+- **Without a festival.** The word is whatever the project is about at that moment: a name, a day, a state, or a figure (a warehouse's count is a word too), three to nine characters; the days are the project's main views. The prose says how to choose it, and what an ordinary screen of work does with a word that size.
 
 ## The other 12
 

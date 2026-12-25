@@ -19,7 +19,8 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
 | Icons from the logo | `npm run icons` |
-| Previews and stills, after a change of a theme's look (build first) | `npm run previews -- <slug>` |
+| Previews, after a change of a theme's look (build first) | `npm run previews -- <slug>`, with `desktop` or `mobile` for one view |
+| A theme's page stills, after a change of its world, camera, or default colours (build first) | `npm run stills -- <slug>` |
 | A theme's whole prompt | `npm run --silent prompt -- <slug>` |
 
 `test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. The fixture theme (`tests/fixtures/theme/`), and fifteen samples of it that fill the gallery (`RUPA_SAMPLES=<n>` for fewer, or for more, up to 100), are in a build only with `RUPA_FIXTURE=1`: set it for `npm run dev`, for `npm run build` before `test:e2e` and `test:perf`, and for `npm run previews -- fixture`. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
@@ -31,7 +32,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 - **Values come from tokens.** In a theme's files every value a look can change is a custom property. A bare colour or typeface there is a mistake, and so is a bare radius, spacing, or duration: the prompt lists them by name.
 - **The engine is pure.** `src/engine/` touches no DOM, no React, no clock, and no storage. Token values are made in `resolve()` and nowhere else.
 - **A frame does not know the shell, and a theme does not know another theme.** Neither imports from the other; the shell reaches a frame by message only.
-- **Time comes from the frame's clock.** A theme's motion and scene read the time they are given, never the browser's, so that the recorder can hold it.
+- **Time comes from the frame's clock.** A theme's motion and scene read the time they are given, never the browser's, so that the recorder can hold it. One exception: a scene may read `performance.now()` to cut its building into slices, which nothing drawn reads.
 - **Shell motion goes through `src/motion/`.** Durations and curves are named there as in `DESIGN.md`. No component calls GSAP with numbers of its own.
 - **WebGL is always the second drawing.** The DOM or a still is there first, is what assistive technology reads, and stays when WebGL fails.
 - **Untrusted values fall back in silence.** Parsers never throw and never pass on what they did not recognise (`docs/SECURITY.md`, Input Validation).
