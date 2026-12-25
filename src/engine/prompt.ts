@@ -8,7 +8,7 @@ export function prompt(pattern: Pattern, tokens: Tokens): string {
   return `${[
     "# Task",
     task.replaceAll("{name}", pattern.name).replace(" {download}", pattern.files.length ? ` ${download}` : ""),
-    `<!-- DESIGN.md starts -->\n${designDocument(pattern, tokens).trimEnd()}\n<!-- DESIGN.md ends -->`,
+    `<!-- DESIGN.md starts -->\n${designDocument(pattern, tokens, { once: true }).trimEnd()}\n<!-- DESIGN.md ends -->`,
     "# Build order and checklist",
     build,
     [...checks, ...pattern.checks].map((check) => `- [ ] ${check}`).join("\n"),

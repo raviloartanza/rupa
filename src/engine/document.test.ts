@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { theme } from "../../tests/fixtures/theme/theme";
-import { designDocument } from "./document";
+import { designDocument, packed } from "./document";
 import { prompt } from "./prompt";
 import { resolve } from "./resolve";
 import { PARTS, type Pattern } from "./types";
@@ -98,10 +98,19 @@ describe("the design document", () => {
   });
 
   it("carries the theme's own files as they are, and a recipe and an outline for every part", () => {
-    for (const source of [pattern.recipes, pattern.motion, pattern.scene]) expect(text).toContain(source);
+    for (const source of [packed(pattern.recipes), pattern.motion, pattern.scene]) expect(text).toContain(source);
     expect(text).toContain("outline-of-switch");
     expect(text).toContain("Note on dialog.");
     expect(text).toContain("How to make a part that is not listed.");
+  });
+
+  it("joins each rule of a stylesheet onto one line, comments and strings as written", () => {
+    const css = '/* a {\n b } */\n.a > b {\ncolor:red;\nbackground:\nurl(x),\nred;\n}\n.b::after {content:" {\\n}"}';
+    expect(packed(css)).toBe('/* a {\n b } */\n.a>b{color:red;background:url(x),red}\n.b::after{content:" {\\n}"}');
+  });
+
+  it("closes up what a stylesheet reads either way, and never a sum or a lone star", () => {
+    expect(packed(".a > .b ~ c {width:calc(var(--x) * 2 + 1px);grid-area:1 / 1}\n.d > * + * {}")).toBe(".a>.b~c{width:calc(var(--x)*2 + 1px);grid-area:1/1}\n.d>* + *{}");
   });
 
   it("lists each file with its address, size, and SHA-256", () => {
@@ -131,7 +140,12 @@ describe("the prompt", () => {
   it("is the task, then the design document between two marks, then how to build and check it", () => {
     const order = ["# Task", "Design in the Fixture style.", "<!-- DESIGN.md starts -->", "<!-- DESIGN.md ends -->", "# Build order and checklist", "Build in this order.", "- [ ] Is this a shared check?", "- [ ] Is the theme's own check here?"].map((part) => at(text, part));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(text).toContain(designDocument(pattern, tokens).trimEnd());
+    expect(text).toContain(designDocument(pattern, tokens, { once: true }).trimEnd());
+  });
+
+  it("states each value once: its front matter names the look, and Tokens holds the values", () => {
+    expect(text).toContain("<!-- DESIGN.md starts -->\n---\nversion: alpha\nname: Fixture\ndescription: \"Plain and complete.\"\n---\n");
+    expect(text).toContain(`\n--color-accent: ${tokens["color-accent"]};`);
   });
 
   it("tells the agent to download the files only where there are files", () => {

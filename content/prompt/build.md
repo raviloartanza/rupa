@@ -1,4 +1,4 @@
-Build in this order, and look at each step in a browser before the next:
+Build in this order, looking at each step in a browser:
 
 1. The custom properties and the typefaces.
 2. The stylesheet.

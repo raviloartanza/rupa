@@ -16,8 +16,6 @@ const LEVELS: [name: string, face: "display" | "body", weight: string, leading: 
 ];
 const RADII = ["control", "card", "large", "pill"];
 const SPACES = ["xs", "sm", "md", "lg", "xl", "2xl", "section"];
-const DURATIONS = ["press", "quick", "move", "scene", "hold"];
-const EASES = [["ease-out", "out"], ["ease-spring", "spring"]];
 
 /** Whether something in the theme reads a token. */
 type Read = (name: string) => boolean;
@@ -30,14 +28,13 @@ const family = (stack: string) => stack.split('"')[1] ?? stack;
 /** The largest a fluid size becomes, since the format reads no clamp(). */
 const largest = (size: string) => (size.startsWith("clamp(") ? size.slice(size.lastIndexOf(",") + 1, -1).trim() : size);
 
-function frontMatter(pattern: Pattern, tokens: Tokens, read: Read): string {
+function frontMatter(pattern: Pattern, tokens: Tokens, read: Read, once: boolean): string {
+  const names = ["---", "version: alpha", `name: ${pattern.name}`, `description: ${quoted(pattern.summary)}`];
+  if (once) return [...names, "---"].join("\n");
   const scale = (prefix: string, names: string[]) =>
     names.filter((name) => read(`${prefix}-${name}`)).map((name) => `  ${name}: ${largest(tokens[`${prefix}-${name}`])}`);
   return [
-    "---",
-    "version: alpha",
-    `name: ${pattern.name}`,
-    `description: ${quoted(pattern.summary)}`,
+    ...names,
     "colors:",
     `  primary: ${tokens["color-accent"]}`,
     `  on-primary: ${tokens["color-on-accent"]}`,
@@ -53,15 +50,15 @@ function frontMatter(pattern: Pattern, tokens: Tokens, read: Read): string {
     ...scale("radius", RADII),
     "spacing:",
     ...scale("space", SPACES),
-    "motion:",
-    ...DURATIONS.filter((name) => read(`duration-${name}`)).map((name) => `  ${name}: { duration: ${tokens[`duration-${name}`]} }`),
-    ...EASES.filter(([name]) => read(name)).map(([name, key]) => `  ${key}: { timingFunction: ${quoted(tokens[name])} }`),
     "---",
   ].join("\n");
 }
 
 /** No agent needs code's indentation or blank lines, and a prompt is short of room (NFR-06). */
 export const lean = (text: string) => text.replace(/^\s+/gm, "");
+
+/** Nor, in a stylesheet, a break inside a rule or a space it reads without; comments and strings stay as written. */
+export const packed = (css: string) => css.replace(/(\/\*[\s\S]*?\*\/|"[^"]*")| +(?=\{)|;?\n(?=\})|([{;,:])\n| ([>~\/]) |(?<=[)%\d]) (\*) (?=[\dv(])/g, (_, kept, mark, sign, times) => kept ?? mark ?? sign ?? times ?? "");
 
 const code = (language: string, text: string) => `\`\`\`${language}\n${text.trimEnd()}\n\`\`\``;
 
@@ -93,9 +90,9 @@ function customProperties(faces: Pattern["faces"], tokens: Tokens, read: Read): 
   const families = [...new Set(stacks.map((name) => family(tokens[name])))];
   const used = Object.fromEntries(Object.entries(tokens).filter(([name]) => read(name)));
   return [
-    `The typefaces, from Google Fonts: ${families.join(", ")}. Load only the weights this look uses, from Google Fonts or from files the project serves:`,
+    `The typefaces, from Google Fonts: ${families.join(", ")}. Load only these weights, from there or from files the project serves:`,
     code("html", `<link rel="stylesheet" href="${fontsAddress(faces, stacks, tokens)}">`),
-    "Declare these stand-ins of the same measure with the properties below; they keep each line in its place until the typeface arrives.",
+    "These stand-ins of the same measure keep each line in place until the typeface arrives.",
     code("css", families.map((name) => faces[name]?.standIn ?? "").filter(Boolean).join("\n")),
     "Declare these custom properties on `:root`, as written. Every colour, size, space, corner, shadow, and duration of the look comes from them.",
     code("css", lean(rule(":root", used))),
@@ -109,14 +106,15 @@ const table = (slug: string, files: FileEntry[]) =>
     ...files.map((file) => `| \`${file.name}\` | ${SITE_URL}/files/${slug}/${file.name} | ${file.size} | \`${file.sha256}\` | ${file.use} |`),
   ].join("\n");
 
-export function designDocument(pattern: Pattern, tokens: Tokens): string {
+/** `once`: for the prompt, which has no room to state a value twice (NFR-06). */
+export function designDocument(pattern: Pattern, tokens: Tokens, { once = false } = {}): string {
   const { prose, shared, outlines, notes, files } = pattern;
   const unused = new Set(pattern.unused);
   const read: Read = (name) => !unused.has(name);
   const parts = PARTS.map((part) => [`### ${PART_TITLES[part]}`, notes[part], code("", outlines.parts[part] ?? "")].join("\n\n"));
 
   return `${[
-    frontMatter(pattern, tokens, read),
+    frontMatter(pattern, tokens, read, once),
     `# ${pattern.name}`,
     section("Tokens", customProperties(pattern.faces, tokens, read)),
     section("Overview", prose.Overview),
@@ -127,7 +125,7 @@ export function designDocument(pattern: Pattern, tokens: Tokens): string {
     section("Shapes", prose.Shapes),
     section("Motion", prose.Motion, shared.motion, code("js", pattern.motion)),
     section("Voice", prose.Voice),
-    section("Components", shared.components, ...parts, "### The stylesheet", code("css", pattern.recipes)),
+    section("Components", shared.components, ...parts, "### The stylesheet", code("css", packed(pattern.recipes))),
     ...(pattern.scene
       ? [
           section(
