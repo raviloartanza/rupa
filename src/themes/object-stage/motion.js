@@ -91,8 +91,9 @@ export function mount(root) {
 		const rows = [...body.rows], was = rows.map((row) => row.offsetTop + (parseFloat(getComputedStyle(row.cells[0]).translate.split(" ")[1]) || 0));
 		const order = [...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
 		body.append(...(way === "ascending" ? order : order.reverse()));
-		body.dataset.sorting = "";
-		const flights = rows.flatMap((row, i) => [...row.cells].map((cell) => move(cell, { translate: [`0 ${was[i] - row.offsetTop}px`, "0 0"] }, body))), mine = ++sorts;
+		rows.forEach((row, i) => (was[i] -= row.offsetTop));
+		body.dataset.sorting = ""; // Read first: then the ground fades in.
+		const flights = rows.flatMap((row, i) => [...row.cells].map((cell) => move(cell, { translate: [`0 ${was[i]}px`, "0 0"] }, body))), mine = ++sorts;
 		flights.at(-1)?.finished.then(() => mine === sorts && body.removeAttribute("data-sorting"), () => {});
 	};
 

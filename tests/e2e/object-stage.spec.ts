@@ -734,7 +734,7 @@ test.describe("nothing blinks", () => {
     expect(own).toBe("0");
   });
 
-  test("shows a busy search without moving it, or cutting", async ({ page }) => {
+  test("shows a busy search and a busy button without moving them, or cutting", async ({ page }) => {
     const search = page.locator(`${room("search")} .search`).first();
     await search.scrollIntoViewIfNeeded();
     const seen = await search.evaluate((box) => {
@@ -746,6 +746,15 @@ test.describe("nothing blinks", () => {
     expect(seen.moved).toBe(0);
     expect(seen.at).toBeLessThan(0.5);
     await expect.poll(() => search.evaluate((box) => getComputedStyle(box, "::after").opacity)).toBe("1");
+
+    const button = page.locator(`${room("button")} .button-main`).first();
+    await button.scrollIntoViewIfNeeded();
+    const shown = await button.evaluate((one) => {
+      one.setAttribute("aria-busy", "true");
+      return Number(getComputedStyle(one, "::after").opacity);
+    });
+    expect(shown, "the button's bar").toBeLessThan(0.5);
+    await expect.poll(() => button.evaluate((one) => getComputedStyle(one, "::after").opacity)).toBe("1");
   });
 
   test("fades a mark where nothing is chosen, and brings it back where the choice is", async ({ page }) => {
@@ -787,11 +796,16 @@ test.describe("nothing blinks", () => {
       probe.remove();
       return colour;
     });
+    // It fades in before the rows meet: none at the press, the page's ground at its end.
     const flying = await body.evaluate((rows) => {
       rows.closest("table")!.querySelector<HTMLElement>("th:nth-child(2) .sort")!.click();
-      return getComputedStyle(rows.querySelector("tr:not([aria-current]) td")!).backgroundColor;
+      const cell = rows.querySelector("tr:not([aria-current]) td")!;
+      const at = getComputedStyle(cell).backgroundColor;
+      cell.getAnimations().find((one) => (one as CSSTransition).transitionProperty === "background-color")?.finish();
+      return { at, then: getComputedStyle(cell).backgroundColor };
     });
-    expect(flying).toBe(ground);
+    expect(flying.at).not.toBe(ground);
+    expect(flying.then).toBe(ground);
     await expect(body).not.toHaveAttribute("data-sorting", /.*/);
   });
 

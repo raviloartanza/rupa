@@ -108,6 +108,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&::after {
 		content: ""; position: absolute; inset: auto var(--space-md) 3px; height: 2px; border-radius: var(--radius-pill);
 		background: linear-gradient(90deg, transparent, currentColor, transparent) no-repeat 50% 0 / 44% 100%; animation: travel 1.5s linear infinite;
+		transition: var(--quick); @starting-style { opacity: 0; }
 	}
 }
 @keyframes travel { from { background-position-x: -80%; } to { background-position-x: 180%; } }
@@ -402,7 +403,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& td { height: var(--control-height); padding: var(--space-xs) var(--space-sm); border-bottom: var(--hair); }
 	& tbody { transition: none var(--slow); }
 	& tbody td { background: var(--wash) no-repeat left / 0 100%; transition: var(--quick); transition-property: background-color, background-size; }
-	& tbody[data-sorting] td { background-color: var(--color-ground); transition: none; }
+	& tbody[data-sorting] td { background-color: var(--color-ground); transition-duration: var(--duration-press); }
 	& tbody tr:hover td { background-color: var(--catch); }
 	& tbody tr[aria-current="true"] td { background-color: var(--color-surface); }
 	& tbody tr[aria-current="true"] td:first-child, & tbody tr:hover td:first-child { background-size: 100% 100%; }
