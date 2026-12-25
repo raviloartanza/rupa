@@ -171,7 +171,8 @@ export type CanvasHandle = {
   /** Gathers these panels; null brings the endless canvas back where it was left. */
   setMatches(slugs: readonly string[] | null): void;
   setPaused(paused: boolean): void;
-  setMode(mode: Mode): void;
+  /** `atOnce` where the change is shown from outside, as the page's own is. */
+  setMode(mode: Mode, atOnce?: boolean): void;
   setReducedMotion(reduced: boolean): void;
   setPlace(place: Place): void;
   getPlace(): Place;

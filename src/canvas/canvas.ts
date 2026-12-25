@@ -1600,10 +1600,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     },
     setMatches,
     setPaused,
-    setMode(mode: Mode) {
-      // The page may be a moment late with its own colours, and changes them over time.
-      changing = performance.now() + DURATION.light * 1500;
-      tween(light, { value: mode === "light" ? 1 : 0, duration: reduced ? DURATION.fade : DURATION.light, ease: EASE.settle });
+    setMode(mode: Mode, atOnce = false) {
+      // The page may be a moment late with its own colours, and changes them over time, unless
+      // the change is shown from outside: then they are there, and so is the canvas.
+      changing = performance.now() + (atOnce ? 0 : DURATION.light * 1500);
+      if (atOnce) ground = rgbOf(getComputedStyle(root).backgroundColor);
+      tween(light, { value: mode === "light" ? 1 : 0, duration: atOnce ? 0 : reduced ? DURATION.fade : DURATION.light, ease: EASE.settle });
       invalidate();
     },
     setReducedMotion(next) {

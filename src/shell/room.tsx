@@ -5,9 +5,10 @@
 // page, so that the way back is instant (docs/ARCHITECTURE.md, Flight). The canvas and
 // three.js are fetched only then.
 import dynamic from "next/dynamic";
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CanvasEvents, CanvasHandle, CanvasOptions } from "../canvas/types";
 import "./room.css";
+import { followSystem } from "./use-mode";
 
 const CanvasView = dynamic(() => import("../canvas/canvas-view").then((module) => module.CanvasView), { ssr: false });
 
@@ -104,6 +105,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       handle.current.setMatches(JSON.parse(matches) as string[] | null);
     },
   }));
+
+  // A change of the system's light is spread on every page of the shell, as a press is.
+  useEffect(followSystem, []);
 
   const room = useMemo<Room>(() => ({ ...calls, canvas, ready, failed, paused }), [calls, canvas, ready, failed, paused]);
 

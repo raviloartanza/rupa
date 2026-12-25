@@ -25,7 +25,7 @@ export function ModeSwitch() {
             title={name}
             className="relative grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-transparent text-ink-soft transition-colors duration-press hover:bg-ink/8 has-checked:border-ink has-checked:bg-ink/12 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink"
           >
-            <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="absolute inset-0 cursor-pointer appearance-none rounded-full" />
+            <input type="radio" name="mode" value={value} checked={mode === value} onChange={(event) => setMode(value, event.target)} className="absolute inset-0 cursor-pointer appearance-none rounded-full" />
             <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
             <span className="sr-only">{name}</span>
           </label>

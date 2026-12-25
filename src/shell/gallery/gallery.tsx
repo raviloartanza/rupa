@@ -16,7 +16,7 @@ import { arrived, cross, handPreview, markInside } from "../theme-page/handoff";
 import { lookKey } from "../theme-page/look";
 import { useMedia } from "../theme-page/use-media";
 import { useClient } from "../use-client";
-import { useMode } from "../use-mode";
+import { lightAtOnce, useLight } from "../use-mode";
 import { ARRANGEMENT_KEY, readArrangement, SEEN_KEY, type Arrangement } from "./arrangement";
 import { createBreath, type Breath } from "./breath";
 import { byKeys } from "./by-keys";
@@ -92,9 +92,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const sheet = useMedia(SHEET);
-  const dark = useMedia("(prefers-color-scheme: dark)");
-  const mode = useMode();
-  const lit = mode === "light" || (mode === "system" && !dark);
+  const light = useLight();
 
   const [choice, setChoice] = useState<Arrangement>();
   const [morph, setMorph] = useState<"to-grid" | "to-canvas">();
@@ -284,7 +282,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
           desktop: entry.desktop,
           mobile: entry.mobile,
         })),
-        mode: lit ? "light" : "dark",
+        mode: light,
         paused,
         reducedMotion: reduced,
         place: left?.place ?? null,
@@ -337,7 +335,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   }, [view, room, visited]);
 
   useEffect(() => room.gather(gathering), [gathering, room]);
-  useEffect(() => room.canvas?.setMode(lit ? "light" : "dark"), [lit, room.canvas]);
+  useEffect(() => room.canvas?.setMode(light, lightAtOnce()), [light, room.canvas]);
   useEffect(() => room.canvas?.setPaused(paused), [paused, room.canvas]);
   useEffect(() => room.canvas?.setReducedMotion(reduced), [reduced, room.canvas]);
   useEffect(() => room.canvas?.setMarks([...mine], MARK), [mine, room.canvas]);

@@ -7,10 +7,12 @@
   color-scheme: light dark;
 }
 /* A mode the visitor chose (shell/mode.ts). */
-:root[data-mode="light"] {
+:root[data-mode="light"],
+:root[data-scheme="light"] {
   color-scheme: light;
 }
-:root[data-mode="dark"] {
+:root[data-mode="dark"],
+:root[data-scheme="dark"] {
   color-scheme: dark;
 }
 

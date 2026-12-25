@@ -2,6 +2,7 @@
 // to a hundredth and read at moments of their own clock, so that no test waits for one or
 // judges it by the speed of this machine.
 import { expect, test, type Frame, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { DURATION, MORPH_AT_MOST } from "../../src/motion/names";
 import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
 
@@ -792,6 +793,92 @@ test.describe("light and dark", () => {
     await frames(page);
     await finish(page);
   };
+
+  /** One pixel of the window as it is seen, its red: black is 0 and white is 255. */
+  const seen = async (page: Page, x: number, y: number) =>
+    (await sharp(await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).removeAlpha().raw().toBuffer())[0];
+  /** Holds the change of light at a part of its time. */
+  const holdAt = async (page: Page, part: number) => {
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    await page.evaluate((part) => {
+      for (const one of document.getAnimations()) {
+        const effect = one.effect as KeyframeEffect;
+        if (!effect.pseudoElement?.startsWith("::view-transition")) continue;
+        one.pause();
+        one.currentTime = part * Number(effect.getComputedTiming().duration);
+      }
+    }, part);
+  };
+
+  test("the new light spreads from the switch that was pressed, whole on both sides of its front", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await switches(page);
+    const radio = page.getByRole("radio", { name: "Dark" });
+    const from = (await radio.boundingBox())!;
+    const { height } = page.viewportSize()!;
+    await slow(page);
+    await radio.check({ force: true });
+    await holdAt(page, 0.15);
+    // By the switch the room is dark already, at the far corner it is light still, and
+    // neither is a grey between the two.
+    expect(await seen(page, from.x + from.width / 2, 2)).toBeLessThan(40);
+    expect(await seen(page, 4, height - 4)).toBeGreaterThan(220);
+  });
+
+  test("once the front has passed, the old light does not come back", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await switches(page);
+    // Every animation that the pictures of the page are ever given, by name.
+    const names = await page.evaluateHandle(() => {
+      const seen = new Set<string>();
+      const look = () => {
+        for (const one of document.getAnimations()) {
+          if (one instanceof CSSAnimation && (one.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")) seen.add(one.animationName);
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    await expect.poll(async () => (await spreading(page)).length, SLOW).toBe(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-lighting");
+    const all = await names.evaluate((seen) => [...seen]);
+    expect(all).toContain("light-spreads");
+    expect(all.filter((name) => name.includes("fade"))).toEqual([]);
+  });
+
+  test("under reduced motion nothing spreads: the light changes in a short fade", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await switches(page);
+    await slow(page);
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    const long = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((one) => (one.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"))
+        .map((one) => ({ name: (one as CSSAnimation).animationName, lasts: Number(one.effect!.getComputedTiming().duration) })),
+    );
+    expect(long.map((one) => one.name)).not.toContain("light-spreads");
+    expect(Math.max(...long.filter((one) => one.name.includes("fade")).map((one) => one.lasts))).toBe(120);
+  });
+
+  test("when the system changes it, with no switch in sight, it comes from the upper edge", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await openBar(page);
+    await page.addStyleTag({ content: ".navbar { visibility: hidden }" });
+    await frames(page);
+    await finish(page);
+    const { width, height } = page.viewportSize()!;
+    await slow(page);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await holdAt(page, 0.15);
+    expect(await seen(page, width / 2, 2)).toBeLessThan(40);
+    expect(await seen(page, 4, height - 4)).toBeGreaterThan(220);
+  });
 
   test("a second press turns the light back from where it is", async ({ page }) => {
     await switches(page);

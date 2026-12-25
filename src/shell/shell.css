@@ -29,12 +29,12 @@
     display: block;
   }
 }
-:root[data-mode="light"] .logo-light,
-:root[data-mode="dark"] .logo-dark {
+:root:is([data-mode="light"], [data-scheme="light"]) .logo-light,
+:root:is([data-mode="dark"], [data-scheme="dark"]) .logo-dark {
   display: block;
 }
-:root[data-mode="light"] .logo-dark,
-:root[data-mode="dark"] .logo-light {
+:root:is([data-mode="light"], [data-scheme="light"]) .logo-dark,
+:root:is([data-mode="dark"], [data-scheme="dark"]) .logo-light {
   display: none;
 }
 
@@ -138,7 +138,41 @@
   }
 }
 
-/* The lights of the room turn up or down (DESIGN.md, Effects). */
+/* The lights of the room turn up or down (DESIGN.md, Effects): the new light spreads from
+   the switch behind a soft front, over a still picture of the old, so that words are whole on
+   both sides (use-mode.ts says from where). */
+@property --light-front {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* All of the page is one picture then: nothing that has a name of its own stays unlit. */
+:root[data-lighting] * {
+  view-transition-name: none !important;
+}
+:root[data-lighting="spread"]::view-transition-old(root),
+:root[data-lighting="spread"]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+:root[data-lighting="spread"]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-lighting="spread"]::view-transition-new(root) {
+  mask-image: radial-gradient(circle at var(--light-x) var(--light-y), #000 max(0px, var(--light-front) - var(--light-soft)), #0000 var(--light-front));
+  animation: light-spreads var(--transition-duration-light) var(--ease-settle) both;
+}
+@keyframes light-spreads {
+  to {
+    --light-front: var(--light-reach);
+  }
+}
+/* Under reduced motion, as long as a flight's fade. */
+:root[data-lighting="fade"]::view-transition-old(root),
+:root[data-lighting="fade"]::view-transition-new(root) {
+  animation-duration: 120ms;
+}
+
+/* The pictures of any other change of the whole page. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--transition-duration-light);
