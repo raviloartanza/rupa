@@ -130,3 +130,38 @@ test("works the controls of Object Stage", async ({ page }) => {
   await expect(room("table").locator("tbody tr").first()).toContainText("Cone");
   expect(errors).toEqual([]);
 });
+
+// The way to a room, frame by frame: what is read may only move one way, to where it is going,
+// and must then stay (on a phone it trembled). The places go to the log, for each engine.
+test("goes from room to room of Object Stage without the page trembling", async ({ page }) => {
+  test.slow();
+  await page.goto("/frame/object-stage");
+  await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  const seen = await page.evaluate(async () => {
+    /** Frame by frame, where the room asked for stands, until the page has been still for half a second. */
+    const way = (id: string) =>
+      new Promise<number[]>((done) => {
+        const target = document.getElementById(id)!;
+        const tops: number[] = [];
+        let still = 0, last = performance.now();
+        const look = (now: number) => {
+          const top = Math.round(target.getBoundingClientRect().top);
+          still = top === tops.at(-1) ? still + (now - last) : 0;
+          last = now;
+          tops.push(top);
+          if (still < 500 || tops.length < 30) requestAnimationFrame(look);
+          else done(tops);
+        };
+        document.querySelector<HTMLElement>(`.guide-contents a[href="#${id}"]`)!.click();
+        requestAnimationFrame(look);
+      });
+    await way("guide-button");
+    return { down: await way("guide-card"), up: await way("guide-button"), transitions: "startViewTransition" in document };
+  });
+  for (const leg of ["down", "up"] as const) {
+    const tops = seen[leg];
+    const places = tops.filter((top, at) => top !== tops[at - 1]);
+    console.log(`way ${leg} (view transitions: ${seen.transitions}), the room's top over ${tops.length} frames: ${places.join(" ")}`);
+    expect(Math.abs(tops.at(-1)!), leg).toBeLessThan(100);
+  }
+});
