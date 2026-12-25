@@ -370,6 +370,8 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   padding-top: 112px;
   opacity: 0;
   pointer-events: none;
+  /* The panels have flown from under it: there is nothing of it left to fade. */
+  transition: none;
 }
 /* Where the canvas stands, a hand on the room goes through the page to it: only what is
    drawn over the room is pressed. */
@@ -397,15 +399,28 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   opacity: 0;
   transition: none;
 }
+/* Landed, they are there soon: the flight and they are over within its own length and a touch. */
+.gallery[data-landed] :is(.panel-name, .panel-kinds, .opening > *) {
+  transition-duration: var(--transition-duration-press);
+}
 /* The flying canvas stands under the grid: a grid that has been landed in is whole at once,
    over the canvas that goes, and gives way only to a canvas that stands whole under it, so
    that no panel is ever half there. */
 .gallery[data-landed] .themes {
   transition: none;
 }
-.gallery[data-view="to-canvas"][data-spread] .themes {
+/* The way back to the canvas: drawn standing in the same places, the panels of the canvas
+   take over from the grid's at once, under a room that is whole from the start, so that no
+   panel is ever half there or seen twice. What is not a panel gives way as they fly. */
+html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
+  transition: none;
+}
+.gallery[data-view="to-canvas"][data-spread] .picture-box,
+.gallery[data-view="to-canvas"][data-spread] .themes a::before {
+  visibility: hidden;
+}
+.gallery[data-view="to-canvas"][data-spread] :is(.panel-name, .panel-kinds) {
   opacity: 0;
-  transition: opacity var(--transition-duration-small) linear var(--transition-duration-small);
 }
 
 /* --- Controls -------------------------------------------------------------------------- */

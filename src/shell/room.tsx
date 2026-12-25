@@ -60,6 +60,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const listener = useRef<Listener>({});
   const visited = useRef<string>(undefined);
   const gathered = useRef("null");
+  const element = useRef<HTMLDivElement>(null);
   // The handle as it is now, for what is asked between two renderings.
   const handle = useRef<CanvasHandle | null>(null);
 
@@ -75,7 +76,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         if (listener.current === next) listener.current = {};
       };
     },
-    show: setOn,
+    // Written at once as well: it may have to change in one picture with what is over it.
+    show(next: boolean) {
+      element.current?.toggleAttribute("data-on", next);
+      setOn(next);
+    },
     giveUp() {
       setFailed(true);
       setOptions(undefined);
@@ -113,7 +118,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   return (
     <RoomContext.Provider value={room}>
-      <div className="room" data-on={on || undefined} data-cover={covering || undefined}>
+      <div ref={element} className="room" data-on={on || undefined} data-cover={covering || undefined}>
         {options && (
           <CanvasView
             {...options}

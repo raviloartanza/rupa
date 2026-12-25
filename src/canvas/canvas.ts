@@ -131,6 +131,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const line = { e: 0 };
   const boxes = new Map<Standing, Box>();
   let lining: ((arrived: boolean) => void) | null = null;
+  /** Told once every panel in a box has been drawn with its picture. */
+  let undrawn: (() => void) | null = null;
 
   const slabs = new Map<string, Standing>();
   const spare: Slab[] = [];
@@ -745,6 +747,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     for (let draws = trial?.draws ?? 1; draws > 0; draws--) room.draw(scenery, trial);
     frames++;
     name(now);
+    // In the same turn as this drawing, so that what waits for it changes in one picture with it.
+    if (undrawn && [...boxes.keys()].every((slab) => media[slab.theme]?.settled)) {
+      const told = undrawn;
+      undrawn = null;
+      told();
+    }
 
     const slug = front ? panels[front.theme].slug : null;
     if (slug !== frontSlug) {
@@ -1214,22 +1222,42 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     stop();
     drag = null;
     answer(null);
+    undrawn = null;
     if (line.e === 0) assign(asked);
     return lineTo(1);
   }
 
-  function spread(asked: readonly Box[], uncovered?: Promise<unknown>): Promise<boolean> {
+  function spread(asked: readonly Box[], drawn?: () => void): Promise<boolean> {
     if (dive.e > 0) return Promise.resolve(false);
     stop();
-    // Drawn standing in the boxes before it is seen, so that nothing jumps.
+    /** Coming from the grid, and not turned back half way to it. */
+    const away = asleep;
     assign(asked);
+    // Each panel in a box shows what the grid shows there: the grid's own video, or its still.
+    for (const slab of boxes.keys()) {
+      const video = asked.find((box) => box.slug === panels[slab.theme].slug)?.video;
+      const own = mediaOf(slab.theme);
+      if (video) own.adopt(video);
+      else if (away) own.letGo();
+      own.load();
+    }
     line.e = 1;
     wake();
-    render(0, performance.now());
-    void resurface();
-    // The grid over it gives way first: panels that moved under it would be seen twice.
-    return lineTo(0, uncovered);
+    choose();
+    void resurface(true);
+    // Drawn standing in the boxes, with its pictures, before the grid over it may go: nothing
+    // jumps, no ground is bare, and no panel is seen twice.
+    const whole = new Promise<void>((done) => {
+      undrawn = () => {
+        drawn?.();
+        done();
+      };
+    });
+    return lineTo(0, whole);
   }
+
+  /** The element a theme's preview plays in, to be played on in the grid's box. */
+  const handOver = (slug: string, video: string) => media[indexOf(slug)]?.hand(video) ?? null;
 
   /* -------------------------------------------------------------- flights */
 
@@ -1589,6 +1617,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     resurface,
     lineUp,
     spread,
+    handOver,
     setMarks(slugs, word) {
       const marked = new Set(slugs);
       named = panels.map((panel) => (marked.has(panel.slug) ? { ...panel, mark: word } : panel));

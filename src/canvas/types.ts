@@ -23,8 +23,9 @@ export type CanvasPanel = {
   mobile: Preview;
 };
 
-/** A box of the window, in CSS pixels of the container, where a theme's panel is to stand flat. */
-export type Box = { slug: string; left: number; top: number; width: number; height: number };
+/** A box of the window, in CSS pixels of the container, where a theme's panel is to stand flat,
+    with the video that plays in it, if one does. */
+export type Box = { slug: string; left: number; top: number; width: number; height: number; video?: HTMLVideoElement };
 
 export type Mode = "light" | "dark";
 export type Direction = "left" | "right" | "up" | "down";
@@ -166,8 +167,12 @@ export type CanvasHandle = {
   resurface(atOnce?: boolean): Promise<void>;
   /** The room flattens and its panels slide into these boxes. Resolves false if turned back. */
   lineUp(boxes: readonly Box[]): Promise<boolean>;
-  /** Out of these boxes and back into the round, from a canvas that was away or lined up. */
-  spread(boxes: readonly Box[], uncovered?: Promise<unknown>): Promise<boolean>;
+  /** Out of these boxes and back into the round, from a canvas that was away or lined up.
+      The panels fly once `drawn` has been called: they stand in the boxes, whole. */
+  spread(boxes: readonly Box[], drawn?: () => void): Promise<boolean>;
+  /** Gives up the element a theme's preview plays in, for the grid to play on, if it plays
+      this video. */
+  handOver(slug: string, video: string): HTMLVideoElement | null;
   /** Gathers these panels; null brings the endless canvas back where it was left. */
   setMatches(slugs: readonly string[] | null): void;
   setPaused(paused: boolean): void;

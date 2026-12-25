@@ -627,89 +627,85 @@ test.describe("canvas and grid", () => {
         if (gallery.getAttribute("data-view") !== "grid") return;
         watch.disconnect();
         const read = (selector: string) => Number(getComputedStyle(document.querySelector(selector)!).opacity);
-        (window as unknown as { landed: number[] }).landed = [read(".themes"), read(".panel-name")];
+        const after = parseFloat(getComputedStyle(document.querySelector(".panel-name")!).transitionDuration);
+        (window as unknown as { landed: number[] }).landed = [read(".themes"), read(".panel-name"), after];
       });
       watch.observe(gallery, { attributes: true });
     });
     await choose(page, "Grid");
     await expect.poll(() => page.evaluate(() => (window as unknown as { landed?: number[] }).landed), SLOW).toBeTruthy();
-    const [grid, name] = await page.evaluate(() => (window as unknown as { landed: number[] }).landed);
+    const [grid, name, after] = await page.evaluate(() => (window as unknown as { landed: number[] }).landed);
     expect(grid).toBe(1);
     expect(name).toBeLessThan(0.5);
+    // The flight and what follows it, together.
+    expect(DURATION.fly + after).toBeLessThanOrEqual(1.6);
   });
 
-  test("the grid gives way only to a canvas that stands whole under it", async ({ page }) => {
+  test("the panels take the grid's places and fly from them, with nothing waited for but the drawing", async ({ page }) => {
     await openCanvas(page);
     await openBar(page);
     await choose(page, "Grid");
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
     await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
     await openBar(page);
+    // Any movement of the grid's own way out would be caught hardly begun.
     await slow(page);
-    await choose(page, "Canvas");
-    await expect.poll(() => opacity(page, ".room"), SLOW).toBeGreaterThan(0);
-    const read = await page.evaluate(() => {
-      const list = document.querySelector(".themes")!;
-      return {
-        room: Number(getComputedStyle(document.querySelector(".room")!).opacity),
-        grid: Number(getComputedStyle(list).opacity),
-        waits: list.getAnimations().map((one) => one.effect!.getComputedTiming().delay),
-      };
-    });
-    expect(read.room).toBeLessThan(1);
-    // Whole for as long as the room takes to stand, and only then on its way out.
-    expect(read.grid).toBe(1);
-    expect(read.waits).toContain(DURATION.small * 1000);
-  });
-
-  test("the panels move only once the grid over them has gone", async ({ page }) => {
-    await openCanvas(page);
-    await openBar(page);
-    await choose(page, "Grid");
-    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
-    await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
-    await openBar(page);
-    await patient(page);
-    // The grid's own way out is held as it begins.
+    // Read the moment the grid is told to leave, before anything more is drawn.
     const held = await page.evaluateHandle(() => {
       const gallery = document.querySelector(".gallery")!;
-      const seen = { boxes: [] as { left: number; top: number }[], out: [] as Animation[] };
-      for (const picture of document.querySelectorAll(".themes .picture-box")) {
-        const { left, top, bottom } = picture.getBoundingClientRect();
-        if (bottom > 0 && top < innerHeight) seen.boxes.push({ left, top });
-      }
-      new MutationObserver((_, observer) => {
-        if (!gallery.hasAttribute("data-spread")) return;
-        observer.disconnect();
-        for (const one of document.querySelector(".themes")!.getAnimations()) {
-          one.pause();
-          seen.out.push(one);
-        }
-      }).observe(gallery, { attributes: true });
-      return seen;
-    });
-    /** How far the worst of the grid's places is from the nearest panel of the canvas. */
-    const off = () =>
-      held.evaluate(({ boxes }) => {
+      const boxes = [...document.querySelectorAll(".themes .picture-box")]
+        .map((picture) => picture.getBoundingClientRect())
+        .filter(({ top, bottom }) => bottom > 0 && top < innerHeight);
+      /** How far the worst of the grid's places is from the nearest panel of the canvas. */
+      const off = () => {
         const panels = window.__rupaCanvas!.inspect().slabs.filter((slab) => !slab.ghost);
         const corner = (quad: { x: number; y: number }[]) => [Math.min(...quad.map(({ x }) => x)), Math.min(...quad.map(({ y }) => y))];
         return Math.max(...boxes.map(({ left, top }) => Math.min(...panels.map(({ quad }) => Math.hypot(corner(quad)[0] - left, corner(quad)[1] - top)))));
-      });
+      };
+      const seen: { then?: { room: string; picture: string; name: string; off: number } } = {};
+      new MutationObserver((_, observer) => {
+        if (!gallery.hasAttribute("data-spread")) return;
+        observer.disconnect();
+        const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+        seen.then = { room: style(".room").opacity, picture: style(".themes .picture-box").visibility, name: style(".themes .panel-name").opacity, off: off() };
+      }).observe(gallery, { attributes: true });
+      return { seen, off };
+    });
     await choose(page, "Canvas");
-    await expect.poll(() => held.evaluate(({ out }) => out.length), SLOW).toBeGreaterThan(0);
-    // Longer than the grid takes to go by itself. Nothing can move while it is held, however
-    // long this is.
-    await page.evaluate(() => new Promise<void>((done) => {
-      const began = performance.now();
-      const look = () => (performance.now() - began > 900 ? done() : requestAnimationFrame(look));
-      look();
-    }));
-    expect(await off()).toBeLessThan(2);
-    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "to-canvas");
-    // Gone, the sphere forms.
-    await held.evaluate(({ out }) => out.forEach((one) => one.finish()));
-    await expect.poll(off, SLOW).toBeGreaterThan(20);
+    await expect.poll(() => held.evaluate(({ seen }) => seen.then), SLOW).toBeTruthy();
+    const then = (await held.evaluate(({ seen }) => seen.then))!;
+    // The room stands whole and the grid's pictures are gone in one step, the panels in their
+    // places; the names are only now on their way out.
+    expect(then.room).toBe("1");
+    expect(then.picture).toBe("hidden");
+    expect(Number(then.name)).toBeGreaterThan(0.9);
+    expect(then.off).toBeLessThan(2);
+    // And the sphere forms, with no movement of the page to wait for.
+    await expect.poll(() => held.evaluate(({ off }) => off()), SLOW).toBeGreaterThan(20);
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
+  });
+
+  test("a preview goes with its panel to the canvas and back, at the same moment", async ({ page }) => {
+    await openCanvas(page);
+    await openBar(page);
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    const playing = page.locator(".themes video[data-moving]").first();
+    await expect(playing).toBeAttached(SLOW);
+    const slug = await playing.evaluate((video) => {
+      (video as HTMLElement).dataset.followed = "";
+      return video.closest("a")!.dataset.slug!;
+    });
+    await openBar(page);
+    await patient(page);
+    await choose(page, "Canvas");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
+    // The very element the grid played: there is no other moment to differ by.
+    await expect(page.locator(".room video[data-followed]")).toHaveCount(1);
+    await openBar(page);
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    await expect(page.locator(`.themes a[data-slug="${slug}"] video[data-followed][data-moving]`)).toHaveCount(1);
   });
 
   // A flight of more than a second: a press in the middle of it is obeyed from where the
@@ -745,31 +741,30 @@ test.describe("canvas and grid", () => {
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
     await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
     await openBar(page);
-    await patient(page);
-    // No frame is told to the page from here, as on a device that is slow to draw the canvas.
-    const frames = await page.evaluateHandle(() => {
-      const real = window.requestAnimationFrame.bind(window);
-      const held: FrameRequestCallback[] = [];
-      window.requestAnimationFrame = (frame) => held.push(frame);
-      // Whether the grid has been told to leave, at any moment: the canvas may have landed since.
+    // What the graphics card has been asked to draw, when the grid is told to leave.
+    const told = await page.evaluateHandle(() => {
+      let drawings = 0;
+      for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const) {
+        const real = WebGL2RenderingContext.prototype[name] as (...all: number[]) => void;
+        WebGL2RenderingContext.prototype[name] = function (this: WebGL2RenderingContext, ...all: number[]) {
+          drawings++;
+          real.apply(this, all);
+        } as never;
+      }
       const gallery = document.querySelector(".gallery")!;
-      const told = { leave: false };
-      new MutationObserver(() => (told.leave ||= gallery.hasAttribute("data-spread"))).observe(gallery, { attributes: true });
-      return {
-        told,
-        release: () => {
-          window.requestAnimationFrame = real;
-          held.forEach(real);
-        },
-      };
+      const seen: { drawings?: number; shown?: boolean } = {};
+      new MutationObserver((_, observer) => {
+        if (!gallery.hasAttribute("data-spread")) return;
+        observer.disconnect();
+        seen.drawings = drawings;
+        seen.shown = document.querySelector(".room")!.hasAttribute("data-on");
+      }).observe(gallery, { attributes: true });
+      return seen;
     });
     await choose(page, "Canvas");
-    // The canvas has been told to stand in the grid's places: in that same turn the grid
-    // would have been told to leave.
-    await expect.poll(() => opacity(page, ".room"), SLOW).toBeGreaterThan(0);
-    expect(await frames.evaluate(({ told }) => told.leave)).toBe(false);
-    await frames.evaluate(({ release }) => release());
-    await expect.poll(() => frames.evaluate(({ told }) => told.leave), SLOW).toBe(true);
+    await expect.poll(() => told.evaluate(({ drawings }) => drawings), SLOW).toBeDefined();
+    expect(await told.evaluate(({ drawings }) => drawings)).toBeGreaterThan(0);
+    expect(await told.evaluate(({ shown }) => shown)).toBe(true);
   });
 });
 

@@ -344,40 +344,46 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   // or out of them.
   useEffect(() => {
     if (!morph || !room.canvas || !room.ready) return;
+    const canvas = room.canvas;
     let turned = false;
-    const boxes: Box[] = [...list.current!.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) > a")].map((link) => {
+    const links = [...list.current!.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) > a")];
+    const boxes: Box[] = links.map((link) => {
       const { left, top, width, height } = link.querySelector(".picture-box")!.getBoundingClientRect();
-      return { slug: link.dataset.slug!, left, top, width, height };
+      // A video that has a picture goes with its panel, so that both show one moment.
+      return { slug: link.dataset.slug!, left, top, width, height, video: link.querySelector<HTMLVideoElement>("video[data-moving]") ?? undefined };
     });
-    if (morph === "to-canvas") room.show(true);
     // Said to the styles alone (gallery.css): what has landed, and what is drawn under it.
     const root = gallery.current!;
     delete root.dataset.landed;
     const land = () => {
       if (turned) return;
-      if (morph === "to-grid") root.dataset.landed = "";
+      if (morph === "to-grid") {
+        for (const link of links) {
+          const entry = entries.find((one) => one.slug === link.dataset.slug);
+          const box = link.querySelector(".picture-box")!;
+          if (!entry || box.querySelector("video")) continue;
+          const video = canvas.handOver(entry.slug, (window.innerWidth < 768 ? entry.mobile : entry.desktop).video);
+          if (!video) continue;
+          video.setAttribute("aria-hidden", "true");
+          video.setAttribute("data-moving", "");
+          box.append(video);
+        }
+        root.dataset.landed = "";
+      }
       setMorph(undefined);
     };
-    let uncover = () => {};
-    const uncovered = new Promise<void>((done) => (uncover = done));
-    void (morph === "to-grid" ? room.canvas.lineUp(boxes) : room.canvas.spread(boxes, uncovered)).then((arrived) => arrived && land());
-    // Drawn standing in the boxes, the canvas is waited for until it is on the screen: two
-    // frames on. Only then may the grid give way to it, or a slow device shows bare ground.
-    // And only once the grid has gone do the panels move, or they would be seen twice.
-    let drawn = 0;
-    const giveWay = () => {
+    // In the turn the canvas has drawn them: it is shown, and the grid's pictures go.
+    const drawn = () => {
+      if (turned) return;
+      room.show(true);
       root.dataset.spread = "";
-      void Promise.allSettled(list.current!.getAnimations().map((going) => going.finished)).then(uncover);
     };
-    if (morph === "to-canvas") drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(giveWay)));
+    void (morph === "to-grid" ? canvas.lineUp(boxes) : canvas.spread(boxes, drawn)).then((arrived) => arrived && land());
     // No movement makes a visitor wait, however slowly a device draws it.
     const late = window.setTimeout(land, MORPH_AT_MOST);
     return () => {
       turned = true;
       window.clearTimeout(late);
-      cancelAnimationFrame(drawn);
-      // Cut short, nothing is left to wait for.
-      uncover();
       delete root.dataset.spread;
     };
     // `room` changes as the canvas does, which the two named here already say.
