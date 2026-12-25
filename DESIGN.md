@@ -65,7 +65,7 @@ Black and white are the workspace's two. The other neutrals are drawn from them,
 | `light` | the accent of the theme in front | the same | The tint of mist and floor, the thin line under the navbar's active control, the glow behind "Copy prompt". Never text, never a border that has to be seen |
 
 - Every text pair reaches at least 4.5:1 (lowest: `danger` on `ground` in Light, 5.33:1) and every control border at least 3:1 (lowest: `edge` on `ground` in Light, 3.64:1).
-- `light` changes over `light` (Motion) when another theme comes to the front. Without a theme in front it is `ink` at 0.
+- The room's `light` changes in the duration of the same name (Motion) when another theme comes to the front. Without a theme in front it is `ink` at 0.
 - The main action is `ground` on `ink`. There is one per view.
 - Hover moves the lightness of a token by 0.04, active by 0.08; disabled uses `ink-soft` on `raised`.
 - Selection inside a control is a fill of `ink` at 12% and a 1.5 px `ink` border, so it is seen without colour.
