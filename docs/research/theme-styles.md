@@ -86,7 +86,10 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Look.** Sky `oklch(0.88 0.06 225)`, cream `oklch(0.96 0.03 90)`, ink outline `oklch(0.25 0.04 280)`, coral `oklch(0.72 0.16 30)`, grass `oklch(0.75 0.15 145)`. Thick rounded controls that look moulded from the same material.
 - **Type.** Bagel Fat One with Figtree.
 - **Components.** Toys of the same moulded material: thick, outlined in ink, with a side that is seen and pressed flat. They squash, hop, and settle, and small figures take part (a switch is a flap with a sun and a moon, progress is the train on its track).
-- **Motion.** Springs with weight: things squash, hop, and settle; the planet has inertia.
+- **Motion.** Springs with weight: things squash, hop, and settle, soft and unhurried as a toy in the hand; the planet has inertia.
+- **Day and night** belong to the planet: its far side is dark, with lit windows. The sky behind the words stays light, so that they read the same at every hour.
+- **On a weak device** the sun's thrown shadows go first (the blobs under things stay), then pixels, down to one a CSS pixel. The places, the figures, and the ink outlines go last: a world that loses things would be a visible jump.
+- **Without lessons.** In a project that teaches nothing, the places are its own main things (a bank's accounts, a clinic's rooms), and a flag is whatever is finished there; the prose says how to choose them.
 
 ### Kinetic Type
 
