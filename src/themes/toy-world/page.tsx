@@ -23,9 +23,9 @@ const STORY = [
 // them again after a change of the world, the camera, or the default colours, and name each by
 // the first 8 hex digits of its SHA-256.
 const STILLS = {
-  wide: "/previews/toy-world-still-wide.7bc7fdc1.avif",
-  mid: "/previews/toy-world-still-mid.4fb13199.avif",
-  tall: "/previews/toy-world-still-tall.d479a2ca.avif",
+  wide: "/previews/toy-world-still-wide.a04ffa57.avif",
+  mid: "/previews/toy-world-still-mid.7cdb7839.avif",
+  tall: "/previews/toy-world-still-tall.ed30810d.avif",
 };
 
 const PLAYED = `
