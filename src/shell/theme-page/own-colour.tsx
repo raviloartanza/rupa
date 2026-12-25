@@ -3,7 +3,7 @@
 // The visitor's own colour (PRD, FR-15): a field of lightness and strength for one hue, a
 // strip of hues, and the six digits. Every drag has a typed or a keyboard way too.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { formatOklch, hexToOklch, oklchToHex, toGamut, type Oklch } from "../../engine/colour";
+import { hexToOklch, oklchToHex, type Oklch } from "../../engine/colour";
 import { fromHex } from "../../engine/look";
 
 /** The lightness at the top and the foot of the field, and the strength at its right edge. */
@@ -24,15 +24,28 @@ export function OwnColour({ value, onChange }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const context = canvas.current?.getContext("2d");
-    if (!context) return;
-    const { width, height } = context.canvas;
-    for (let x = 0; x < width; x++) {
+    const field = canvas.current;
+    const context = field?.getContext("2d");
+    if (!field || !context) return;
+    const paint = () => {
+      const { width, height } = field;
+      const picture = context.createImageData(width, height);
       for (let y = 0; y < height; y++) {
-        context.fillStyle = formatOklch(toGamut([LIGHT - (y / (height - 1)) * (LIGHT - DARK), (x / (width - 1)) * STRONG, hue]));
-        context.fillRect(x, y, 1, 1);
+        for (let x = 0; x < width; x++) {
+          const rgb = parseInt(oklchToHex([LIGHT - (y / (height - 1)) * (LIGHT - DARK), (x / (width - 1)) * STRONG, hue]).slice(1), 16);
+          picture.data.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255], (y * width + x) * 4);
+        }
       }
-    }
+      context.putImageData(picture, 0, 0);
+    };
+    // A colour a pixel is long on a phone: not before the menu shows the field.
+    const menu = field.closest("[popover]");
+    if (!menu || menu.matches(":popover-open")) return paint();
+    const opening = (event: Event) => {
+      if ((event as ToggleEvent).newState === "open") paint();
+    };
+    menu.addEventListener("beforetoggle", opening);
+    return () => menu.removeEventListener("beforetoggle", opening);
   }, [hue]);
 
   const choose = (at: Oklch, live: boolean) => {

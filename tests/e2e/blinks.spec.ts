@@ -569,6 +569,24 @@ test.describe("a new look", () => {
     await expect(page.locator("#pairs .pair-name").last()).toHaveCSS("opacity", "1");
   });
 
+  // The page carries far more text in its data than it shows, and asking for the faces with
+  // all of it held a phone's thread.
+  test("a face is asked for with each letter once", async ({ page }) => {
+    await page.addInitScript(() => {
+      const load = FontFaceSet.prototype.load;
+      const asked: string[] = [];
+      (window as unknown as { asked: string[] }).asked = asked;
+      FontFaceSet.prototype.load = function (font, text) {
+        asked.push(text ?? "");
+        return load.call(this, font, text);
+      };
+    });
+    const frame = await open(page);
+    const asked = await frame.evaluate(() => (window as unknown as { asked: string[] }).asked);
+    expect(asked.length).toBeGreaterThan(0);
+    for (const text of asked) expect(text.length).toBe(new Set(text).size);
+  });
+
   // While a look spreads the browser takes the theme to be a picture: a press that found
   // nothing is handed to what stands where it landed, and the spread goes on.
   test("neither a press nor the scroll inside the theme is lost while a look spreads", async ({ page }) => {

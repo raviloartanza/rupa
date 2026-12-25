@@ -31,7 +31,9 @@ const FACES_WAIT = 8000;
 
 /** Resolves once the typefaces these tokens name can be drawn, at the weights they are used. */
 function fetched(tokens: Tokens) {
-  const text = document.body.textContent ?? "";
+  // Each letter once: the page's data holds far more text than it shows, and matching all of
+  // it to the faces' ranges held a phone's thread.
+  const text = [...new Set(document.body.textContent)].join("");
   const faces = [
     ["display", "weight-display"],
     ["display", "weight-heading"],

@@ -185,6 +185,24 @@ test("gives the design document as a file, and the address of the look", async (
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${address}?palette=sage`, page.url()).href);
 });
 
+// Painted a pixel at a time, which was long on a phone: not while nothing shows it.
+test("paints the field of the own colour when its menu opens, and again for another hue", async ({ page }) => {
+  await open(page);
+  /** One pixel of the field, as red, green, blue, and how much it covers. */
+  const pixel = (x: number, y: number) =>
+    page.evaluate(([x, y]) => [...document.querySelector<HTMLCanvasElement>(".own-field canvas")!.getContext("2d")!.getImageData(x, y, 1, 1).data], [x, y]);
+  expect(await pixel(47, 0)).toEqual([0, 0, 0, 0]);
+  if (phone(page)) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+  await page.getByRole("button", { name: "Your own colour" }).click();
+  // The top left is nearly white and without colour; the other corner is painted through.
+  const [red, green, blue, covers] = await pixel(0, 0);
+  expect([covers, red - green, green - blue]).toEqual([255, 0, 0]);
+  expect(red).toBeGreaterThan(230);
+  const before = await pixel(47, 15);
+  await page.getByRole("slider", { name: "Hue" }).fill("200");
+  await expect.poll(() => pixel(47, 15)).not.toEqual(before);
+});
+
 // Safari throws on the hundredth write of the address within a few seconds.
 test("follows a drag over the own colour without writing the address at every move", async ({ page }) => {
   await page.addInitScript(() => {
