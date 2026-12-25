@@ -152,12 +152,12 @@ function screensOf(container: HTMLElement) {
 
 /** One slow scroll from the hero to the end of the story and back, at one speed, each frame drawn
     as the clock of the page says. */
-async function travel(tops: number[], each: number, halt: AbortSignal, scroll: (top: number) => void, seek: (seconds: number) => void) {
+export async function travel(tops: number[], each: number, halt: AbortSignal, page: ReturnType<typeof watchSurroundings>, seek: (seconds: number) => void) {
   const end = tops.at(-1)!;
   /** The station the page stands at, between two of them as a part. */
   const station = (top: number) => {
     const from = Math.max(0, tops.findLastIndex((at, i) => at <= top && i < tops.length - 1));
-    return from + (top - tops[from]) / (tops[from + 1] - tops[from]);
+    return Math.min(tops.length - 1, Math.max(0, from + (top - tops[from]) / (tops[from + 1] - tops[from])));
   };
   const steps: Step[] = [];
   const began = await unlessHalted(nextFrame(), halt);
@@ -170,14 +170,15 @@ async function travel(tops: number[], each: number, halt: AbortSignal, scroll: (
     const way = (now - began) / each;
     if (way >= 2) return steps;
     const top = end * (way < 1 ? way : 2 - way);
-    scroll(top);
+    page.scroll(top);
     seek(now / 1000);
-    drawn = { station: station(top), back: way >= 1 };
+    // Where the page really stands, which is not always where it was just asked to be.
+    drawn = { station: station(page.where()), back: way >= 1 };
   }
 }
 
 /** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken. */
-async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, scroll: (top: number) => void, progress: (done: number, what: string) => void) {
+export async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, page: ReturnType<typeof watchSurroundings>, progress: (done: number, what: string) => void) {
   let scene: Scene | undefined;
   let card: Device | undefined;
   let clock = 0;
@@ -225,10 +226,12 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
       stations: tops.length || 1,
       timer: !!card?.timer,
     };
-    /** Takes the page to a screen of the story, and gives the camera the time to come there. */
+    /** Takes the page to a screen of the story, waits until it stands there, and gives the camera
+        the time to come. False where the page never got there. */
     const stand = async (station: number) => {
-      scroll(tops[station]);
+      const there = await page.stand(tops[station]);
       await sample({ settle: 0, settleFrames: 0, length: 0, lengthFrames: pace.home }, halt, () => scene!.seek((clock += 0.1)));
+      return there;
     };
 
     const measureRow = async (config: Config): Promise<Row> => {
@@ -238,7 +241,9 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         Object.assign(probe.switches, found.passes ? { passSamples: config.fresh.samples } : { screenSamples: config.fresh.samples });
         await build();
       }
-      if (config.station !== undefined) await stand(config.station);
+      // A row is timed only where the page really stands: at its station, else at the top.
+      const at = config.station ?? 0;
+      if (tops.length > 1 && !(await stand(at))) return { name: config.name, canvas: "", standIn: !!config.standIn, failed: `the page never stood at this station: it stayed ${Math.round(Math.abs(page.where() - tops[at]))} px from it` };
       // What is still queued from the row before would be timed as this row's.
       await unlessHalted(card?.drain() ?? Promise.resolve(), halt);
       // A lost device draws nothing, fast: no figure of it is worth anything.
@@ -301,7 +306,6 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         release?.();
         if (config.ratio) renderer!.setPixelRatio(ratio);
         Object.assign(probe.switches, { off: undefined, direct: false });
-        if (config.station !== undefined) await stand(0);
         if (config.turning) {
           // Home again before the next row, or its shadow would still be redrawn: a tenth of a
           // second of the scene's time a frame.
@@ -334,11 +338,12 @@ async function measureRows(container: HTMLElement, load: () => Promise<SceneModu
         await build();
       }
       await stand(0);
-      const steps = await travel(tops, pace.journey, halt, scroll, (seconds) => scene!.seek(seconds));
-      scroll(0);
+      const steps = await travel(tops, pace.journey, halt, page, (seconds) => scene!.seek(seconds));
+      page.scroll(0);
       journey = journeyLines(steps, 1000 / idle, tops.length);
     }
-    return { rows, journey, device, standIns: list.filter((config) => config.standIn) };
+    const scroll = tops.length > 1 ? `The run moved the page itself, which stood at most ${Math.round(page.strayed())} px from where it was asked to be.` : undefined;
+    return { rows, journey, scroll, device, standIns: list.filter((config) => config.standIn) };
   } finally {
     scene?.dispose();
   }
@@ -360,7 +365,9 @@ function explain(idle: number, timed: boolean, standIns: Config[]) {
 
 export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal }: { slug: string; files: string; signal: AbortSignal }) {
   if (signal.aborted) return;
-  const panel = createPanel("Measuring this scene", "Keep this tab in front and leave the window as it is: about a minute and a half.");
+  // A scene that follows a story is measured at each of its screens.
+  const moves = !!container && screensOf(container).length > 1;
+  const panel = createPanel("Measuring this scene", `Keep this tab in front and leave the window as it is: about a minute and a half.${moves ? " The page scrolls by itself while it runs: that is meant." : ""}`);
   signal.addEventListener("abort", () => panel.remove());
   if (!container || !load) return panel.stopped("Nothing to measure", "This theme has no scene.");
 
@@ -382,15 +389,16 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
     const idle = 1000 / spread(await sample({ ...pace, settleFrames: 2, length: pace.length / 2 }, halt.signal, () => {}))!.median;
     // Drawn by the processor, a row would take minutes and tell nothing but that.
     const software = drawnInSoftware(webglName());
-    const { rows, journey, device, standIns } = software
-      ? { rows: [], journey: undefined, device: undefined, standIns: [] }
-      : await measureRows(container, load, files, probe, pace, idle, halt.signal, watcher.scroll, (done, what) => panel.progress(0.3 + done * 0.65, what));
+    const { rows, journey, scroll, device, standIns } = software
+      ? { rows: [], journey: undefined, scroll: undefined, device: undefined, standIns: [] }
+      : await measureRows(container, load, files, probe, pace, idle, halt.signal, watcher, (done, what) => panel.progress(0.3 + done * 0.65, what));
     const report: Report = {
       title: `${slug}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
       device: await sceneDevice(idle, device),
       visit: visitLines(visit),
       rows,
       journey,
+      scroll,
       unmeasured: software ? "this browser draws in software, so no graphics card is at work here. Check that hardware acceleration is on, then measure again." : undefined,
       notes: software ? [] : explain(idle, !!device?.card?.timer, standIns),
     };

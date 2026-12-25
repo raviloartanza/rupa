@@ -36,7 +36,7 @@ export type Visit =
     };
 
 /** `unmeasured` says why there are no rows, where there are none. */
-export type Report = { title: string; device: [string, string][]; visit: string[]; rows: Row[]; journey?: string[]; unmeasured?: string; notes: string[] };
+export type Report = { title: string; device: [string, string][]; visit: string[]; rows: Row[]; journey?: string[]; /** How the page stood where the run put it. */ scroll?: string; unmeasured?: string; notes: string[] };
 
 /** A frame of the slow scroll: how long it took, and where in the story what it drew stood. */
 export type Step = { ms: number; station: number; back: boolean };
@@ -88,7 +88,7 @@ function line(row: Row) {
   return [rowName(row), row.canvas, rate, frame, gpu, row.calls ?? "-", ...(row.note ? [row.note] : [])].join(" | ");
 }
 
-export function asText({ title, device, visit, rows, journey, unmeasured, notes }: Report): string {
+export function asText({ title, device, visit, rows, journey, scroll, unmeasured, notes }: Report): string {
   return [
     `Rupa scene measure: ${title}`,
     "",
@@ -101,6 +101,7 @@ export function asText({ title, device, visit, rows, journey, unmeasured, notes 
     "WHAT COSTS WHAT",
     ...(unmeasured ? [`Not measured: ${unmeasured}`] : [HEADINGS.join(" | "), ...rows.map(line)]),
     ...(journey ? ["", "ONE SLOW SCROLL", ...journey] : []),
+    ...(scroll ? ["", scroll] : []),
     "",
     "NOTES",
     ...notes,

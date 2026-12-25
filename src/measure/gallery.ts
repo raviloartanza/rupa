@@ -7,7 +7,7 @@ import type { Bench, Place } from "../canvas/types";
 import { drawnInSoftware } from "../frame/capability.js";
 import { describeDevice, savesData, sinceArrival, webglName } from "./device";
 import { rateOf, spread } from "./figures";
-import { glideAt, lateness } from "./frames";
+import { glideAt, lateness, ratesBySecond } from "./frames";
 import { galleryPlan, type GalleryRow } from "./gallery-plan";
 import { asText, type GalleryReport, type Measured } from "./gallery-report";
 import { galleryView } from "./gallery-view";
@@ -229,11 +229,8 @@ async function visitor(bench: Bench, record: Recorder, watch: number, halt: Abor
   const steps = [bench.canvas.inspect().quality];
   const counted = await count(record, watch, 2, halt, each);
   steps.push(bench.canvas.inspect().quality);
-  const { stamps, gaps } = counted;
-  // A second in which no frame began shows as none.
-  const bySecond = Array.from({ length: Math.ceil(counted.seconds) }, (): number[] => []);
-  gaps.forEach((gap, i) => bySecond[Math.floor((stamps[i] - stamps[0]) / 1000)].push(gap));
-  return { ...counted, steps, rates: bySecond.map((second) => Math.round(rateOf(second))) };
+  const { stamps } = counted;
+  return { ...counted, steps, rates: ratesBySecond(stamps) };
 }
 
 const describeVideo = (video: HTMLVideoElement) =>
@@ -313,7 +310,7 @@ export async function measureGallery(signal: AbortSignal) {
       device: await describeDevice(1000 / interval),
       visit: [
         `First picture: ${(at / 1000).toFixed(1)} s after opening the page, ${(sinceArrival(at) / 1000).toFixed(1)} s after the page began to arrive`,
-        `Frames a second, each second for ${Math.round(watched.seconds)} s: ${watched.rates.join(", ")}`,
+        `Frames a second, each second for ${watched.rates.length} s: ${watched.rates.join(", ")}`,
         `Late frames in that time: ${late.late} (${late.missed} screen frames missed), longest ${Math.round(late.longest)} ms${late.share ? `, ${late.marked} of them after a new video picture (${Math.round(late.share * 100)}% of frames had one)` : ""}`,
       ],
       rows,

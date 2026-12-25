@@ -2,7 +2,7 @@
 import { columns, list, type Make } from "./panel";
 import { cells, rowName, type Report, type Row } from "./report";
 
-export function sceneView(make: Make, { device, visit, rows, journey, unmeasured, notes }: Report): Node[] {
+export function sceneView(make: Make, { device, visit, rows, journey, scroll, unmeasured, notes }: Report): Node[] {
   const row = (each: Row) => {
     const name = make("th", rowName(each), make("small", [each.canvas, each.note].filter(Boolean).join(" · ")));
     name.scope = "row";
@@ -21,6 +21,7 @@ export function sceneView(make: Make, { device, visit, rows, journey, unmeasured
     make("h2", "What costs what"),
     ...(unmeasured ? [make("p", `Not measured: ${unmeasured}`)] : [make("p", "Times are in milliseconds: the middle one, then the one 1 frame in 20 took longer than."), wide]),
     ...(journey ? [make("h2", "One slow scroll"), list(make, journey)] : []),
+    ...(scroll ? [make("p", scroll)] : []),
     make("h2", "What a visitor gets"),
     list(make, visit),
     make("h2", "This device"),

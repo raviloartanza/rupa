@@ -1,7 +1,7 @@
 // What a run of the gallery's frames tells beyond their middle time: which came late and how
 // they were spread, and the way a gliding row takes the room. No page, no clock.
 import type { Place } from "../canvas/types";
-import { spread } from "./figures";
+import { rateOf, spread } from "./figures";
 
 export type Late = {
   /** Gaps of two screen frames or more, and the screen frames that went by without one of ours. */
@@ -36,4 +36,13 @@ export function lateness(gaps: number[], interval: number, marked: boolean[]): L
 export function glideAt({ column, row }: Place, seconds: number, period: number): Place {
   const out = (1 - Math.cos((2 * Math.PI * seconds) / period)) / 2;
   return { column: column + out, row: row + out / 2 };
+}
+
+/** Frames a second in each second of a watch, from the moments its frames began. Whole seconds
+    only: what is left over of the last one is too short to tell a rate. */
+export function ratesBySecond(stamps: number[]): number[] {
+  // A second in which no frame began shows as none.
+  const seconds = Array.from({ length: Math.max(1, Math.floor((stamps.at(-1)! - stamps[0]) / 1000)) }, (): number[] => []);
+  stamps.slice(1).forEach((end, i) => seconds[Math.floor((stamps[i] - stamps[0]) / 1000)]?.push(end - stamps[i]));
+  return seconds.map((gaps) => Math.round(rateOf(gaps)));
 }

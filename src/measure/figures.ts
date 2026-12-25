@@ -22,13 +22,13 @@ export type Frame = { at: number; ms: number };
 
 export const longest = (frames: Frame[], count: number): Frame[] => [...frames].sort((a, b) => b.ms - a.ms).slice(0, count);
 
-/** What has to stay as it is while the figures are taken. */
-export type Surroundings = { hidden: boolean; width: number; height: number; ratio: number; scrolled: number };
+/** What has to stay as it is while the figures are taken. The scroll is not among it: the run
+    moves the page itself. `touch` is a screen whose browser's bar takes height and gives it back. */
+export type Surroundings = { hidden: boolean; width: number; height: number; ratio: number; touch: boolean };
 
 /** Why the run that began in `start` gives wrong figures by `now`, or nothing while it does not. */
 export function spoiled(start: Surroundings, now: Surroundings): string | undefined {
   if (now.hidden) return "The tab was hidden, or not in front.";
-  if (now.width !== start.width || now.height !== start.height) return "The window changed its size.";
+  if (now.width !== start.width || (!now.touch && now.height !== start.height)) return "The window changed its size.";
   if (now.ratio !== start.ratio) return "The zoom or the screen changed.";
-  if (Math.abs(now.scrolled - start.scrolled) > 2) return "The page was scrolled.";
 }

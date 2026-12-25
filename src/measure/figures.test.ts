@@ -33,18 +33,17 @@ describe("the figures of a run of frames", () => {
 });
 
 describe("a run that would give wrong figures", () => {
-  const start: Surroundings = { hidden: false, width: 1440, height: 900, ratio: 1.25, scrolled: 0 };
+  const start: Surroundings = { hidden: false, width: 1440, height: 900, ratio: 1.25, touch: false };
 
   it("is not spoiled while nothing changes", () => {
     expect(spoiled(start, { ...start })).toBeUndefined();
   });
 
-  it("is spoiled by a hidden tab, a resized window, another screen, or a scroll, and says which", () => {
+  it("is spoiled by a hidden tab, a resized window, or another screen, and says which", () => {
     expect(spoiled(start, { ...start, hidden: true })).toMatch(/hidden/);
     expect(spoiled(start, { ...start, width: 1400 })).toMatch(/size/);
     expect(spoiled(start, { ...start, height: 700 })).toMatch(/size/);
     expect(spoiled(start, { ...start, ratio: 2 })).toMatch(/zoom|screen/);
-    expect(spoiled(start, { ...start, scrolled: 300 })).toMatch(/scroll/);
   });
 
   it("is spoiled from the start in a tab that is not in front", () => {
