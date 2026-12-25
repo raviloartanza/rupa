@@ -604,10 +604,10 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  /* It comes as the capsule starts to draw in, onto a capsule already emptied: one that
-     waited for the capsule to arrive left it blank meanwhile. */
+  /* It comes at once, while what the open bar held is still leaving: waited for, it left
+     the capsule blank meanwhile. */
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle) var(--transition-duration-press),
+    opacity var(--transition-duration-small) var(--ease-settle),
     visibility 0s;
 }
 .navbar[data-open="true"] .nav-small {
@@ -811,6 +811,18 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
 
 /* A tablet and a phone: open, the bar is a sheet that grows out of the capsule. */
 @media (max-width: 1023px) {
+  /* The capsule stays under the sheet, and holds what it holds all along: bare, it would
+     show as the sheet comes and goes. */
+  .navbar[data-open="true"] .nav-small {
+    visibility: visible;
+    opacity: 1;
+  }
+  /* The sheet covers it while it is still small, before what the sheet holds has come. */
+  .navbar[data-open="true"] .nav-full {
+    transition:
+      transform var(--transition-duration-breathe) var(--ease-settle),
+      opacity var(--transition-duration-press) var(--ease-settle);
+  }
   .navbar[data-open="served"] .nav-small {
     background: var(--color-raised);
     box-shadow: var(--float);

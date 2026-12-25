@@ -66,6 +66,21 @@ test.describe("menus", () => {
     await openBar(page);
   });
 
+  test("as the bar draws in, what the small one holds comes at once, before the rest has gone", async ({ page }) => {
+    await slow(page);
+    await page.mouse.move(700, 600);
+    await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+    await frames(page);
+    const opacity = await page.locator(".nav-small").evaluate((element) => {
+      for (const one of element.getAnimations()) {
+        one.pause();
+        one.currentTime = 100;
+      }
+      return Number(getComputedStyle(element).opacity);
+    });
+    expect(opacity).toBeGreaterThan(0.2);
+  });
+
   test("grows out of its control and goes back into it", async ({ page }) => {
     const opener = page.getByRole("button", { name: "Kind" });
     const menu = page.locator("#filter-kind");
@@ -132,6 +147,40 @@ test.describe("menus", () => {
     await page.getByRole("button", { name: "Kind" }).click();
     await expect(page.locator("#filter-kind")).toBeVisible();
     expect(await page.locator("#filter-kind").evaluate((element) => element.getAnimations().filter((one) => one.constructor === Animation).length)).toBe(0);
+  });
+});
+
+test.describe("the small bar of a tablet and a phone", () => {
+  test.beforeEach(({ page }) => test.skip(laptop(page), "a laptop's bar is one capsule"));
+
+  test("holds what it holds whenever it is there, under the sheet as that comes and goes", async ({ page }) => {
+    await page.goto("/");
+    const bar = page.locator(".navbar");
+    const small = page.locator(".nav-small");
+    await expect(bar).toHaveAttribute("data-open", "false", SLOW);
+    const held = () =>
+      small.evaluate((element) => {
+        const { visibility, opacity } = getComputedStyle(element);
+        return [visibility, Number(opacity)];
+      });
+    await slow(page);
+    await small.tap();
+    await expect(bar).toHaveAttribute("data-open", "true");
+    await frames(page);
+    await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
+    expect(await held()).toEqual(["visible", 1]);
+    // The open sheet lies over it, so that it is neither seen nor pressed.
+    expect(
+      await small.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return !!document.elementFromPoint(x + width / 2, y + height / 2)?.closest(".nav-full");
+      }),
+    ).toBe(true);
+    // As the sheet goes, nothing is waited for.
+    await page.keyboard.press("Escape");
+    await expect(bar).toHaveAttribute("data-open", "false");
+    await frames(page);
+    expect(await held()).toEqual(["visible", 1]);
   });
 });
 
