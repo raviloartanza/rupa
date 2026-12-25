@@ -100,7 +100,7 @@ A theme is one page of one invented application of its own kind, made as if that
 
 ### The prompt
 
-One document, written in English, in this order. The parts from Overview to Do's and Don'ts are the design document and follow the section order of the [DESIGN.md format](https://github.com/google-labs-code/design.md).
+One document, written in English, in this order. The parts from Overview to Do's and Don'ts are the design document and follow the section order of the [DESIGN.md format](https://github.com/google-labs-code/design.md). In the prompt its front matter holds the name and the description only, so that each value is stated once; the downloaded `DESIGN.md` lists the values there too.
 
 1. **Task.** Read the project first, its stack and its content, or, where the project is still empty, what its owner asked for; save the design document as `DESIGN.md` at the root of the project, so later sessions keep the look; download the theme's files; design the project's own screens with it; ask nothing the document answers. No framework is imposed. Names, texts, and figures of the preview are never carried over.
 2. **Tokens.** The exact values of the look: colours, type, spacing, corners, borders, shadows, motion. Every name that the styles, the motion, and the scene ask for is there, with the weights and the stand-in faces of the typefaces.
