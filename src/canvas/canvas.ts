@@ -804,10 +804,20 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       scheduled = now;
       choose();
     }
-    if (!dirty) return;
+    if (!dirty && !awaitingDrift(now)) return;
     dirty = false;
     render(seconds, now);
   }
+
+  /**
+   * The seconds before the drift, on a phone or a tablet, while a preview plays: every frame
+   * is drawn, though only every second one holds a new picture. Left idle every other frame,
+   * a phone's graphics card lowers its clock until the drawing no longer fits its frame, and
+   * nearly every one is late (docs/research/frame-times.md). The drift draws every frame from
+   * then on, so this costs no more than it does, for no longer than it waits.
+   */
+  const awaitingDrift = (now: number) =>
+    layout.device !== "laptop" && !reduced && !paused && !gathered && now - touched <= DRIFT.after * 1000 && media.some((own) => own?.playing);
 
   function listen(on: boolean) {
     if (on === listening) return;

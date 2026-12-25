@@ -185,6 +185,8 @@ async function measureRow(row: GalleryRow, { bench, stage, record, pace, interva
   const began = performance.now();
   bench.set({ ...row.trial, hand: row.glide ? () => glideAt(start, (performance.now() - began) / 1000, PERIOD) : undefined });
   record.hold(!!row.noUpload);
+  const capsule = row.noShadow ? document.querySelector<HTMLElement>(".nav-capsule") : null;
+  if (capsule) capsule.style.filter = "none";
   try {
     record.attach();
     await frames(pace.settle, pace.settleFrames, halt, each);
@@ -215,6 +217,7 @@ async function measureRow(row: GalleryRow, { bench, stage, record, pace, interva
     };
   } finally {
     record.hold(false);
+    capsule?.style.removeProperty("filter");
     if (row.asleep) canvas.wake();
     canvas.setPlace(start);
   }

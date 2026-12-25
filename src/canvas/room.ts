@@ -1,6 +1,8 @@
 // What the canvas draws, with three.js: the mist and the light in it, the slabs, their
 // shadows, and the floor with its mirror. It holds no state of the gallery: it is told
-// where everything stands, and draws it.
+// where everything stands, and draws it. Only the slabs are drawn pixel for pixel: what is
+// soft, the mist and the floor, is worked out small and laid large (shaders.ts), as a phone
+// cannot work out each of its millions of pixels in time.
 
 import {
   BufferAttribute,
@@ -8,6 +10,7 @@ import {
   Color,
   GLSL3,
   Group,
+  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
@@ -17,6 +20,7 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
@@ -30,6 +34,8 @@ import type { Trial } from "./types";
 import {
   FIELD_FRAGMENT,
   FLOOR_FRAGMENT,
+  FLOOR_COLOUR_FRAGMENT,
+  LAY_FRAGMENT,
   MIST_FRAGMENT,
   SAMPLE_FRAGMENT,
   SAMPLES,
@@ -70,7 +76,9 @@ export type Scenery = {
   lamps: readonly Lamp[];
 };
 
-/** The box of a slab, drawn once for every slab of a size. */
+/** The box of a slab, drawn once for every slab of a size. Its face and its straight edges
+    are cut finely enough for the spill of the slabs beside to be worked out at the corners
+    (shaders.ts): half the length over which that light falls off. */
 function slabGeometry(width: number, height: number, radius: number, thickness: number) {
   const position: number[] = [];
   const normal: number[] = [];
@@ -88,7 +96,17 @@ function slabGeometry(width: number, height: number, radius: number, thickness: 
 
   const w = width / 2;
   const h = height / 2;
-  quad(add(-w, -h, 0, 0, 0, 1, 0), add(w, -h, 0, 0, 0, 1, 0), add(w, h, 0, 0, 0, 1, 0), add(-w, h, 0, 0, 0, 1, 0));
+  const step = Math.min(width, height) * 0.085;
+  const [across, down] = [Math.ceil(width / step), Math.ceil(height / step)];
+  for (let row = 0; row <= down; row++) {
+    for (let column = 0; column <= across; column++) add(-w + (width * column) / across, -h + (height * row) / down, 0, 0, 0, 1, 0);
+  }
+  for (let row = 0; row < down; row++) {
+    for (let column = 0; column < across; column++) {
+      const first = row * (across + 1) + column;
+      quad(first, first + 1, first + across + 2, first + across + 1);
+    }
+  }
 
   // Around the rounded outline, anticlockwise: each point with the way it faces.
   const outline: { x: number; y: number; nx: number; ny: number }[] = [];
@@ -99,8 +117,8 @@ function slabGeometry(width: number, height: number, radius: number, thickness: 
     [w - radius, -h + radius, 3],
   ];
   for (const [cx, cy, quarter] of corners) {
-    for (let step = 0; step <= 6; step++) {
-      const angle = (quarter + step / 6) * (Math.PI / 2);
+    for (let turn = 0; turn <= 6; turn++) {
+      const angle = (quarter + turn / 6) * (Math.PI / 2);
       const nx = Math.cos(angle);
       const ny = Math.sin(angle);
       outline.push({ x: cx + nx * radius, y: cy + ny * radius, nx, ny });
@@ -108,12 +126,21 @@ function slabGeometry(width: number, height: number, radius: number, thickness: 
   }
   outline.forEach((from, i) => {
     const to = outline[(i + 1) % outline.length];
-    quad(
-      add(from.x, from.y, 0, from.nx, from.ny, 0, 1),
-      add(from.x, from.y, -thickness, from.nx, from.ny, 0, 1),
-      add(to.x, to.y, -thickness, to.nx, to.ny, 0, 1),
-      add(to.x, to.y, 0, to.nx, to.ny, 0, 1),
-    );
+    const parts = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / step));
+    const along = (part: number) => {
+      // Only a straight run is cut in parts, and it faces one way throughout.
+      const { nx, ny } = part < parts ? from : to;
+      return { x: from.x + ((to.x - from.x) * part) / parts, y: from.y + ((to.y - from.y) * part) / parts, nx, ny };
+    };
+    for (let part = 0; part < parts; part++) {
+      const [near, far] = [along(part), along(part + 1)];
+      quad(
+        add(near.x, near.y, 0, near.nx, near.ny, 0, 1),
+        add(near.x, near.y, -thickness, near.nx, near.ny, 0, 1),
+        add(far.x, far.y, -thickness, far.nx, far.ny, 0, 1),
+        add(far.x, far.y, 0, far.nx, far.ny, 0, 1),
+      );
+    }
   });
 
   const geometry = new BufferGeometry();
@@ -145,16 +172,24 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
   const screen = new OrthographicCamera();
   const size = new Vector2(1, 1);
 
-  const target = (mipmaps: boolean, depth: boolean) =>
+  // What is dithered only as it is laid keeps its finer steps until then, where the browser
+  // can draw into numbers that fine.
+  const fineType = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float") ? HalfFloatType : UnsignedByteType;
+  const target = (mipmaps: boolean, depth: boolean, fine = false) =>
     new WebGLRenderTarget(1, 1, {
       depthBuffer: depth,
       generateMipmaps: mipmaps,
       minFilter: mipmaps ? LinearMipmapLinearFilter : LinearFilter,
+      type: fine ? fineType : UnsignedByteType,
     });
   const field = target(false, false);
   const mirror = target(true, true);
   const atlas = target(false, false);
   atlas.setSize(SAMPLES.x, SAMPLES.y * rows);
+  /** The mist, at a quarter of the window's size in CSS pixels. */
+  const mist = target(false, false, true);
+  /** The floor's colour, over the floor's own lines, at half that size. */
+  const floorColour = target(false, false, true);
 
   // Uniforms every slab reads alike.
   const shared = {
@@ -206,13 +241,18 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     uCount: count,
   });
   const mistPass = pass(MIST_FRAGMENT, { ...room, uShade: { value: 1 } });
+  const layPass = pass(LAY_FRAGMENT, { uMap: { value: mist.texture } });
+  const floorLines = { uTop: { value: 0 }, uDepth: { value: 1 } };
+  const floorColourPass = pass(FLOOR_COLOUR_FRAGMENT, { ...room, ...floorLines, uMirror: { value: mirror.texture }, uMirrored: { value: 1 } });
   const floorPass = pass(
     FLOOR_FRAGMENT,
-    { ...room, uMirror: { value: mirror.texture }, uTop: { value: 0 }, uShown: { value: 1 }, uMirrored: { value: 1 } },
+    { ...floorLines, uMap: { value: floorColour.texture }, uField: room.uField, uSize: room.uSize, uLight: room.uLight, uShown: { value: 1 } },
     true,
   );
   const sampleUniforms = { uMap: { value: null as Texture | null }, uCrop: { value: new Vector4(1, 1, 0, 0) } };
   const samplePass = pass(SAMPLE_FRAGMENT, sampleUniforms);
+  /** What is drawn over a whole picture, without a camera. */
+  const screens = [fieldPass, mistPass, layPass, floorColourPass, floorPass, samplePass];
 
   const slabs = new Scene();
   const group = new Group();
@@ -323,6 +363,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       camera.updateProjectionMatrix();
       field.setSize(Math.ceil(width / fieldShrink), Math.ceil(height / fieldShrink));
       mirror.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
+      mist.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
     },
     /** Reads a preview's picture down to its few points of colour, into its row. */
     sample(row: number, texture: Texture, crop: Vector4) {
@@ -338,7 +379,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     async compile() {
       await Promise.all([
         renderer.compileAsync(slabs, camera),
-        ...[fieldPass, mistPass, floorPass, samplePass].map(({ scene }) => renderer.compileAsync(scene, screen)),
+        ...screens.map(({ scene }) => renderer.compileAsync(scene, screen)),
       ]);
     },
     /** @param trial parts the measuring page leaves out; a visitor's canvas has none. */
@@ -390,19 +431,33 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       }
       for (const { shadow } of all) (shadow.material as ShaderMaterial).visible = light > 0.01;
 
+      // The soft parts, small.
+      const misty = trial?.mist !== false;
+      if (misty) {
+        mistPass.material.uniforms.uShade.value = scenery.shade;
+        renderer.setRenderTarget(mist);
+        renderer.render(mistPass.scene, screen);
+      }
+      if (floor > 0.01) {
+        const depth = Math.max(size.y - floorTop, 1);
+        floorLines.uTop.value = floorTop;
+        floorLines.uDepth.value = depth;
+        floorColourPass.material.uniforms.uMirrored.value = mirrored ? 1 : 0;
+        floorColour.setSize(Math.ceil(size.x / 2), Math.ceil(depth / 2));
+        renderer.setRenderTarget(floorColour);
+        renderer.render(floorColourPass.scene, screen);
+      }
+
       renderer.setRenderTarget(null);
       clearTo(ground);
       renderer.clear(true, true, false);
       // What a whole floor will lie over is not drawn.
       renderer.setScissor(0, size.y - floorTop - 1, size.x, floorTop + 1);
       renderer.setScissorTest(floor >= 1);
-      mistPass.material.uniforms.uShade.value = scenery.shade;
-      if (trial?.mist !== false) renderer.render(mistPass.scene, screen);
+      if (misty) renderer.render(layPass.scene, screen);
       renderer.render(slabs, camera);
       if (floor > 0.01) {
-        floorPass.material.uniforms.uTop.value = floorTop;
         floorPass.material.uniforms.uShown.value = floor;
-        floorPass.material.uniforms.uMirrored.value = mirrored ? 1 : 0;
         // The floor's own lines and no others: elsewhere the whole window would only be
         // gone through to be discarded.
         renderer.setScissor(0, 0, size.x, size.y - floorTop + 2);
@@ -418,7 +473,8 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         frame: Math.round(size.x * ratio * size.y * ratio * (antialias ? 36 : 8)),
         draws: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
-        targets: Math.round(bytes(field) + bytes(mirror) * 1.34 + bytes(atlas)),
+        // The two soft pictures hold 8 bytes a pixel where they are fine.
+        targets: Math.round(bytes(field) + bytes(mirror) * 1.34 + bytes(atlas) + (bytes(mist) + bytes(floorColour)) * (fineType === HalfFloatType ? 2 : 1)),
         ratio,
       };
     },
@@ -427,13 +483,15 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         (mesh.material as ShaderMaterial).dispose();
         (shadow.material as ShaderMaterial).dispose();
       }
-      for (const { material } of [fieldPass, mistPass, floorPass, samplePass]) material.dispose();
+      for (const { material } of screens) material.dispose();
       box.dispose();
       plate.dispose();
       fullScreen.dispose();
       field.dispose();
       mirror.dispose();
       atlas.dispose();
+      mist.dispose();
+      floorColour.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

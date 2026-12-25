@@ -228,6 +228,37 @@ test("flies into a panel until it covers the window, and back to where it was", 
   expect(Math.abs((await frontBox(page)).left - before.left)).toBeLessThan(before.width * 0.03);
 });
 
+// A phone's graphics card lowers its clock when every second frame is idle, and is then late
+// for nearly every new picture of a video: until the drift begins, every frame is drawn.
+test("draws every frame while a phone waits for the drift", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 600, "a laptop draws when it has something new, and a tablet as a phone");
+  // A small window, which software draws fast enough for the room to have come to rest.
+  await page.setViewportSize({ width: 240, height: 520 });
+  // The videos play and tell of no picture: what is drawn meanwhile is drawn for the wait.
+  await page.addInitScript(() => (HTMLVideoElement.prototype.requestVideoFrameCallback = () => 0));
+  await open(page);
+  await expect.poll(async () => (await report(page)).playing.length, SLOW).toBeGreaterThan(0);
+  // A touch of the wheel starts the wait for the drift again, and the room settles well within it.
+  await page.mouse.move(60, 260);
+  await page.mouse.wheel(0, 2);
+  await page.waitForTimeout(3500);
+  const [ticks, drawn] = await page.evaluate(
+    () =>
+      new Promise<[number, number]>((done) => {
+        const from = window.__rupaCanvas!.inspect().frames;
+        const started = performance.now();
+        let ticks = 0;
+        const look = () => {
+          ticks++;
+          if (performance.now() - started < 1500) requestAnimationFrame(look);
+          else done([ticks, window.__rupaCanvas!.inspect().frames - from]);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  expect(drawn / ticks).toBeGreaterThan(0.85);
+});
+
 test("sleeps under a page, and comes back", async ({ page }) => {
   once(page);
   await open(page);

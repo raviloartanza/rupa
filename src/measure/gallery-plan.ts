@@ -12,6 +12,8 @@ export type GalleryRow = {
   asleep?: boolean;
   /** Pictures of videos that have sent one already stay off the graphics card. */
   noUpload?: boolean;
+  /** The navbar is drawn without the shadow it casts over the canvas. */
+  noShadow?: boolean;
   /** Tells nothing where no video plays. */
   needsVideo?: boolean;
   /** What the figure is not. */
@@ -35,6 +37,7 @@ export function galleryPlan({ ratio }: { ratio: number }): GalleryRow[] {
     rest("no-mirror", "Without the floor's mirror", { mirror: false }),
     rest("no-light", "Without the light targets", { light: false }, { note: NO_LIGHT }),
     rest("no-mist", "Without the mist", { mist: false }, { note: "the plain ground shows where the mist was" }),
+    rest("no-shadow", "Without the navbar's shadow", {}, { noShadow: true }),
     ...coarser.map((other) => rest(`ratio-${other}`, `Pixel ratio ${other}`, { ratio: other })),
     rest("asleep", "Canvas draws nothing", {}, { asleep: true, note: "no frame of the canvas and no video: the page, the names, and the last picture stand as they are" }),
     ...[2, 4].map((draws) => rest(`draws-${draws}`, `Drawn ${draws} times a frame`, { draws })),
