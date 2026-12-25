@@ -2,7 +2,7 @@ Save the module above as `scene.js` and the one below beside it as `start-scene.
 
 ```js
 import { startScene } from "./start-scene.js";
-const view = startScene(document.querySelector("[data-scene]"), () => import("./scene.js"), { files: "/files" });
+const view = startScene(document.querySelector("[data-scene]"), () => import("./scene.js"){files|, { files: "/files" }});
 ```
 
-`files` is the folder the scene's files are served from. Call `view.update()` after the look's custom properties change, and `view.dispose()` when the view goes away.
+{files|`files` is the folder the scene's files are served from. }Call `view.update()` after the look's custom properties change, and `view.dispose()` when the view goes away.

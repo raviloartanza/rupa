@@ -133,6 +133,7 @@ export function designDocument(pattern: Pattern, tokens: Tokens, { once = false 
             prose["The scene"],
             prose.Techniques ? `### Techniques\n\n${shared.techniques}\n\n${prose.Techniques}` : "",
             shared.scene,
+            prose.Stage ?? "",
             code("js", pattern.scene),
             "### Starting it",
             shared.start,

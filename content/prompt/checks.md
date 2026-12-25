@@ -19,5 +19,5 @@
 - [ ] Is every unlisted component made as Components says, with no new value?
 - [ ] Is nothing added that the document lists under Don't?
 - [ ] Is no library added beyond the project's own and those the document names?
-- [ ] Where there is a scene, does its still show before it and without WebGL, the page working either way?
-- [ ] Did each file match its SHA-256 before use?
+- [ ] {scene|Does the scene's still show before it and without WebGL, the page working either way?}
+- [ ] {files|Did each file match its SHA-256 before use?}

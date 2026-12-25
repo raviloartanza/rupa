@@ -169,3 +169,11 @@ Needs `three` 0.188 or later.
 **Its own controls**: the dimmer and two turn buttons (0.6 radians a press) at every width, and the light's presets (Low 15, Evening 70, Full 100) on a wide screen.
 
 **What stands in it** is large, giving the light or under it, with a few small things of its trade. The camera looks almost level and the bench's near edge is dark: what lies flat shows as a sliver, so things stand or lean. Their faces take the light at x 1 to 2.6, z -0.9 to 0.5; nearer the camera an upright face is in shadow. Keep real materials, contact, depth behind, and a first-screen control that changes what is seen. With the lamp go all that hangs on `SHADES`, `FINISHES`, `PULLED` (it comes apart), the dial, `hewn`, and where `draw` puts the light.
+
+## Task
+
+One that chose among that application's wares (a finish, a form, a size) is built only where this project has such a choice; elsewhere its place goes to the project's first task.
+
+## Stage
+
+**Choosing what stands in it.** Change `stage` to show the one thing this project is about, and with it all that names its objects: the camera's places (one for each screen of the story, no more and no fewer), each material's paint, the contact shadows, and any movement of the shown object alone. Keep the light, the camera's manner, and the rest.

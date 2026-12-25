@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { lean } from "../engine/document";
+import { fit } from "../engine/prompt";
 import { outline } from "../engine/outline";
 import { checklist, sections } from "../engine/prose";
 import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Theme } from "../engine/types";
@@ -77,7 +78,8 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
   const code = [recipes, motion, scene].join("\n");
   const { Components = "", Checks = "", ...prose } = sections(read(home.prose));
   const notes = sections(Components, 3);
-  const shared = (name: string) => read(`content/prompt/${name}.md`).trim();
+  const has = { files: files.length > 0, scene: scene !== "" };
+  const shared = (name: string) => fit(read(`content/prompt/${name}.md`).trim(), has);
 
   return {
     slug: theme.slug,
@@ -98,7 +100,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       still: shared("still"),
       techniques: shared("techniques"),
       build: shared("build"),
-      checks: checklist(shared("checks")),
+      checks: checklist(shared("checks")).filter(Boolean),
     },
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
