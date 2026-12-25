@@ -300,9 +300,13 @@ test.describe("what changes gives way", () => {
     await page.goto("/themes/fixture");
     await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
     await slow(page);
-    await dock(page).getByRole("button", { name: "Copy prompt" }).click();
     const button = dock(page).locator(".copy");
+    const wide = () => button.evaluate((element: HTMLElement) => element.offsetWidth);
+    const was = await wide();
+    await dock(page).getByRole("button", { name: "Copy prompt" }).click();
     await expect(button).toHaveAttribute("data-state", "copied");
+    // Its width holds, so that nothing else in the dock is moved by its words.
+    expect(await wide()).toBe(was);
     // The old words and icon are still there, going, and kept from what is read.
     await expect(button.locator(".swap-was").filter({ hasText: /Copy|Copying/ })).toHaveAttribute("aria-hidden", "true");
     await expect(button.locator(".swap-was svg")).toHaveCount(1);
