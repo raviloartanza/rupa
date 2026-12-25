@@ -41,13 +41,18 @@ const near = (shape: { x: number; y: number; width: number; height: number }, bo
   for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(shape[side] - box[side]), side).toBeLessThan(2);
 };
 
+/** A menu or sheet starts to grow in the frame after the one it is shown in (motion/morph.ts). */
+const frames = (page: Page) => page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+
 /** The box of an element as it stands by itself, with no movement on it. */
-const restingBox = (target: Locator) =>
-  target.evaluate((element) => {
+const restingBox = async (target: Locator) => {
+  await frames(target.page());
+  return target.evaluate((element) => {
     for (const animation of element.getAnimations().filter((one) => one.constructor === Animation)) animation.finish();
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   });
+};
 
 /** Long past the end of any movement, on the movement's own clock. */
 const END = 10_000;
@@ -424,8 +429,10 @@ test.describe("a new look", () => {
 });
 
 test.describe("canvas and grid", () => {
-  test.beforeEach(({ page }) => {
-    test.skip(!laptop(page), "one window of it is enough");
+  // Drawn in software, as here, the canvas takes the whole machine: a small window of it is enough.
+  test.use({ viewport: { width: 1024, height: 700 } });
+  test.beforeEach(() => {
+    test.skip(test.info().project.name !== "laptop", "one window of it is enough");
     test.slow();
   });
   const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((element) => Number(getComputedStyle(element).opacity));
@@ -497,8 +504,7 @@ test.describe("light and dark", () => {
     await openBar(page);
     await page.getByRole("button", { name: "Mode" }).click();
     await page.getByRole("radio", { name: "Dark" }).waitFor();
-    // The menu grows from the frame after the one it is shown in (motion/morph.ts).
-    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+    await frames(page);
     await finish(page);
   };
 
