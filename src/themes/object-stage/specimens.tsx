@@ -742,7 +742,7 @@ export const specimens: Specimens = {
       ),
       replay: [
         { at: 0, on: ".dialog", attr: ["open", null] },
-        { at: 400, on: ".dialog", attr: ["open", ""] },
+        { at: 900, on: ".dialog", attr: ["open", ""] },
       ],
     },
     message: {
@@ -809,7 +809,7 @@ export const specimens: Specimens = {
       replay: [
         { at: 0, on: "progress", attr: ["value", "0.05"] },
         { at: 100, on: "progress", attr: ["value", "0.35"] },
-        { at: 1300, on: "progress", attr: ["value", "0.82"] },
+        { at: 1700, on: "progress", attr: ["value", "0.82"] },
       ],
     },
     empty: {

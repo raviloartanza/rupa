@@ -109,7 +109,7 @@ function runner(figure: HTMLElement) {
     const step = (now: number) => {
       const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
       figure.parentElement!.ariaLive = way < 1 ? "off" : "polite";
-      figure.textContent = `€${Math.round(from + (to - from) * (1 - (1 - way) ** 3))}`;
+      figure.textContent = `€${Math.round(from + (to - from) * way * way * (3 - 2 * way))}`;
       if (way < 1) frame = requestAnimationFrame(step);
     };
     cancelAnimationFrame(frame);
