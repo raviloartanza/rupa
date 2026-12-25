@@ -13,7 +13,7 @@ import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
 import { useMark } from "../use-mark";
 import { useMode } from "../use-mode";
-import { useSlide } from "../use-slide";
+import { useGrow, useSlide } from "../use-slide";
 import type { Arrangement } from "./arrangement";
 import type { Breath } from "./breath";
 import { GROUP_NAMES, GROUPS, isOn, LABELS, LONGEST, type countsOf, type Group, type Query } from "./find";
@@ -98,6 +98,7 @@ export function Navbar({
   useCapsule(bar, small, full, open, sheet);
   useSlide(full, ":scope > :not(.nav-filters, .nav-actions), :scope > .nav-filters > *, :scope > .nav-actions > *");
   useSlide(small, ":scope > *");
+  useGrow(full);
   usePointerNear(bar, small, full, breath);
   useBeside(bar, sheet && !!open, breath);
 

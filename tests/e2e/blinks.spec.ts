@@ -204,6 +204,30 @@ test.describe("what changes gives way", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
   const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
 
+  test("the sheet of the bar runs to its new height as a row comes into it", async ({ page }) => {
+    test.skip(laptop(page), "a laptop has one row");
+    await page.goto("/");
+    await openBar(page);
+    const sheet = page.locator(".nav-full");
+    const was = (await sheet.boundingBox())!;
+    await slow(page);
+    await page.getByRole("button", { name: /^Dark/ }).click();
+    await moving(sheet);
+    expect((await shapeAt(sheet, 0)).height).toBeCloseTo(was.height, 0);
+    expect((await shapeAt(sheet, END)).height).toBeGreaterThan(was.height + 20);
+  });
+
+  test("the word that nothing is found stands over the grid without pushing it", async ({ page }) => {
+    await page.goto("/");
+    await openBar(page);
+    const list = page.locator(".themes");
+    const was = (await list.boundingBox())!.y;
+    await page.getByRole("searchbox", { name: "Search themes" }).fill("zzzz");
+    await expect(page.getByText("No theme fits that yet.", { exact: true }).first()).toBeVisible();
+    // The panels that leave fly from the list: pushed down, they would jump before they fade.
+    expect((await list.boundingBox())!.y).toBe(was);
+  });
+
   test("the words of the copy button cross over to the next", async ({ page }) => {
     await page.goto("/themes/fixture");
     await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });

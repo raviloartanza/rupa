@@ -66,3 +66,47 @@ export function useSlide(root: RefObject<HTMLElement | null>, items: string) {
     };
   }, [root, items]);
 }
+
+/**
+ * A sheet whose rows come and go runs to its new height rather than jumping there. It lies
+ * out of the page's flow, so that only the sheet is laid out on the way.
+ */
+export function useGrow(sheet: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const element = sheet.current;
+    if (!element) return;
+    let high = element.offsetHeight;
+    let wide = `${window.innerWidth} ${window.innerHeight}`;
+    let run: Animation | undefined;
+    const size = new ResizeObserver(() => {
+      if (!run) high = element.offsetHeight;
+    });
+    const change = new MutationObserver(() => {
+      // Where it is now, which may be on its way.
+      const from = run ? element.offsetHeight : high;
+      run?.cancel();
+      run = undefined;
+      high = element.offsetHeight;
+      const now = `${window.innerWidth} ${window.innerHeight}`;
+      const still = now !== wide || isReduced();
+      wide = now;
+      if (still || !from || !high || from === high) return;
+      // Cut, not scrolled, while it is shorter than what it holds.
+      run = element.animate(
+        [
+          { height: `${from}px`, overflowY: "clip" },
+          { height: `${high}px`, overflowY: "clip" },
+        ],
+        { duration: DURATION.small * 1000, easing: `cubic-bezier(${CURVE.settle})` },
+      );
+      run.onfinish = () => (run = undefined);
+    });
+    size.observe(element);
+    change.observe(element, { childList: true, subtree: true });
+    return () => {
+      size.disconnect();
+      change.disconnect();
+      run?.cancel();
+    };
+  }, [sheet]);
+}

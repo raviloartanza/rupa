@@ -149,16 +149,16 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
 }
 
 /* --- Nothing found -------------------------------------------------------------------- */
-.nothing[data-gone] {
-  /* Out of the way of what comes back, where it stands. */
-  position: absolute;
-  right: 0;
-  left: 0;
-}
 :root .nothing[data-gone] {
   scale: 1;
 }
 .nothing {
+  /* Over the grid and never pushing it: the panels that leave, and those that come back,
+     keep their places. */
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
