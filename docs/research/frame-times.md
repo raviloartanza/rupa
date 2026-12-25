@@ -34,3 +34,54 @@ The gallery on the same phone runs at 54 to 59, and at 60 only now and then whil
 - **About 4 ms go to the other passes** and are worth looking into.
 - **A frame that takes 17 ms has no room at all:** whatever the page adds (dock, preview, scroll) drops it under the judge's 45, and a judge that never steps up keeps it there.
 - **A phone of this class has room to spare:** its scene can be drawn at pixel ratio 2, perhaps 2.5.
+
+## The second measurement, 25 December 2026
+
+The same devices, after the change that followed from the first (d76273d, on staging as f350d1d).
+
+### The lamp
+
+Laptop on battery, 1920x868, screen of 164 Hz. The PO finds the lamp sharp enough on both devices.
+
+| Scene at rest in the hero | Frames a second | Card ms, middle / worst 1 in 20 |
+| --- | --- | --- |
+| As shipped, step 0 (measured twice) | 82, 92 | 10.7 / 13.3, 10.1 / 11.0 |
+| Pixel ratio 1 | 117 | 5.9 / 8.2 |
+| Pixel ratio 1.5 | 73 | 12.8 / 14.0 |
+| Without bloom | 101 | 6.5 / 8.9 |
+| Without multisampling | 117 | 5.5 / 7.9 |
+| The scene alone, no passes | 118 | 5.0 / 7.4 |
+| Turning, shadow redrawn | 76 | 11.8 / 13.6 |
+| 4 drawings a frame | 30 | 32.8 / 34.1 |
+| After all the judge's steps, 1536x695 | 144 | 6.0 / 6.6 |
+
+The mark of 12 ms is met. First frame 2.2 s after opening the page, longest block 269 ms (737 before); no step taken.
+
+The phone runs every row at 60, at ratio 2 and 2.5 too; 4 drawings a frame give 37, so one costs about 6.5 ms. Yet the PO sees it stutter while he scrolls through one place, the dial from close by. The page measures the hero only.
+
+### The gallery on the phone
+
+Two runs, canvas 856x1562 (ratio 2), one video of 780x1388. Each cell: frames a second, then the worst 1 frame in 20 in ms; a screen frame is 17.0.
+
+| Row | First run | Second run |
+| --- | --- | --- |
+| At rest, as shipped, drifting | 57, 23 | 60, 21 |
+| At rest, as shipped, at the end | 58, 23 | 58, 22 |
+| At rest, drift held | 60, 31 | 60, 22 |
+| Videos stopped | 58, 23 | 57, 23 |
+| Pictures of the videos not uploaded | 60, 21 | 58, 22 |
+| Without the floor's mirror | 59, 21 | 60, 21 |
+| Without the light targets | 57, 23 | 60, 20 |
+| Without the mist | 60, 19 | 60, 19 |
+| Pixel ratio 1.5 | 60, 19 | 60, 19 |
+| Pixel ratio 1 | 60, 17 | 60, 17 |
+| Canvas draws nothing | 60, 17 | 60, 17 |
+| Drawn 2 times a frame | 44, 30 | 48, 29 |
+| Drawn 4 times a frame | 38, 35 | 40, 35 |
+| Gliding, as shipped (twice) | 59, 22; 58, 23 | 59, 22; 58, 22 |
+| Gliding, videos stopped | 59, 22 | 58, 23 |
+| Gliding, pixel ratio 1 | 60, 17 | 60, 17 |
+
+- **The pixels are the cause, not the videos.** With the videos stopped nothing gets better; with a quarter of the pixels every frame is on time. One drawing costs about 6.4 ms at the card's full speed; the phone lowers that speed until a frame just fits, and one in 20 then takes a third longer.
+- **The mist is the dearest single part**, the floor's mirror the next. Both are soft, so they can be drawn small.
+- **In the first seconds, before the drift begins,** the canvas draws only when the video has a new picture, 30 times a second, and nearly every one of those frames is late (58 of 60, and 43 of 46; 31 to 38 ms).
