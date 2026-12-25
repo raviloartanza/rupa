@@ -4,14 +4,13 @@
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { CURVE as NAMED_CURVES, DURATION as NAMED } from "../motion/names";
-import { TEMPO, tempoed } from "../tempo";
 
 export { GATHER } from "../motion/names";
 
 export const DURATION = {
   ...NAMED,
   /** "Pick for me": the room rushes past and slows like a wheel. */
-  pick: 1.6 * TEMPO,
+  pick: 1.6,
   /** Under reduced motion a flight is a fade of this length. */
   fade: 0.12,
 } as const;
@@ -34,7 +33,7 @@ export const SPRING = { snap: 8, free: 9 };
 /** The opening: panels light one after another from the middle out, 1.5 s in all. While the
     sentence stands, those behind it are held at this light, and the one directly behind it
     lower still, so that its own words do not cross the sentence's. */
-export const OPENING = { ...tempoed({ each: 0.09, whole: 1.5 }), held: 0.3, under: 0.12 };
+export const OPENING = { each: 0.09, whole: 1.5, held: 0.3, under: 0.12 };
 
 /** Left alone this long, the room drifts this far a second. */
 export const DRIFT = { after: 6, speed: 6 };

@@ -13,7 +13,6 @@ import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
 import { measuring, meter } from "../meter";
 import { pressThrough } from "../press";
-import { atTempo } from "../tempo";
 import { heldClock, type Clock } from "./clock";
 import { startScene } from "./start-scene";
 import { go } from "./guide/way";
@@ -105,7 +104,7 @@ function live(theme: Theme) {
 
   const write = (look: Look) => {
     tokens = resolve(theme, look);
-    for (const [name, value] of Object.entries(atTempo(tokens))) root.style.setProperty(`--${name}`, value);
+    for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value);
     root.dataset.scheme = tokens.scheme;
     view?.update();
   };

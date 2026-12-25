@@ -1,9 +1,8 @@
 // The durations and curves of DESIGN.md (Motion) under its names. tokens.css holds the
 // same ones for what CSS moves; a test keeps the two alike.
-import { TEMPO, tempoed } from "../tempo";
 
 /** Seconds. */
-export const DURATION = tempoed({ press: 0.16, small: 0.36, breathe: 0.6, light: 0.9, fly: 1.3 });
+export const DURATION = { press: 0.16, small: 0.36, breathe: 0.6, light: 0.9, fly: 1.3 } as const;
 
 /** The four numbers of a cubic-bezier. */
 export const CURVE = {
@@ -16,10 +15,4 @@ export const CURVE = {
 export const MORPH_AT_MOST = (DURATION.fly + 2 * DURATION.small) * 1000 + 1200;
 
 /** Gathering: each thing starts this long after the one before, and the last no later. */
-export const GATHER = tempoed({ each: 0.025, most: 0.4 });
-
-// The CSS durations of the same names, at a tempo the owner is trying (src/tempo.ts).
-if (TEMPO !== 1) {
-  const names = Object.entries(DURATION).map(([name, seconds]) => `--transition-duration-${name}:${Math.round(seconds * 1000)}ms`);
-  document.head.append(Object.assign(document.createElement("style"), { textContent: `:root{--tempo:${TEMPO};${names.join(";")}}` }));
-}
+export const GATHER = { each: 0.025, most: 0.4 } as const;

@@ -28,8 +28,8 @@
 /* The way to a room (way.ts): the page is there at once, and the picture of where it was gives
    way to it, both a short step in the direction of travel. The contents, where in sight, stay.
    These stand over the rules of a look's spread (app/frame). */
-/* A way across the guide is never a flick, whatever a look's own tempo, nor a wait. */
-:root[data-going] { --way: 16px; --way-long: clamp(900ms * var(--tempo, 1), var(--duration-move) * 1.5, 1200ms * var(--tempo, 1)); }
+/* A way across the guide is never a flick nor a wait, whatever a look's own durations. */
+:root[data-going] { --way: 16px; --way-long: clamp(900ms, var(--duration-move) * 1.5, 1200ms); }
 :root[data-going="up"] { --way: -16px; }
 /* The old picture stays still and whole under the new one, which comes over it: at every moment
    the words stand at full strength, old and new counted together, and the two are read through

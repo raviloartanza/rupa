@@ -14,7 +14,7 @@ const FRAME = `html[data-pending] body { visibility: hidden; animation: frame-sh
 [data-paused] *, [data-paused] *::before, [data-paused] *::after { animation-play-state: paused !important; }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { mix-blend-mode: normal; mask-image: linear-gradient(to top, #000 34%, #0000 66%); mask-size: 100% 300%; animation: look-spread calc(900ms * var(--tempo, 1)) cubic-bezier(0.35, 0.3, 0.1, 1) both; }
+::view-transition-new(root) { mix-blend-mode: normal; mask-image: linear-gradient(to top, #000 34%, #0000 66%); mask-size: 100% 300%; animation: look-spread 900ms cubic-bezier(0.35, 0.3, 0.1, 1) both; }
 @keyframes look-spread { from { mask-position: 0 0; } to { mask-position: 0 100%; } }
 :root[data-retyped]::view-transition-new(root) { mask-image: linear-gradient(to top, #000 47%, #0000 53%); }`;
 
