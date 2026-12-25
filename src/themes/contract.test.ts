@@ -382,7 +382,8 @@ describe.each(all)("$name", (theme) => {
 
   it("is given its time, and reads no clock and sets no timer of its own", () => {
     for (const [name, text] of [["motion.js", motion], ["scene.js", scene]] as const) {
-      expect(withoutComments(text).match(/\bDate\b|performance\.now|setTimeout|setInterval|getElapsedTime|THREE\.Clock/), name).toBeNull();
+      // One clock is allowed: the one that cuts a scene's building into slices, which nothing drawn reads.
+      expect(withoutComments(text.replace(/^const clock=\(\) => performance\.now\(\); \/\/ the building's clock.*$/m, "")).match(/\bDate\b|performance\.now|setTimeout|setInterval|getElapsedTime|THREE\.Clock/), name).toBeNull();
       if (text) expect(text, name).toContain("seek(");
       // A time token in milliseconds: a build may write 700ms as .7s, which a bare parseFloat reads as 0.7 ms.
       expect(text, name).not.toMatch(/(?:parseFloat|parseInt|Number)\(\s*(?:\w+\(\s*["'`]--duration-|[\w.]+\[\s*["'`]duration-)/);

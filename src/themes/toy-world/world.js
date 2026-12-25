@@ -120,7 +120,7 @@ export function world(kit) {
 	const settle = (mesh) => (mesh.instanceMatrix.needsUpdate = true);
 
 	// --- The four places.
-	function harbour(at, arms, actors) {
+	async function harbour(at, arms, actors) {
 		// The quay, and the pier out over the water.
 		for (let x = -1.3; x <= 1.31; x += 0.52) at(x, 0.55)(box(0.54, 0.2, 0.46, 0.18), SAND, 0, 0.02, 0);
 		for (let i = 0; i < 9; i++) {
@@ -130,6 +130,7 @@ export function world(kit) {
 		}
 		tower(at(-1.45, 0.55, 0, 1.12));
 		house(at(1.15, -0.15, -0.35, 1.08), SLATE, 0.95, 0.52, 0.72);
+		await kit.breathe(); // the longest of the places: a turn for the browser
 		for (const [x, z] of [[-0.72, 0.42], [-0.5, 0.52]]) {
 			const o = at(x, z);
 			o(drum(0.12, 0.3, 0.1, 9), ROOF, 0, 0.11, 0, { ink: 0.8 });
