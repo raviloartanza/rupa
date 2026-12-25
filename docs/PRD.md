@@ -15,7 +15,7 @@ Rupa does. A visitor explores the themes, finds the one that suits their applica
 ## Goals
 
 1. A visitor finds a theme that suits the application they want to build, among 15 that are clearly different from one another.
-2. Every theme feels like a real application with a personality of its own, not like a template: its hero works, moves from the moment it opens, and stays smooth.
+2. Every theme feels like a real application with a personality of its own, which no other theme's look comes near, and not like a template: its hero works, moves from the moment it opens, and stays smooth.
 3. A visitor makes a theme their own with a palette and a pair of typefaces, and cannot break it.
 4. A visitor takes the look away in one press, without writing a word about visual direction.
 5. A coding agent given the prompt designs a wholly different application so that it is plainly of the same theme, with that application's own content.
