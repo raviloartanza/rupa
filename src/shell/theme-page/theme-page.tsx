@@ -17,7 +17,7 @@ import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
 import { growDialog, shrinkDialog } from "../../motion/morph";
-import { pressThrough } from "../../motion/press";
+import { pressThrough } from "../../press";
 import { DURATION } from "../../motion/names";
 import { runWidth } from "../../motion/slide";
 import { Swap } from "../give";
@@ -36,7 +36,7 @@ const SERVER = "server";
     the theme). */
 const PATIENCE = 30_000;
 /** How long the cover takes to give way, and how long a message stays. */
-const [GIVES_WAY, STAYS] = [240, 4000];
+const [GIVES_WAY, STAYS] = [DURATION.small * 1000, 4000];
 /** A change that follows the last one this soon is written to the address once the changes
     stop: Safari refuses a hundred writes within a few seconds. */
 const QUIET = 250;

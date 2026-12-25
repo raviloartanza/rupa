@@ -2,6 +2,7 @@
 // to a hundredth and read at moments of their own clock, so that no test waits for one or
 // judges it by the speed of this machine.
 import { expect, test, type Frame, type Locator, type Page } from "@playwright/test";
+import { DURATION, MORPH_AT_MOST } from "../../src/motion/names";
 import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
@@ -484,6 +485,36 @@ test.describe("a new look", () => {
     await expect(page.locator("#pairs .pair-name").last()).toHaveCSS("opacity", "1");
   });
 
+  // While a look spreads the browser takes the theme to be a picture: a press that found
+  // nothing is handed to what stands where it landed, and the spread goes on.
+  test("neither a press nor the scroll inside the theme is lost while a look spreads", async ({ page }) => {
+    const frame = await open(page);
+    const phone = page.viewportSize()!.width < 600;
+    // Up from under the dock, which lies over the lower part of a phone's theme.
+    await frame.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
+    if (phone) {
+      await dock(page).getByRole("button", { name: /^Palette/ }).click();
+      // The sheet is whole before the clock is slowed, so that its own growing is not.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))));
+    }
+    await slow(page);
+    await page.getByRole("radio", { name: "Sand" }).check({ force: true });
+    if (phone) await page.keyboard.press("Escape");
+    const spreading = () => frame.evaluate(() => document.getAnimations().some((one) => (one.effect as KeyframeEffect).pseudoElement === "::view-transition-new(root)"));
+    await expect.poll(spreading).toBe(true);
+    const button = frame.locator('[data-choose="high"]');
+    const box = (await button.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(await spreading()).toBe(true);
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => frame.evaluate(() => scrollY)).toBeGreaterThan(300);
+    expect(await spreading()).toBe(true);
+  });
+
   test("a new typeface comes in behind a narrow front, so that two are hardly seen at once", async ({ page }) => {
     const frame = await open(page);
     const front = () => frame.evaluate(() => getComputedStyle(document.documentElement, "::view-transition-new(root)").maskImage);
@@ -544,10 +575,10 @@ test.describe("canvas and grid", () => {
   /** Puts off the latest the gallery waits between canvas and grid (MORPH_AT_MOST), so that a
       slow machine is not cut short half way. */
   const patient = (page: Page) =>
-    page.evaluate(() => {
+    page.evaluate((longest) => {
       const real = window.setTimeout.bind(window);
-      window.setTimeout = ((task: TimerHandler, after?: number) => real(task, after === 2500 ? 120_000 : after)) as typeof window.setTimeout;
-    });
+      window.setTimeout = ((task: TimerHandler, after?: number) => real(task, after === longest ? 120_000 : after)) as typeof window.setTimeout;
+    }, MORPH_AT_MOST);
 
   test("the panels that have landed are whole at once, and their names come after", async ({ page }) => {
     await openCanvas(page);
@@ -593,7 +624,7 @@ test.describe("canvas and grid", () => {
     expect(read.room).toBeLessThan(1);
     // Whole for as long as the room takes to stand, and only then on its way out.
     expect(read.grid).toBe(1);
-    expect(read.waits).toContain(240);
+    expect(read.waits).toContain(DURATION.small * 1000);
   });
 
   test("the panels move only once the grid over them has gone", async ({ page }) => {

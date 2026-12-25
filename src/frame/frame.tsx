@@ -12,6 +12,8 @@ import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
 import { measuring, meter } from "../meter";
+import { pressThrough } from "../press";
+import { atTempo } from "../tempo";
 import { heldClock, type Clock } from "./clock";
 import { startScene } from "./start-scene";
 import { go } from "./guide/way";
@@ -98,7 +100,7 @@ function live(theme: Theme) {
 
   const write = (look: Look) => {
     tokens = resolve(theme, look);
-    for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value);
+    for (const [name, value] of Object.entries(atTempo(tokens))) root.style.setProperty(`--${name}`, value);
     root.dataset.scheme = tokens.scheme;
     view?.update();
   };
@@ -117,7 +119,8 @@ function live(theme: Theme) {
     const change = () => (retyped ? holding(() => write(look)) : write(look));
     if (spread && document.startViewTransition && !calm.matches && !document.hidden) {
       root.toggleAttribute("data-retyped", retyped); // how wide its front is (app/frame/layout.tsx)
-      document.startViewTransition(change);
+      // A press inside the theme does not wait for the new look to have spread.
+      pressThrough(document.startViewTransition(change));
     } else change();
   };
 

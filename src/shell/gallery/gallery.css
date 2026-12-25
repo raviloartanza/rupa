@@ -589,8 +589,9 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
+  /* It comes once the capsule has drawn most of the way in. */
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle) 120ms,
+    opacity var(--transition-duration-small) var(--ease-settle) calc(var(--transition-duration-press) + var(--transition-duration-breathe) * 0.3),
     visibility 0s;
 }
 .navbar[data-open="true"] .nav-small {
@@ -628,9 +629,10 @@ html[data-canvas="coming"] .gallery[data-view="served"] .themes,
 }
 /* The contents come as there is room for them, a moment apart, and leave at once. */
 .nav-full > * {
+  --after: calc(var(--transition-duration-breathe) * 0.2 + var(--i, 0) * var(--transition-duration-small) / 12);
   transition:
-    opacity var(--transition-duration-small) var(--ease-settle) calc(90ms + var(--i, 0) * 30ms),
-    transform var(--transition-duration-small) var(--ease-settle) calc(90ms + var(--i, 0) * 30ms);
+    opacity var(--transition-duration-small) var(--ease-settle) var(--after),
+    transform var(--transition-duration-small) var(--ease-settle) var(--after);
 }
 .nav-brand {
   display: flex;

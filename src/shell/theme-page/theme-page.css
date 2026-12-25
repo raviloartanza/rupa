@@ -174,7 +174,7 @@
 }
 /* Drawing in, the capsule waits for its contents to have gone. */
 .dock[data-hidden] .capsule > i {
-  transition-delay: 80ms;
+  transition-delay: var(--transition-duration-press);
 }
 /* Hidden, the drop gives way to the button that stands where it has gone. */
 .dock .capsule {
@@ -182,7 +182,7 @@
 }
 .dock[data-hidden] .capsule {
   opacity: 0;
-  transition-delay: 360ms;
+  transition-delay: calc(var(--transition-duration-breathe) * 0.8);
 }
 
 .dock-row {
@@ -202,7 +202,7 @@
 /* The contents come as there is room for them, a moment apart and from the side the capsule
    reaches first, and leave at once. */
 .dock-row > * {
-  --after: calc(140ms + (6 - var(--place, 3)) * 30ms);
+  --after: calc(var(--transition-duration-breathe) * 0.25 + (6 - var(--place, 3)) * var(--transition-duration-small) / 12);
   transition:
     opacity var(--transition-duration-small) var(--ease-settle) var(--after),
     translate var(--transition-duration-small) var(--ease-settle) var(--after),
@@ -214,9 +214,9 @@
   translate: 0 4px;
   visibility: hidden;
   transition:
-    opacity 80ms linear,
-    translate 80ms linear,
-    visibility 0s 80ms;
+    opacity var(--transition-duration-press) linear,
+    translate var(--transition-duration-press) linear,
+    visibility 0s var(--transition-duration-press);
 }
 .divide {
   width: 1px;
@@ -458,7 +458,7 @@
   scale: 0.97;
 }
 .copy[data-state="copied"] {
-  animation: taken 600ms var(--ease-settle);
+  animation: taken var(--transition-duration-light) var(--ease-settle);
 }
 /* It runs into the button: the glow swells as the ring ends. */
 @keyframes taken {
@@ -487,7 +487,7 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   background: conic-gradient(transparent 0 55%, var(--light) 92%, var(--color-ground) 98%, transparent);
-  animation: run 600ms var(--ease-travel) both;
+  animation: run var(--transition-duration-light) var(--ease-travel) both;
 }
 @keyframes run {
   from {
@@ -525,9 +525,9 @@
   visibility: visible;
   scale: 1;
   transition:
-    opacity var(--transition-duration-small) 240ms,
-    scale var(--transition-duration-breathe) var(--ease-settle) 240ms,
-    visibility 0s 240ms;
+    opacity var(--transition-duration-small) calc(var(--transition-duration-breathe) * 0.7),
+    scale var(--transition-duration-breathe) var(--ease-settle) calc(var(--transition-duration-breathe) * 0.7),
+    visibility 0s calc(var(--transition-duration-breathe) * 0.7);
 }
 .show[data-shown]:hover {
   scale: 1.06;

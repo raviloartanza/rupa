@@ -3,7 +3,7 @@
 // can see on a real device what the gallery's canvas and a theme's scene do. Production and
 // local builds never show it, and nothing of it reaches a prompt.
 
-const onStaging = (host: string) => host.startsWith("staging-");
+export const onStaging = (host: string) => host.startsWith("staging-");
 
 /** Whether this address asks for the measuring page of a frame (src/measure/): on a staging address only. */
 export const measuring = (host: string, search: string) => onStaging(host) && new URLSearchParams(search).has("measure");

@@ -9,6 +9,7 @@ import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Box, Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
 import { growDialog } from "../../motion/morph";
+import { MORPH_AT_MOST } from "../../motion/names";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
 import { arrived, cross, handPreview, markInside } from "../theme-page/handoff";
@@ -33,8 +34,6 @@ const MARK = "Yours";
 /** A tablet and a phone, where the open navbar is a sheet. */
 const SHEET = "(max-width: 1023px)";
 const DIRECTIONS: Partial<Record<string, Direction>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-/** The longest the grid waits for the panels to fly into its places. */
-const MORPH_AT_MOST = 2500;
 /** A search is written to the address once the typing stops. */
 const QUIET = 200;
 

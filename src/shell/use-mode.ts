@@ -1,5 +1,5 @@
 // The mode as the browser wears it, and how it is changed.
-import { pressThrough } from "../motion/press";
+import { pressThrough } from "../press";
 import { MODE_KEY, readMode, type Mode } from "./mode";
 import { announce, useClient } from "./use-client";
 

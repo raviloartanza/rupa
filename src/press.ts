@@ -1,6 +1,6 @@
 // While a view transition runs, the browser finds nothing under a press: it takes the page to
 // be a picture. No press waits for a movement (DESIGN.md, Motion), so each is handed to what
-// stands where it landed, and the movement goes on.
+// stands where it landed, and the movement goes on. The shell and a frame both use it.
 
 /** As far as a finger may drift and still have pressed. */
 const DRIFT = 10;
@@ -10,11 +10,17 @@ const holds = (element: Element, x: number, y: number) => {
   return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
 };
 
-/** The control at a point, read from the boxes: an open menu lies over the bar, and the bar
-    over the page. */
+/** What a press does something to, in the shell or in any theme. */
+const CONTROLS = "a[href], button, input, textarea, select, label, summary, [role='button'], [role='tab']";
+
+/** The control at a point, read from the boxes: a dialog that shuts the rest out is all there
+    is, an open menu lies over the bar, and the bar over the page. */
 function controlAt(x: number, y: number) {
-  const over = [...document.querySelectorAll(":popover-open")].findLast((menu) => holds(menu, x, y)) ?? [...document.querySelectorAll("header")].find((bar) => holds(bar, x, y));
-  const controls = [...(over ?? document).querySelectorAll<HTMLElement>("a[href], button, input, textarea")];
+  const over =
+    document.querySelector("dialog:modal") ??
+    [...document.querySelectorAll(":popover-open")].findLast((menu) => holds(menu, x, y)) ??
+    [...document.querySelectorAll("header")].find((bar) => holds(bar, x, y));
+  const controls = [...(over ?? document).querySelectorAll<HTMLElement>(CONTROLS)];
   return controls.findLast(
     (control) => holds(control, x, y) && !control.closest("[inert]") && control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(control).pointerEvents !== "none",
   );

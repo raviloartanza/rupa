@@ -27,6 +27,8 @@ export type Standing = {
   sheen: number;
   /** How much of its light reaches the room, where only the panel in front is a lamp. */
   throwing: number;
+  /** Where its light is heading (canvas.ts). */
+  aim: number;
   // Of the frame being drawn.
   now: { x: number; y: number; depth: number; dim: number };
   pose: Pose;

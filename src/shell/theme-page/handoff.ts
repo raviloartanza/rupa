@@ -2,7 +2,7 @@
 // screen until the theme is ready (docs/ARCHITECTURE.md, Flight). The element itself is
 // moved, so that it plays on from where it was: call handPreview, then go to the page in
 // the same task.
-import { pressThrough } from "../../motion/press";
+import { pressThrough } from "../../press";
 
 let waiting: { slug: string; video: HTMLVideoElement } | undefined;
 let cameFromInside = false;

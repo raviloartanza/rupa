@@ -1,13 +1,14 @@
 /* The canvas fills what it is put in. Its owner names the room's colours with
    --canvas-ground, --canvas-ink and --canvas-ink-soft, and its typefaces with
-   --canvas-font and --canvas-mono. The drawing takes its ground from this background. */
+   --canvas-font and --canvas-mono. The drawing takes its ground from this background. Its
+   own transitions run on the shell's durations and curves. */
 
 .root {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--canvas-ground);
-  transition: background-color 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color var(--transition-duration-light) var(--ease-settle);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -64,7 +65,7 @@
   text-shadow: 0 0 10px var(--canvas-ground), 0 0 3px var(--canvas-ground);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), color 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--transition-duration-small) var(--ease-settle), color var(--transition-duration-light) var(--ease-settle);
 }
 
 .label[data-shown] {
@@ -118,7 +119,7 @@
     inset 0 0 0 2px var(--canvas-ground);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 120ms;
+  transition: opacity var(--transition-duration-press);
 }
 .ring[data-shown] {
   opacity: 1;

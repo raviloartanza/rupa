@@ -4,13 +4,14 @@
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { CURVE as NAMED_CURVES, DURATION as NAMED } from "../motion/names";
+import { TEMPO, tempoed } from "../tempo";
 
 export { GATHER } from "../motion/names";
 
 export const DURATION = {
   ...NAMED,
   /** "Pick for me": the room rushes past and slows like a wheel. */
-  pick: 1.6,
+  pick: 1.6 * TEMPO,
   /** Under reduced motion a flight is a fade of this length. */
   fade: 0.12,
 } as const;
@@ -18,11 +19,11 @@ export const DURATION = {
 /** The four numbers of a cubic-bezier. `spin` is the wheel of "Pick for me". */
 export const CURVE = {
   ...NAMED_CURVES,
-  spin: "0.32, 0, 0.08, 1",
+  spin: "0.34, 0, 0.14, 1",
 } as const;
 
 /** The glint that crosses a panel once as it answers a pointer. */
-export const SHEEN = { duration: 0.7, ease: "power1.inOut" };
+export const SHEEN = { duration: NAMED.light, ease: "power1.inOut" };
 
 /** The panel "Pick for me" lands on flares to this and dies away. */
 export const FLARE = { strength: 0.9, ease: "power2.inOut" };
@@ -33,7 +34,7 @@ export const SPRING = { snap: 8, free: 9 };
 /** The opening: panels light one after another from the middle out, 1.5 s in all. While the
     sentence stands, those behind it are held at this light, and the one directly behind it
     lower still, so that its own words do not cross the sentence's. */
-export const OPENING = { each: 0.09, whole: 1.5, held: 0.3, under: 0.12 };
+export const OPENING = { ...tempoed({ each: 0.09, whole: 1.5 }), held: 0.3, under: 0.12 };
 
 /** Left alone this long, the room drifts this far a second. */
 export const DRIFT = { after: 6, speed: 6 };

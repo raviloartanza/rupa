@@ -8,7 +8,7 @@ import { measuring, meter } from "../meter";
 import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
 import { gather, type Gathering } from "./gather";
-import { approach, rubber, RUN, settleAt, spring, velocityOf, type Sample } from "./glide";
+import { approach, rubber, RUN, settleAt, soften, spring, velocityOf, type Sample } from "./glide";
 import { createLabel } from "./labels";
 import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
@@ -137,7 +137,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   let front: Standing | null = null;
   let frontSlug: string | null | undefined;
   const accent = [0, 0, 0] as [number, number, number];
-  const accentShown = { value: 0 };
+  const accentAim = [0, 0, 0] as [number, number, number];
+  const accentShown = { value: 0, aim: 0 };
 
   const light = { value: options.mode === "light" ? 1 : 0 };
   /** The ground as the page has it now, and until when it may still be changing. */
@@ -257,6 +258,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       flare: 0,
       sheen: -1,
       throwing: 0,
+      aim: 0,
       now: { x: at.x, y: at.y, depth: 0, dim: 1 },
       pose: { ...flat },
       quad: noQuad(),
@@ -619,7 +621,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
       // On a laptop every slab is a lamp; on a smaller screen only the one in front.
       const throwing = !alone || slab === front ? 1 : 0;
-      slab.throwing = alone ? approach(slab.throwing, throwing, seconds, DURATION.light / 3) : 1;
+      [slab.throwing, slab.aim] = alone ? soften(slab.throwing, slab.aim, throwing, seconds, DURATION.light) : [1, 1];
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
       slab.room.whole(crossing(line.e));
       slab.room.show(slab.seen && opacity > 0);
@@ -707,12 +709,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     const wanted = front ? accents[front.theme] : null;
     for (let i = 0; i < 3; i++) {
       const to = wanted ? wanted[i] : accent[i];
-      const next = approach(accent[i], to, seconds, DURATION.light / 3);
-      if (Math.abs(to - next) > 0.004) invalidate();
-      accent[i] = Math.abs(to - next) > 0.004 ? next : to;
+      const [next, aim] = soften(accent[i], accentAim[i], to, seconds, DURATION.light);
+      const there = Math.abs(to - next) <= 0.004 && Math.abs(to - aim) <= 0.004;
+      if (!there) invalidate();
+      accent[i] = there ? to : next;
+      accentAim[i] = there ? to : aim;
     }
     const shownTo = wanted ? 1 : 0;
-    accentShown.value = approach(accentShown.value, shownTo, seconds, DURATION.light / 3);
+    [accentShown.value, accentShown.aim] = soften(accentShown.value, accentShown.aim, shownTo, seconds, DURATION.light);
     if (Math.abs(accentShown.value - shownTo) > 0.01) invalidate();
 
     const mix = light.value;

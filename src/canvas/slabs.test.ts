@@ -23,6 +23,7 @@ function standing(at: { x: number; y: number }, theme: number): Standing {
     flare: 0,
     sheen: -1,
     throwing: 1,
+    aim: 1,
     now,
     pose: bend(0, 0, 1),
     quad: [at, at, at, at],

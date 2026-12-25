@@ -41,6 +41,14 @@ export function velocityOf(samples: readonly Sample[], now: number): Point {
 export const approach = (value: number, to: number, seconds: number, tau: number) =>
   to + (value - to) * Math.exp(-seconds / tau);
 
+/** For what changes by itself, such as the colour of the room's light: two approaches in a
+    row, so that it starts as softly as it ends (DESIGN.md, Motion), and is there after about
+    `long` seconds. `aim` is what the first has reached. */
+export function soften(value: number, aim: number, to: number, seconds: number, long: number): [value: number, aim: number] {
+  const next = approach(aim, to, seconds, long / 6);
+  return [approach(value, next, seconds, long / 6), next];
+}
+
 /**
  * Where a swipe that began at `from` and would run out at `projected` comes to rest: one
  * place whole in the middle. A short swipe that means it moves one place on.

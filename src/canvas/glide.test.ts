@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approach, rubber, settleAt, spring, velocityOf } from "./glide";
+import { approach, rubber, settleAt, soften, spring, velocityOf } from "./glide";
 import { layoutFor, placeOf } from "./layout";
 
 describe("spring", () => {
@@ -57,6 +57,17 @@ describe("approach", () => {
     const twice = approach(approach(0, 100, 0.05, 0.1), 100, 0.05, 0.1);
     expect(once).toBeCloseTo(twice);
     expect(once).toBeGreaterThan(60);
+  });
+});
+
+describe("soften", () => {
+  it("starts from rest, and is there in the time given without rushing", () => {
+    let [value, aim] = [0, 0];
+    const way = Array.from({ length: 90 }, () => ([value, aim] = soften(value, aim, 1, 0.01, 0.9))[0]);
+    expect(way[0]).toBeLessThan(0.01);
+    expect(way[17]).toBeLessThan(0.36); // the first fifth of its time
+    expect(Math.max(...way.slice(1).map((place, step) => (place - way[step]) * 90))).toBeLessThan(3.1);
+    expect(way[89]).toBeGreaterThan(0.97);
   });
 });
 

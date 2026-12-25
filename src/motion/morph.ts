@@ -112,7 +112,7 @@ export function morphPopover(event: { newState: string; currentTarget: EventTarg
   if (event.newState === "open") element.inert = false;
   if (isReduced()) return;
   if (event.newState === "open" && change?.closing.some((one) => one.element === element)) {
-    // Shut and opened again before anything was drawn: it never went (motion/press.ts).
+    // Shut and opened again before anything was drawn: it never went (press.ts).
     change.closing = change.closing.filter((one) => one.element !== element);
   } else if (event.newState === "open") {
     // Opened again while it was still leaving: it goes on from the shape it has.
