@@ -1,0 +1,191 @@
+/* What Toy World's guide is made of: a play board for each part, the ground of each group its own
+   (meadow, peg board, sea, sand, evening), and a train track between one room and the next. */
+.guide-head h2 { font-size: calc(var(--text-title) * 1.5); }
+.guide-head p { font-size: var(--text-lead); }
+.guide-head p, .room-head p { color: var(--color-ink-soft); }
+
+/* The contents: names on the board; a moulded block hops to the one in force. */
+.guide-contents p { color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
+.guide-contents a {
+	padding-inline: var(--space-md); color: var(--color-ink); font: var(--weight-strong) var(--text-small) var(--font-body); text-decoration: none; border-radius: var(--radius-pill);
+	transition: translate var(--duration-quick) var(--ease-spring);
+	&:hover { translate: var(--space-xs) 0; }
+}
+.guide-mark::after { content: ""; position: absolute; inset: 0; border: var(--line); border-radius: var(--radius-pill); background: var(--color-accent-soft); box-shadow: var(--shadow-pressed); }
+.guide-mark { width: 100%; height: 100%; transition-duration: var(--duration-move); transition-timing-function: var(--ease-spring); }
+@media (max-width: 1023px) {
+	.guide-contents { border-bottom: var(--line); }
+	.guide-names a { font: var(--text-heading) var(--font-display); }
+}
+
+/* Between the rooms, the track. */
+.found, .room {
+	background: linear-gradient(var(--ink), var(--ink)) 0 3px / 100% 2px no-repeat, linear-gradient(var(--ink), var(--ink)) 0 11px / 100% 2px no-repeat,
+		repeating-linear-gradient(90deg, var(--toy-world-wood) 0 6px, transparent 6px 22px) 0 0 / 100% 16px no-repeat;
+}
+.found > h3, .room-head h3 { font-size: max(var(--text-heading), calc(var(--text-title) * 0.7)); }
+.guide-group-name { padding-top: var(--space-2xl); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-title) var(--font-display); }
+
+/* --- The boards. --ground is the group's own, and a small thing stands in its corner. */
+.room-stage {
+	--ground: var(--color-surface);
+	position: relative; border: var(--line); border-radius: var(--radius-large); background: var(--ground);
+	box-shadow: var(--shadow-raised);
+	&::before, &::after { content: ""; position: absolute; pointer-events: none; }
+	& > * { position: relative; }
+}
+/* A strip below the example for the thing that stands there. */
+.room .room-stage { padding-bottom: calc(var(--space-lg) + var(--control-height)); }
+/* Actions: the meadow, with a round tree. */
+:is([data-room="button"], [data-room="link"], [data-room="segmented"], [data-room="menu"]) .room-stage {
+	--ground: color-mix(in oklab, var(--toy-world-meadow) 30%, var(--color-surface));
+	background: radial-gradient(circle at 12% 84%, var(--toy-world-petal) 3px, transparent 4px), radial-gradient(circle at 18% 90%, var(--toy-world-gold) 3px, transparent 4px), radial-gradient(circle at 8% 92%, var(--toy-world-cloud) 3px, transparent 4px), var(--ground);
+	&::before { right: 30px; bottom: 6px; width: 8px; height: 18px; background: var(--toy-world-wood); border: 2px solid var(--ink); }
+	&::after { right: 16px; bottom: 20px; width: 36px; height: 40px; border: var(--line); border-radius: 50%; background: radial-gradient(circle at 62% 70%, var(--toy-world-pine) 0 30%, var(--toy-world-leaf) 32%); }
+}
+/* Forms: the peg board, with a gear left out. */
+:is([data-room="input"], [data-room="textarea"], [data-room="search"], [data-room="select"], [data-room="checkbox"], [data-room="radio"], [data-room="switch"], [data-room="slider"]) .room-stage {
+	--ground: color-mix(in oklab, var(--toy-world-wood) 14%, var(--color-surface));
+	background: radial-gradient(circle, color-mix(in oklab, var(--ink) 16%, transparent) 3px, transparent 4px) 0 0 / 28px 28px, var(--ground);
+}
+/* Navigation: the sea, with a sail on it. */
+:is([data-room="navigation"], [data-room="tabs"], [data-room="accordion"]) .room-stage {
+	--ground: color-mix(in oklab, var(--toy-world-sea) 26%, var(--color-surface));
+	background: radial-gradient(14px 8px at 50% 0, transparent 60%, color-mix(in oklab, var(--toy-world-foam) 90%, transparent) 62% 80%, transparent 82%) 0 100% / 34px 22px repeat-x, var(--ground);
+	&::before { right: 22px; bottom: 20px; width: 0; height: 0; border-bottom: 28px solid var(--toy-world-cloud); border-right: 22px solid transparent; }
+	&::after { right: 8px; bottom: 8px; width: 44px; height: 14px; border: var(--line); border-radius: 0 0 var(--radius-pill) var(--radius-pill); background: var(--toy-world-roof); }
+}
+/* Content: the beach, with a flag planted. */
+:is([data-room="card"], [data-room="list"], [data-room="table"], [data-room="badge"], [data-room="avatar"], [data-room="tooltip"]) .room-stage {
+	--ground: color-mix(in oklab, var(--toy-world-sand) 38%, var(--color-surface));
+	background: radial-gradient(circle at 30% 40%, color-mix(in oklab, var(--toy-world-wood) 40%, transparent) 1px, transparent 2px) 0 0 / 23px 19px, var(--ground);
+	&::before { right: 36px; bottom: 6px; width: 3px; height: 38px; background: var(--ink); }
+	&::after { right: 14px; bottom: 28px; width: 22px; height: 16px; border: 2px solid var(--ink); border-radius: 2px 8px 8px 2px; background: var(--color-accent); }
+}
+/* Feedback: evening, with a moon. */
+:is([data-room="dialog"], [data-room="message"], [data-room="progress"], [data-room="empty"]) .room-stage {
+	--ground: color-mix(in oklab, var(--toy-world-night-haze) 55%, var(--color-surface));
+	background: radial-gradient(circle at 20% 30%, var(--toy-world-lamp) 2px, transparent 3px), radial-gradient(circle at 74% 18%, var(--toy-world-lamp) 2px, transparent 3px), radial-gradient(circle at 46% 12%, var(--toy-world-lamp) 1.500px, transparent 2.500px), var(--ground);
+	&::after { right: 24px; top: -15px; width: 26px; height: 26px; border: var(--line); border-radius: 50%; background: var(--toy-world-lamp); box-shadow: inset -7px 4px 0 var(--toy-world-snow); }
+}
+.room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
+
+/* Play again: a key like the rest. */
+.room-replay {
+	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg); cursor: pointer;
+	border: var(--line); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-ink);
+	font: var(--weight-strong) var(--text-small) var(--font-body); box-shadow: var(--shadow-control), var(--moulded);
+	transition: translate var(--duration-quick) var(--ease-spring), box-shadow var(--duration-press) var(--ease-out);
+	&::before { content: ""; width: 0; height: 0; border-block: 6px solid transparent; border-left: 10px solid var(--color-accent-text); }
+	&:hover { translate: 0 -2px; }
+	&:active { translate: 0 3px; box-shadow: var(--shadow-pressed); }
+}
+
+/* --- The examples' own arrangement on the board. */
+.row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-lg); }
+.room-stage .choices { display: flex; flex-direction: column; align-items: flex-start; }
+.stack { display: grid; justify-items: center; gap: var(--space-md); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-lg); width: 100%; max-width: 40rem; align-items: start; }
+.room-stage > .actions { justify-content: center; max-width: 30rem; }
+.room-stage > :is(.field, .search) { width: 100%; max-width: 24rem; }
+.room-stage > :is(.list, .tabs, .accordion, .table) { width: 100%; max-width: 36rem; }
+.room-stage > :is(.places, .cards) { width: 100%; max-width: 40rem; }
+.room-stage > .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+/* Set down by hand, none quite square to the next. */
+.room-stage > .cards > :nth-child(1) { rotate: -1.500deg; }
+.room-stage > .cards > :nth-child(2) { rotate: 1deg; }
+.room-stage > .cards > :nth-child(3) { rotate: -0.500deg; }
+.room-stage > .empty { max-width: 34rem; background: var(--color-surface); }
+.room-stage > .menu { margin-top: var(--space-md); }
+.room[data-room="menu"] .room-stage { align-content: start; min-height: 25rem; }
+.room[data-room="slider"] .field { max-width: 30rem; }
+/* In the column it takes the width there is; over the page it stands as the recipe has it. */
+.room-stage .dialog:not(:modal) { position: relative; margin: 0; width: auto; max-width: 27rem; }
+.room-stage .dialog:not([open]) { display: grid; visibility: hidden; opacity: 0; translate: 0 var(--space-lg); }
+.room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
+.room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; scale: 1; }
+
+/* A small part is shown larger than life on a wide screen. */
+@media (min-width: 1024px) {
+	:is([data-room="switch"], [data-room="checkbox"], [data-room="radio"], [data-room="segmented"], [data-room="badge"], [data-room="avatar"], [data-room="link"], [data-room="progress"]) .room-stage > * { zoom: 1.35; }
+}
+
+/* A state stands small beside its neighbours. */
+.room-pose input[type="range"] { width: 100%; max-width: 7rem; flex: none; }
+.room-pose :is(.input, .field) { width: 100%; max-width: 11rem; }
+.room-pose .search { max-width: 11rem; }
+.room-pose .search .input { max-width: none; padding-inline: var(--space-2xl) var(--control-height); }
+.room-pose .picked { position: relative; display: grid; gap: var(--space-sm); width: 100%; max-width: 9rem; align-content: start; }
+.room-pose .picked .menu-list { position: static; min-width: 0; animation: none; }
+.room-pose .menu[open] .menu-list { position: static; min-width: 100%; margin-top: var(--space-sm); animation: none; }
+.room-pose .menu { display: grid; justify-items: center; max-width: 9rem; }
+.room-pose .accordion { width: 100%; max-width: 8rem; text-align: left; }
+.room-pose .accordion summary { gap: var(--space-sm); padding-inline: var(--space-sm); }
+.room-pose .card { width: 9rem; max-width: 100%; padding: var(--space-md); text-align: left; }
+.room-pose .list { width: 100%; max-width: 13rem; text-align: left; }
+.room-pose .entry { gap: var(--space-sm); padding-inline: var(--space-sm); }
+.room-pose .table { width: 100%; max-width: 9rem; }
+.room-pose .dialog { position: relative; width: auto; max-width: 14rem; margin: 0; padding: var(--space-md); gap: var(--space-md); text-align: center; }
+.room-pose .message { max-width: 13rem; text-align: left; padding: var(--space-sm); gap: var(--space-sm); }
+.room-pose .message > svg { width: 2rem; }
+.room-pose .empty { width: 16rem; max-width: 100%; padding: var(--space-lg) var(--space-md); }
+.room-pose .empty svg { width: 6rem; height: auto; }
+.room-pose .track { width: 9rem; max-width: 100%; --run: 1.6rem; }
+.room-pose .loop { width: 3.5rem; height: 2rem; flex: none; }
+.room-pose .spot { min-width: 6rem; }
+.room-pose .tip { margin-top: var(--space-2xl); }
+.room-pose .tip-tag { max-width: 10rem; }
+
+/* --- Colours: each a pot of paint seen from above. */
+.colour-group h4 { margin: 0; color: var(--color-ink-soft); font: var(--weight-strong) var(--text-small) var(--font-body); letter-spacing: normal; }
+.swatch-disc { width: 44px; height: 44px; border: var(--line); border-radius: 50%; background: var(--c); box-shadow: var(--shadow-pressed), var(--moulded); }
+.swatch-name { font-size: var(--text-small); font-weight: var(--weight-strong); }
+.swatch-row [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
+/* The atlas colours are toy blocks. */
+[data-group="materials"] .swatch-disc { border-radius: calc(var(--radius-control) * 0.6); }
+
+/* Typography. */
+.face { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-lg); }
+.face-glyphs { font-size: clamp(5rem, 9vw, 8rem); line-height: 0.82; font-family: var(--font-display); font-weight: var(--weight-display); }
+.face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
+.face p { display: grid; font: var(--text-heading) var(--font-display); }
+.face p span + span { color: var(--color-ink-soft); font: var(--text-small) var(--font-body); }
+.levels-of-type li { border-top: 2px dashed var(--color-line); }
+.level-figures { color: var(--color-ink-soft); font-size: var(--text-small); }
+.level-figures > span:first-child { color: var(--color-ink); }
+
+/* Spacing is planks; corners are blocks. */
+.space-name, .corners span, .shadows > li > span, .rails li > span, .curves li > span, .icons span { font-size: var(--text-small); }
+.spaces [data-token], .corners [data-token], .rails [data-token] { color: var(--color-ink-soft); font-size: var(--text-small); }
+.space-bar { height: 18px; min-width: 8px; border: var(--line); border-radius: 4px; background: repeating-linear-gradient(90deg, var(--toy-world-wood) 0 18px, color-mix(in oklab, var(--toy-world-wood) 80%, var(--ink)) 18px 20px); }
+.corner-shape { width: 6rem; height: 4rem; border: var(--line); border-radius: var(--r); background: var(--color-accent-soft); box-shadow: var(--shadow-control), var(--moulded); }
+.corner-shape[data-corner="pill"] { width: 8rem; height: 3rem; }
+.shadow-bench { display: grid; place-items: center; width: 100%; height: 8rem; border: var(--line); border-radius: var(--radius-card); background: color-mix(in oklab, var(--toy-world-meadow) 40%, var(--color-surface)); }
+.shadow-piece { width: 4.500rem; height: 3rem; border: var(--line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--sh); }
+
+/* Motion: the train runs each curve. */
+.rail { background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat, repeating-linear-gradient(90deg, var(--toy-world-wood) 0 4px, transparent 4px 14px); }
+.bead { width: 26px; border: var(--line); border-radius: 5px 9px 3px 3px; background: var(--color-accent); inset-block: 0 4px; }
+.curve-frame { fill: none; stroke: var(--color-line); }
+.curve { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; }
+
+/* Icons: moulded pieces with their ink line. */
+.icons svg { width: 40px; height: 40px; fill: var(--color-accent-soft); stroke: var(--ink); stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+.icons li { gap: var(--space-md); padding-block: var(--space-md); color: var(--color-ink-soft); }
+
+@media (max-width: 767px) {
+	.swatch-disc { width: 32px; height: 32px; }
+	.room .room-stage { padding-inline: var(--space-md); }
+}
+@media (max-width: 359px) {
+	.room-stage > .menu { justify-self: start; }
+	.room-stage .table :is(th, td, .sort) { padding-inline: var(--space-xs); }
+}
+/* A state's cell is as wide as the toy in it: the guide's own columns are narrower than some. */
+:is([data-room="button"], [data-room="menu"], [data-room="select"], [data-room="accordion"]) .room-states { grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr)); }
+:is([data-room="segmented"], [data-room="progress"]) .room-states { grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); }
+:is([data-room="list"], [data-room="table"], [data-room="card"]) .room-states { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+[data-room="dialog"] .room-states { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+@media (max-width: 1279px) {
+	.room-stage .table :is(th, td) { padding-inline: var(--space-sm); }
+}
