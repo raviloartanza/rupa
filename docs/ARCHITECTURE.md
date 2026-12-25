@@ -44,7 +44,7 @@ public/files/<slug>/ ─────┘
 | **Frame** (`src/frame/`) | One theme on a page of its own, live tokens, starting and resting the scene, the clock the recorder may hold | The shell's styles, the gallery |
 | **Canvas** (`src/canvas/`) | The lattice, the camera, slabs, light, mirror, mist, and the videos on the slabs | Themes; it is given names, videos, stills, and colours |
 | **Shell** (`src/shell/`) | Gallery, grid, navbar, theme page, dock, mode | How a theme is drawn |
-| **Motion** (`src/motion/`) | The durations and curves of DESIGN.md, the flights | What it moves |
+| **Motion** (`src/motion/`) | The durations and curves of DESIGN.md, the flights, and how an element grows out of its control, slides, runs its size, or carries a mark | What it moves |
 
 ### A theme
 
@@ -144,7 +144,7 @@ type Tokens = Record<TokenName, string>          // the same names in every them
 | `parseLook(theme, params): Look` | Never throws; a value that is missing or unknown becomes the default's |
 | `designDocument(pattern, tokens)`, `prompt(pattern, tokens): string` | Pure; the same input gives the same text |
 | Shell to frame | `{ type: 'rupa:look', look, spread? }` (`spread`: the new look comes in from the dock upward), `{ type: 'rupa:pause', paused }`, `{ type: 'rupa:guide' }` (the dock's "Components": the frame goes to `#guide` and gives it the keyboard) by `postMessage` to the shell's own origin |
-| Frame to shell | `{ type: 'rupa:ready' }` once its scene, or its still where there is none, is painted; the preview gives way on it, or after 4 s. `{ type: 'rupa:key', key: 'h' \| 'Escape' }` when one of the dock's keys is pressed while the frame has the focus. Escape is not sent while a modal dialog is open in the frame: the dialog takes it. `{ type: 'rupa:guide', shown }` when the guide comes into or leaves the upper half of the window |
+| Frame to shell | `{ type: 'rupa:ready' }` once its scene, or its still where there is none, is painted; the preview gives way on it, or after 30 s. `{ type: 'rupa:key', key: 'h' \| 'Escape' }` when one of the dock's keys is pressed while the frame has the focus. Escape is not sent while a modal dialog is open in the frame: the dialog takes it. `{ type: 'rupa:guide', shown }` when the guide comes into or leaves the upper half of the window |
 
 ## Environments and Deployment
 

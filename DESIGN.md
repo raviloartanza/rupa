@@ -158,8 +158,8 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | Duration | Value | For |
 | --- | --- | --- |
 | `press` | 120 ms | The answer to a press or a hover |
-| `small` | 240 ms | A control, a message |
-| `breathe` | 420 ms | Navbar, dock, sheets |
+| `small` | 240 ms | A control, a message, a menu |
+| `breathe` | 420 ms | Navbar, dock, sheets, and a menu that covers more than 15% of the window |
 | `light` | 600 ms | Lighting and dimming, the room's colour, the mode |
 | `fly` | 900 ms | Into a theme and out, to a result, between canvas and grid |
 
@@ -169,8 +169,8 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | `travel` | `cubic-bezier(0.7, 0, 0.2, 1)` | Flying |
 
 - Every movement can be interrupted and goes on from where it is. No input waits for a movement to end.
-- **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one while its width moves. Into a theme and out of it, no frame shows the room, a still, or a bare ground between the preview and the living theme. A new look has no moment in the old type or without colour.
-- Only transforms and opacity move in the DOM; the rest is drawn by the canvas.
+- **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one, and a width that would change with it moves or holds. Into a theme and out of it, no frame shows the room, a still, or a bare ground between the preview and the living theme. A new look has no moment in the old type or without colour.
+- In the DOM, transforms, opacity, and clip-path move. A message's width and the height of the navbar's sheet also run, each out of the page's flow, and the colours of the dock's discs run. The rest is drawn by the canvas.
 - Left alone for 6 seconds, the canvas drifts at 6 px a second until it is touched. The previews and this drift are the only movements without a cause, and "Pause" stops both.
 - **Reduced motion.** The gallery opens as the grid with stills, and the previews wait for the pause switch. The canvas can still be chosen: it moves without inertia, drift, or tilt, and a flight is a 120 ms fade. Nothing is lost but the movement.
 
@@ -182,13 +182,13 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | Light from the work | Each preview throws its own moving colours on the slabs beside it, into the mist, and on the floor; the slab in front the most | Gallery | Colour sampled from the playing video at 8 by 5 points; reach one panel; a white or neutral picture throws 42% of the light of a saturated one, so that none washes the room out; in mode Light a tint of at most 12% under soft shadows | The floor and the mist take the colour of the slab in front only |
 | Lights on | The room is dark. The sentence stands in it, and the slabs light up one after another from the middle outward. At the first movement the sentence dissolves into light and the slab behind it comes to full brightness | Gallery, first visit | 1.5 s in all, 90 ms apart, each in `light`; until the sentence is gone, the slab directly behind it stays at 12%, so that its words do not show through, and the others at 30% | The same |
 | Answer of a slab | The slab under the pointer brightens, turns up to 4 degrees towards the pointer, and comes 24 px nearer; its name and kinds appear | Gallery | `small`, `settle`; a sheen crosses its edge once | The slab in the middle is the one that answers |
-| Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all | The same |
+| Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all; a reader left below the new end of the grid is carried up to it in `fly`, unless they scroll | The same |
 | Pick for me | The room rushes past, slows like a wheel, and one slab stops in front and lights the room | Gallery | 1.6 s; any input stops it | The same |
 | Into the theme | The camera flies at the slab until its picture is the whole window, and the picture becomes the living theme. Going back, the theme becomes a slab again and the room comes into sight around it | Between gallery and theme page | `fly`, `travel`; the preview runs on until the theme is ready, then gives way in `small`; both show the same hero, so nothing jumps | The same |
-| Canvas to grid | The sphere flattens, and the slabs slide into columns | Gallery | `fly` | The same |
+| Canvas to grid | The sphere flattens, and the slabs slide into columns | Gallery | `fly`; back to the sphere, the slabs stand in the grid's places until the grid has given way to them (`small`, after a wait of `small`), and then fly | The same |
 | Breathing bar | The capsule swells to show its contents and draws itself in to give the room back | Navbar, dock | `breathe`, `settle`; contents fade in 30 ms apart | It grows into a sheet |
 | Lights of the room | Changing the mode turns the light of the whole room up or down, and shadows and mirror come and go with it | Everywhere | `light` | The same |
-| New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; while the own colour is being dragged the change is direct | The same |
+| New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; with a new pair the edge is narrow, so that two typefaces are not read through each other; while the own colour is being dragged the change is direct | The same |
 | Prompt taken | On "Copy prompt" the light of the theme runs once around the button and into it, and the label says what to do next | Dock | 600 ms; the prompt is on the clipboard before it starts | The same |
 
 A theme's own scene and motion belong to the theme. What makes a realistic scene look real, technique by technique, stands with the theme's direction in [docs/research/theme-styles.md](docs/research/theme-styles.md), and its settings in the theme's design document.
