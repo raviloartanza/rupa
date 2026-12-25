@@ -63,7 +63,7 @@ function travertine() {
 	const warm = vein.sub(band).smoothstep(-0.3, 0.4).mix(vec3(1), vec3(1, 0.88, 0.73));
 	return vec4(tone.mul(warm).mul(pit.mix(1, vec3(0.42, 0.33, 0.26))).mul(0.5), pit.mix(0.46, 0.95));
 }
-// Worked out once: in every frame it makes a phone stutter.
+// Once: in every frame it makes a phone stutter.
 async function hewn(renderer, { geometry }, material, lite) {
 	const { points } = geometry.parameters, laid = geometry.attributes.uv;
 	// No finer than its closest view shows.
@@ -126,7 +126,7 @@ export function stage(textures, { lite = false } = {}) {
 	const [wood, grain, plaster] = textures, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.2, 60);
 	const glow = uniform(new THREE.Color()), facing = positionViewDirection.dot(normalView).saturate();
 	const standard = (parameters) => new THREE.MeshStandardNodeMaterial(parameters);
-	// See-through: premultiplied colour over the weighed picture, weight kept; alpha 0 adds.
+	// See-through: premultiplied over the weighed picture; alpha 0 adds.
 	const over = { mrtNode: mrt({ output }), blending: THREE.CustomBlending, blendSrc: THREE.DstAlphaFactor };
 	const coated = (parameters, more) => (lite ? standard(parameters) : new THREE.MeshPhysicalNodeMaterial({ ...parameters, ...more }));
 	const streaks = painted(4, 512, (g) => {
@@ -223,7 +223,7 @@ export function stage(textures, { lite = false } = {}) {
 	Object.assign(spot.shadow.camera, { near: 1, far: 9 });
 	const inner = new THREE.PointLight(), ambient = new THREE.AmbientLight();
 	scene.add(spot, spot.target, inner, ambient);
-	// Opal is lit from inside only: the cone's edge would cut a line across it.
+	// Opal is lit from inside only: the cone's edge would cut across it.
 	if (!lite) materials.opal.lightsNode = lights([inner, ambient]);
 	const environment = new THREE.DataTexture(new Uint16Array(256 * 128 * 4), 256, 128, THREE.RGBAFormat, THREE.HalfFloatType);
 	Object.assign(environment, { mapping: THREE.EquirectangularReflectionMapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
@@ -266,7 +266,7 @@ function passes(renderer, set, lite) {
 		const emitting = pass(scene, camera, { samples: 4 }).setResolutionScale(0.25).setMRT(mrt({ output, emissive }));
 		emitting.setLayers(Object.assign(new THREE.Layers(), { mask: 1 << GLOW }));
 		halo = bloom(emitting.getTextureNode("emissive"), 0.45, 0.5, 0);
-		// At a quarter each blur is a size up, so the weights move down one.
+		// At a quarter each blur is a size up: weights move down one.
 		halo.setResolutionScale(0.25); halo.bloomTintColors.forEach((tint, i) => tint.setScalar([2, 1, 1, 1, 0][i]));
 		colour = colour.add(halo.rgb); sampled.unshift(emitting);
 	}
@@ -391,7 +391,7 @@ export async function mount(container, tokens, options = {}) {
 	renderer.domElement.ariaHidden = "true"; size();
 	for (const map of textures) { renderer.initTexture(map); await nextFrame(); }
 	const stone = await hewn(renderer, set.stone, materials.stone, lite);
-	// Only what is seen compiles ahead: place the camera first.
+	// Only what is seen compiles ahead: camera first.
 	draw(time, false); for (const shape of Object.values(shades)) { shape.visible = true; shape.scale.setScalar(1); }
 	await film.compile();
 	container.prepend(renderer.domElement); const watch = new ResizeObserver(again); watch.observe(container); draw(time);
