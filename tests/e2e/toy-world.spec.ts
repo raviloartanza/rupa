@@ -1,0 +1,69 @@
+// Toy World's own page: the four places on its planet, what is done in each, and the flags.
+// No graphics card is claimed except where the planet itself is asked about, so the still
+// stands where the scene would and this is quick.
+import { expect, test, type Page } from "@playwright/test";
+import { ready, withGraphics } from "./frame-page";
+
+const sign = (page: Page, name: string) => page.getByRole("navigation", { name: "Places on the planet" }).getByRole("button", { name, exact: true });
+const card = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+const flags = (page: Page) => page.getByRole("banner").getByRole("progressbar", { name: "Flags planted" });
+
+/** Each place, and the shortest way through its activity: the controls to press, in order. */
+const WAYS: [name: string, presses: (string | RegExp)[]][] = [
+  ["Harbour", ["Load left", "Load left", "Load right", "Load right"]],
+  ["Observatory", ["Star 1", "Star 2", "Star 3", "Star 4", "Star 5"]],
+  ["Garden", ["Rose", "Sunflower", "Water it", "Water it"]],
+  ["Workshop", [/^Peg 1:/, /^Peg 1:/, /^Peg 2:/, /^Peg 3:/, /^Peg 3:/]],
+];
+
+async function open(page: Page) {
+  await page.goto("/frame/toy-world");
+  await ready(page);
+}
+
+test("opens each place, finishes its activity, and plants a flag that stays", async ({ page }) => {
+  await open(page);
+  let planted = 0;
+  for (const [name, presses] of WAYS) {
+    await sign(page, name).click();
+    const place = card(page, name);
+    await expect(place.getByRole("heading", { name })).toBeFocused();
+    await expect(place.getByRole("button", { name: "Plant your flag" })).toBeHidden();
+    for (const press of presses) await place.getByRole("button", { name: press }).click();
+    await place.getByRole("button", { name: "Plant your flag" }).click();
+    await expect(place).toBeHidden();
+    await expect(flags(page)).toHaveAttribute("aria-valuenow", String(++planted));
+    await expect(sign(page, name)).toHaveAttribute("data-done", "");
+  }
+  // Come back to the first: it is as it was left.
+  await sign(page, "Harbour").click();
+  await expect(card(page, "Harbour").getByRole("status")).toContainText("Level");
+  await expect(flags(page)).toHaveAttribute("aria-valuenow", "4");
+});
+
+test("reaches the places by keyboard in their order, and puts one down with Escape", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Turn it to the right" }).focus();
+  for (const [name] of WAYS) {
+    await page.keyboard.press("Tab");
+    await expect(sign(page, name)).toBeFocused();
+  }
+  await page.keyboard.press("Enter");
+  await expect(card(page, "Workshop").getByRole("heading", { name: "Workshop" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(card(page, "Workshop")).toBeHidden();
+  await expect(sign(page, "Workshop")).toBeFocused();
+});
+
+test("turns the planet to the place in focus", async ({ page }) => {
+  // It draws the scene, in software.
+  test.slow();
+  await withGraphics(page);
+  await open(page);
+  await expect(page.locator("[data-scene] canvas")).toHaveCount(1, { timeout: 60_000 });
+  const stage = page.locator("[data-scene]");
+  await page.getByRole("button", { name: "Turn it to the right" }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(stage).toHaveAttribute("data-face", "observatory", { timeout: 30_000 });
+});
