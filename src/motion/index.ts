@@ -18,6 +18,8 @@ export { isReduced };
 /** Ends the way up that is under way. */
 let letGo = () => {};
 
+const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+
 /**
  * A list that has just got shorter may end above the reader, and the browser would put them
  * at its end in one frame. The room is held under it while they are taken up there.
@@ -43,6 +45,8 @@ function takeUp(list: HTMLElement, from: number) {
   // The reader's own scroll wins, and the room below goes once they are above it.
   const listen = { passive: true, signal: gone.signal };
   for (const type of ["wheel", "touchmove"] as const) window.addEventListener(type, () => way.kill(), listen);
+  // So do the keys that scroll, but not in a field, where they move the caret.
+  window.addEventListener("keydown", (event) => SCROLL_KEYS.includes(event.key) && !(event.target as Partial<Element>).closest?.("input, textarea") && way.kill(), listen);
   window.addEventListener("scroll", () => window.scrollY <= to && letGo(), listen);
 }
 

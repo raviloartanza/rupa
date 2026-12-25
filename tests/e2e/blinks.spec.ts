@@ -257,34 +257,44 @@ test.describe("what changes gives way", () => {
     expect(between.length).toBeGreaterThan(0);
   });
 
-  test("the reader's own scroll takes over the way up", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    await openBar(page);
-    const box = page.getByRole("searchbox", { name: "Search themes" });
-    await box.click();
-    // Watched from within the page: the way up is shorter than a round trip on a busy machine.
-    const way = await page.evaluateHandle(() => {
-      const from = scrollY;
-      const read = { from, at: -1, later: -1 };
-      const look = () => {
-        if (scrollY > from * 0.9) return void requestAnimationFrame(look);
-        dispatchEvent(new WheelEvent("wheel"));
-        read.at = scrollY;
-        setTimeout(() => (read.later = scrollY), 1500);
-      };
-      look();
-      return read;
+  // The wheel and the keys that scroll take over; in the search box those keys are the caret's.
+  for (const [title, event, inBox] of [
+    ["the reader's own scroll takes over the way up", "wheel", false],
+    ["the reader's own keys take over the way up", "keydown", false],
+    ["a key pressed in the search box does not stop the way up", "keydown", true],
+  ] as const)
+    test(title, async ({ page }) => {
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await openBar(page);
+      const box = page.getByRole("searchbox", { name: "Search themes" });
+      await box.click();
+      // Watched from within the page: the way up is shorter than a round trip on a busy machine.
+      const way = await page.evaluateHandle(
+        ([event, inBox]) => {
+          const from = scrollY;
+          const read = { from, at: -1, later: -1 };
+          const look = () => {
+            if (scrollY > from * 0.9) return void requestAnimationFrame(look);
+            const target = inBox ? document.activeElement! : window;
+            target.dispatchEvent(event === "keydown" ? new KeyboardEvent(event, { key: "PageUp", bubbles: true }) : new WheelEvent(event));
+            read.at = scrollY;
+            setTimeout(() => (read.later = scrollY), 1500);
+          };
+          look();
+          return read;
+        },
+        [event, inBox] as const,
+      );
+      await box.fill("zzzz");
+      await expect.poll(async () => (await way.jsonValue()).later, SLOW).toBeGreaterThanOrEqual(0);
+      const { at, later } = await way.jsonValue();
+      expect(at).toBeGreaterThan(0);
+      expect(later).toBe(inBox ? 0 : at);
+      // The room held under the list goes once the reader is above it.
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await expect(page.locator(".themes")).toHaveCSS("margin-bottom", "0px");
     });
-    await box.fill("zzzz");
-    await expect.poll(async () => (await way.jsonValue()).later, SLOW).toBeGreaterThanOrEqual(0);
-    const { at, later } = await way.jsonValue();
-    expect(at).toBeGreaterThan(0);
-    expect(later).toBe(at);
-    // The room held under the list goes once the reader is above it.
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-    await expect(page.locator(".themes")).toHaveCSS("margin-bottom", "0px");
-  });
 
   test("the words of the copy button cross over to the next", async ({ page }) => {
     await page.goto("/themes/fixture");
