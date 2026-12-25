@@ -93,7 +93,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .button-main {
 	--warmth: radial-gradient(70% 60% at 50% 118%, var(--glow), transparent 68%);
-	box-shadow: inset 0 1px 0 var(--color-ink), inset 0 -5px 8px -3px color-mix(in oklab, var(--color-ground) 34%, transparent), 0 0 calc(var(--level) * 34px) var(--halo);
+	box-shadow: inset 0 1px 0 var(--color-ink), 0 0 calc(var(--level) * 34px) var(--halo), inset 0 -5px 8px -3px color-mix(in oklab, var(--color-ground) 34%, transparent);
 }
 .button-main:hover {
 	translate: 0 -1px; --glow: var(--color-ink);
@@ -344,6 +344,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .menu-item {
 	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: 0 var(--space-md); cursor: pointer;
 	border: 0; border-radius: calc(var(--radius-card) - var(--space-xs)); background: transparent; color: var(--color-ink); font: var(--text-small) var(--font-body); text-align: left;
+	transition: var(--quick);
 	&::before {
 		box-shadow: inset 0 0 0 1px var(--rim);
 		transition: var(--quick); transition-property: background-color, box-shadow;
@@ -502,7 +503,7 @@ th[aria-sort="ascending"] .sort::after { rotate: 225deg; }
 .input, .select {
 	width: 100%; min-height: var(--control-height); padding: 0 var(--space-md); border: var(--wire);
 	border-radius: var(--radius-card); color: var(--color-ink); font: var(--text-body) var(--font-body); caret-color: var(--color-accent-text);
-	background: linear-gradient(90deg, transparent, var(--slit, var(--color-accent)) 25% 75%, transparent) bottom center / 2.5rem 2px no-repeat, var(--color-sunken);
+	background: var(--color-sunken) linear-gradient(90deg, transparent, var(--slit, var(--color-accent)) 25% 75%, transparent) bottom center / 2.5rem 2px no-repeat;
 	box-shadow: var(--milled); transition: var(--slow); transition-property: background-size, border-color, box-shadow;
 	&:hover { border-color: var(--color-ink-soft); background-size: 55% 2px; }
 	&:focus-visible { background-size: 100% 2px; box-shadow: var(--milled), 0 var(--space-sm) var(--space-md) calc(var(--space-sm) * -1) var(--heat); }
@@ -528,10 +529,11 @@ textarea.input {
 	& .input::placeholder { color: var(--color-ink-soft); }
 	& .clear { z-index: 1; justify-self: end; margin-right: calc(var(--space-xs) / 2); transition: var(--quick); }
 	& .input:is(:placeholder-shown, :disabled) ~ .clear { opacity: 0; visibility: hidden; }
-	&[aria-busy="true"]::after {
-		content: ""; align-self: end; height: 2px; margin: 0 var(--space-lg); pointer-events: none;
-		background: linear-gradient(90deg, transparent, var(--color-accent), transparent) no-repeat 50% 0 / 34% 100%; animation: travel 1.5s linear infinite;
+	&::after {
+		content: ""; grid-area: 1 / 1; align-self: end; height: 2px; margin: 0 var(--space-lg); translate: 0 100%; pointer-events: none; opacity: 0; transition: var(--quick);
+		background: linear-gradient(90deg, transparent, var(--color-accent), transparent) no-repeat 50% 0 / 34% 100%;
 	}
+	&[aria-busy="true"]::after { opacity: 1; animation: travel 1.5s linear infinite; }
 }
 .clear::before { content: "\00d7"; font: var(--text-lead) / 1 var(--font-body); }
 @supports (appearance: base-select) {
@@ -596,14 +598,14 @@ textarea.input {
 	background: var(--metal-deep); transition: var(--quick); transition-property: background-color, box-shadow, opacity;
 }
 .place::after, .places > .mark::after {
-	content: ""; position: absolute; inset: 13px 0 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--slow);
+	content: ""; position: absolute; inset: 13px 0 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--slow), scale 0s var(--duration-move);
 	background: conic-gradient(from 146deg at 50% -4%, transparent, var(--halo) 34deg, transparent 68deg);
 }
 .place:hover::before { background: var(--metal-mid); box-shadow: 0 2px 8px var(--halo); }
 .place:hover::after { opacity: 0.5; }
 .place[aria-current="page"]::before, .places > .mark::before { background: var(--metal-lit); box-shadow: 0 2px 0 var(--color-accent), 0 5px 14px var(--heat); }
 .place[aria-current="page"]::after, .places > .mark::after { opacity: 1; }
-[data-marked] > :is([aria-selected="true"], [aria-current="page"]) { &::before { opacity: 0; background: var(--metal-deep); box-shadow: none; } &::after { scale: 0; } }
+[data-marked] > :is([aria-selected="true"], [aria-current="page"]) { &::before { opacity: 0; background: var(--metal-deep); box-shadow: none; } &::after { scale: 0; opacity: 0; } }
 
 .choices { display: grid; gap: var(--space-xs); justify-items: start; }
 /* Flex: what closes gives its gap back. */
@@ -647,11 +649,12 @@ textarea.input {
 	& .screw { fill: var(--metal-deep); stroke: var(--rim); }
 	& .nut { fill: var(--metal-mid); stroke: var(--metal-lit); }
 	& .socket { fill: var(--color-sunken); }
-	& .pilot { fill: var(--color-sunken); stroke: var(--rim); transition: fill var(--quick); }
+	& .pilot { fill: var(--color-sunken); stroke: var(--rim); }
 	& .arm { transform-origin: 34px 30px; transform: rotate(-38deg); transition: transform var(--duration-quick) var(--ease-spring); }
 	& .rod { stroke: var(--metal-mid); stroke-width: 4; stroke-linecap: round; }
 	& .ball { fill: var(--metal-mid); stroke: var(--metal-lit); }
 	& .glint { fill: var(--color-ink); opacity: var(--level); }
+	& .nut, & .ball, & .pilot { transition: var(--quick); }
 }
 .switch:hover ~ .lever { & .nut, & .ball { stroke: var(--color-ink); } & .ball { fill: var(--metal-lit); } }
 .switch:active ~ .lever .arm { transform: rotate(-14deg); }

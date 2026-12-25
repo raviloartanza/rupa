@@ -695,6 +695,9 @@ test.describe("nothing blinks", () => {
     const ran = () => page.evaluate(() => (window as unknown as { ran: string[] }).ran.splice(0));
     for (const [over, brought] of [
       [`${room("button")} .button:not(.button-main)`, "--glow"],
+      [`${room("button")} .button-main`, "box-shadow"],
+      [`${room("menu")} .menu-item:nth-child(2)`, "background-color"],
+      [`${room("switch")} .switch`, "stroke"],
       [`${room("table")} tbody tr:nth-child(2) td:nth-child(1)`, "background-size"],
       [`${room("table")} th:nth-child(2) .sort`, "opacity"],
       [`${room("checkbox")} .checkbox`, "--lit"],
@@ -708,6 +711,41 @@ test.describe("nothing blinks", () => {
       await page.locator(over).first().hover();
       await expect.poll(ran, brought).toContain(brought);
     }
+    // And the line under a field draws back as it came.
+    const field = page.locator(`${room("input")} .input`).first();
+    await field.focus();
+    await page.waitForTimeout(900);
+    await ran();
+    await field.blur();
+    await expect.poll(ran, "the field's line").toContain("background-size");
+  });
+
+  test("lights the new place without a flash at the old", async ({ page }) => {
+    const places = page.locator(`${room("navigation")} .places`);
+    await places.scrollIntoViewIfNeeded();
+    await expect(places).toHaveAttribute("data-marked", /.*/);
+    await page.waitForTimeout(900);
+    // The old place's own light stays out of sight: the mark carries the light away.
+    const own = await places.evaluate((bar) => {
+      const [first, , third] = bar.querySelectorAll<HTMLElement>(".place");
+      third.click();
+      return getComputedStyle(first, "::after").opacity;
+    });
+    expect(own).toBe("0");
+  });
+
+  test("shows a busy search without moving it, or cutting", async ({ page }) => {
+    const search = page.locator(`${room("search")} .search`).first();
+    await search.scrollIntoViewIfNeeded();
+    const seen = await search.evaluate((box) => {
+      const field = box.querySelector("input")!, top = () => field.getBoundingClientRect().top - box.parentElement!.getBoundingClientRect().top;
+      const rest = top();
+      box.setAttribute("aria-busy", "true");
+      return { moved: top() - rest, at: Number(getComputedStyle(box, "::after").opacity) };
+    });
+    expect(seen.moved).toBe(0);
+    expect(seen.at).toBeLessThan(0.5);
+    await expect.poll(() => search.evaluate((box) => getComputedStyle(box, "::after").opacity)).toBe("1");
   });
 
   test("fades a mark where nothing is chosen, and brings it back where the choice is", async ({ page }) => {
