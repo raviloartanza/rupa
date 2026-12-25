@@ -288,6 +288,15 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  // An agent copies the markup an outline shows: a class there without a rule leaves it to guess.
+  it("has a rule for every class its outlines name", () => {
+    const styled = new Set([...pattern.recipes.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name));
+    const lines = [pattern.outlines.page, ...Object.values(pattern.outlines.parts)].join("\n").split("\n");
+    const named = lines.flatMap((line) => [...line.split(' "')[0].replace(/\[[^\]]*\]/g, "").matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name));
+    // `page` is the root an outline starts with, and needs none.
+    expect([...new Set(named)].filter((name) => name !== "page" && !styled.has(name))).toEqual([]);
+  });
+
   // A prompt leaves out each token no file names (engine/unused.ts). A name put together in
   // code is not found there, and the user's scene then paints without its colour.
   it("writes each token's name whole, and finds in every look's prompt each one its files ask for", async () => {

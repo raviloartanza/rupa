@@ -1,4 +1,3 @@
-/* Moulded toys: thick ink line, a side that is seen, pressed onto it. */
 :root {
 	--ink: var(--toy-world-outline);
 	--gold: var(--toy-world-gold);
@@ -38,6 +37,8 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 /* status studs */
 .badge::before, .entry::before, .avatar i { border: 2px solid var(--ink); border-radius: 50%; background: var(--tone, var(--gold)); }
 
+/* In a line */
+.row, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 /* Button */
 .button {
 	--face: var(--color-surface);
@@ -117,7 +118,6 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 	position: absolute; z-index: 5; top: calc(100% + var(--space-md)); --shift: 0px; left: var(--shift); display: grid; gap: var(--space-xs); min-width: 14rem; padding: var(--space-sm);
 	border-radius: var(--radius-card); box-shadow: var(--shadow-floating);
 }
-/* the tray grows out and folds back, and can turn midway */
 .menu::details-content { opacity: 0; scale: 0.9 0.7; translate: 0 calc(var(--space-md) * -1); transform-origin: top left; transition: opacity var(--quick), scale var(--spring), translate var(--spring), content-visibility var(--duration-quick) allow-discrete; }
 .menu[open]::details-content { opacity: 1; scale: none; translate: none; }
 /* an open menu stays over what follows */
@@ -145,7 +145,6 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 	&:disabled { background: var(--color-sunken); color: var(--color-ink-soft); cursor: default; translate: none; }
 }
 textarea.input { padding-block: var(--space-md); min-height: calc(var(--control-height) * 2.2); resize: vertical; line-height: var(--leading-body); }
-/* a worried face says what is wrong */
 .error { display: flex; align-items: center; gap: var(--space-sm); color: var(--color-danger); font-weight: var(--weight-strong); }
 .error svg { width: 1.75rem; height: 1.75rem; flex: none; fill: var(--color-danger-soft); stroke: var(--ink); stroke-width: 2; stroke-linecap: round; transition: scale var(--spring), opacity var(--quick); @starting-style { scale: 0.8; opacity: 0; } & path { fill: none; } }
 .search { position: relative; display: flex; align-items: center; }
@@ -263,7 +262,7 @@ input[type="range"]:not(.switch) {
 :where(article.card):is(:hover, :focus-within) { translate: 0 -5px; }
 :where(article.card):active { translate: 0 0; }
 article.card[aria-current="true"] { background: var(--color-accent-soft); &::after { content: ""; position: absolute; top: -14px; right: var(--space-md); width: 22px; height: 26px; background: var(--gold); border: var(--line); border-radius: 0 0 var(--radius-pill) var(--radius-pill); box-shadow: var(--shadow-pressed); } }
-.card-title { margin: 0; font: var(--weight-heading) var(--text-heading) var(--font-display); }
+.card-title { font: var(--weight-heading) var(--text-heading) var(--font-display); }
 
 /* List */
 .list { display: grid; gap: var(--space-sm); }

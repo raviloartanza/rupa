@@ -614,7 +614,7 @@ export const specimens: Specimens = {
       about: "A peg figure in a coat with the letters of a name.",
       size: "low",
       example: (
-        <div className="avatars" data-part="avatar">
+        <div className="row" data-part="avatar">
           <span className="avatar" role="img" aria-label="Ada, ashore">
             <b>AD</b>
             <i data-status="positive" />
