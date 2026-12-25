@@ -65,20 +65,22 @@ function travertine() {
 }
 // Worked out once: in every frame it makes a phone stutter.
 async function hewn(renderer, { geometry }, material, lite) {
-	const { points } = geometry.parameters, laid = geometry.attributes.uv, height = lite ? 768 : 1536;
+	const { points } = geometry.parameters, laid = geometry.attributes.uv;
+	// No finer than its closest view shows.
+	const [wide, tall] = lite ? [3072, 768] : renderer.getPixelRatio() > 1.5 ? [4096, 1536] : [3072, 1024];
 	// Rows by length along the profile; none underneath.
 	let along = 0;
 	const far = points.map((point, i) => (along += i > 1 ? point.distanceTo(points[i - 1]) : 0));
 	for (let i = 0; i < laid.count; i++) laid.setY(i, far[i % points.length] / along);
-	const picture = new THREE.RenderTarget(4096, height, { depthBuffer: false, anisotropy: 8, generateMipmaps: true, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter });
+	const picture = new THREE.RenderTarget(wide, tall, { depthBuffer: false, anisotropy: 8, generateMipmaps: true, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter });
 	const maker = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, depthTest: false, blending: THREE.NoBlending });
 	maker.vertexNode = vec4(uv().mul(vec2(2, -2)).add(vec2(-1, 1)), 0, 1); maker.fragmentNode = travertine();
 	const mould = new THREE.Mesh(geometry, maker), camera = new THREE.OrthographicCamera();
 	mould.frustumCulled = false;
 	await renderer.compileAsync(mould, camera);
 	picture.scissorTest = true; renderer.autoClear = false;
-	for (let x = 0; x < 4096; x += 1024) {
-		picture.scissor.set(x, 0, 1024, height); renderer.setRenderTarget(picture); renderer.render(mould, camera);
+	for (let x = 0; x < wide; x += 1024) {
+		picture.scissor.set(x, 0, 1024, tall); renderer.setRenderTarget(picture); renderer.render(mould, camera);
 		await nextFrame();
 	}
 	renderer.setRenderTarget(null); renderer.autoClear = true; maker.dispose();

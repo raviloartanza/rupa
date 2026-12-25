@@ -27,8 +27,8 @@ export function mount(root) {
 		return move(element, back ? [shut, open] : [open, shut]);
 	};
 
-	// Keeps a tag or menu in the window.
-	const keep = (box, from) => box.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - box.offsetWidth))}px`);
+	// Keeps a swinging tag, or a menu, inside.
+	const keep = (box, from, edge = 8) => box.style.setProperty("--shift", `${Math.max(edge - from, Math.min(0, document.documentElement.clientWidth - edge - from - box.offsetWidth))}px`);
 
 	// A closing dialog leaves as a copy.
 	const leave = (dialog, { opacity = 1, translate = "none" } = {}) => {
@@ -159,7 +159,7 @@ export function mount(root) {
 	}, { signal });
 	for (const tip of all(".tip")) {
 		const tag = tip.querySelector(".tip-tag");
-		const show = () => { const { left, width } = tip.getBoundingClientRect(); keep(tag, left + (width - tag.offsetWidth) / 2); };
+		const show = () => { const { left, width } = tip.getBoundingClientRect(); keep(tag, left + (width - tag.offsetWidth) / 2, 8 + tag.offsetHeight / 4); };
 		for (const type of ["pointerenter", "focusin"]) tip.addEventListener(type, show, { signal });
 		for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
 	}

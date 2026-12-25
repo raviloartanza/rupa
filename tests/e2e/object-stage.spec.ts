@@ -761,7 +761,10 @@ test.describe("nothing blinks", () => {
     test.skip(info.project.name !== "laptop", "a pointer that hovers");
     const none = page.locator("#guide-table tr.none td").first();
     await none.scrollIntoViewIfNeeded();
+    // It stands among the posed states, which take no pointer of their own.
+    await none.evaluate((cell) => cell.closest("[inert]")!.removeAttribute("inert"));
     await none.hover();
+    expect(await none.evaluate((cell) => cell.matches(":hover"))).toBe(true);
     await page.waitForTimeout(600);
     await expect(none).toHaveCSS("background-image", "none");
     await expect(none).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -781,7 +784,7 @@ test.describe("nothing blinks", () => {
       for (const off of await within(tag)) expect(off, `the tag, ${side}`).toBeGreaterThanOrEqual(0);
 
       const menu = page.locator(`${room("menu")} .menu`);
-      await menu.evaluate((element: HTMLElement, side) => Object.assign(element.style, { position: "fixed", top: "30%", left: "", right: "", [side]: "0px" }), side);
+      await menu.evaluate((element: HTMLDetailsElement, side) => Object.assign(Object.assign(element, { open: false }).style, { position: "fixed", top: "30%", left: "", right: "", [side]: "0px" }), side);
       await menu.locator("summary").evaluate((summary: HTMLElement) => summary.click());
       const list = menu.locator(".menu-list");
       await expect(list).toHaveCSS("opacity", "1");
@@ -832,6 +835,7 @@ test("gives the panel the whole width of a screen held upright", async ({ page }
 
 // The recorder's first picture: held at its start, the still's fade would lie over the scene.
 test("lets the still go before its clock is held", async ({ page }) => {
+  test.setTimeout(150_000); // a scene started in software
   await withGraphics(page);
   await page.addInitScript(() => void (window.rupaHeld = true));
   await page.goto("/frame/object-stage");
