@@ -3,9 +3,9 @@
 // scrolled through the rooms between: they have only estimated heights until they are drawn,
 // and a page that moves through them trembles, a phone's above all. It goes there at once,
 // under the picture it had, settles its heights unseen, and brings the new place over that
-// picture: both move a short step in the direction of travel, by translate and opacity alone
-// (guide.css). Where a browser has no view transitions, the place is there at once and comes to
-// rest from the same step away.
+// picture, which stays still under it: the new one arrives from a short step in the direction of
+// travel, by translate and opacity alone (guide.css). Where a browser has no view transitions,
+// the place is there at once and comes to rest from the same step away.
 
 /** The transition under way, so that only the latest one takes its marks away again. */
 let latest = 0;
@@ -107,7 +107,7 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     const tempo = parseFloat(style.getPropertyValue("--tempo")) || 1;
     const long = Math.min(1200 * tempo, Math.max(900 * tempo, time("--duration-move") * 1.5)); // as guide.css
     land();
-    const into = target.animate({ translate: [`0 ${distance > 0 ? 48 : -48}px`, "0 0"] }, { duration: long, easing: style.getPropertyValue("--ease-out").trim() || "ease-out" });
+    const into = target.animate({ translate: [`0 ${distance > 0 ? 16 : -16}px`, "0 0"] }, { duration: long, easing: style.getPropertyValue("--ease-out").trim() || "ease-out" });
     into.onfinish = done;
     skip = () => {
       into.cancel();

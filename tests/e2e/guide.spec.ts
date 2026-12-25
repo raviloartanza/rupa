@@ -158,8 +158,9 @@ for (const { slug, name } of [fixture, ...themes]) {
       await expect.poll(async () => Math.abs(await short())).toBeLessThan(4);
     });
 
-    // Old and new give way without a dark moment: the old place stays whole under the new one,
-    // which comes over it, and the two are read through each other no longer than a glance.
+    // Old and new give way without a dark moment: the old place stays still and whole under the
+    // new one, which comes over it from a step too short to read as a scroll, and the two are
+    // read through each other no longer than a glance.
     test("holds the old place whole until the new one is over it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
@@ -168,16 +169,20 @@ for (const { slug, name } of [fixture, ...themes]) {
         const flights = document.getAnimations().filter((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"));
         flights.forEach((flight) => flight.pause());
         const long = Math.max(...flights.map((flight) => Number(flight.effect!.getComputedTiming().endTime)));
-        const shown = (picture: string) => Number(getComputedStyle(document.documentElement, `::view-transition-${picture}(root)`).opacity);
-        const steps: { old: number; fresh: number }[] = [];
+        const of = (picture: string) => getComputedStyle(document.documentElement, `::view-transition-${picture}(root)`);
+        /** How far a picture stands from its place: the second figure of its translate. */
+        const off = (picture: string) => Math.abs(parseFloat(of(picture).translate.split(" ")[1] ?? "0"));
+        const steps: { old: number; fresh: number; moved: number; step: number }[] = [];
         for (let at = 0; at <= long; at += 10) {
           flights.forEach((flight) => (flight.currentTime = at));
-          steps.push({ old: shown("old"), fresh: shown("new") });
+          steps.push({ old: Number(of("old").opacity), fresh: Number(of("new").opacity), moved: off("old"), step: off("new") });
         }
         flights.forEach((flight) => flight.finish());
         return { long, steps };
       });
       expect(Math.min(...seen.steps.map((step) => step.old))).toBe(1);
+      expect(Math.max(...seen.steps.map((step) => step.moved))).toBe(0);
+      expect(Math.max(...seen.steps.map((step) => step.step))).toBeLessThanOrEqual(16);
       expect(seen.steps.at(-1)!.fresh).toBe(1);
       expect(seen.steps.filter((step) => step.fresh > 0.2 && step.fresh < 0.8).length * 10).toBeLessThanOrEqual(150);
       // Soft, not hurried: longer than a glance from end to end.

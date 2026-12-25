@@ -29,19 +29,19 @@
    way to it, both a short step in the direction of travel. The contents, where in sight, stay.
    These stand over the rules of a look's spread (app/frame). */
 /* A way across the guide is never a flick, whatever a look's own tempo, nor a wait. */
-:root[data-going] { --way: 48px; --way-long: clamp(900ms * var(--tempo, 1), var(--duration-move) * 1.5, 1200ms * var(--tempo, 1)); }
-:root[data-going="up"] { --way: -48px; }
-/* The old picture stays whole under the new one, which comes over it: at every moment the words
-   stand at full strength, old and new counted together, and the two are read through each other
-   no longer than a glance. Both move by translate and opacity alone, which the compositor does by
-   itself, so nothing the page is busy with makes them tremble. */
-:root[data-going]::view-transition-group(root) { animation: none; background: var(--color-ground); }
-:root[data-going]::view-transition-old(root) { animation: way-leave var(--way-long) var(--ease-out) both; }
-:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--way-long) var(--ease-out) both, way-show calc(var(--way-long) * 0.3) cubic-bezier(0.42, 0, 0.58, 1) calc(var(--way-long) * 0.1) both; }
+:root[data-going] { --way: 16px; --way-long: clamp(900ms * var(--tempo, 1), var(--duration-move) * 1.5, 1200ms * var(--tempo, 1)); }
+:root[data-going="up"] { --way: -16px; }
+/* The old picture stays still and whole under the new one, which comes over it: at every moment
+   the words stand at full strength, old and new counted together, and the two are read through
+   each other no longer than a glance. The new one arrives from a short step in the direction of
+   travel, too short to read as a scroll. Both are translate and opacity alone, which the
+   compositor does by itself, so nothing the page is busy with makes them tremble. */
+:root[data-going]::view-transition-group(root) { animation: none; }
+:root[data-going]::view-transition-old(root) { animation: none; }
+:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--way-long) var(--ease-out) both, way-show calc(var(--way-long) * 0.45) cubic-bezier(0.5, 0, 0.3, 1) both; }
 :root[data-going]::view-transition-group(guide-contents) { animation-duration: var(--way-long); animation-timing-function: var(--ease-out); }
 :root[data-going]::view-transition-old(guide-contents) { display: none; }
 :root[data-going]::view-transition-new(guide-contents) { animation: none; }
-@keyframes way-leave { to { translate: 0 calc(var(--way) * -1); } }
 @keyframes way-come { from { translate: 0 var(--way); } }
 @keyframes way-show { from { opacity: 0; } }
 
