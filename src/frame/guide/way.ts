@@ -1,60 +1,120 @@
-// The frame's own way to a room (docs/ARCHITECTURE.md, The way to a room). Rooms out of sight
-// are only estimated in height, so the way is aimed anew on every frame, and lands exactly
-// whatever is drawn as it passes.
+
+// The frame's own way to a room (docs/ARCHITECTURE.md, The way to a room). The page is not
+// scrolled through the rooms between: they have only estimated heights until they are drawn,
+// and a page that moves through them trembles, a phone's above all. It goes there at once,
+// under the picture it had, settles its heights unseen, and lets that picture give way to the
+// new place: both move a short step in the direction of travel, by transform and opacity alone
+// (guide.css). Where a browser has no view transitions, the page fades out and in.
+
+/** The transition under way, so that only the latest one takes its marks away again. */
+let latest = 0;
+
+/** A custom property's time in milliseconds, whichever unit a build has written it in. */
+const time = (name: string) => {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return parseFloat(value) * (value.endsWith("ms") ? 1 : 1000) || 0;
+};
 
 /** Takes the page to `target`, until the visitor takes it back; at once where asked to. */
 export function go(target: Element, arrived?: () => void, atOnce = false): () => void {
   const root = document.documentElement;
+  const mine = ++latest;
   const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
   /** How far the page still has to go, as things stand now. */
   const left = () => Math.min(target.getBoundingClientRect().top - margin, root.scrollHeight - innerHeight - scrollY);
-  const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // 0.4 to 0.9 seconds by the distance.
-  const duration = calm ? 0 : 400 + 500 * Math.min(1, Math.sqrt(Math.abs(left()) / 12000));
-  const ended = new AbortController();
-  // Rooms out of sight are skipped, and a fast way outruns the browser's drawing of them: what a
-  // step brings near is drawn in that same frame, so that no frame shows bare ground.
   const rooms = [...document.querySelectorAll(".room, .found")];
   /** Whether any of a room is within `beyond` windows of the one in sight. */
   const within = (room: Element, beyond: number) => {
     const box = room.getBoundingClientRect();
     return box.bottom > -innerHeight * beyond && box.top < innerHeight * (1 + beyond);
   };
-  const near = (room: Element) => !room.hasAttribute("data-drawn") && within(room, 0.5);
-  // A room drawn takes its true height, which moves the others: looked at until none is new.
-  const draw = () => {
-    for (let more = rooms.filter(near); more.length; more = rooms.filter(near)) {
-      for (const room of more) room.setAttribute("data-drawn", "");
+
+  /** Goes there, and draws what is around the place until the heights there are the true ones: a
+      room takes its height when it is drawn, which moves the ones after it. */
+  const land = () => {
+    for (let turn = 0; turn < 8; turn++) {
+      const off = left();
+      if (Math.abs(off) >= 1) scrollBy({ top: off, behavior: "instant" });
+      const fresh = rooms.filter((room) => !room.hasAttribute("data-drawn") && within(room, 1));
+      for (const room of fresh) room.setAttribute("data-drawn", "");
+      if (!fresh.length && Math.abs(off) < 1) break;
     }
   };
-  let frame = 0, passed = 0, last: number | undefined, covered = 0, held = 0, there = 0;
-  const end = () => {
-    if (ended.signal.aborted) return;
-    ended.abort();
-    cancelAnimationFrame(frame);
-    // Those out of sight are skipped again. One in sight would be bare for a frame: it waits.
-    rooms.filter((room) => !within(room, 0)).forEach((room) => room.removeAttribute("data-drawn")); // all read, then written
+  /** The rooms out of sight are skipped again, two frames on, when their heights are remembered. */
+  const rest = () =>
+    requestAnimationFrame(() => requestAnimationFrame(() => rooms.filter((room) => !within(room, 0)).forEach((room) => room.removeAttribute("data-drawn"))));
+
+  const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const distance = left();
+  if (calm || Math.abs(distance) < 1) {
+    land();
+    rest();
+    arrived?.();
+    return () => {};
+  }
+
+  const listening = new AbortController();
+  /** Ends the way where it goes: what is under it is in its place already. */
+  let skip: () => void;
+  const done = () => {
+    listening.abort();
+    if (mine !== latest) return; // a later way is under way, and the marks are its own
+    delete root.dataset.going;
+    nav?.style.removeProperty("view-transition-name");
+    rest();
     arrived?.();
   };
-  const step = (now = 0) => {
-    // A frame that came late counts for no more than 50ms: a way is seen, not skipped.
-    passed = duration ? Math.min(1, passed + Math.min(now - (last ?? now), 50) / duration) : 1;
-    last = now;
-    // Quick off and soft at the end.
-    const eased = 1 - (1 - passed) ** 3, off = left();
-    scrollBy({ top: passed < 1 ? (off * (eased - covered)) / (1 - covered) : off, behavior: "instant" });
-    covered = eased;
-    draw();
-    // On arrival the rooms then in sight are drawn at their true height, which may move the
-    // place: it is looked at until it has held for some frames, or for a second at most.
-    if (passed === 1) held = Math.abs(off) < 1 ? held + 1 : 0;
-    if (passed === 1 && (held > 6 || ++there > 60)) end();
-    else frame = requestAnimationFrame(step);
-  };
-  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
-    addEventListener(type, end, { capture: true, passive: true, signal: ended.signal });
+
+  const nav = document.querySelector<HTMLElement>(".guide-contents");
+  nav?.style.removeProperty("view-transition-name");
+  if (document.startViewTransition) {
+    // The contents stay where they are while the page goes by under them, where they are in sight.
+    if (nav && nav.getBoundingClientRect().bottom > 0 && nav.getBoundingClientRect().top < innerHeight) nav.style.viewTransitionName = "guide-contents";
+    root.dataset.going = distance > 0 ? "down" : "up";
+    const way = document.startViewTransition(land);
+    way.ready.catch(() => {}); // skipped before it began
+    void way.finished.finally(done);
+    skip = () => way.skipTransition();
+    // While it runs, a press lands on the page as a whole. A finger's tap finds its control
+    // once the way has ended; a mouse's click does not, and is handed on to it.
+    addEventListener(
+      "pointerdown",
+      (press) => {
+        if (press.pointerType !== "mouse") return;
+        const hand = (click: MouseEvent) => {
+          if (click.target !== root) return;
+          document.elementFromPoint(click.clientX, click.clientY)?.closest<HTMLElement>("a, button, input, label, summary")?.click();
+        };
+        addEventListener("click", hand, { capture: true, once: true });
+      },
+      { capture: true, signal: listening.signal },
+    );
+  } else {
+    const long = time("--duration-move");
+    const fade = (from: number, to: number, share: number) =>
+      document.body.animate({ opacity: [from, to] }, { duration: long * share, easing: "ease-in-out", fill: "both" });
+    let out: Animation | undefined = fade(1, 0, 0.3);
+    let into: Animation | undefined;
+    const arrive = () => {
+      out?.cancel();
+      out = undefined;
+      land();
+    };
+    out.onfinish = () => {
+      arrive();
+      into = fade(0, 1, 0.7);
+      into.onfinish = () => (into!.cancel(), done());
+    };
+    skip = () => {
+      if (out) arrive();
+      into?.cancel();
+      done();
+    };
   }
-  if (calm) step();
-  else frame = requestAnimationFrame(step);
-  return end;
+
+  // A press, a wheel, or a touch in the middle of it is obeyed at once.
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
+    addEventListener(type, () => skip(), { capture: true, passive: true, signal: listening.signal });
+  }
+  return () => skip();
 }

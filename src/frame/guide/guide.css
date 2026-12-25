@@ -25,6 +25,22 @@
 .guide-names, .guide-lists, .guide-contents-group { isolation: isolate; }
 .guide-mark { z-index: -1; position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; transition: transform var(--duration-quick) var(--ease-out); }
 
+/* The way to a room (way.ts): the page is there at once, and the picture of where it was gives
+   way to it, both a short step in the direction of travel. The contents, where in sight, stay.
+   These stand over the rules of a look's spread (app/frame). */
+:root[data-going] { --way: 48px; }
+:root[data-going="up"] { --way: -48px; }
+:root[data-going]::view-transition-group(root) { background: var(--color-ground); }
+:root[data-going]::view-transition-old(root) { animation: way-leave var(--duration-move) var(--ease-out) both, way-dim calc(var(--duration-move) * 0.6) ease-in-out both; }
+:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--duration-move) var(--ease-out) both, way-show var(--duration-move) ease-in-out both; }
+:root[data-going]::view-transition-group(guide-contents) { animation-duration: var(--duration-move); animation-timing-function: var(--ease-out); }
+:root[data-going]::view-transition-old(guide-contents) { display: none; }
+:root[data-going]::view-transition-new(guide-contents) { animation: none; }
+@keyframes way-leave { to { translate: 0 calc(var(--way) * -1); } }
+@keyframes way-dim { to { opacity: 0; } }
+@keyframes way-come { from { translate: 0 var(--way); } }
+@keyframes way-show { from { opacity: 0; } }
+
 .guide-body { display: grid; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
 

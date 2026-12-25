@@ -68,34 +68,40 @@ for (const { slug, name } of [fixture, ...themes]) {
       for (const { height } of [above, below]) expect(height).toBeGreaterThanOrEqual(44);
     });
 
-    // What the page does on its way is looked at every frame: a slow machine sees fewer places
-    // on the way, never none.
-    test("takes a moment on the way to a room, and lands on it", async ({ page }) => {
+    /** The animations of a way's picture that are running: the old place leaving, the new one coming. */
+    const onTheWay = () => document.getAnimations().filter((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")).length;
+
+    // The page does not travel through the rooms, where it trembled: it is there at once, under the
+    // picture it had, and that picture takes its time. Looked at every frame.
+    test("moves once on the way to a room, and takes a moment over it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      const places = await page.evaluate(
+      const seen = await page.evaluate(
         () =>
-          new Promise<number[]>((done) => {
+          new Promise<{ places: number[]; longest: number }>((done) => {
             document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
-            const seen: number[] = [];
-            let still = 0;
-            const look = () => {
-              still = seen.at(-1) === scrollY ? still + 1 : 0;
-              seen.push(scrollY);
-              if (still < 20 || seen.length < 30) requestAnimationFrame(look);
-              else done(seen);
+            const places = [scrollY];
+            let longest = 0, still = 0, began = 0;
+            const look = (now: number) => {
+              const going = document.documentElement.hasAttribute("data-going");
+              if (going) longest = now - (began ||= now);
+              still = !going && places.at(-1) === scrollY ? still + 1 : 0;
+              if (places.at(-1) !== scrollY) places.push(scrollY);
+              if (still < 30) requestAnimationFrame(look);
+              else done({ places, longest });
             };
             requestAnimationFrame(look);
           }),
       );
-      const end = places.at(-1)!;
-      expect(places.filter((y) => y > 0 && y < end - 200).length).toBeGreaterThan(2);
+      // One step, from where it was to where it goes: nothing between, and nothing after.
+      expect(seen.places).toHaveLength(2);
+      expect(seen.longest).toBeGreaterThan(400);
       expect(Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
       await expect(page).toHaveURL(/#guide-tooltip$/);
       await expect(page.locator("#guide-tooltip")).toBeFocused();
     });
 
-    // Rooms out of sight are skipped, and a fast way could outrun the browser's drawing of them.
-    test("draws every room the way passes, in the frame that passes it", async ({ page }) => {
+    // Rooms out of sight are skipped: what the way shows has to be drawn in that same frame.
+    test("shows no bare room on the way", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const bare = await page.evaluate(
         () =>
@@ -103,7 +109,6 @@ for (const { slug, name } of [fixture, ...themes]) {
             document.querySelector<HTMLElement>('.guide-contents a[href="#guide-empty"]')!.click();
             const found = new Set<string>();
             let last = -1, still = 0, frames = 0;
-            // Asked for after the way's own frame, so each look comes after its step.
             const look = () => {
               for (const room of document.querySelectorAll("#guide .room, #guide .found")) {
                 const box = room.getBoundingClientRect();
@@ -125,23 +130,31 @@ for (const { slug, name } of [fixture, ...themes]) {
 
     test("gives the page back when the visitor takes it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      const places = await page.evaluate(
-        () =>
-          new Promise<number[]>((done) => {
-            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
-            const seen: number[] = [];
-            const look = () => {
-              seen.push(scrollY);
-              // The visitor's own wheel, four frames in.
-              if (seen.length === 4) dispatchEvent(new WheelEvent("wheel"));
-              if (seen.length < 40) requestAnimationFrame(look);
-              else done(seen);
-            };
-            requestAnimationFrame(look);
-          }),
-      );
-      expect(await offset(page, "guide-tooltip")).toBeGreaterThan(500);
-      expect(Math.abs(places.at(-1)! - places[5])).toBeLessThan(100);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
+      await page.waitForFunction(onTheWay);
+      // The visitor's own wheel, in the middle of it.
+      const left = await page.evaluate(async () => {
+        dispatchEvent(new WheelEvent("wheel"));
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+        return document.documentElement.hasAttribute("data-going");
+      });
+      expect(left).toBe(false);
+      expect(await page.evaluate(onTheWay)).toBe(0);
+      expect(Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
+    });
+
+    test("obeys a press in the middle of a way", async ({ page }) => {
+      // On a narrow screen the entries are those of one group: its name brings them up.
+      if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const next = contents(page).getByRole("link", { name: "Card", exact: true });
+      await contents(page).getByRole("link", { name: "Tooltip", exact: true }).click();
+      await page.waitForFunction(onTheWay);
+      const box = (await next.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+      if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+      await expect(page).toHaveURL(/#guide-card$/);
+      await expect.poll(async () => Math.abs(await offset(page, "guide-card"))).toBeLessThan(4);
     });
 
     test("goes at once where less movement is asked for", async ({ page }) => {
