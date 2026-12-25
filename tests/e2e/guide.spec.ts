@@ -78,25 +78,27 @@ for (const { slug, name } of [fixture, ...themes]) {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const seen = await page.evaluate(
         () =>
-          new Promise<{ places: number[]; longest: number }>((done) => {
+          new Promise<{ places: number[]; took: number }>((done) => {
             const room = () => Math.round(document.getElementById("guide-tooltip")!.getBoundingClientRect().top / 8);
+            const clicked = performance.now();
             document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
             const places = [room()];
-            let longest = 0, still = 0, began = 0;
-            const look = (now: number) => {
+            let still = 0, took = 0;
+            const look = () => {
               const going = document.documentElement.hasAttribute("data-going"), place = room();
-              if (going) longest = now - (began ||= now);
+              // Counted from the press to the end: a slow machine can only make it longer.
+              if (!going) took ||= performance.now() - clicked;
               still = !going && places.at(-1) === place ? still + 1 : 0;
               if (places.at(-1) !== place) places.push(place);
               if (still < 30) requestAnimationFrame(look);
-              else done({ places, longest });
+              else done({ places, took });
             };
             requestAnimationFrame(look);
           }),
       );
       // One step, from where it was to where it goes: nothing between, and nothing after.
       expect(seen.places).toHaveLength(2);
-      expect(seen.longest).toBeGreaterThan(400);
+      expect(seen.took).toBeGreaterThan(590);
       expect(Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
       await expect(page).toHaveURL(/#guide-tooltip$/);
       await expect(page.locator("#guide-tooltip")).toBeFocused();

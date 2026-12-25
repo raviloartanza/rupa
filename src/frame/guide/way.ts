@@ -100,7 +100,7 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
       { capture: true, signal: listening.signal },
     );
   } else {
-    const long = time("--duration-move");
+    const long = Math.min(900, Math.max(600, time("--duration-move"))); // as guide.css
     const fade = (from: number, to: number, share: number) =>
       document.body.animate({ opacity: [from, to] }, { duration: long * share, easing: "ease-in-out", fill: "both" });
     let out: Animation | undefined = fade(1, 0, 0.3);
