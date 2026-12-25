@@ -300,6 +300,11 @@ test("has nothing serious for axe to find, at rest and with a menu open", async 
   };
   expect(await serious()).toEqual([]);
   await dock(page).getByRole("button", { name: /^Type/ }).click();
+  // Read once it is whole: the menu grows out of its control from the next frame on, and the
+  // names come in with their typefaces.
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+  await expect(page.locator("#pairs")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#pairs .pair-faces").last()).toHaveCSS("opacity", "1");
   expect(await serious()).toEqual([]);
 });
 
