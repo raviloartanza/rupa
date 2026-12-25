@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { collect, COUNT, front, frontBox, openBar, openCanvas, panels, report, SENTENCE, SLOW, still } from "./gallery-page";
+import { DURATION } from "../../src/motion/names";
 
 // Some of these draw a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -266,7 +267,7 @@ test.describe("the navbar", () => {
     await expect(page.locator(".navbar[data-placed]")).toBeAttached();
     expect(await delay()).toBe("0s");
     await expect(bar(page)).toHaveAttribute("data-open", "false", { timeout: 8_000 });
-    expect(await delay()).toBe("0.12s");
+    expect(await delay()).toBe(`${DURATION.press}s`);
   });
 
   test("is reached by the keyboard when it is small", async ({ page }) => {
