@@ -17,6 +17,32 @@ for (const { slug, name } of [fixture, ...themes]) {
     const offset = (page: Page, id: string) =>
       page.locator(`#${id}`).evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
 
+    // Two rows of words in one place cannot be read: one is nearly out before the other shows.
+    test("never stands one group's entries over another's", async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= 1024, "one list at the side");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const both = await contents(page).evaluate((nav) => {
+        const groups = [...nav.querySelectorAll<HTMLElement>(".guide-contents-group")];
+        const from = groups.find((group) => group.hasAttribute("data-current"))!, to = groups.find((group) => group !== from)!;
+        const seen = () => Math.min(Number(getComputedStyle(from).opacity), Number(getComputedStyle(to).opacity));
+        from.removeAttribute("data-current");
+        to.setAttribute("data-current", "");
+        seen();
+        // Held and read moment by moment, on the movement's own clock.
+        const running = [from, to].flatMap((group) => group.getAnimations());
+        running.forEach((one) => one.pause());
+        let most = 0;
+        for (let at = 0; at <= 1000; at += 20) {
+          running.forEach((one) => (one.currentTime = at));
+          most = Math.max(most, seen());
+        }
+        return { most, moved: running.length, ends: Number(getComputedStyle(to).opacity) };
+      });
+      expect(both.moved).toBeGreaterThan(0);
+      expect(both.most).toBeLessThan(0.25);
+      expect(both.ends).toBe(1);
+    });
+
     test("goes where its contents say, by the keyboard, and marks the place", async ({ page }) => {
       // On a narrow screen the entries are those of one group: its name brings them up.
       if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
