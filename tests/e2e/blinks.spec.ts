@@ -563,6 +563,39 @@ test.describe("canvas and grid", () => {
     expect(read.grid).toBe(1);
     expect(read.waits).toContain(240);
   });
+
+  test("the grid stays until the canvas under it has been drawn", async ({ page }) => {
+    await openCanvas(page);
+    await openBar(page);
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
+    await openBar(page);
+    // No frame is told to the page from here, as on a device that is slow to draw the canvas.
+    const frames = await page.evaluateHandle(() => {
+      const real = window.requestAnimationFrame.bind(window);
+      const held: FrameRequestCallback[] = [];
+      window.requestAnimationFrame = (frame) => held.push(frame);
+      // Whether the grid has been told to leave, at any moment: the canvas may have landed since.
+      const gallery = document.querySelector(".gallery")!;
+      const told = { leave: false };
+      new MutationObserver(() => (told.leave ||= gallery.hasAttribute("data-spread"))).observe(gallery, { attributes: true });
+      return {
+        told,
+        release: () => {
+          window.requestAnimationFrame = real;
+          held.forEach(real);
+        },
+      };
+    });
+    await choose(page, "Canvas");
+    // The canvas has been told to stand in the grid's places: in that same turn the grid
+    // would have been told to leave.
+    await expect.poll(() => opacity(page, ".room"), SLOW).toBeGreaterThan(0);
+    expect(await frames.evaluate(({ told }) => told.leave)).toBe(false);
+    await frames.evaluate(({ release }) => release());
+    await expect.poll(() => frames.evaluate(({ told }) => told.leave), SLOW).toBe(true);
+  });
 });
 
 test.describe("light and dark", () => {

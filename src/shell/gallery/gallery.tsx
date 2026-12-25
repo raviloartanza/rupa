@@ -362,13 +362,16 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       setMorph(undefined);
     };
     void (morph === "to-grid" ? room.canvas.lineUp(boxes) : room.canvas.spread(boxes)).then((arrived) => arrived && land());
-    // Drawn standing in the boxes by now: the grid may give way to it.
-    if (morph === "to-canvas") root.dataset.spread = "";
+    // Drawn standing in the boxes, the canvas is waited for until it is on the screen: two
+    // frames on. Only then may the grid give way to it, or a slow device shows bare ground.
+    let drawn = 0;
+    if (morph === "to-canvas") drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(() => (root.dataset.spread = ""))));
     // No movement makes a visitor wait, however slowly a device draws it.
     const late = window.setTimeout(land, MORPH_AT_MOST);
     return () => {
       turned = true;
       window.clearTimeout(late);
+      cancelAnimationFrame(drawn);
       delete root.dataset.spread;
     };
     // `room` changes as the canvas does, which the two named here already say.
