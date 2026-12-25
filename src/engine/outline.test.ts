@@ -97,6 +97,17 @@ describe("the outline of a rendered page", () => {
     expect(outline(html, reads).page).toBe('ul.jars > li.jar[data-jar=one][data-label][data-filled][data-scene]{--value:0.3} > i "1w"');
   });
 
+  it("writes a part's name only where the theme's files read it, for its heading already says it", () => {
+    const html = '<div class="track" data-part="progress"><b data-part="badge">x</b></div>';
+    const { parts } = outline(html, ".bar [data-part='progress'] { }");
+    expect(parts.progress).toBe(".track[data-part=progress] > <badge>");
+    expect(parts.badge).toBe('b "1w"');
+  });
+
+  it("leaves a style element out: its words are no part of the page", () => {
+    expect(outline('<main><style>.a { color: red }</style><p>Hello there</p></main>').page).toBe('main > p "2w"');
+  });
+
   it("says how siblings differ only by the values it prints", () => {
     const item = (at: string) => `<li data-at="${at}" data-tone="${at}">x</li>`;
     expect(outline(`<ul>${item("1")}${item("2")}</ul>`, '[data-tone="2"] {}').page).toBe(

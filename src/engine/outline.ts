@@ -14,8 +14,9 @@ const KEPT = new Set(["type", "role", "hidden", "open", "disabled", "checked", "
 function parse(html: string): (Element | string)[] {
   const root: Element = { tag: "", attributes: [], children: [] };
   const open = [root];
+  // A style element's words are rules, not a part of the page.
   const token = /<(\/)?([a-zA-Z][\w-]*)((?:\s+[^\s"'=/>]+(?:="[^"]*")?)*)\s*(\/)?>|([^<]+)/g;
-  for (const [, closing, tag, attributes, selfClosing, text] of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(token)) {
+  for (const [, closing, tag, attributes, selfClosing, text] of html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>/g, "").matchAll(token)) {
     if (text !== undefined) open[open.length - 1].children.push(text);
     else if (closing) open.pop();
     else {
@@ -42,10 +43,12 @@ function reader(files?: string) {
   const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
   return {
     property: (name: string) => mentions(`(?:var\\(\\s*|["'])${name}(?![\\w-])`),
-    // data-part names a core component and data-scene where the scene goes: every build has to know both.
-    data: (name: string) => name === "data-part" || name === "data-scene" || mentions(`${name}(?![\\w-])|dataset\\.${camel(name.slice(5))}(?!\\w)`),
+    // A component's heading says its part; the hook is one only where the files find an element by it.
+    part: (value: string) => mentions(`data-part=.?${value}(?![\\w-])`),
+    // data-scene says where the scene goes: every build has to know.
+    data: (name: string) => name === "data-scene" || mentions(`${name}(?![\\w-])|dataset\\.${camel(name.slice(5))}(?!\\w)`),
     // A value is a hook only where a selector names one; else it is our own content.
-    value: (name: string) => name === "data-part" || mentions(`\\[${name}[~|^$*]?=`),
+    value: (name: string) => mentions(`\\[${name}[~|^$*]?=`),
   };
 }
 
@@ -66,6 +69,7 @@ function selector(element: Element, reads: Reader): string {
     }
     // A link's target and a button's type go without saying.
     if (name === "class" || name === "href" || (name === "type" && value === "button")) return "";
+    if (name === "data-part") return reads.part(value) ? `[${name}=${value}]` : "";
     if (name.startsWith("data-")) {
       if (!reads.data(name)) return "";
       return value === "" || value === "true" || !reads.value(name) ? `[${name}]` : `[${name}=${value}]`;
