@@ -87,8 +87,8 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Bagel Fat One with Figtree.
 - **Components.** Toys of the same moulded material: thick, outlined in ink, with a side that is seen and pressed flat. They squash, hop, and settle, and small figures take part (a switch is a flap with a sun and a moon, progress is the train on its track).
 - **Motion.** Springs with weight: things squash, hop, and settle, soft and unhurried as a toy in the hand; the planet has inertia.
-- **Day and night** belong to the planet: its far side is dark, with lit windows. The sky behind the words stays light, so that they read the same at every hour.
-- **On a weak device** the sun's thrown shadows go first (the blobs under things stay), then pixels, down to one a CSS pixel. The places, the figures, and the ink outlines go last: a world that loses things would be a visible jump.
+- **Day and night** belong to the planet: its far side is dark, with lit windows. In a light look the sky behind the words stays light at every hour, at night a dusk from lavender to peach, so that ink words read. The night world (the palette Lantern) keeps a dark sky with light words, and its day is a low, warm dawn.
+- **On a weak device** pixels go first, down to one a CSS pixel. No shadow is thrown on any device: the soft shade under things is painted into the ground once, at the start, and costs nothing after it. The places, the figures, and the ink outlines go last: a world that loses things would be a visible jump.
 - **Without lessons.** In a project that teaches nothing, the places are its own main things (a bank's accounts, a clinic's rooms), and a flag is whatever is finished there; the prose says how to choose them.
 
 ### Kinetic Type

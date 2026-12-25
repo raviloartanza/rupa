@@ -66,6 +66,6 @@ The application logs nothing about visitors. The host's own request log is outsi
 - [ ] Every new parameter passes through its parser and has a test with hostile values.
 - [ ] Every `message` listener checks origin, source, and shape.
 - [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the two inline scripts that run before the first paint: one sets the mode, one marks the home page where the canvas is coming. Their only input is what the browser stores and says of itself, compared with known values.
-- [ ] A theme's code imports only `three` (its WebGPU, TSL, and add-on entries included) and requests only its own files under `/files/<slug>/`.
+- [ ] A theme's code imports only `three` (its WebGPU, TSL, and add-on entries included) and requests only its own files under `/files/<slug>/`, and, from its page alone, its own stills at `/previews/<slug>-still-*`.
 - [ ] Every file has its source, its licence (CC0 or ours), and its SHA-256 in `files.json`, and none is code.
 - [ ] The Content Security Policy is as written above, no looser.

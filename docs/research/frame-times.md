@@ -84,5 +84,23 @@ Two runs, canvas 856x1562 (ratio 2), one video of 780x1388. Each cell: frames a 
 
 - **The pixels are the cause, not the videos.** With the videos stopped nothing gets better; with a quarter of the pixels every frame is on time. One drawing costs about 6.4 ms at the card's full speed; the phone lowers that speed until a frame just fits, and one in 20 then takes a third longer.
 - **The mist is the dearest single part**, the floor's mirror the next. Both are soft, so they can be drawn small.
-- **What was done (06b208b).** Everything soft is worked out small, and slabs and previews stay at ratio 2. Drawn in software on the build machine, so only the ratios mean anything, one drawing of the room costs 0.40 of before on the phone's canvas in mode Dark, 0.43 in Light, and 0.47 on a laptop in Dark, with about 2.35 million texture reads a frame in place of 6.5 million (an estimate). The phone has not been measured since.
+- **What was done (06b208b).** Everything soft is worked out small, and slabs and previews stay at ratio 2. Drawn in software on the build machine, so only the ratios mean anything, one drawing of the room costs 0.40 of before on the phone's canvas in mode Dark, 0.43 in Light, and 0.47 on a laptop in Dark, with about 2.35 million texture reads a frame in place of 6.5 million (an estimate). The third measurement, below, is the phone's answer.
 - **In the first seconds, before the drift begins,** the canvas draws only when the video has a new picture, 30 times a second, and nearly every one of those frames is late (58 of 60, and 43 of 46; 31 to 38 ms).
+
+## The third measurement, 25 December 2026, evening
+
+The gallery on the same phone, after everything soft was worked out small (staging as 0ce67c0). Canvas 856x1562 (ratio 2), one video of 780x1388, the judge at step 0 throughout. A screen frame is 17.0 ms.
+
+| Row | Frames a second | Frame ms, middle / worst 1 in 20 |
+| --- | --- | --- |
+| At rest and gliding, as shipped (each twice) | 60 | 17.0 / 17.0 |
+| Every row with one part taken away, or at ratio 1.5 or 1 | 60 | 17.0 / 17.0 |
+| Drawn 2 times a frame | 60 | 17.0 / 18.0 |
+| Drawn 4 times a frame | 50 | 20.0 / 27.0 |
+
+- **NFR-03 holds for the gallery on this phone.** No frame is late at rest or gliding, and there is room for a second drawing in every frame (44 and 48 frames a second before).
+- **The first seconds are mended:** 1 late frame in six seconds (31 ms), against 58 and 43 before.
+- One drawing costs about 5 ms, against 6.4: less was won than the 0.40 of the software's count, so that count tells which way a change goes and not how far.
+- The first picture came 0.8 s after the page began to arrive.
+
+The PO no longer sees the guide tremble, nor the scroll stutter at the dial. The scene's own run could not finish on the phone (it halted on the scroll it had made itself, as far as the code tells); mended in de40e43, and not run there since.
