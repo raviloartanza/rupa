@@ -13,8 +13,8 @@ function chosen(width: number, height: number) {
     [...media.matchAll(/\((min|max)-aspect-ratio: (\d+)\/(\d+)\)/g)].every(([, bound, over, under]) =>
       bound === "max" ? width / height <= Number(over) / Number(under) : width / height >= Number(over) / Number(under),
     );
-  const source = [...text.matchAll(/<source media="([^"]+)" srcset="\/(still-\w+)\.jpg">/g)].find(([, media]) => holds(media));
-  return source?.[2] ?? /<img src="\/(still-\w+)\.jpg"/.exec(text)![1];
+  const source = [...text.matchAll(/<source media="([^"]+)" srcset="\/(still-\w+)\.webp">/g)].find(([, media]) => holds(media));
+  return source?.[2] ?? /<img src="\/(still-\w+)\.webp"/.exec(text)![1];
 }
 
 describe("the still", () => {
