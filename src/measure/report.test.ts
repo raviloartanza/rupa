@@ -63,6 +63,13 @@ describe("what a visitor gets", () => {
     expect(text).toContain("900 ms at 1.2 s");
   });
 
+  it("names the stages of the start, where the scene tells them", () => {
+    const text = visitLines({ ...visit, asked: 640, stages: [["ground picture", 212.4], ["waiting between slices", 31]] }).join("\n");
+    expect(text).toContain("The scene was asked for 0.6 s after the page began to arrive");
+    expect(text).toContain("Its start: ground picture 212 ms, waiting between slices 31 ms");
+    expect(visitLines(visit).join("\n")).not.toContain("Its start");
+  });
+
   it("says that no step was taken, and leaves out what the browser does not tell", () => {
     const text = visitLines({ ...visit, steps: [], blocks: undefined }).join("\n");
     expect(text).toContain("No step was taken");

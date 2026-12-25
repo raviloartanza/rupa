@@ -82,6 +82,8 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
   const taken: { step: number; when: number; rate: number; back?: boolean }[] = [];
   const rates: { rate: number; step: number }[] = [];
   let built = 0;
+  let asked = 0;
+  let stages: [string, number][] = [];
   let last = 0;
   let failure = "it gave no reason";
   let card: Device | undefined;
@@ -96,6 +98,8 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
           throw error;
         });
         built = performance.now() - began;
+        asked = sinceArrival(began);
+        stages = performance.getEntriesByType("measure").flatMap(({ name, duration }): [string, number][] => (name.startsWith("scene ") ? [[name.slice(6), duration]] : []));
         card = probe.seen.renderer && deviceOf(probe.seen.renderer);
         const told = (step: number, run: () => void, back?: boolean) => () => {
           taken.push({ step, when: performance.now(), rate: last, back });
@@ -124,7 +128,7 @@ async function visitor(container: HTMLElement, load: () => Promise<SceneModule>,
       before = now;
     }
     if (card?.lost()) return { none: `${LOST} while the scene was watched: there is nothing to tell of this start.` };
-    return { first, arrived: sinceArrival(first), built, steps: taken.map(({ when, ...step }) => ({ ...step, at: when - first })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
+    return { first, arrived: sinceArrival(first), built, asked, stages, steps: taken.map(({ when, ...step }) => ({ ...step, at: when - first })), rates, frames, watched: watch, blocks: tells ? blocks : undefined };
   } finally {
     listening?.disconnect();
     view.dispose();

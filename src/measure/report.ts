@@ -26,6 +26,10 @@ export type Visit =
       first: number;
       arrived: number;
       built: number;
+      /** When the scene was asked for, from the moment the document began to arrive; and what
+          the scene says each stage of its start took, where it says. */
+      asked?: number;
+      stages?: [name: string, ms: number][];
       /** Each step the judge took or gave back: when after the first frame, and the rate that made it. */
       steps: { step: number; at: number; rate: number; back?: boolean }[];
       rates: { rate: number; step: number }[];
@@ -68,6 +72,12 @@ export function visitLines(visit: Visit): string[] {
   const slow = visit.frames.filter((frame) => frame.ms > 50).length;
   return [
     `First frame: ${seconds(visit.first)} s after opening the page, ${seconds(visit.arrived)} s after the page began to arrive (the scene took ${seconds(visit.built)} s to build)`,
+    ...(visit.stages?.length
+      ? [
+          `The scene was asked for ${seconds(visit.asked ?? 0)} s after the page began to arrive`,
+          `Its start: ${visit.stages.map(([name, ms]) => `${name} ${Math.round(ms)} ms`).join(", ")}`,
+        ]
+      : []),
     ...(visit.steps.length
       ? visit.steps.map(({ step, at, rate, back }) => `Step ${step} ${back ? "given back" : "taken"} ${seconds(at)} s after the first frame, at ${Math.round(rate)} frames a second`)
       : ["No step was taken"]),
