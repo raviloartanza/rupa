@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { lay } from "./scene.js";
 
 type Box = [left: number, top: number, right: number, bottom: number];
-type Sign = { name: string; x: number; y: number; w: number; h: number; far?: boolean; was?: number[]; shy?: boolean };
+type Sign = { name: string; x: number; y: number; w: number; h: number; far?: boolean; was?: number; shy?: boolean };
 
 /** A sign 100 by 40 whose foot point is (x, y): it stands from y - 52 to y - 12. */
 const sign = (name: string, x: number, y: number, more: Partial<Sign> = {}): Sign => ({ name, x, y, w: 100, h: 40, far: false, ...more });
@@ -59,10 +59,17 @@ describe("Toy World's signs", () => {
     expect(laid([sign("a", -200, 300, { far: true })], [[24, 90, 366, 360]], 390, 844).a.shy).toBe(true);
   });
 
-  it("keeps the step aside it took while that still serves", () => {
+  it("keeps to the side it stepped to while that is nearly as near", () => {
+    const words: Box[] = [[740, 420, 900, 470]];
+    expect(laid([sign("a", 700, 500)], words).a).toMatchObject({ x: 682, y: 500 });
+    const below = laid([sign("a", 700, 530)], [[600, 400, 800, 480]]).a;
+    expect(laid([sign("a", 700, 500, { was: below.was })], words).a).toMatchObject({ x: 700, y: 530 });
+  });
+
+  it("finds that step anew from the words: a place come back has its sign exactly where it was", () => {
     const words: Box[] = [[600, 420, 800, 445]];
     const first = laid([sign("a", 700, 500)], words).a;
-    const next = laid([sign("a", 701, 501, { was: first.was })], words).a;
-    expect([next.x - 701, next.y - 501]).toEqual([first.x - 700, first.y - 500]);
+    const moved = laid([sign("a", 700, 501, { was: first.was })], words).a;
+    expect([moved.x, moved.y]).toEqual([first.x, first.y]);
   });
 });

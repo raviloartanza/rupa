@@ -347,9 +347,9 @@ export function lay(signs,words,width,height) {
 	for (const s of [...signs].sort((a,b) => !!a.far - !!b.far || b.y - a.y)) {
 		const [x,y]=s.far ? on(s,s.x,s.y) : [s.x,s.y],free=([px,py]) => abs(px - x) <= s.w/2 + 8 && py - y <= s.h*1.5 && y - py <= s.h*0.75 // down is over its own place; a far one was brought in first
 			&& on(s,px,py).join() === [px,py].join() && !taken.some((b) => clash(boxed(s,[px,py]),b)) && (s.far || places.every(([o,ox,oy]) => o === s || hypot(px - x,py - y) < hypot(px - ox,py - oy)));
-		const past=taken.flatMap(([l,t,r,u]) => [[l - 8 - s.w/2,y],[r + 8 + s.w/2,y],[x,t + 4],[x,u + 20 + s.h]]).sort((a,b) => hypot(a[0] - x,a[1] - y) - hypot(b[0] - x,b[1] - y));
-		const spot=[on(s,x,y),...(s.was ? [[x + s.was[0],y + s.was[1]]] : []),...past].find(free); // the step it took before, while that serves
-		s.shy=!spot; [s.x,s.y]=spot ?? on(s,x,y); if (spot) {s.was=[spot[0] - x,spot[1] - y]; taken.push(boxed(s,spot));}}
+		const cost=([px,py,side]) => hypot(px - x,py - y) - (side === s.was ? 16 : 0); // the side it stepped to before, while nearly as near
+		const past=taken.flatMap(([l,t,r,u]) => [[l - 8 - s.w/2,y,0],[r + 8 + s.w/2,y,1],[x,t + 4,2],[x,u + 20 + s.h,3]]).sort((a,b) => cost(a) - cost(b)),spot=[on(s,x,y),...past].find(free);
+		s.shy=!spot; [s.x,s.y]=spot ?? on(s,x,y); if (spot) {s.was=spot[2]; taken.push(boxed(s,spot));}}
 	return signs;}
 export async function mount(container, tokens) {
 	const world=container.world ?? (container.dataset.world === undefined ? pattern : await new Promise((given) => container.addEventListener("world",() => given(container.world),{once:true})));
