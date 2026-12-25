@@ -18,8 +18,8 @@ import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
 import { growDialog, shrinkDialog } from "../../motion/morph";
 import { pressThrough } from "../../motion/press";
-import { CURVE, DURATION } from "../../motion/names";
-import { isReduced } from "../../motion/reduced";
+import { DURATION } from "../../motion/names";
+import { runWidth } from "../../motion/slide";
 import { Swap } from "../give";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
@@ -270,9 +270,8 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     const [from, to] = [wide.current, element.offsetWidth];
     wide.current = to;
     // Words that run to two lines would wrap anew at every width between.
-    if (!from || from === to || element.offsetHeight > 48 || isReduced()) return;
-    const move = { duration: DURATION.small * 1000, easing: `cubic-bezier(${CURVE.settle})` };
-    element.animate([{ width: `${from}px`, whiteSpace: "nowrap", overflow: "clip" }, { width: `${to}px`, whiteSpace: "nowrap", overflow: "clip" }], move);
+    if (!from || from === to || element.offsetHeight > 48) return;
+    runWidth(element, from, to);
   }, [note]);
 
   const say = (text: string, error = false) => setNote((was) => ({ text, error, times: (was?.times ?? 0) + 1, shown: true }));
