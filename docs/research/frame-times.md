@@ -84,4 +84,5 @@ Two runs, canvas 856x1562 (ratio 2), one video of 780x1388. Each cell: frames a 
 
 - **The pixels are the cause, not the videos.** With the videos stopped nothing gets better; with a quarter of the pixels every frame is on time. One drawing costs about 6.4 ms at the card's full speed; the phone lowers that speed until a frame just fits, and one in 20 then takes a third longer.
 - **The mist is the dearest single part**, the floor's mirror the next. Both are soft, so they can be drawn small.
+- **What was done (06b208b).** Everything soft is worked out small, and slabs and previews stay at ratio 2. Drawn in software on the build machine, so only the ratios mean anything, one drawing of the room costs 0.40 of before on the phone's canvas in mode Dark, 0.43 in Light, and 0.47 on a laptop in Dark, with about 2.35 million texture reads a frame in place of 6.5 million (an estimate). The phone has not been measured since.
 - **In the first seconds, before the drift begins,** the canvas draws only when the video has a new picture, 30 times a second, and nearly every one of those frames is late (58 of 60, and 43 of 46; 31 to 38 ms).
