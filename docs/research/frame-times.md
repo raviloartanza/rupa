@@ -103,4 +103,33 @@ The gallery on the same phone, after everything soft was worked out small (stagi
 - One drawing costs about 5 ms, against 6.4: less was won than the 0.40 of the software's count, so that count tells which way a change goes and not how far.
 - The first picture came 0.8 s after the page began to arrive.
 
-The PO no longer sees the guide tremble, nor the scroll stutter at the dial. The scene's own run could not finish on the phone (it halted on the scroll it had made itself, as far as the code tells); mended in de40e43, and not run there since.
+The PO no longer sees the guide tremble, nor the scroll stutter at the dial. The scene's own run could not finish on the phone, because it halted on the scroll it had made itself; mended in de40e43 (see the fourth measurement).
+
+## The fourth measurement, 25 December 2026, night: Toy World, and Object Stage on the phone
+
+The same devices (staging as 4f4fc5c). Toy World draws on WebGL 2, which no browser here can time: "one drawing" is the frame time of four drawings, divided by four, the processor's share included.
+
+### Toy World
+
+| At rest | Laptop, 1920x868: frames a second, worst 1 in 20, one drawing | Phone, 856x1562: the same |
+| --- | --- | --- |
+| Hero (twice) | 116 and 122, 12.2, 6.1 ms | 59 and 60, 20.0 and 19.0, 6.3 and 8.5 ms |
+| Station 1 | 160, 6.2, 4.6 ms | 60, 18.0, 5.8 ms |
+| Station 2 | 164, 6.2, 4.5 ms | 60, 18.0, under 4.8 ms |
+| Station 3 | 164, 6.4, 4.6 ms | 60, 17.0, 7.0 ms |
+| Station 4, the whole planet | 138, 12.2, 6.1 ms | 57, 25.0, 9.5 ms |
+| Turning | 117, 12.2, 6.1 ms | 59, 21.0, 6.8 ms |
+| After all the judge's steps | 161, 6.3, 4.5 ms | 60, 17.0, under 4.6 ms |
+
+- **NFR-03 holds, and the mark of 12 ms is met by half,** on battery at 43%. The judge took no step on either device.
+- **The slow scroll:** on the phone 0 of 960 frames late; on the laptop 143 of 2475 past one and a half of its 6.1 ms, the longest 30 ms, most of them on the way out of the hero and into the whole planet.
+- **The whole planet is the dearest place on the phone,** and the only one under 60 at rest.
+- **It starts slowly.** The first frame comes 3.6 s after the page began to arrive on the laptop and 2.9 s on the phone, of which building the scene takes 2.2 and 1.6 s; Object Stage needs 0.4 s of 1.4 on the same phone. The longest block on the laptop is 269 ms. The still stands there meanwhile.
+
+### Object Stage on the phone
+
+Every row runs at 60 with a worst of 17.0 ms, at every station, at ratio 2.5, and turning. In the slow scroll 1 of 960 frames came late (32 ms), and none at the dial, where the PO had seen it stutter. The first frame comes 1.4 s after the page began to arrive. Four drawings a frame gave 60 as well, against 37 in the second measurement; why is not known, so nothing is built on it.
+
+### The measuring page itself
+
+On the phone the page stood up to 9 and 12 px from where the run had asked it to be, on the laptop 0. The run used to halt at more than 2 px, so that was why it never finished there: Safari reports the scroll late.
