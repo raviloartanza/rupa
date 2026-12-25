@@ -585,6 +585,58 @@ test.describe("canvas and grid", () => {
     expect(read.waits).toContain(240);
   });
 
+  test("the panels move only once the grid over them has gone", async ({ page }) => {
+    await openCanvas(page);
+    await openBar(page);
+    await choose(page, "Grid");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
+    await openBar(page);
+    // The grid's own way out is held as it begins, and the latest the gallery waits
+    // (MORPH_AT_MOST) is put off, so that a slow machine is not cut short.
+    const held = await page.evaluateHandle(() => {
+      const real = window.setTimeout.bind(window);
+      window.setTimeout = ((task: TimerHandler, after?: number) => real(task, after === 2500 ? 120_000 : after)) as typeof window.setTimeout;
+      const gallery = document.querySelector(".gallery")!;
+      const seen = { boxes: [] as { left: number; top: number }[], out: [] as Animation[] };
+      for (const picture of document.querySelectorAll(".themes .picture-box")) {
+        const { left, top, bottom } = picture.getBoundingClientRect();
+        if (bottom > 0 && top < innerHeight) seen.boxes.push({ left, top });
+      }
+      new MutationObserver((_, observer) => {
+        if (!gallery.hasAttribute("data-spread")) return;
+        observer.disconnect();
+        for (const one of document.querySelector(".themes")!.getAnimations()) {
+          one.pause();
+          seen.out.push(one);
+        }
+      }).observe(gallery, { attributes: true });
+      return seen;
+    });
+    /** How far the worst of the grid's places is from the nearest panel of the canvas. */
+    const off = () =>
+      held.evaluate(({ boxes }) => {
+        const panels = window.__rupaCanvas!.inspect().slabs.filter((slab) => !slab.ghost);
+        const corner = (quad: { x: number; y: number }[]) => [Math.min(...quad.map(({ x }) => x)), Math.min(...quad.map(({ y }) => y))];
+        return Math.max(...boxes.map(({ left, top }) => Math.min(...panels.map(({ quad }) => Math.hypot(corner(quad)[0] - left, corner(quad)[1] - top)))));
+      });
+    await choose(page, "Canvas");
+    await expect.poll(() => held.evaluate(({ out }) => out.length), SLOW).toBeGreaterThan(0);
+    // Longer than the grid takes to go by itself. Nothing can move while it is held, however
+    // long this is.
+    await page.evaluate(() => new Promise<void>((done) => {
+      const began = performance.now();
+      const look = () => (performance.now() - began > 900 ? done() : requestAnimationFrame(look));
+      look();
+    }));
+    expect(await off()).toBeLessThan(2);
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "to-canvas");
+    // Gone, the sphere forms.
+    await held.evaluate(({ out }) => out.forEach((one) => one.finish()));
+    await expect.poll(off, SLOW).toBeGreaterThan(20);
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
+  });
+
   test("the grid stays until the canvas under it has been drawn", async ({ page }) => {
     await openCanvas(page);
     await openBar(page);

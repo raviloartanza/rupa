@@ -361,17 +361,26 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       if (morph === "to-grid") root.dataset.landed = "";
       setMorph(undefined);
     };
-    void (morph === "to-grid" ? room.canvas.lineUp(boxes) : room.canvas.spread(boxes)).then((arrived) => arrived && land());
+    let uncover = () => {};
+    const uncovered = new Promise<void>((done) => (uncover = done));
+    void (morph === "to-grid" ? room.canvas.lineUp(boxes) : room.canvas.spread(boxes, uncovered)).then((arrived) => arrived && land());
     // Drawn standing in the boxes, the canvas is waited for until it is on the screen: two
     // frames on. Only then may the grid give way to it, or a slow device shows bare ground.
+    // And only once the grid has gone do the panels move, or they would be seen twice.
     let drawn = 0;
-    if (morph === "to-canvas") drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(() => (root.dataset.spread = ""))));
+    const giveWay = () => {
+      root.dataset.spread = "";
+      void Promise.allSettled(list.current!.getAnimations().map((going) => going.finished)).then(uncover);
+    };
+    if (morph === "to-canvas") drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(giveWay)));
     // No movement makes a visitor wait, however slowly a device draws it.
     const late = window.setTimeout(land, MORPH_AT_MOST);
     return () => {
       turned = true;
       window.clearTimeout(late);
       cancelAnimationFrame(drawn);
+      // Cut short, nothing is left to wait for.
+      uncover();
       delete root.dataset.spread;
     };
     // `room` changes as the canvas does, which the two named here already say.

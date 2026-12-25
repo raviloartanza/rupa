@@ -167,7 +167,7 @@ export type CanvasHandle = {
   /** The room flattens and its panels slide into these boxes. Resolves false if turned back. */
   lineUp(boxes: readonly Box[]): Promise<boolean>;
   /** Out of these boxes and back into the round, from a canvas that was away or lined up. */
-  spread(boxes: readonly Box[]): Promise<boolean>;
+  spread(boxes: readonly Box[], uncovered?: Promise<unknown>): Promise<boolean>;
   /** Gathers these panels; null brings the endless canvas back where it was left. */
   setMatches(slugs: readonly string[] | null): void;
   setPaused(paused: boolean): void;

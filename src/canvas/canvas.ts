@@ -1163,7 +1163,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     done?.(arrived);
   }
 
-  function lineTo(towards: 0 | 1, wait = 0): Promise<boolean> {
+  function lineTo(towards: 0 | 1, after?: Promise<unknown>): Promise<boolean> {
     finishLine(false);
     gsap.killTweensOf(line);
     return new Promise((resolve) => {
@@ -1185,7 +1185,13 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         arrive();
         return;
       }
-      tween(line, { e: towards, delay: wait, duration: DURATION.fly, ease: EASE.travel, onComplete: arrive });
+      const move = () => tween(line, { e: towards, duration: DURATION.fly, ease: EASE.travel, onComplete: arrive });
+      // One that waits is not begun if it has been turned back, or the canvas taken away.
+      if (after)
+        void after.then(() => {
+          if (!gone && lining === resolve) move();
+        });
+      else move();
     });
   }
 
@@ -1198,7 +1204,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return lineTo(1);
   }
 
-  function spread(asked: readonly Box[]): Promise<boolean> {
+  function spread(asked: readonly Box[], uncovered?: Promise<unknown>): Promise<boolean> {
     if (dive.e > 0) return Promise.resolve(false);
     stop();
     // Drawn standing in the boxes before it is seen, so that nothing jumps.
@@ -1208,7 +1214,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     render(0, performance.now());
     void resurface();
     // The grid over it gives way first: panels that moved under it would be seen twice.
-    return lineTo(0, DURATION.small);
+    return lineTo(0, uncovered);
   }
 
   /* -------------------------------------------------------------- flights */
