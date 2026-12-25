@@ -29,6 +29,8 @@ const STILLS = {
 };
 
 const PLAYED = `
+/* Room at the page's end for a bar that floats over its lower edge. */
+.foot { padding-bottom: calc(var(--space-section) + var(--space-2xl)); }
 .activity { display: flex; flex-direction: column; gap: var(--space-md); align-self: stretch; }
 .choices { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .answer { min-height: 3em; }

@@ -468,15 +468,15 @@ export const specimens: Specimens = {
       example: (
         <div className="cards" data-part="card">
           <article className="card" aria-current="true">
-            <h3 className="card-title">Harbour</h3>
+            <h4 className="card-title">Harbour</h4>
             <p>Load the boat evenly, or she lists.</p>
           </article>
           <article className="card">
-            <h3 className="card-title">Garden</h3>
+            <h4 className="card-title">Garden</h4>
             <p>Mix two paints and grow a flower.</p>
           </article>
           <article className="card">
-            <h3 className="card-title">Workshop</h3>
+            <h4 className="card-title">Workshop</h4>
             <p>Set the gears so the last one turns.</p>
           </article>
         </div>
@@ -484,7 +484,7 @@ export const specimens: Specimens = {
       states: ["rest", "hover", "focus", "selected"],
       show: (pose, state) => (
         <article className="card" aria-current={state === "selected" ? "true" : undefined} {...pose}>
-          <h3 className="card-title">Dome</h3>
+          <h4 className="card-title">Dome</h4>
           <p>Join the stars.</p>
         </article>
       ),
@@ -669,7 +669,7 @@ export const specimens: Specimens = {
       about: "A box that hops up over the dimmed world to ask one thing.",
       example: (
         <dialog className="card dialog" data-part="dialog" data-name="unload" aria-labelledby="g-ask-title" open>
-          <h3 id="g-ask-title">Unload the whole boat?</h3>
+          <h4 id="g-ask-title">Unload the whole boat?</h4>
           <p>The crates go back on the quay. Your flag stays where it is.</p>
           <div className="actions" data-end="">
             <button type="button" className="button" data-close="">
@@ -752,7 +752,7 @@ export const specimens: Specimens = {
       example: (
         <div className="empty" data-part="empty">
           <Isle />
-          <h3>No flags on this island</h3>
+          <h4>No flags on this island</h4>
           <p>Finish a place and its flag flies here.</p>
           <button type="button" className="button button-main">
             Find a place

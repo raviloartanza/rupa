@@ -1,4 +1,4 @@
-/* Moulded toys: a thick ink line, a side that is seen, pressed down onto it. */
+/* Moulded toys: thick ink line, a side that is seen, pressed onto it. */
 :root {
 	--ink: var(--toy-world-outline);
 	--gold: var(--toy-world-gold);
@@ -72,11 +72,11 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 
 /* Link: tape */
 .link {
-	font-weight: var(--weight-strong); padding: var(--space-xs); border-radius: calc(var(--radius-control) * 0.4); border-bottom: var(--line);
+	font-weight: var(--weight-strong); min-height: 44px; padding: var(--space-sm) var(--space-xs); border-radius: calc(var(--radius-control) * 0.4); border-bottom: var(--line);
 	background: linear-gradient(var(--color-accent-soft), var(--color-accent-soft)) 0 100% / 100% 30% no-repeat; transition: background-size var(--spring), translate var(--spring);
 	&:hover { background-size: 100% 100%; translate: 0 -2px; }
 	&:active { translate: 0 1px; }
-	&[aria-current="page"] { background-size: 100% 100%; border: var(--line); box-shadow: var(--shadow-control); padding: var(--space-xs) var(--space-sm); }
+	&[aria-current="page"] { background-size: 100% 100%; border: var(--line); box-shadow: var(--shadow-control); padding: var(--space-sm); }
 }
 
 /* Segmented control and tabs */
@@ -143,7 +143,7 @@ textarea.input { padding-block: var(--space-md); min-height: calc(var(--control-
 .search .input { border-radius: var(--radius-pill); padding-inline: var(--space-2xl) var(--control-height); }
 .search .input::-webkit-search-cancel-button { display: none; }
 .clear {
-	position: absolute; z-index: 1; right: var(--space-sm); width: 32px; height: 32px; border-radius: 50%; box-shadow: var(--shadow-pressed);
+	position: absolute; z-index: 1; right: var(--space-xs); width: 44px; height: 44px; border-radius: 50%; box-shadow: var(--shadow-pressed);
 	transition: scale var(--spring), opacity var(--quick);
 	&::before, &::after { content: ""; position: absolute; inset: 50% 25% auto; height: var(--border-width); translate: 0 -50%; rotate: 45deg; background: var(--ink); }
 	&::after { rotate: -45deg; }
@@ -277,7 +277,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	& .none td { text-align: center; color: var(--color-ink-soft); padding: var(--space-lg); }
 }
 .sort {
-	display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 36px; padding: 0 var(--space-sm);
+	display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-sm);
 	transition: border-color var(--press), translate var(--spring);
 	&::after { content: ""; width: 0; height: 0; border-inline: 5px solid transparent; border-top: 7px solid currentColor; opacity: 0; transition: rotate var(--spring), opacity var(--quick); }
 	&:hover { border-color: var(--ink); }
@@ -357,7 +357,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 }
 .spinner { width: 2em; height: 2em; fill: var(--color-accent); stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--spring); .brand:hover & { rotate: -14deg; } }
 
-/* The stage: the page's sky, the world over it, words on the sky */
+/* The stage: page's sky, world over it, words on the sky */
 .story { position: relative; --globe-night: 0; }
 .view {
 	--dusk: calc(var(--globe-night) * 1%);
