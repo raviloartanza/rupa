@@ -541,6 +541,13 @@ test.describe("canvas and grid", () => {
   const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((element) => Number(getComputedStyle(element).opacity));
   /** Opened before any movement is slowed: the bar is waited for until it stands. */
   const choose = (page: Page, name: "Canvas" | "Grid") => page.getByRole("radio", { name }).check({ force: true });
+  /** Puts off the latest the gallery waits between canvas and grid (MORPH_AT_MOST), so that a
+      slow machine is not cut short half way. */
+  const patient = (page: Page) =>
+    page.evaluate(() => {
+      const real = window.setTimeout.bind(window);
+      window.setTimeout = ((task: TimerHandler, after?: number) => real(task, after === 2500 ? 120_000 : after)) as typeof window.setTimeout;
+    });
 
   test("the panels that have landed are whole at once, and their names come after", async ({ page }) => {
     await openCanvas(page);
@@ -596,11 +603,9 @@ test.describe("canvas and grid", () => {
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
     await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
     await openBar(page);
-    // The grid's own way out is held as it begins, and the latest the gallery waits
-    // (MORPH_AT_MOST) is put off, so that a slow machine is not cut short.
+    await patient(page);
+    // The grid's own way out is held as it begins.
     const held = await page.evaluateHandle(() => {
-      const real = window.setTimeout.bind(window);
-      window.setTimeout = ((task: TimerHandler, after?: number) => real(task, after === 2500 ? 120_000 : after)) as typeof window.setTimeout;
       const gallery = document.querySelector(".gallery")!;
       const seen = { boxes: [] as { left: number; top: number }[], out: [] as Animation[] };
       for (const picture of document.querySelectorAll(".themes .picture-box")) {
@@ -648,6 +653,7 @@ test.describe("canvas and grid", () => {
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
     await expect.poll(() => opacity(page, ".room"), SLOW).toBe(0);
     await openBar(page);
+    await patient(page);
     // No frame is told to the page from here, as on a device that is slow to draw the canvas.
     const frames = await page.evaluateHandle(() => {
       const real = window.requestAnimationFrame.bind(window);
