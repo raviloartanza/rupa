@@ -1,1 +1,1 @@
-The scene is meant to look real, and the module sees to it. What you put in keeps to this: colour textures marked sRGB, data textures not, roughness and metalness set. A phone keeps the same objects, colours, light, and mood, in the lighter form of each technique.
+The scene is meant to look real, and the module sees to it. What you put in keeps to this: colour textures marked sRGB, data textures not, roughness and metalness set. A phone keeps the same objects, light, and mood, each technique lighter.

@@ -1,5 +1,5 @@
 - [ ] Is `DESIGN.md` at the project's root, as given?
-- [ ] Is every name, text, and figure on screen the project's or its owner's, with each placeholder named in your reply?
+- [ ] Is every name, text, and figure on screen the project's or its owner's, each placeholder named in your reply?
 - [ ] Does everything the project did before, or was asked to do, work?
 - [ ] Does every colour in your rules and scripts come from a property of Tokens, mixed where shaded? A scene's black, white, grey, tints, and data textures are not counted.
 - [ ] Do corners, spacing, shadows, and durations too, apart from the stylesheet's own measures?
@@ -15,9 +15,9 @@
 - [ ] Does every view that can be empty say what is missing and what would fill it?
 - [ ] Does each dialog close with Escape and give the focus back to what opened it?
 - [ ] Does each movement the project has happen as Motion says?
-- [ ] Under reduced motion, does nothing move by itself, while everything still works?
+- [ ] Under reduced motion, does nothing move by itself and everything still work?
 - [ ] Is every unlisted component made by the rule under Components, with no new value?
 - [ ] Is nothing added that the document lists under Don't?
 - [ ] Is no library added beyond the project's own and those the document names?
-- [ ] Where there is a scene, does its still show before it and without WebGL, and does the page work either way?
+- [ ] Where there is a scene, does its still show before it and without WebGL, the page working either way?
 - [ ] Where there are files, did each match its SHA-256 before use?

@@ -1,4 +1,4 @@
-The still, a photograph of the project's own scene at rest, shows first, and is all there is without a graphics card. Take it once the scene shows what the project wants, and again after a change to `stage`, the look's values, or the files. With the project running and Playwright at hand, not added to it (`npm i --no-save playwright`, `npx playwright install chromium`):
+The still, a photograph of the project's own scene at rest, shows first, and is all there is without a graphics card. Take it when the scene shows what the project wants, and again after changing `stage`, the values, or the files. With the project running and Playwright at hand, not added to it (`npm i --no-save playwright`, `npx playwright install chromium`):
 
 ```js
 // stills.mjs: node stills.mjs http://localhost:3000/ public
@@ -25,7 +25,7 @@ for (const [name, width, height, scale] of [["still-wide", 1440, 900, 1], ["stil
 await browser.close();
 ```
 
-Look at each picture: the whole subject, lit, no words, no controls. Then lay them inside the scene's element:
+Each shows the whole subject, lit, no words or controls. Put them in the scene's element:
 
 ```html
 <div data-scene>
@@ -37,4 +37,4 @@ Look at each picture: the whole subject, lit, no words, no controls. Then lay th
 </div>
 ```
 
-Where no photograph can be taken, leave `<div class="still" data-still></div>` in its place, empty, without even a space: the stylesheet draws the look's light alone.
+If none can be taken, put an empty `<div class="still" data-still></div>` there, not even a space in it: the stylesheet draws the look's light alone.

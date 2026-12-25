@@ -4,7 +4,7 @@ One object lights a dark room: turn it down and the room follows. Few words, lar
 
 ## Colors
 
-`ground` is near-black, `ink` a pale tint of it; the name's ink follows the light, never under 46% of `ink`, so it holds 3:1. `accent`, the light's colour, alone shines: main action, current choice, glow behind a card. `object-stage-*` are the materials, so a palette is another object in another room. A status colour has its word.
+`ground` is near-black, `ink` a pale tint of it; the name's ink follows the light, never under 46% of `ink`, so it holds 3:1. `accent`, the light's colour, alone shines: main action, current choice, glow behind a card. `object-stage-*` are the materials, so a palette is another object and room. A status colour has its word.
 
 ## Typography
 
