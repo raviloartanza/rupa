@@ -5,13 +5,15 @@ import { checkLook } from "./look";
 import type { Look, Theme } from "./types";
 
 /** `spread`: the new look comes in from the lower edge, where the dock is. `rupa:guide`: go
-    to the guide, and the keyboard with it. */
-export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { type: "rupa:pause"; paused: boolean } | { type: "rupa:guide" };
+    to the guide, and the keyboard with it. `rupa:go`: the page is still, and the scene may
+    start to build. */
+export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { type: "rupa:pause"; paused: boolean } | { type: "rupa:guide" } | { type: "rupa:go" };
 
 /** A key pressed inside the frame that the theme's page answers. */
 export type FrameKey = "h" | "Escape";
-/** `rupa:guide`: whether the guide is in view. */
-export type FromFrame = { type: "rupa:ready" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:guide"; shown: boolean };
+/** `rupa:words`: the page stands with its words, its scene perhaps to come. `rupa:ready`: all
+    of it is drawn. `rupa:guide`: whether the guide is in view. */
+export type FromFrame = { type: "rupa:words" } | { type: "rupa:ready" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:guide"; shown: boolean };
 
 type Message = { origin: string; source: unknown; data: unknown };
 
@@ -25,9 +27,11 @@ export function readToFrame(theme: Theme, data: Record<string, unknown>): ToFram
   if (data.type === "rupa:look") return { type: "rupa:look", look: checkLook(theme, data.look), spread: data.spread === true };
   if (data.type === "rupa:pause") return { type: "rupa:pause", paused: data.paused === true };
   if (data.type === "rupa:guide") return { type: "rupa:guide" };
+  if (data.type === "rupa:go") return { type: "rupa:go" };
 }
 
 export function readFromFrame(data: Record<string, unknown>): FromFrame | undefined {
+  if (data.type === "rupa:words") return { type: "rupa:words" };
   if (data.type === "rupa:ready") return { type: "rupa:ready" };
   if (data.type === "rupa:guide") return { type: "rupa:guide", shown: data.shown === true };
   if (data.type === "rupa:key" && (data.key === "h" || data.key === "Escape")) return { type: "rupa:key", key: data.key };

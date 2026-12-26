@@ -368,9 +368,9 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	&[data-held] { cursor: grabbing; }
 }
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transition: opacity var(--duration-scene) var(--ease-out); @starting-style { opacity: 0; } }
-.still { position: absolute; inset: 0; transition: opacity var(--duration-scene) var(--ease-out), visibility var(--duration-scene) var(--ease-out); }
+.still { position: absolute; inset: 0; }
+[data-scene]:not([data-stilled]) .still { visibility: hidden; }
 .still img { width: 100%; height: 100%; object-fit: cover; }
-.stage > canvas ~ .still { opacity: 0; visibility: hidden; }
 /* [wiring] */
 .still:empty { background: radial-gradient(circle at 67% 82%, var(--toy-world-land) 0 38%, transparent 38.4%); }
 /* [/wiring] */

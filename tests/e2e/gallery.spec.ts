@@ -297,25 +297,12 @@ test("goes through the themes with the arrow keys, opens one, and comes back wit
   expect(errors).toEqual([]);
 });
 
-test("flies into a theme, whose page takes the playing preview, and back to what was left", async ({ page }) => {
+test("flies into a theme, whose page holds no preview, and back to what was left", async ({ page }) => {
   const errors = await openCanvas(page, { address: "/?tone=dark" });
   await still(page);
   // Whichever of the dark themes stands in front.
   const theme = (await report(page)).front!;
   await expect.poll(async () => (await report(page)).playing, SLOW).toContain(theme);
-  // The element the canvas plays, to be known again on the theme's page, and what becomes
-  // of it there.
-  await page.evaluate((theme) => {
-    const video = [...document.querySelectorAll<HTMLVideoElement>(".room video")].find((one) => one.src.includes(`/${theme}-desktop`) || one.src.includes(`/${theme}-mobile`))!;
-    video.dataset.flown = "";
-    const seen = window as unknown as { handed?: { paused: boolean; at: number } };
-    const watch = new MutationObserver(() => {
-      if (!document.querySelector('[data-testid="cover"] video[data-flown]')) return;
-      watch.disconnect();
-      setTimeout(() => (seen.handed = { paused: video.paused, at: video.currentTime }), 0);
-    });
-    watch.observe(document.body, { subtree: true, childList: true });
-  }, theme);
   const place = (await report(page)).place;
   // An open sheet would take the press for itself.
   await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
@@ -323,7 +310,7 @@ test("flies into a theme, whose page takes the playing preview, and back to what
   const box = await frontBox(page);
   await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
   await expect(page).toHaveURL(new RegExp(`/themes/${theme}$`), SLOW);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { handed?: { paused: boolean } }).handed?.paused), SLOW).toBe(false);
+  await expect(page.locator(".theme-page video")).toHaveCount(0);
   await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await expect(page).toHaveURL(/\/\?tone=dark$/, SLOW);

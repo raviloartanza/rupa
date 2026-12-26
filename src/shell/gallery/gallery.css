@@ -567,6 +567,11 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   font-family: var(--face-geist-mono);
   font-variant-numeric: tabular-nums;
 }
+/* The sentence leaves with them, where it still stands. */
+.gallery[data-flying] .opening {
+  opacity: 0;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
 .gallery[data-flying] .foot {
   opacity: 0;
   pointer-events: none;

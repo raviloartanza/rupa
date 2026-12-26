@@ -94,7 +94,7 @@ test("draws the moment it is told while its clock is held", async ({ page }) => 
 });
 
 /** The frame inside a page of the same origin, with what it says collected. */
-async function held(page: Page) {
+async function embed(page: Page) {
   await page.goto("/");
   await page.evaluate((source) => {
     const said: unknown[] = [];
@@ -105,7 +105,16 @@ async function held(page: Page) {
     iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
     iframe.src = source;
   }, frame);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { said: { type: string }[] }).said.map((message) => message.type))).toContain("rupa:ready");
+}
+
+const said = (page: Page) => page.evaluate(() => (window as unknown as { said: { type: string }[] }).said.map((message) => message.type));
+
+/** Embedded, told to start its scene, and drawn whole. */
+async function held(page: Page) {
+  await embed(page);
+  await expect.poll(() => said(page)).toContain("rupa:words");
+  await tell(page, { type: "rupa:go" });
+  await expect.poll(() => said(page)).toContain("rupa:ready");
   return page.frames()[1];
 }
 
@@ -155,4 +164,20 @@ test("rests its movement for a visitor who asks for less", async ({ page }) => {
   const first = await page.screenshot();
   await page.waitForTimeout(600);
   expect((await page.screenshot()).equals(first)).toBe(true);
+});
+
+test("says its words stand before its scene does, which waits to be told to build", async ({ page }) => {
+  await withGraphics(page);
+  await embed(page);
+  await expect.poll(() => said(page)).toContain("rupa:words");
+  const inside = page.frames()[1];
+  // Nothing stands in for the scene that is coming.
+  await expect(inside.locator("[data-scene] .still")).toBeHidden();
+  await page.waitForTimeout(2000);
+  await expect(inside.locator("[data-scene] canvas")).toHaveCount(0);
+  expect(await said(page)).not.toContain("rupa:ready");
+  await tell(page, { type: "rupa:go" });
+  // Built in software, which takes its time.
+  await expect(inside.locator("[data-scene] canvas")).toHaveCount(1, { timeout: 60_000 });
+  await expect.poll(() => said(page), { timeout: 60_000 }).toContain("rupa:ready");
 });

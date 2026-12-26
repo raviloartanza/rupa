@@ -230,8 +230,8 @@ p {
 .still:empty {
   background: radial-gradient(40% 40% at 50% 50%, var(--color-accent), transparent);
 }
-.stage > canvas ~ .still {
-  display: none;
+[data-scene]:not([data-stilled]) .still {
+  visibility: hidden;
 }
 @keyframes breathe {
   to {

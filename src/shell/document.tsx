@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { antonio, geistMono, instrument } from "./fonts";
 import { comingScript } from "./gallery/coming";
 import { MODE_SCRIPT } from "./mode";
+import { GROUND_SCRIPT } from "./theme-page/look";
 
 const faces = [antonio, instrument, geistMono].map((face) => face.variable).join(" ");
 
@@ -21,6 +22,9 @@ export function ShellDocument({ children }: { children: ReactNode }) {
         {/* The served grid waits where the canvas is about to take over. A constant of our own too. */}
         {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
         <script dangerouslySetInnerHTML={{ __html: comingScript }} />
+        {/* A theme's address begins on the ground it was last seen in. A constant of our own too. */}
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
+        <script dangerouslySetInnerHTML={{ __html: GROUND_SCRIPT }} />
       </head>
       <body className="type-body bg-ground text-ink antialiased">{children}</body>
     </html>

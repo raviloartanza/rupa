@@ -140,6 +140,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** The ground as the page has it now, and until when it may still be changing. */
   let ground = rgbOf(getComputedStyle(root).backgroundColor);
   let changing = 0;
+  /** What the panel flown into melts into: the ground of the page that will stand under it. */
+  let into = options.into ? rgbOf(options.into) : null;
   let paused = options.paused ?? options.reducedMotion ?? false;
   let reduced = options.reducedMotion ?? false;
   let asleep = false;
@@ -570,6 +572,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       uniforms.uMiddle.value = slab.far;
       const flatness = slab === target ? dive.e : 0;
       uniforms.uFlat.value = flatness;
+      // Its picture has become the page's ground by two thirds of the way (DESIGN.md, Into the theme).
+      uniforms.uMelt.value = slab === target && into ? smooth(0, 2 / 3, dive.e) : 0;
       // The corners keep their 12 px on screen, whatever size the slab is drawn at.
       uniforms.uRadius.value = (RADIUS * (1 - flatness)) / (slab.pose.scale ?? 1);
       uniforms.uShown.value = shownOf(slab, { dive: dive.e, target });
@@ -693,6 +697,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       centre: layout.centre,
       floorTop: layout.floorTop,
       ground,
+      into: into ?? ground,
       accent,
       accentShown: accentShown.value * (1 - dive.e),
       light: mix,
@@ -1170,7 +1175,6 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         if (towards === 1) {
           root.dataset.inside = "";
           choose();
-          options.onEntered?.(panels[slab.theme].slug, mediaOf(slab.theme).video);
         } else {
           target = null;
           delete root.dataset.inside;
@@ -1450,6 +1454,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     pick,
     enter,
     back,
+    setInto(colour) {
+      into = rgbOf(colour);
+      invalidate();
+    },
     reveal,
     resurface,
     setMarks(slugs, word) {

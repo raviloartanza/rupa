@@ -24,15 +24,15 @@ import { Swap } from "../give";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
-import { arrived, cross, reachedByPress, reachedFromInside, releasePreview, spendPress, takePreview } from "./handoff";
-import { addressOf, initialLook, lookKey, stored } from "./look";
+import { arrived, cross, reachedByPress, reachedFromInside, spendPress } from "./handoff";
+import { addressOf, groundKey, initialLook, lookKey, stored } from "./look";
 import { useMedia } from "./use-media";
 import "./theme-page.css";
 
 /** What stands for "not read yet": the server knows neither address nor storage. */
 const SERVER = "server";
 /** A frame that has said nothing for this long is shown as it is: it is broken, or nearly. A
-    theme that is slow to draw is waited for, its preview playing over it (DESIGN.md, Into
+    theme that is slow to draw is waited for, its ground standing over it (DESIGN.md, Into
     the theme). */
 const PATIENCE = 30_000;
 /** How long the cover takes to give way, and how long a message stays. */
@@ -65,6 +65,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     setLook(initialLook(theme, search, storage || null));
   }
   const tokens = look && resolve(theme, look);
+  const ground = tokens?.["color-ground"];
   const isDefault = !!look && stored(theme, look) === null;
 
   const phone = useMedia("(max-width: 599px)");
@@ -76,10 +77,12 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const [hidden, setHidden] = useState(false);
   const [paused, setPaused] = useState(false);
   const [source, setSource] = useState<string>();
+  /** The frame shows its words; the cover may give way. */
   const [up, setUp] = useState(false);
+  /** The frame has its words, and waits to be told to build its scene. */
+  const [worded, setWorded] = useState(false);
   const [atGuide, setAtGuide] = useState(false);
   const [covered, setCovered] = useState(true);
-  const [handed] = useState(() => takePreview(theme.slug));
   // Come to from inside the gallery by no press of the visitor's, as by the browser's way
   // forward: nothing flies or grows into the page, so it fades in over what stands.
   const [arrives] = useState(() => reachedFromInside() && !reachedByPress());
@@ -113,8 +116,13 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       setLook(next);
       try {
         const value = stored(theme, next);
-        if (value) window.localStorage.setItem(lookKey(theme.slug), value);
-        else window.localStorage.removeItem(lookKey(theme.slug));
+        if (value) {
+          window.localStorage.setItem(lookKey(theme.slug), value);
+          window.localStorage.setItem(groundKey(theme.slug), resolve(theme, next)["color-ground"]);
+        } else {
+          window.localStorage.removeItem(lookKey(theme.slug));
+          window.localStorage.removeItem(groundKey(theme.slug));
+        }
       } catch {
         // Refused storage: the address still holds the look.
       }
@@ -163,6 +171,21 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   // The canvas sleeps under this page, ready for the way back, once the page covers it.
   const visit = room?.visit;
   useLayoutEffect(() => visit?.(theme.slug, arrives ? DURATION.small * 1000 : 0), [visit, theme.slug, arrives]);
+  // The canvas melts into the ground this page has now, on the way back.
+  const into = room?.into;
+  useLayoutEffect(() => {
+    if (ground) into?.(ground);
+  }, [into, ground]);
+  // The scene is built once the camera has landed, so that neither is held up by the other.
+  const landed = room?.landed;
+  useEffect(() => {
+    if (!worded) return;
+    let gone = false;
+    void (landed?.() ?? Promise.resolve()).then(() => gone || tell({ type: "rupa:go" }));
+    return () => {
+      gone = true;
+    };
+  }, [worded, landed, tell]);
   // A crossing from the grid is drawn once this page stands.
   useLayoutEffect(arrived, []);
   // It comes back over the page before the page goes, so that nothing is cut.
@@ -182,9 +205,12 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   };
 
   // --- What the frame says, and the two keys, wherever they are pressed.
-  const latest = useRef({ look, paused });
+  // Under reduced motion and on a device that saves data a scene comes with no opening: a
+  // still of the page, which the default look has, covers it until it is whole.
+  const picture = (calm || saving) && isDefault ? previews[phone ? "mobile" : shownView]?.still : undefined;
+  const latest = useRef({ look, paused, pictured: !!picture });
   useEffect(() => {
-    latest.current = { look, paused };
+    latest.current = { look, paused, pictured: !!picture };
   });
   useEffect(() => {
     const press = (key: string) => {
@@ -202,10 +228,12 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       if (message.type === "rupa:key") return press(message.key);
       if (message.type === "rupa:guide") return setAtGuide(message.shown);
       // The frame may have come after the last change.
-      const { look, paused } = latest.current;
+      const { look, paused, pictured } = latest.current;
       if (look) tell({ type: "rupa:look", look });
       tell({ type: "rupa:pause", paused });
-      setUp(true);
+      setWorded(true);
+      // A still covers the page until all of it is drawn; else the words are shown at once.
+      if (message.type === "rupa:ready" || !pictured) setUp(true);
     };
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -234,12 +262,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   }, [source]);
   useEffect(() => {
     if (!up) return;
-    const gone = window.setTimeout(() => {
-      setCovered(false);
-      releasePreview(theme.slug);
-    }, GIVES_WAY);
+    const gone = window.setTimeout(() => setCovered(false), GIVES_WAY);
     return () => window.clearTimeout(gone);
-  }, [up, theme.slug]);
+  }, [up]);
 
   // --- Copy, link, and file.
   const fetchPattern = useCallback(() => {
@@ -351,9 +376,12 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   };
   const view: View = phone ? "mobile" : shownView;
   const slab = !phone && shownView === "mobile";
-  const preview = previews[view];
 
-  const vars = tokens && ({ "--light": tokens["color-accent"], "--theme-ground": tokens["color-ground"] } as CSSProperties);
+  // The default look's ground is served with the page; the chosen one is known once read.
+  const vars = {
+    "--default-ground": resolve(theme, defaultLook(theme))["color-ground"],
+    ...(tokens && { "--light": tokens["color-accent"], "--theme-ground": ground }),
+  } as CSSProperties;
 
   return (
     <main className="theme-page" data-slab={slab || undefined} data-arrive={arrives || undefined} style={vars}>
@@ -395,27 +423,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       <div className="stage">
         {source && <iframe ref={frame} src={source} title={`${theme.name}, ${view} view`} />}
         {covered && (
-          <div
-            className="cover"
-            data-testid="cover"
-            data-gone={up || undefined}
-            aria-hidden="true"
-            ref={(node) => {
-              // The preview the canvas was playing plays on here, the very element.
-              if (!node || !handed || handed.parentElement === node) return;
-              node.append(handed);
-              handed.play().catch(() => {});
-            }}
-          >
-            {!handed &&
-              isDefault &&
-              preview &&
-              (calm || saving ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview.still} alt="" />
-              ) : (
-                <video key={preview.video} src={preview.video} poster={preview.still} autoPlay muted loop playsInline />
-              ))}
+          <div className="cover" data-testid="cover" data-gone={up || undefined} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {picture && <img src={picture} alt="" />}
           </div>
         )}
       </div>

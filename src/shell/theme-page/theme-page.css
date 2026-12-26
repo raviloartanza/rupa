@@ -57,7 +57,9 @@
   border: 0;
 }
 .cover {
-  background: var(--theme-ground, var(--color-ground));
+  /* The ground of the look: read, else kept from the last visit (shell/document.tsx), else
+     the default's, which the served page holds. */
+  background: var(--theme-ground, var(--kept-ground, var(--default-ground, var(--color-ground))));
   transition:
     opacity var(--transition-duration-small) var(--ease-settle),
     visibility var(--transition-duration-small);

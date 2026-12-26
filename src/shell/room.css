@@ -29,6 +29,15 @@
   position: absolute;
   inset: 0;
 }
+/* The presses are the canvas's own: once it lets them through, as it does when it fades from
+   a theme's page, nothing of the room holds them back. */
+.room,
+.room-canvas {
+  pointer-events: none;
+}
+.room-canvas > * {
+  pointer-events: auto;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .room {

@@ -17,23 +17,25 @@ describe("who a message is from", () => {
 });
 
 describe("what a frame takes from the shell", () => {
-  it("is a look, parsed again, or whether to pause", () => {
+  it("is a look, parsed again, whether to pause, or that its scene may start", () => {
     expect(readToFrame(theme, { type: "rupa:look", look: { palette: "night", pair: "buoy" }, spread: true })).toEqual({ type: "rupa:look", look: { palette: "night", pair: "buoy" }, spread: true });
     expect(readToFrame(theme, { type: "rupa:look", look: { palette: "</style>", pair: 4 }, spread: "yes" })).toEqual({ type: "rupa:look", look: { palette: "chalk", pair: "plain" }, spread: false });
     expect(readToFrame(theme, { type: "rupa:pause", paused: true })).toEqual({ type: "rupa:pause", paused: true });
     expect(readToFrame(theme, { type: "rupa:pause", paused: "true" })).toEqual({ type: "rupa:pause", paused: false });
     expect(readToFrame(theme, { type: "rupa:guide", shown: "anything" })).toEqual({ type: "rupa:guide" });
-    for (const data of [{}, { type: "rupa:ready" }, { type: "eval", code: "alert(1)" }]) expect(readToFrame(theme, data)).toBeUndefined();
+    expect(readToFrame(theme, { type: "rupa:go", at: "once" })).toEqual({ type: "rupa:go" });
+    for (const data of [{}, { type: "rupa:ready" }, { type: "rupa:words" }, { type: "eval", code: "alert(1)" }]) expect(readToFrame(theme, data)).toBeUndefined();
   });
 });
 
 describe("what the shell takes from a frame", () => {
-  it("is that it is ready, whether its guide is in view, or one of two keys", () => {
+  it("is that its words stand, that it is ready, whether its guide is in view, or one of two keys", () => {
+    expect(readFromFrame({ type: "rupa:words" })).toEqual({ type: "rupa:words" });
     expect(readFromFrame({ type: "rupa:guide", shown: true })).toEqual({ type: "rupa:guide", shown: true });
     expect(readFromFrame({ type: "rupa:guide", shown: "true" })).toEqual({ type: "rupa:guide", shown: false });
     expect(readFromFrame({ type: "rupa:ready" })).toEqual({ type: "rupa:ready" });
     expect(readFromFrame({ type: "rupa:key", key: "h" })).toEqual({ type: "rupa:key", key: "h" });
     expect(readFromFrame({ type: "rupa:key", key: "Escape" })).toEqual({ type: "rupa:key", key: "Escape" });
-    for (const data of [{}, { type: "rupa:key", key: "Enter" }, { type: "rupa:look" }]) expect(readFromFrame(data)).toBeUndefined();
+    for (const data of [{}, { type: "rupa:key", key: "Enter" }, { type: "rupa:look" }, { type: "rupa:go" }]) expect(readFromFrame(data)).toBeUndefined();
   });
 });

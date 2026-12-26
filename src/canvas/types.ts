@@ -66,11 +66,6 @@ export type CanvasEvents = {
   onMove?(): void;
   /** A hand has taken the room: a drag or a turn of the wheel began. */
   onDrag?(): void;
-  /**
-   * The panel now covers the window exactly, playing. A page can stand under it with the
-   * same preview and call `reveal`, or take the video element over.
-   */
-  onEntered?(slug: string, video: HTMLVideoElement | null): void;
   /** The flight back has landed. */
   onLeft?(): void;
   /** The browser refused to play: the canvas is paused, and a press of "play" starts it. */
@@ -95,6 +90,8 @@ export type CanvasOptions = CanvasEvents & {
   matches?: readonly string[] | null;
   /** Start inside this panel, so that `back` flies out of it. */
   entered?: string | null;
+  /** Any CSS colour: what the entered panel is all of (see `setInto`). */
+  into?: string;
   /**
    * Turn the lights on as on a first visit. With a function, the panels behind the box it
    * gives (of a sentence, say) stay dim until the first movement or `release`.
@@ -156,6 +153,9 @@ export type CanvasHandle = {
   enter(slug?: string): Promise<boolean>;
   /** Flies out again, to the place that was left. */
   back(): Promise<boolean>;
+  /** On the way into a panel its picture melts into this colour, and out of it the colour
+      back into the picture: the ground of the page that comes under the canvas. */
+  setInto(colour: string): void;
   /** Fades the canvas out over the page under it, then sleeps. */
   reveal(): Promise<void>;
   /** Wakes and fades the canvas back over the page, as it was left: at once where nothing

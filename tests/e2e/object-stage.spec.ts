@@ -887,8 +887,8 @@ test("gives the panel the whole width of a screen held upright", async ({ page }
   }
 });
 
-// The recorder's first picture: held at its start, the still's fade would lie over the scene.
-test("lets the still go before its clock is held", async ({ page }) => {
+// The recorder's first picture: no still may lie over the scene.
+test("shows no still once its clock is held", async ({ page }) => {
   test.setTimeout(150_000); // a scene started in software
   await withGraphics(page);
   await page.addInitScript(() => void (window.rupaHeld = true));

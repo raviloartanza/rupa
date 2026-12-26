@@ -33,8 +33,16 @@ export type Room = {
   show(on: boolean): void;
   /** Gives the canvas up for good: the grid takes over. */
   giveUp(): void;
-  /** A theme's page is up: the canvas sleeps under it, after so many milliseconds. What it
-      gives back says that the page has gone. */
+  /** Flies into a panel, whose picture melts into that ground on the way. */
+  enter(slug: string, ground: string): Promise<boolean>;
+  /** Stands the canvas in front of the page that comes under it while it flies. */
+  over(): void;
+  /** The ground of the theme's page now, which the way back melts out of. */
+  into(ground: string): void;
+  /** Resolves once the flight under way, if any, has ended. */
+  landed(): Promise<unknown>;
+  /** A theme's page is up: once the flight has landed the canvas sleeps under it, after so
+      many milliseconds more. What it gives back says that the page has gone. */
   visit(slug: string, after?: number): () => void;
   /** The theme whose page was seen last, which the way back flies out of. */
   visited(): string | undefined;
@@ -63,6 +71,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const element = useRef<HTMLDivElement>(null);
   // The handle as it is now, for what is asked between two renderings.
   const handle = useRef<CanvasHandle | null>(null);
+  /** The flight under way into a theme. */
+  const flight = useRef<Promise<unknown>>(Promise.resolve());
+  /** The way back has begun: a flight in that lands now hands nothing over. */
+  const turned = useRef(false);
 
   const [calls] = useState(() => ({
     setPaused,
@@ -87,10 +99,27 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setReady(false);
       setOn(false);
     },
+    enter(slug: string, ground: string) {
+      const canvas = handle.current;
+      if (!canvas) return Promise.resolve(false);
+      canvas.setInto(ground);
+      const going = canvas.enter(slug);
+      flight.current = going;
+      return going;
+    },
+    over: () => setCovering(true),
+    into: (ground: string) => handle.current?.setInto(ground),
+    landed: () => flight.current,
     visit(slug: string, after = 0) {
       visited.current = slug;
-      const late = window.setTimeout(() => void handle.current?.reveal(), after);
+      turned.current = false;
+      let late = 0;
+      let left = false;
+      void flight.current.then(() => {
+        if (!left && !turned.current) late = window.setTimeout(() => void handle.current?.reveal(), after);
+      });
       return () => {
+        left = true;
         window.clearTimeout(late);
         // The room is there at once: faded in from nothing, the bare ground would show
         // between the theme and its panel, which holds the same picture.
@@ -100,6 +129,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     visited: () => visited.current,
     cover() {
       if (!handle.current) return Promise.resolve();
+      turned.current = true;
       setCovering(true);
       return handle.current.resurface();
     },
@@ -143,7 +173,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             onPress={(slug) => listener.current.onPress?.(slug)}
             onMove={() => listener.current.onMove?.()}
             onDrag={() => listener.current.onDrag?.()}
-            onEntered={(slug, video) => listener.current.onEntered?.(slug, video)}
             onLeft={() => listener.current.onLeft?.()}
             onPlayRefused={() => {
               setPaused(true);

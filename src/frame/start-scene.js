@@ -30,8 +30,8 @@ const refreshRate = () =>
   });
 
 /**
- * Starts the scene over its still, where this device can draw it, and looks after it.
- * @param {HTMLElement} container Holds the still; the scene draws here.
+ * Starts the scene, where this device can draw it, and looks after it; where it cannot, shows the still.
+ * @param {HTMLElement} container Holds the still, hidden until it has data-stilled; the scene draws here.
  * @param {() => Promise<any>} load Fetches the scene's module.
  * @param {{ files?: string, onRate?: (rate: number, stepsTaken: number) => void }} [options]
  */
@@ -69,8 +69,10 @@ export function startScene(container, load, { files, onRate } = {}) {
     }
   };
 
+  // The still shows only where no scene will come: none is shown first and then taken away.
+  const still = () => container.toggleAttribute("data-stilled", true);
   const raise = async () => {
-    if (!thisDevice()) return;
+    if (!thisDevice()) return void still();
     await settled();
     const { mount, tokenNames } = await load();
     const refresh = await refreshRate();
@@ -105,7 +107,7 @@ export function startScene(container, load, { files, onRate } = {}) {
 
   return {
     /** The scene once it runs, or nothing where none does: the still stands, and the console says why. */
-    ready: raise().catch((error) => void console.error(error)),
+    ready: raise().catch((error) => (still(), void console.error(error))),
     /** Call when the look changes: the scene takes the new values. */
     update: () => scene?.update(readTokens(names)),
     /** Rests the scene, or wakes it again: for a page's own pause button. */

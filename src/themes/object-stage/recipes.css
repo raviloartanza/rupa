@@ -127,7 +127,8 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 			linear-gradient(90deg, color-mix(in oklab, var(--color-ground) 82%, transparent), color-mix(in oklab, var(--color-ground) 55%, transparent) 30%, transparent 52%);
 	}
 }
-.still { position: absolute; inset: 0; transition: var(--slow); transition-property: opacity, visibility; }
+.still { position: absolute; inset: 0; }
+[data-scene]:not([data-stilled]) .still { visibility: hidden; }
 .still img {
 	display: block; width: 100%; height: 100%; object-fit: cover;
 	filter: brightness(min(1.3, calc(0.12 + var(--level) * 1.25))); transition: filter var(--slow);
@@ -138,7 +139,6 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 		radial-gradient(76% 84% at 66% 12%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 16%), transparent), transparent 70%),
 		linear-gradient(transparent 78%, color-mix(in oklab, var(--object-stage-wood) calc(var(--level) * 16%), transparent) 78%, transparent);
 }
-.stage > canvas ~ .still { opacity: 0; visibility: hidden; }
 
 .step {
 	position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 100svh;

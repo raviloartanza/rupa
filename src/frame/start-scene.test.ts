@@ -63,9 +63,14 @@ function sceneModule() {
   return { taken, scene, mount, load: vi.fn(async () => ({ mount, tokenNames: ["color-ink", "fixture-glow"] })) };
 }
 
-const container = {} as HTMLElement;
+const marked = new Set<string>();
+const container = { toggleAttribute: (name: string, on: boolean) => void (on ? marked.add(name) : marked.delete(name)) } as unknown as HTMLElement;
+const stilled = () => marked.has("data-stilled");
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  marked.clear();
+});
 
 describe("starting a scene", () => {
   it.each([
@@ -81,6 +86,23 @@ describe("starting a scene", () => {
     await screen.pass(500);
     expect(await view.ready).toBeUndefined();
     expect(load).not.toHaveBeenCalled();
+    // No scene will come, so the still is what is shown.
+    expect(stilled()).toBe(true);
+  });
+
+  it("leaves the still hidden where a scene is on its way, and shows it where the scene fails", async () => {
+    const screen = device();
+    const { load } = sceneModule();
+    const view = startScene(container, load, { files: "/files/" });
+    expect(stilled()).toBe(false);
+    await screen.pass(500);
+    await view.ready;
+    expect(stilled()).toBe(false);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = startScene(container, () => Promise.reject(new Error("no file")), { files: "/files/" });
+    await failed.ready;
+    expect(stilled()).toBe(true);
   });
 
   it("gives mount the tokens the scene names, from the custom properties, and the folder of its files", async () => {

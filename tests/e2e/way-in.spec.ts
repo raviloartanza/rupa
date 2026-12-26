@@ -1,0 +1,118 @@
+// Into a theme and out of it (DESIGN.md, Into the theme): the theme's ground is the one thing
+// between the panel and the living page. No preview is seen on a theme's page, and the page
+// is already coming under the canvas while the camera is on its way.
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { frontBox, openCanvas, report, SLOW, still } from "./gallery-page";
+
+/** The first of the gallery: in front when it opens, and dark in its default look. */
+const THEME = "sample-aurora";
+
+/** A CSS colour as the screen has it. */
+const painted = (page: Page, colour: string) =>
+  page.evaluate((colour) => {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, colour);
+
+const middle = async (page: Page) => {
+  const { width, height } = page.viewportSize()!;
+  const shot = await page.screenshot({ clip: { x: width / 2, y: height / 2, width: 1, height: 1 } });
+  return [...(await sharp(shot).removeAlpha().raw().toBuffer())].slice(0, 3);
+};
+
+const apart = (one: number[], other: number[]) => Math.max(...one.map((value, i) => Math.abs(value - other[i])));
+
+/** The colour a theme's page holds under its frame. */
+const groundOfPage = async (page: Page) =>
+  painted(page, await page.locator(".cover, .theme-page").first().evaluate((element) => getComputedStyle(element).getPropertyValue("--theme-ground")));
+
+// Small, as every frame is drawn in software.
+test.use({ viewport: { width: 420, height: 640 }, deviceScaleFactor: 1 });
+
+/** Presses the panel in front with the clock held, once the bar has drawn itself in: from
+    here on time passes only as the test lets it, one frame drawn for each jump. */
+async function pressHeld(page: Page) {
+  // An open sheet would take the press for itself.
+  await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10_000);
+  const box = await frontBox(page);
+  await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+  await page.clock.runFor(16);
+}
+
+/** Jumps the held clock on, a frame drawn at the end of each jump, until the camera has come
+    so far. */
+async function flyTo(page: Page, inside: number, jump: number) {
+  for (let i = 0; i < 20; i++) {
+    const at = (await report(page)).inside;
+    if (at >= inside) return at;
+    await page.clock.fastForward(jump);
+  }
+  throw new Error(`The camera never came ${inside} of the way.`);
+}
+
+test("melts the panel into the ground of the look last chosen, whole by two thirds of the way", async ({ page }) => {
+  test.slow();
+  // A look of the visitor's own choosing: light, where the theme's own is dark.
+  await page.goto(`/themes/${THEME}?palette=rose`);
+  const ground = await groundOfPage(page);
+  await page.clock.install({ time: 0 });
+  await openCanvas(page);
+  await still(page);
+  await pressHeld(page);
+
+  await flyTo(page, 0.05, 120);
+  expect(apart(await middle(page), ground)).toBeGreaterThan(24);
+
+  const at = await flyTo(page, 0.72, 150);
+  expect(at).toBeLessThan(1);
+  // One colour, and it is the theme's: nothing of the picture is left in it.
+  expect(apart(await middle(page), ground)).toBeLessThanOrEqual(2);
+
+  // The theme's page stands under the canvas already, with its frame on the way.
+  await expect(page).toHaveURL(new RegExp(`/themes/${THEME}($|\\?)`), SLOW);
+  await expect(page.locator(".theme-page iframe")).toBeAttached(SLOW);
+  expect((await report(page)).inside).toBeLessThan(1);
+  await expect(page.locator(".theme-page video")).toHaveCount(0);
+
+  await flyTo(page, 1, 600);
+  await expect(page.locator(".theme-page video")).toHaveCount(0);
+  await page.clock.resume();
+  await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
+  expect(await groundOfPage(page)).toEqual(ground);
+});
+
+test("turns back from half way in, and leaves no theme's page behind", async ({ page }) => {
+  test.slow();
+  await page.clock.install({ time: 0 });
+  await openCanvas(page);
+  await still(page);
+  await pressHeld(page);
+  await flyTo(page, 0.04, 100);
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(600);
+  await page.clock.resume();
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".theme-page")).toHaveCount(0);
+  await expect(page.locator(".foot")).toBeVisible();
+});
+
+test("opens a theme's address on its ground, with no preview", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(`**/frame/${THEME}*`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/themes/${THEME}`, { waitUntil: "domcontentloaded" });
+  const cover = page.getByTestId("cover");
+  await expect(cover).toBeVisible();
+  await expect(cover.locator("video, img")).toHaveCount(0);
+  await expect(page.locator(".theme-page video")).toHaveCount(0);
+  release();
+  await expect(cover).toBeHidden({ timeout: 60_000 });
+});

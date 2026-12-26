@@ -22,5 +22,5 @@
 - [ ] Is nothing added that Don't lists?
 - [ ] Is no library added beyond the project's and the document's?
 - [ ] Does a production build pass with no warning from the stylesheet?
-- [ ] {scene|Does the scene's still show before it and without WebGL, the page working either way?}
+- [ ] {scene|Is the still seen only without WebGL, the page working either way?}
 - [ ] {files|Did each file match its SHA-256 before use?}

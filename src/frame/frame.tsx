@@ -27,6 +27,9 @@ declare global {
 
 /** As long as a typeface is waited for; after that the theme is shown in what there is. */
 const FACES_WAIT = 8000;
+/** As long as a scene waits, once the words stand, to be told to start by the page that
+    holds the frame: longer than any way in. */
+const GO_WAITS = 4000;
 /** The printable letters of ASCII, which any page here has: they need no looking for. */
 const PLAIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
 
@@ -136,6 +139,14 @@ function live(theme: Theme) {
     view?.rest(held || paused);
   };
 
+  // In a page that holds this frame the scene waits to be told: the page may be flown into
+  // while it loads, and a scene builds in the same thread as that flight.
+  let clear = () => {};
+  const cleared = new Promise<void>((done) => {
+    clear = done;
+    if (!shell || held) done();
+  });
+
   const { motion: loadMotion, scene: loadScene } = modules[theme.slug];
   const moving = loadMotion().then(({ mount }) => {
     if (signal.aborted) return;
@@ -152,7 +163,7 @@ function live(theme: Theme) {
     const rest = (still: boolean) => (still ? motion?.stop() : motion?.start());
     void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: theme.run, rest }));
   } else if (container && loadScene) {
-    view = startScene(container, loadScene, { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
+    view = startScene(container, () => cleared.then(loadScene), { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
     view.rest(held);
   }
   const drawn = view?.ready.then((made: Scene | undefined) => {
@@ -160,7 +171,15 @@ function live(theme: Theme) {
     if (made) readout = meter(window.location.hostname);
   });
 
-  void Promise.all([moving, drawn, fetched(tokens).then(() => document.fonts.ready)])
+  // The words stand before the scene does: the page that holds the frame shows them then.
+  const words = Promise.all([moving, fetched(tokens).then(() => document.fonts.ready)]).then(painted);
+  void words.then(() => {
+    if (signal.aborted) return;
+    say({ type: "rupa:words" });
+    window.setTimeout(clear, GO_WAITS);
+  });
+
+  void Promise.all([words, drawn])
     .then(painted)
     .then(() => (held ? arrived() : undefined))
     .then(() => {
@@ -196,6 +215,7 @@ function live(theme: Theme) {
       const message = data && readToFrame(theme, data);
       if (!message) return;
       if (message.type === "rupa:guide") toGuide();
+      else if (message.type === "rupa:go") clear();
       else if (message.type === "rupa:pause") {
         paused = message.paused;
         root.toggleAttribute("data-paused", paused);

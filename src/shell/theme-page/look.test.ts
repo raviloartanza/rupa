@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { theme } from "../../../tests/fixtures/theme/theme";
-import { addressOf, initialLook, stored } from "./look";
+import { addressOf, GROUND_SCRIPT, initialLook, readGround, stored } from "./look";
 
 const night = { palette: "night", pair: "buoy" };
 const plain = { palette: "chalk", pair: "plain" };
@@ -30,5 +30,29 @@ describe("the address and the storage of a look", () => {
     expect(stored(theme, night)).toBe("palette=night&pair=buoy");
     expect(addressOf(theme, plain)).toBe("/themes/fixture");
     expect(addressOf(theme, { ...plain, palette: "sand" })).toBe("/themes/fixture?palette=sand");
+  });
+});
+
+describe("the ground kept beside a look", () => {
+  it("is a colour in the form the engine writes, and nothing else", () => {
+    expect(readGround("oklch(0.17 0.012 265)")).toBe("oklch(0.17 0.012 265)");
+    for (const kept of [null, "", "red", "url(https://example.test/x)", "oklch(0.17 0.012 265);} body{display:none", "oklch(a b c)"]) expect(readGround(kept), String(kept)).toBeUndefined();
+  });
+});
+
+describe("the first script's ground", () => {
+  /** What the script sets on the root for an address, with this in storage. */
+  const set = (pathname: string, kept: Record<string, string>) => {
+    const properties: Record<string, string> = {};
+    const document = { documentElement: { style: { setProperty: (name: string, value: string) => (properties[name] = value) } } };
+    new Function("location", "localStorage", "document", GROUND_SCRIPT)({ pathname }, { getItem: (key: string) => kept[key] ?? null }, document);
+    return properties;
+  };
+
+  it("is the one kept for the theme of the address, where it is a colour", () => {
+    expect(set("/themes/toy-world", { "rupa.ground.toy-world": "oklch(0.2 0.03 290)" })).toEqual({ "--kept-ground": "oklch(0.2 0.03 290)" });
+    expect(set("/themes/toy-world", {})).toEqual({});
+    expect(set("/themes/toy-world", { "rupa.ground.toy-world": "red;}" })).toEqual({});
+    expect(set("/", { "rupa.ground.toy-world": "oklch(0.2 0.03 290)" })).toEqual({});
   });
 });

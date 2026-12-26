@@ -4,15 +4,16 @@
 // flat page; where the device can draw it, the canvas takes over in the room behind the page
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
 import { growDialog } from "../../motion/morph";
+import { DURATION } from "../../motion/names";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
-import { arrived, cross, handPreview, markInside } from "../theme-page/handoff";
-import { lookKey } from "../theme-page/look";
+import { arrived, cross, markInside } from "../theme-page/handoff";
+import { groundKey, lookKey, readGround } from "../theme-page/look";
 import { useMedia } from "../theme-page/use-media";
 import { useClient } from "../use-client";
 import { lightAtOnce, useLight } from "../use-mode";
@@ -174,12 +175,45 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     flush();
     if (room.canvas) keep(() => sessionStorage, LEFT_KEY, writeLeft({ place: room.canvas.getPlace(), query: writeQuery(query) }));
   };
+  /** A theme's page and its frame, fetched before they are asked for. */
+  const fetchAhead = useCallback(
+    (slug: string) => {
+      router.prefetch(`/themes/${slug}`);
+      const look = kept(() => localStorage, lookKey(slug));
+      const address = `/frame/${slug}${look ? `?${look}` : ""}`;
+      if (document.head.querySelector(`link[href="${address}"]`)) return;
+      document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: address }));
+    },
+    [router],
+  );
+  /** The theme being flown into, until its page comes. */
+  const going = useRef<{ slug: string; timer: number }>(undefined);
+  useEffect(() => () => window.clearTimeout(going.current?.timer), []);
   const enter = (slug: string) => {
-    if (!room.canvas) return;
-    router.prefetch(`/themes/${slug}`);
+    if (!room.canvas || going.current) return;
+    fetchAhead(slug);
     setFlying(true);
     breath.current?.drag();
-    void room.canvas.enter(slug).then((arrived) => arrived || setFlying(false));
+    const ground = readGround(kept(() => localStorage, groundKey(slug))) ?? entries.find((entry) => entry.slug === slug)!.ground;
+    void room.enter(slug, ground);
+    // The theme's page comes under the canvas while the camera is on its way, so that its
+    // words are there when its ground is. The bar and the footer have left by then.
+    const timer = window.setTimeout(
+      () => {
+        leave();
+        markInside();
+        room.over();
+        router.push(`/themes/${slug}`, { scroll: false });
+      },
+      (reduced ? DURATION.press : DURATION.small) * 1000,
+    );
+    going.current = { slug, timer };
+  };
+  /** Turned back before the theme's page came: the camera goes out again. */
+  const stay = () => {
+    window.clearTimeout(going.current?.timer);
+    going.current = undefined;
+    void room.canvas?.back();
   };
   const openLink = (entry: Entry, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
@@ -189,11 +223,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       return;
     }
     flush();
-    // From the grid there is no flight, but the panel grows into the theme, and the preview
-    // that plays goes with the visitor.
-    const video = event.currentTarget.querySelector("video");
-    if (video) handPreview(entry.slug, video);
-    else markInside();
+    // From the grid there is no flight, but the panel grows into the theme.
+    markInside();
     const box = event.currentTarget.querySelector<HTMLElement>(".picture-box");
     event.preventDefault();
     cross(() => router.push(`/themes/${entry.slug}`), box);
@@ -225,16 +256,10 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         setMoved(true);
         breath.current?.drag();
       },
-      onEntered(slug, video) {
-        leave();
-        if (video) handPreview(slug, video);
-        else markInside();
-        router.push(`/themes/${slug}`, { scroll: false });
-      },
       onLeft() {
         setFlying(false);
         const slug = visited();
-        if (slug) follow(slug);
+        if (slug && slug === room.canvas?.front()) follow(slug);
       },
     };
   });
@@ -246,7 +271,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         onPress: (slug) => hear.current.onPress?.(slug),
         onMove: () => hear.current.onMove?.(),
         onDrag: () => hear.current.onDrag?.(),
-        onEntered: (slug, video) => hear.current.onEntered?.(slug, video),
         onLeft: () => hear.current.onLeft?.(),
       }),
     [listen],
@@ -280,6 +304,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         paused,
         reducedMotion: reduced,
         place: left?.place ?? null,
+        into: seen ? (readGround(kept(() => localStorage, groundKey(seen))) ?? entries.find((entry) => entry.slug === seen)?.ground) : undefined,
         matches: JSON.parse(gathering) as string[] | null,
         entered: seen ?? null,
         opening:
@@ -384,7 +409,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         search.current?.focus();
       } else if (event.key === "Escape") {
         if (typing) return;
-        if (filtering) clear();
+        if (going.current) stay();
+        else if (filtering) clear();
         else if (sheet && open) breath.current?.close();
         else void room.canvas?.back();
       } else if (view === "canvas" && room.canvas && !typing) {
@@ -420,17 +446,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const resting = view === "canvas" ? front : rested;
   useEffect(() => {
     if (!resting) return;
-    const soon = window.setTimeout(
-      () => {
-        router.prefetch(`/themes/${resting}`);
-        const address = `/frame/${resting}`;
-        if (document.head.querySelector(`link[href="${address}"]`)) return;
-        document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: address }));
-      },
-      view === "canvas" ? 700 : 150,
-    );
+    const soon = window.setTimeout(() => fetchAhead(resting), view === "canvas" ? 700 : 150);
     return () => window.clearTimeout(soon);
-  }, [resting, view, router]);
+  }, [resting, view, fetchAhead]);
 
   // The number of results, said once for each search.
   const spoke = useRef(false);

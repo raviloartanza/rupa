@@ -304,7 +304,7 @@ test.describe("into a theme and out of it", () => {
     await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
   };
 
-  test("the preview stays for as long as the theme takes to draw its first frame", async ({ page }) => {
+  test("the ground stays for as long as the theme takes to have its words", async ({ page }) => {
     await page.clock.install();
     let release = () => {};
     const held = new Promise<void>((done) => (release = done));
