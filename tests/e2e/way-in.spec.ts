@@ -25,6 +25,13 @@ const middle = async (page: Page) => {
 
 const apart = (one: number[], other: number[]) => Math.max(...one.map((value, i) => Math.abs(value - other[i])));
 
+const opacityOfCanvas = (page: Page) =>
+  page.evaluate(() => {
+    let opacity = 1;
+    for (let at = document.querySelector(".room canvas"); at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+    return opacity;
+  });
+
 /** The colour a theme's page holds under its frame. */
 const groundOfPage = async (page: Page) =>
   painted(page, await page.locator(".cover, .theme-page").first().evaluate((element) => getComputedStyle(element).getPropertyValue("--theme-ground")));
@@ -77,6 +84,16 @@ test("melts the panel into the ground of the look last chosen, whole by two thir
   await expect(page.locator(".theme-page iframe")).toBeAttached(SLOW);
   expect((await report(page)).inside).toBeLessThan(1);
   await expect(page.locator(".theme-page video")).toHaveCount(0);
+
+  // Once the window is that one colour there is nothing left to wait for: the canvas gives
+  // way while the camera is still on its last stretch.
+  let shown = { canvas: 1, inside: 0 };
+  for (let i = 0; i < 20 && shown.canvas === 1; i++) {
+    await page.clock.fastForward(40);
+    shown = { canvas: await opacityOfCanvas(page), inside: (await report(page)).inside };
+  }
+  expect(shown.canvas).toBeLessThan(1);
+  expect(shown.inside).toBeLessThan(1);
 
   await flyTo(page, 1, 600);
   await expect(page.locator(".theme-page video")).toHaveCount(0);

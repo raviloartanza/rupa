@@ -95,6 +95,16 @@ export function inside(quad: Quad, { x, y }: Point) {
   return true;
 }
 
+/** Whether a slab leaves nothing of the window beside it, to within a pixel. */
+export function covers(quad: Quad, { width, height }: { width: number; height: number }) {
+  return [
+    { x: 1, y: 1 },
+    { x: width - 1, y: 1 },
+    { x: width - 1, y: height - 1 },
+    { x: 1, y: height - 1 },
+  ].every((point) => inside(quad, point));
+}
+
 /**
  * Where a flat slab and the camera stand when the slab covers the window, as a video with
  * `object-fit: cover` and `object-position: top center` would in a page: the theme's page

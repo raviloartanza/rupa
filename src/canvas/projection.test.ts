@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutFor } from "./layout";
-import { bend, cover, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
+import { bend, cover, covers, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
 
 const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 
@@ -93,6 +93,23 @@ describe("cover", () => {
       expect(quad[0].y).toBeCloseTo(0);
     });
   }
+});
+
+describe("covers", () => {
+  const window_ = { width: 400, height: 800 };
+  const box = (left: number, top: number, right: number, bottom: number): Quad => [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+  ];
+
+  it("is true once nothing of the window is left beside the slab, to within a pixel", () => {
+    expect(covers(box(0, 0, 400, 800), window_)).toBe(true);
+    expect(covers(box(-20, -5, 420, 900), window_)).toBe(true);
+    expect(covers(box(2, 0, 400, 800), window_)).toBe(false);
+    expect(covers(box(0, 0, 400, 798), window_)).toBe(false);
+  });
 });
 
 describe("underneath", () => {

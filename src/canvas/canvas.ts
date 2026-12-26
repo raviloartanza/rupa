@@ -15,7 +15,7 @@ import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Poin
 import { createMedia, type Media } from "./media";
 import { toHold } from "./hold";
 import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
-import { cover, focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
+import { cover, covers, focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
 import { boxOf, clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
@@ -1195,6 +1195,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         // Turned back half way, it takes half the time.
         duration: DURATION.fly * Math.max(0.35, Math.abs(towards - dive.e)),
         ease: EASE.travel,
+        // In: once the slab covers the window nothing more is to be seen, and whoever
+        // waits for the flight is let go.
+        onUpdate: () => {
+          if (towards === 1 && covers(slab.quad, layout)) diving?.done(true);
+        },
         onComplete: arrive,
       });
     });
