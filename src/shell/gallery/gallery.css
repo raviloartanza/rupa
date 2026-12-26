@@ -560,33 +560,29 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
     opacity var(--transition-duration-small) var(--ease-settle),
     visibility 0s var(--transition-duration-small);
 }
-/* The capsule: two round ends and a middle, which grow and shrink by transforms alone. */
+/* The capsule's ground: one box, sized by script (navbar.tsx), which lies under all the
+   bar holds. Its corners are as round as its height allows. */
 .nav-capsule {
   position: absolute;
-  inset: 0;
-  filter: drop-shadow(0 0 1px var(--color-line)) drop-shadow(0 12px 20px light-dark(oklch(0.17 0.008 50 / 0.16), transparent));
-}
-.nav-capsule > i {
-  position: absolute;
   top: 0;
+  right: 0;
   left: 0;
   width: 56px;
   height: 56px;
+  margin: 0 auto;
+  border-radius: 28px;
   background: var(--color-raised);
-  transform-origin: 0 0;
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 12px 32px -4px light-dark(oklch(0.17 0.008 50 / 0.16), transparent);
 }
-.nav-capsule > i:first-child,
-.nav-capsule > i:last-child {
-  border-radius: 50%;
-}
-.nav-capsule > i:nth-child(2) {
-  width: 1px;
-}
-.navbar[data-placed] .nav-capsule > i {
-  transition: transform var(--transition-duration-breathe) var(--ease-settle);
+.navbar[data-placed] .nav-capsule {
+  transition:
+    width var(--transition-duration-breathe) var(--ease-settle),
+    height var(--transition-duration-breathe) var(--ease-settle);
 }
 /* Drawing in, what it holds leaves first: the shape would otherwise pass over it. */
-.navbar[data-placed][data-open="false"] .nav-capsule > i {
+.navbar[data-placed][data-open="false"] .nav-capsule {
   transition-delay: var(--transition-duration-press);
 }
 .nav-small,

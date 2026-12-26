@@ -1,9 +1,9 @@
 "use client";
 
-// The breathing of the dock (DESIGN.md, Effects): the capsule behind its contents is three
-// pieces, two round ends and a middle, so that it can grow and shrink by transforms alone
-// and its ends stay round. Hidden, the three lie on the round button in the lower right.
-// The transitions are CSS's, which turn round from wherever they are.
+// The breathing of the dock (DESIGN.md, Effects): its ground is one box behind its contents,
+// which grows and shrinks. Hidden, it lies on the round button in the lower right. It holds
+// nothing and lies out of the page's flow, so that only it is laid out on the way. The
+// transitions are CSS's, which turn round from wherever they are.
 import { useLayoutEffect, useRef } from "react";
 
 const BUTTON = 44;
@@ -16,27 +16,18 @@ export function useCapsule(hidden: boolean, served: boolean, ready: boolean) {
   useLayoutEffect(() => {
     const element = dock.current;
     if (!element || !ready) return;
-    const [start, middle, end] = element.querySelectorAll<HTMLElement>(".capsule i");
+    const ground = element.querySelector<HTMLElement>(".capsule")!;
 
     const place = (state: "open" | "button" | "seed") => {
       const { width, height, left, bottom } = element.getBoundingClientRect();
-      const round = `${height}px`;
-      for (const cap of [start, end]) cap.style.width = round;
-      for (const piece of [start, middle, end]) piece.style.height = round;
-      if (state === "open") {
-        start.style.transform = "translate(0px, 0px)";
-        // A pixel under each end, so that no seam shows between them.
-        middle.style.transform = `translate(${height / 2 - 1}px, 0px) scale(${Math.max(0, width - height + 2)}, 1)`;
-        end.style.transform = `translate(${width - height}px, 0px)`;
-        return;
-      }
-      // Onto the button, as far from the corner as the dock is from the lower edge; or a
-      // drop in the middle of the dock, which the first opening grows from.
-      const x = state === "button" ? window.innerWidth - (window.innerHeight - bottom) - BUTTON - left : width / 2 - BUTTON / 2;
-      const y = height - BUTTON;
-      const small = `scale(${BUTTON / height})`;
-      start.style.transform = end.style.transform = `translate(${x}px, ${y}px) ${small}`;
-      middle.style.transform = `translate(${x + BUTTON / 2}px, ${y}px) scale(0, ${BUTTON / height})`;
+      // Open, it covers the dock. Small, it lies on the button, as far from the corner as
+      // the dock is from the lower edge; or it is a drop in the middle of the dock, which
+      // the first opening grows from.
+      const [x, y, wide, high] =
+        state === "open"
+          ? [0, 0, width, height]
+          : [state === "button" ? window.innerWidth - (window.innerHeight - bottom) - BUTTON - left : width / 2 - BUTTON / 2, height - BUTTON, BUTTON, BUTTON];
+      Object.assign(ground.style, { translate: `${x}px ${y}px`, width: `${wide}px`, height: `${high}px` });
     };
 
     const settle = () => place(hidden ? "button" : "open");

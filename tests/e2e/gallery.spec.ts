@@ -262,7 +262,7 @@ test.describe("the navbar", () => {
   test("lets what it holds leave before its shape draws in", async ({ page }) => {
     once(page);
     await page.goto("/");
-    const delay = () => page.locator(".nav-capsule > i").first().evaluate((piece) => getComputedStyle(piece).transitionDelay);
+    const delay = () => page.locator(".nav-capsule").evaluate((ground) => getComputedStyle(ground).transitionDelay.split(",")[0]);
     await expect(bar(page)).toHaveAttribute("data-open", "true");
     await expect(page.locator(".navbar[data-placed]")).toBeAttached();
     expect(await delay()).toBe("0s");

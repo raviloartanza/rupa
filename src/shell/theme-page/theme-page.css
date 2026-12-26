@@ -153,40 +153,34 @@
 .dock[data-served]:not([data-placed]) .capsule {
   display: none;
 }
+/* The dock's ground: one box, placed and sized by script (use-capsule.ts). */
 .capsule {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  filter: drop-shadow(0 0 1px var(--color-line)) drop-shadow(0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45)));
-}
-.capsule > i {
   position: absolute;
   top: 0;
   left: 0;
+  z-index: -1;
+  border-radius: 999px;
   background: var(--color-raised);
-  transform-origin: 0 0;
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 10px 30px -4px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
 }
-.capsule > i:first-child,
-.capsule > i:last-child {
-  border-radius: 50%;
+.dock[data-placed] .capsule {
+  transition:
+    translate var(--transition-duration-breathe) var(--ease-settle),
+    width var(--transition-duration-breathe) var(--ease-settle),
+    height var(--transition-duration-breathe) var(--ease-settle),
+    opacity var(--transition-duration-press);
 }
-.capsule > i:nth-child(2) {
-  width: 1px;
-}
-.dock[data-placed] .capsule > i {
-  transition: transform var(--transition-duration-breathe) var(--ease-settle);
-}
-/* Drawing in, the capsule waits for its contents to have gone. */
-.dock[data-hidden] .capsule > i {
-  transition-delay: var(--transition-duration-press);
-}
-/* Hidden, the drop gives way to the button that stands where it has gone. */
-.dock .capsule {
-  transition: opacity var(--transition-duration-press);
-}
+/* Drawing in, the capsule waits for its contents to have gone; hidden, it gives way to the
+   button that stands where it has gone. */
 .dock[data-hidden] .capsule {
   opacity: 0;
-  transition-delay: calc(var(--transition-duration-breathe) * 0.8);
+  transition-delay:
+    var(--transition-duration-press),
+    var(--transition-duration-press),
+    var(--transition-duration-press),
+    calc(var(--transition-duration-breathe) * 0.8);
 }
 
 .dock-row {
@@ -325,6 +319,10 @@
   .pair:has(:checked),
   :is(.quiet, .row)[aria-current] {
     border: 2px solid Highlight;
+  }
+  /* The ground's edge is a shadow, which forced colours take away. */
+  .capsule {
+    border: 1px solid CanvasText;
   }
   /* A palette is its colours. */
   .disc > span,

@@ -97,11 +97,7 @@ export function Dock({ theme, served, ready, look, isDefault, phone, view, pause
   return (
     <>
       <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined}>
-        <div className="capsule" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
+        <i className="capsule" aria-hidden="true" />
         <div className="dock-row" inert={hidden}>
           <div className="part" style={at(0)}>
             <Link href="/" className="quiet" aria-label="Back to the gallery" data-tip="Back to the gallery" onClick={on.onBack}>

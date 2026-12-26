@@ -146,11 +146,7 @@ export function Navbar({
 
   return (
     <header ref={bar} className="navbar" data-open={open === undefined ? "served" : String(open)} inert={away} onFocus={focused} onBlur={blurred}>
-      <div className="nav-capsule" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
+      <i className="nav-capsule" aria-hidden="true" />
       {/* The small form shows what is held: the keyboard goes to the controls themselves. */}
       <button ref={small} type="button" className="nav-small" tabIndex={-1} aria-hidden="true" onClick={() => breath.current?.open()}>
         <Mark />
@@ -394,9 +390,10 @@ function useBeside(bar: RefObject<HTMLElement | null>, open: boolean, breath: Re
 }
 
 /**
- * The breathing of the capsule (DESIGN.md, Effects): three pieces behind the bar, two round
- * ends and a middle, so that it grows and shrinks by transforms alone and its ends stay
- * round. The open bar is measured; the pieces go to its size or the small one's.
+ * The breathing of the capsule (DESIGN.md, Effects): the ground is one box behind the bar,
+ * sized to the small form or to the open one. It lies out of the page's flow and holds
+ * nothing, so that only it is laid out as it grows, and its ends are round at every size and
+ * every pixel ratio: a thin layer stretched to make it ends short of its way at 1.25.
  */
 function useCapsule(
   bar: RefObject<HTMLElement | null>,
@@ -408,26 +405,18 @@ function useCapsule(
   useLayoutEffect(() => {
     const element = bar.current;
     if (!element || open === undefined) return;
-    const [start, middle, end] = element.querySelectorAll<HTMLElement>(".nav-capsule > i");
+    const ground = element.querySelector<HTMLElement>(".nav-capsule")!;
 
     const settle = () => {
-      const [whole, little] = [full.current!, small.current!];
-      // A sheet is not a capsule: there the pieces keep the small shape, and the sheet grows.
-      const shown = open && !sheet;
-      const width = shown ? whole.offsetWidth : little.offsetWidth;
-      const height = shown ? whole.offsetHeight : little.offsetHeight;
-      const size = 56;
-      const scale = height / size;
-      const left = (element.offsetWidth - width) / 2;
-      start.style.transform = `translate(${left}px, 0) scale(${scale})`;
-      // A pixel under each end, so that no seam shows between them.
-      middle.style.transform = `translate(${left + height / 2 - 1}px, 0) scale(${Math.max(0, width - height + 2)}, ${scale})`;
-      end.style.transform = `translate(${left + width - height}px, 0) scale(${scale})`;
+      // A sheet is not a capsule: there the ground keeps the small shape, and the sheet grows.
+      const shown = open && !sheet ? full.current! : small.current!;
+      ground.style.width = `${shown.offsetWidth}px`;
+      ground.style.height = `${shown.offsetHeight}px`;
     };
 
     settle();
-    // Where the pieces first stand is taken in before they may move, or they would fly there.
-    void middle.offsetWidth;
+    // Where the ground first stands is taken in before it may move, or it would fly there.
+    void ground.offsetWidth;
     element.setAttribute("data-placed", "");
     const watch = new ResizeObserver(settle);
     for (const one of [element, full.current!, small.current!]) watch.observe(one);
