@@ -133,3 +133,36 @@ Every row runs at 60 with a worst of 17.0 ms, at every station, at ratio 2.5, an
 ### The measuring page itself
 
 On the phone the page stood up to 9 and 12 px from where the run had asked it to be, on the laptop 0. The run used to halt at more than 2 px, so that was why it never finished there: Safari reports the scroll late.
+
+## The fifth measurement, 26 December 2026: Kinetic Type, and Toy World built faster
+
+The same devices (staging as c40e8c0), the laptop on battery at 91%. The judge took no step in any run.
+
+### Kinetic Type
+
+A theme without a scene, so the page itself is timed. On the laptop, 1536x695 at ratio 1.25, the screen at 164 frames a second.
+
+| What is done | Frames a second | Frame ms, middle / worst 1 in 20 | Late frames | Longest |
+| --- | --- | --- | --- | --- |
+| At rest in the hero | 148 | 6.1 / 6.2 | 14 of 445 | 67 ms |
+| Pointer moving over the hero | 164 | 6.1 / 6.2 | 2 of 494 | 12 ms |
+| Another day, and back | 143 | 6.1 / 12.2 | 89 of 856 | 55 ms |
+| One slow scroll to the end | 148 | 6.1 / 12.1 | 233 of 2227 | 61 ms |
+
+- **NFR-03 holds on the laptop.** The change of day, 56 frames a second in software drawing on the build machine, runs at 143 here. Late is counted against the screen's 6.1 ms, not against 60 a second.
+- In each of three rows one frame took 55 to 67 ms. What it is, is not known.
+- **On the phone every frame is on time:** 60 frames a second at rest, under a moving finger, in the change of day, and in the slow scroll, the longest frame 18 ms, 0 late of 1626. The finger is the run's own, made as events.
+
+### Toy World, against the fourth measurement
+
+| | Laptop, before | Laptop, now | Phone, before | Phone, now |
+| --- | --- | --- | --- | --- |
+| Building the scene | 2.2 s | 0.7 s | 1.6 s | 0.4 s |
+| First frame after the page began to arrive | 3.6 s | 1.6 s | 2.9 s | 1.2 s |
+| Longest block of the main thread | 269 ms | 182 ms | not told | not told |
+| Hero at rest (twice) | 116, 122 | 129, 138 | 59, 60 | 57, 60 |
+| The whole planet | 138 | 148 | 57, worst 25.0 ms | 59, worst 21.0 ms |
+| Late frames in the slow scroll | 143 of 2475 | 62 of 2567 | 0 of 960 | 0 of 960 |
+
+- **It starts more than twice as fast on both devices,** and better than estimated (0.9 and 0.65 s for the building). On the laptop compiling the shaders is now the dearest stage, 239 ms; on the phone the ground's picture, 128 ms.
+- **The whole planet on the phone is at 59,** a frame's worst 21.0 ms, and no frame of the scroll is late.
