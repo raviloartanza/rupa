@@ -107,7 +107,7 @@ async function build(page: Page, slug: string) {
     }
     document.querySelectorAll("[data-word='']").forEach((word, at) => word.setAttribute("data-word", words[at % words.length]));
   }, WORDS);
-  await page.addScriptTag({ type: "module", content: `${script}\nwindow.theme = { mount: typeof mount === "function" ? mount : null };\nif (window.theme.mount) (window.theme.running = window.theme.mount(document.body)).start();\nwindow.theme.ready = true;` });
+  await page.addScriptTag({ type: "module", content: `${script}\nwindow.move = move;\nwindow.theme = { mount: typeof mount === "function" ? mount : null };\nif (window.theme.mount) (window.theme.running = window.theme.mount(document.body)).start();\nwindow.theme.ready = true;` });
   await page.waitForFunction(() => (window as unknown as { theme?: { ready?: boolean } }).theme?.ready);
   return errors;
 }
@@ -163,6 +163,22 @@ test.describe("a page made of a prompt alone", () => {
     const word = (await page.locator(`${shown} [data-word]`).boundingBox())!;
     await page.mouse.move(word.x + word.width * 0.1, word.y + word.height / 2);
     await expect.poll(styles).not.toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test("kinetic-type: a change made through move() is measured with its figures already sized", async ({ page }) => {
+    const errors = await build(page, "kinetic-type");
+    const card = (figure: string) => `<a class="card" href="#"><b>${figure}</b></a>`;
+    await page.evaluate((markup) => document.body.insertAdjacentHTML("beforeend", markup), `<div class="cards">${card("€0")}${card("€14,260")}</div>`);
+    const short = () => page.locator(".cards b").first().evaluate((one) => parseFloat(getComputedStyle(one).fontSize));
+    await expect.poll(() => page.locator(".cards b[data-sum]").count()).toBe(2);
+    const sum = await short();
+    // Read before anything else has run: what move() measures is what the reader gets.
+    const after = await page.evaluate(() => {
+      (window as unknown as { move: (change: () => void) => void }).move(() => document.querySelector(".cards .card:last-child")!.remove());
+      return parseFloat(getComputedStyle(document.querySelector(".cards b")!).fontSize);
+    });
+    expect(after).toBeGreaterThan(sum);
     expect(errors).toEqual([]);
   });
 

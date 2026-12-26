@@ -1,7 +1,5 @@
 // A poster made of one word. mount(root) fits each [data-word] into its box, a letter at a time,
-// so that the line is always full: a letter that widens takes its room from the others. A
-// [data-poster] holds several sheets ([data-view]), each a field of colour with its own word on its
-// own composition.
+// so that the line is always full: a letter that widens takes its room from the others.
 // seek(seconds) draws the moment it is given; nothing here reads a clock or sets a timer.
 
 import { move } from "../../frame/move.js";
@@ -20,10 +18,9 @@ const ROUND = "OQ0"; // pressed narrow these read as a figure, so they breathe h
 const SWELL = 0.55; // how far the wave widens and narrows a letter
 const PUSH = 2.6; // how much more of the line the letter under the pointer takes
 
-// The way to another word, in shares of its length. The old lines of text leave (OUT); a letter
-// that both words hold goes across between GO and ARRIVE; one that only the old word holds sinks
-// flat within SINK; a new one rises from RISE on; and a new line of text sets itself, over SETTING
-// seconds, once no letter lies on its place any more (never before LINES).
+// The way to another word, in shares of its length: the lines leave by OUT, a letter both words
+// hold goes from GO to ARRIVE, an old one sinks by SINK, a new one rises from RISE, and a line sets
+// over SETTING seconds, never before LINES.
 const OUT = 0.18, GO = 0.18, ARRIVE = 0.88, SINK = 0.46, RISE = 0.32, LAG = 0.045, LINES = 0.5, SETTING = 0.5;
 const THIN = 1; // half way every letter is a hairline, so letters pass one another cleanly
 
@@ -712,10 +709,9 @@ export function mount(root) {
       ask();
     });
 
-    // A press on a [data-to] inside the poster, or a new data-at set from outside, turns it to that
-    // sheet; a new data-word sets the word. The pointer pushes while over the word's box (40px past
-    // its sides) and lets go on leave, cancel, or a finger lifted; the word has touch-action: pan-y,
-    // so the page still scrolls. A stage is measured again when a size changes, and rests out of view.
+    // The pointer pushes while over the word's box (40px past its sides) and lets go on leave,
+    // cancel, or a finger lifted; the word has touch-action: pan-y, so the page still scrolls. A
+    // stage is measured again when a size changes, and rests out of view.
     watched.push(new MutationObserver((changes) => {
       if (changes.some((change) => change.attributeName === "data-at")) turnTo(Number(element.dataset.at));
       if (changes.some((change) => change.attributeName === "data-word")) reword();
@@ -815,9 +811,7 @@ export function mount(root) {
     else return;
     document.documentElement.toggleAttribute("data-lean", lean > 0);
   }
-  // Each [data-through] gets --through, its share come up the window (see passed), in every frame
-  // that is in sight; the style sheet draws with it, so the scroll drives and is never taken over.
-  // Under reduced motion it is 1.
+  // --through is set on each screen in sight (see passed); under reduced motion it is 1.
   let screens = [];
   function climb() {
     // All are read before any is written.
@@ -967,7 +961,7 @@ export function mount(root) {
 
   // --- What is on the page now and later: a framework adds and removes views.
   const STAGES = "[data-poster], [data-word]";
-  const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, .card, .entry, ${MARKED}`;
+  const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
   const known = new WeakSet();
   // A copy that move() or a mark's measure has put in the page is no part of it.
   const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
@@ -978,7 +972,14 @@ export function mount(root) {
     for (const one of list) one.set(running && !opened && !held && !calm.matches);
     opened ||= list.length > 0;
   };
-  const sum = (figure) => figure.toggleAttribute("data-sum", figure.textContent.trim().length > (figure.closest(".card") ? 2 : 5));
+  // One .cards or .list, one size: a sum (over two letters in a card, five in a row) sizes all.
+  const setOf = (figure) => figure.closest(".cards, .list") || figure;
+  const stale = () => {
+    const figures = found(".card > b, .entry > b");
+    const sums = new Set(figures.filter((one) => one.textContent.trim().length > (one.closest(".card") ? 2 : 5) && !one.closest("[hidden]")).map(setOf));
+    return figures.filter((one) => one.hasAttribute("data-sum") !== sums.has(setOf(one)));
+  };
+  const size = () => stale().forEach((one) => one.toggleAttribute("data-sum"));
   function adopt() {
     for (const [element, one] of stages) {
       if (root.contains(element) && one.whole()) continue;
@@ -1006,9 +1007,8 @@ export function mount(root) {
       }
     }
     screens = found("[data-through]");
-    // A field and a number are read once, as they come: from then on their events tell. A figure
-    // of more than two letters in a card, five in a row, is a sum.
-    for (const [selector, read] of [[".slider-field input", slid], [".progress", tally], [".card b, .entry b", sum]]) {
+    // A field and a number are read once, as they come: from then on their events tell.
+    for (const [selector, read] of [[".slider-field input", slid], [".progress", tally]]) {
       for (const one of found(selector)) {
         if (known.has(one)) continue;
         known.add(one);
@@ -1021,10 +1021,12 @@ export function mount(root) {
   const added = new MutationObserver((changes) => {
     const tells = (node, at) => node.nodeType === 1 && !node.matches("[data-gone], .mark, .letters") && (node.matches(WANTED) || node.querySelector(WANTED) || at.closest(MARKED));
     if (changes.some((change) => [...change.addedNodes, ...change.removedNodes].some((node) => tells(node, change.target)))) adopt();
+    if (stale().length) move(size); // a figure came, left, or changed: the sizes slide
   });
   adopt();
-  added.observe(root, { childList: true, subtree: true });
+  added.observe(root, { childList: true, subtree: true, characterData: true, attributeFilter: ["hidden"] });
   watching.push(added);
+  (move.settle = size)(); // inside move(), set before it measures
 
   return {
     start() {

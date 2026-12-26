@@ -281,3 +281,33 @@ test("breaks a sum that is the word at its thousands, never inside a group of di
     });
   await expect.poll(rows).toEqual(["€14", "260"]);
 });
+
+test("gives the figures of one set one size, a sum's, until the last sum leaves it", async ({ page }) => {
+  const set = (name: string, figures: string[]) =>
+    `<div class="cards" id="${name}-cards">${figures.map((figure) => `<a class="card" href="#put"><b>${figure}</b><h4>A name</h4></a>`).join("")}</div>` +
+    `<div class="list" id="${name}-list">${figures.map((figure) => `<a class="entry" href="#put"><b>${figure}</b><strong>A name</strong></a>`).join("")}</div>`;
+  await put(page, "main", `<div id="put">${set("mixed", ["€0", "€860", "€14,260"])}${set("short", ["01", "02"])}</div>`);
+  const sizes = (holder: string) => page.locator(`${holder} b`).evaluateAll((figures) => [...new Set(figures.map((one) => getComputedStyle(one).fontSize))]);
+  const [card] = await sizes("#short-cards"), [entry] = await sizes("#short-list");
+  await expect.poll(() => sizes("#mixed-cards")).toHaveLength(1);
+  await expect.poll(() => sizes("#mixed-list")).toHaveLength(1);
+  const [sum] = await sizes("#mixed-cards");
+  expect(sum).not.toBe(card);
+  expect((await sizes("#mixed-list"))[0]).not.toBe(entry);
+  // The short figures of the set take the sum's hover too: narrower, not wider.
+  await page.locator("#mixed-cards .card").first().hover();
+  await expect.poll(() => style(page, "#mixed-cards b", "font-stretch")).toBe("75%");
+  await page.mouse.move(0, 0);
+
+  // A filter takes the sums away (in a card €860 is one too): the others go back, and slide.
+  await page.evaluate(() => document.querySelectorAll("#mixed-cards .card:nth-child(n+2), #mixed-list .entry:nth-child(3)").forEach((one) => one.remove()));
+  await page.waitForFunction(() => document.getAnimations().some((one) => one.id === "move"));
+  await expect.poll(() => sizes("#mixed-cards")).toEqual([card]);
+  await expect.poll(() => sizes("#mixed-list")).toEqual([entry]);
+
+  // A figure that changes in place, and a sum that is hidden.
+  await page.locator("#mixed-cards b").first().evaluate((one) => (one.textContent = "€14,260"));
+  await expect.poll(() => sizes("#mixed-cards")).toEqual([sum]);
+  await page.locator("#mixed-cards .card").first().evaluate((one) => ((one as HTMLElement).hidden = true));
+  await expect.poll(() => sizes("#mixed-cards")).toEqual([card]);
+});

@@ -37,6 +37,7 @@ export function move(change) {
 	const was = look();
 	for (const one of document.getAnimations()) if (one.id === "move") one.cancel();
 	change();
+	move.settle?.(); // a look sizes first
 	// Sizes first, so what follows is measured where the box ends.
 	for (const [one, { box }] of look()) {
 		const high = was.get(one)?.box.height, face = css(one);
