@@ -120,14 +120,21 @@ export function outline(html: string, files?: string) {
   const parts: Partial<Record<Part, string>> = {};
   const reads = reader(files);
 
-  /** Two siblings with the same shape are one pattern said twice; their data may differ. A lifted part is one shape, whatever its state. */
-  function shape(node: Element | string): string {
+  /**
+   * Two siblings with the same shape are one pattern said twice; their data may differ. A lifted
+   * part is one shape, whatever its state, and so is a view, one of several of which shows: which
+   * one is put away, and what is pressed in each, the theme's script sees to.
+   */
+  function shape(node: Element | string, inView = false): string {
     if (typeof node === "string") return "";
     if (isDrawing(node)) return written(node);
     const part = partOf(node);
     if (part) return `<${part}>`;
-    const hooks = node.attributes.map(([name, value]) => (name === "class" || (name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
-    return `${node.tag}|${hooks.join("|")}(${inside(node).map(shape).join(",")})`;
+    const view = inView || attribute(node, "data-view") !== undefined;
+    const hooks = node.attributes
+      .filter(([name]) => !(view && (name === "data-off" || name === "inert")))
+      .map(([name, value]) => (name === "class" || (!view && name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
+    return `${node.tag}|${hooks.join("|")}(${inside(node).map((child) => shape(child, view)).join(",")})`;
   }
 
   function print(node: Element | string, depth: number): string[] {

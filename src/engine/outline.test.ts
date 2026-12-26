@@ -38,6 +38,15 @@ describe("the outline of a rendered page", () => {
     );
   });
 
+  it("writes one view of several that are built alike, though each has its own state and field", () => {
+    const view = (field: string, off: string, pressed: [boolean, boolean]) =>
+      `<section class="sheet" data-view="${field}" data-field="${field}"${off}><button type="button" data-to="0" aria-pressed="${pressed[0]}">a</button><button type="button" data-to="1" aria-pressed="${pressed[1]}">b</button></section>`;
+    const html = `<div>${view("ground", "", [true, false])}${view("ink", ' data-off="" inert=""', [false, true])}</div>`;
+    expect(outline(html, '.sheet[data-field="ink"] { } [data-view] { } [data-to] { } [data-off] { }').page).toBe(
+      ["div", " section.sheet[data-view][data-field=ground]", "  button[data-to][aria-pressed=true] \"1w\"", "  button[data-to][aria-pressed=false] \"1w\"", " (+1 more section.sheet, data-field: ink)"].join("\n"),
+    );
+  });
+
   it("counts rows alike when they differ only inside a lifted part", () => {
     const row = (status: string) => `<tr class="row"><td><span class="status status-${status}" data-part="message">x</span></td></tr>`;
     const { page: frame } = outline(`<tbody>${row("new")}${row("packed")}</tbody>`);
