@@ -45,7 +45,18 @@ test("sets the two labels of a seat key on one another, at its left edge", async
 test("opens the choices of a select beneath its line, as its room says", async ({ page }) => {
   const select = page.locator("#guide-select .room-stage select");
   // Half way down the window there is room on both sides, and a browser left to itself takes the larger.
-  await select.evaluate((one) => one.scrollIntoView({ block: "center" }));
+  // The guide above takes its own heights as it comes into sight, which moves the page: so again,
+  // until the line stays where it was put.
+  await expect
+    .poll(() =>
+      select.evaluate(async (one) => {
+        one.scrollIntoView({ block: "center" });
+        await new Promise((done) => setTimeout(done, 300));
+        const box = one.getBoundingClientRect();
+        return Math.abs(box.top + box.height / 2 - innerHeight / 2);
+      }),
+    )
+    .toBeLessThan(4);
   await select.click();
 
   await expect.poll(() => select.evaluate((one: HTMLSelectElement) => Math.round(one.options[0].getBoundingClientRect().top - one.getBoundingClientRect().bottom))).toBeGreaterThanOrEqual(0);
