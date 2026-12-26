@@ -59,6 +59,23 @@ for (const { slug, name } of [fixture, ...themes]) {
       expect(both.ends).toBe(1);
     });
 
+    test("fades nothing away as the page opens", async ({ page }) => {
+      // Watched from the first frame: how much of the contents shows, while the page is read.
+      await page.addInitScript(() => {
+        const seen: number[] = ((window as unknown as { shown: number[] }).shown = []);
+        const look = () => {
+          const nav = document.querySelector(".guide-contents");
+          if (nav) seen.push(Number(getComputedStyle(nav).opacity));
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.reload();
+      await expect(contents(page)).toHaveCSS("opacity", "0");
+      expect(await page.evaluate(() => (window as unknown as { shown: number[] }).shown.filter((one) => one > 0 && one < 1))).toEqual([]);
+    });
+
     test("shows its contents once the guide is reached, and not over what stands above it", async ({ page }) => {
       await expect(contents(page)).toHaveCSS("opacity", "0");
       await reach(page);

@@ -429,7 +429,9 @@ for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
       await page.waitForTimeout(300);
       expect(await filled()).toBe(fill);
     }
-    // The keyboard goes on from the guide, not from the top of the theme.
+    // The keyboard goes on from the guide, not from the top of the theme. Once the way is over:
+    // a scroll by a script in the middle of one is not a visitor's, and does not end it.
+    await expect(inside(page).locator("html")).not.toHaveAttribute("data-going");
     await inside(page).locator("html").evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(components(page)).not.toHaveAttribute("aria-current");
   });

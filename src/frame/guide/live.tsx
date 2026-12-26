@@ -122,8 +122,17 @@ function live(guide: HTMLElement) {
   const sized = new ResizeObserver(() => arrange(false));
   sized.observe(nav);
   // The contents are shown where they stay: with the guide at the top of the window, or above it.
-  // Seen as the guide crosses a band a few pixels deep there.
-  const reached = new IntersectionObserver(([guide]) => nav.toggleAttribute("data-away", !guide.isIntersecting), { rootMargin: "0px 0px -99.5% 0px" });
+  // Seen as the guide crosses a band a few pixels deep there. What it finds as the page opens is
+  // there at once: a fade from shown would be seen, faint, over a theme still at its top.
+  let told = false;
+  const reached = new IntersectionObserver(
+    ([guide]) => {
+      nav.style.transition = told ? "" : "none";
+      told = true;
+      nav.toggleAttribute("data-away", !guide.isIntersecting);
+    },
+    { rootMargin: "0px 0px -99.5% 0px" },
+  );
   reached.observe(guide);
 
   // --- The way there. A press on a link into the guide moves the page by the frame's own hand;

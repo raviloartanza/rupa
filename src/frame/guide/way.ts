@@ -69,13 +69,18 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   // The contents stay where they are while the page goes by under them, where they are in sight.
   if (nav && nav.getBoundingClientRect().bottom > 0 && nav.getBoundingClientRect().top < innerHeight) nav.style.viewTransitionName = "guide-contents";
   root.dataset.going = "";
+  let skipped = false;
   const way = document.startViewTransition(land);
   // What a browser draws late moves the page: taken up while the new picture is still unseen. A
   // way skipped before it began has nothing to take up.
-  way.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === latest && "going" in root.dataset && land())), () => {});
+  way.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === latest && !skipped && "going" in root.dataset && land())), () => {});
   void way.finished.finally(done);
-  /** Ends the way where it goes: what is under it is in its place already. */
-  const skip = () => way.skipTransition();
+  /** Ends the way where it goes: what is under it is in its place already, and the visitor's
+      own movement is not taken back. */
+  const skip = () => {
+    skipped = true;
+    way.skipTransition();
+  };
   // While it runs, a press lands on the page as a whole. A finger's tap finds its control
   // once the way has ended; a mouse's click does not, and is handed on to it.
   addEventListener(
