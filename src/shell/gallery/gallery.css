@@ -321,7 +321,9 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
   gap: 8px;
   font: 550 1rem/1.3 var(--face-instrument);
 }
+/* "Yours" is neither a figure nor a kind: it is read at the size of a sentence. */
 .mark {
+  font-size: 0.875rem;
   padding: 0 8px;
   border: 1px solid var(--color-edge);
   border-radius: 999px;
@@ -825,11 +827,11 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   }
   .nav-row {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
     gap: 8px;
   }
-  .nav-row > .type-label {
+  .nav-head {
     color: var(--color-ink-soft);
   }
   /* A row of labels runs on to the side; the room around it is for their focus rings. */

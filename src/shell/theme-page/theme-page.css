@@ -397,7 +397,7 @@
   border-radius: 999px;
   background: var(--color-ink);
   color: var(--color-ground);
-  font: 500 0.8125rem/1.4 var(--face-instrument);
+  font: 500 0.875rem/1.4 var(--face-instrument);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -696,7 +696,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 400 0.75rem/1.4 var(--face-geist-mono);
+  font: 400 0.875rem/1.4 var(--face-geist-mono);
 }
 .own-hex > input,
 .by-hand textarea {
@@ -711,6 +711,8 @@
 .own-hex > input {
   height: 44px;
   padding: 0 14px;
+  /* Under 16 px a phone enlarges the page when the field is touched. */
+  font-size: 1rem;
 }
 .own-hex > input[aria-invalid="true"] {
   border-color: var(--color-danger);

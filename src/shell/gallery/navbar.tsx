@@ -187,7 +187,7 @@ export function Navbar({
               {(Object.keys(GROUPS) as Group[]).map((group) =>
                 sheet ? (
                   <div key={group} className="nav-row" role="group" aria-label={GROUP_NAMES[group]} data-item>
-                    <span className="type-label" aria-hidden="true">
+                    <span className="nav-head type-interface" aria-hidden="true">
                       {GROUP_NAMES[group]}
                     </span>
                     <div className="chips">{chips(group)}</div>

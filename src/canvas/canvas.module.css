@@ -95,7 +95,9 @@
   line-height: 1.35;
 }
 
+/* "Yours" is neither a figure nor a kind: it is read at the size of a sentence. */
 .mark {
+  font-size: 0.875rem;
   padding: 0 6px;
   border: 1px solid var(--canvas-ink-soft);
   border-radius: 999px;
