@@ -20,6 +20,7 @@ import { SEEN_KEY } from "./coming";
 import { createBreath, type Breath } from "./breath";
 import { byKeys } from "./by-keys";
 import type { Entry } from "./entries";
+import { Footer } from "./footer";
 import { countsOf, firstOf, isOn, LABELS, matching, NOTHING, readQuery, toggle, writeQuery, type Group, type Query } from "./find";
 import { Grid } from "./grid";
 import { HowItWorks } from "./how-it-works";
@@ -511,6 +512,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
           onRest={setRested}
         />
       </main>
+      <Footer away={flying} />
       <HowItWorks sheet={how} />
       <p className="sr-only" role="status">
         {said}

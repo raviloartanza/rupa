@@ -520,6 +520,58 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     opacity var(--transition-duration-small) var(--ease-settle),
     visibility 0s var(--transition-duration-small);
 }
+/* --- The footer ----------------------------------------------------------------------- */
+/* The band along the lower edge: a ground of its own, so that no caption of a panel is read
+   through its words, soft where what lies behind goes under it. */
+.foot {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 28px);
+  height: calc(48px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-ground);
+  color: var(--color-ink-soft);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition: opacity var(--transition-duration-small) var(--ease-settle);
+}
+.foot::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 24px;
+  background: linear-gradient(transparent, var(--color-ground));
+  pointer-events: none;
+}
+.foot > * {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+.foot a {
+  border-radius: 8px;
+  padding: 0 4px;
+}
+.foot a:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.foot-version {
+  font-family: var(--face-geist-mono);
+  font-variant-numeric: tabular-nums;
+}
+.gallery[data-flying] .foot {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The capsule's ground: one box, sized by script (use-body.ts), which lies under all the
    bar holds. */
 .nav-capsule {
