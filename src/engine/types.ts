@@ -76,6 +76,9 @@ export type Theme = {
   /** The tokens no look changes: sizes, spaces, corners, shadows, durations, and the theme's own. */
   tokens: Tokens;
   loop: Loop;
+  /** For a look without a scene: what its measuring run does on its page, the element the
+      pointer moves over, and what is pressed, in turn. */
+  run?: { point: string; press: string[] };
 };
 
 export type Look = { palette: string | { own: Oklch }; pair: string };

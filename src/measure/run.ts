@@ -2,6 +2,7 @@
 // starts the scene as the real page does and watches the judge of the frame rate; then it
 // draws the scene at rest, one row after another, each with one thing changed from outside.
 // Nothing is sent anywhere. Only that page loads this.
+import type { Theme } from "../engine/types";
 import { drawnInSoftware, thisDevice } from "../frame/capability.js";
 import { readTokens, startScene } from "../frame/start-scene.js";
 import type { Scene, SceneModule } from "../themes/modules";
@@ -12,16 +13,12 @@ import { createPanel } from "./panel";
 import { plan, type Config, type Found } from "./plan";
 import { deviceOf, holdShadows, reach, shadowsOf, type Device } from "./probe";
 import { asText, journeyLines, visitLines, type Report, type Row, type Step, type Visit } from "./report";
+import { measurePage } from "./page-run";
+import { sample, type Sampling } from "./sample";
 import { sceneView } from "./scene-view";
 
 /** How long each part lasts, in milliseconds and frames. */
-export type Pace = {
-  /** Left out after a change, while the drawing settles: at least this long and this many frames. */
-  settle: number;
-  settleFrames: number;
-  /** Counted: at least this long and this many frames. */
-  length: number;
-  lengthFrames: number;
+export type Pace = Sampling & {
   /** How long the first start is watched. */
   watch: number;
   /** Frames a lamp that turned is given to come home, and a camera to come to a station. */
@@ -44,23 +41,6 @@ const AT_LIMIT = 1.15;
 const LOST = "The graphics device was lost";
 
 type Probe = ReturnType<typeof reach>;
-
-/** Calls `draw` once a frame and returns the time each counted frame took. */
-async function sample(pace: Omit<Pace, "watch" | "home" | "journey">, halt: AbortSignal, draw: (counted: boolean) => void) {
-  const gaps: number[] = [];
-  let began: number | undefined;
-  let counting: number | undefined;
-  let last = 0;
-  for (let frames = 0; ; frames++) {
-    const now = await unlessHalted(nextFrame(), halt);
-    began ??= now;
-    if (counting !== undefined) gaps.push(now - last);
-    last = now;
-    if (counting === undefined && frames >= pace.settleFrames && now - began >= pace.settle) counting = now;
-    if (counting !== undefined && gaps.length >= pace.lengthFrames && now - counting >= pace.length) return gaps;
-    draw(counting !== undefined);
-  }
-}
 
 /** Why the real page would show the still here. */
 function refusal() {
@@ -367,8 +347,10 @@ function explain(idle: number, timed: boolean, standIns: Config[]) {
   ];
 }
 
-export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal }: { slug: string; files: string; signal: AbortSignal }) {
+/** `run` and `rest` are for a theme without a scene, whose page is measured instead. */
+export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal, run, rest }: { slug: string; files: string; signal: AbortSignal; run?: Theme["run"]; rest?: (still: boolean) => void }) {
   if (signal.aborted) return;
+  if (!load && run) return measurePage(run, { slug, signal, rest: rest ?? (() => {}) });
   // A scene that follows a story is measured at each of its screens.
   const moves = !!container && screensOf(container).length > 1;
   const panel = createPanel("Measuring this scene", `Keep this tab in front and leave the window as it is: about a minute and a half.${moves ? " The page scrolls by itself while it runs: that is meant." : ""}`);

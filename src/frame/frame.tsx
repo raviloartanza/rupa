@@ -148,7 +148,9 @@ function live(theme: Theme) {
   const container = document.querySelector<HTMLElement>("[data-scene]");
   if (measuring(window.location.hostname, window.location.search)) {
     // On a staging address the measuring page starts the scene itself; nothing else loads it.
-    void import("../measure/run").then(({ measure }) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal }));
+    // A look without a scene is measured as its page stands, once its script has started.
+    const rest = (still: boolean) => (still ? motion?.stop() : motion?.start());
+    void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: theme.run, rest }));
   } else if (container && loadScene) {
     view = startScene(container, loadScene, { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
     view.rest(held);
