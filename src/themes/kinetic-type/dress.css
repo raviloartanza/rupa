@@ -18,7 +18,7 @@
 /* Between the rooms, a thick rule; a group opens with its name as wide as the column. */
 .found, .room { border-top: calc(var(--kinetic-type-rule) * 2) solid; }
 .found > h3, .room-head h3 { font-size: var(--text-title); font-stretch: 62.5%; text-transform: uppercase; }
-.guide-group-name { min-width: 0; padding-top: var(--space-2xl); padding-bottom: var(--space-md); overflow: clip; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-display); font-stretch: 75%; line-height: 0.85; text-transform: uppercase; white-space: nowrap; }
+.guide-group-name { min-width: 0; padding-top: var(--space-2xl); padding-bottom: var(--space-md); overflow: clip; font-family: var(--font-display); font-weight: var(--weight-display); font-size: min(var(--text-display), 13.5vw); font-stretch: 75%; line-height: 0.85; text-transform: uppercase; white-space: nowrap; }
 .foundations > :first-child { border-top: 0; }
 
 /* A word in capitals and its rules need wider columns than a small control does. */
@@ -93,3 +93,7 @@
 /* A room out of sight runs no animation to its end, and the recorder waits for every one: the
    guide's shut controls stand as they are. */
 .room :is(:disabled, [aria-disabled="true"], .check:has(:disabled), .switch input:disabled + span):not([aria-busy="true"]) { animation: none; }
+
+/* Its faces are wide: a sample stays whole beside its figures, and alone on a narrow screen. */
+.guide .level-sample { font-size: min(var(--size), 11cqi); }
+@media (max-width: 1023px) { .guide .level-sample { font-size: min(var(--size), 14cqi); } }

@@ -20,7 +20,7 @@ const clock=() => performance.now(); // the building's clock: nothing drawn read
 let lapped=0,waited=0; const lap=(name) => {const end=clock(); if (name) performance.measure?.(`scene ${name}`,{start:lapped,end}); else waited=0; lapped=end;};
 const rested=(since) => (since === undefined ? performance.measure?.("scene waiting between slices",{start:clock() - waited}) : (waited+=clock() - since));
 // [/measure]
-// Built in 8 ms slices (one a frame would waste most of each).
+// Built in 8 ms slices, several a frame.
 let sliced=0; const breathe=async () => {const now=clock(); if (now - sliced < 8) return;
 	await (globalThis.scheduler?.yield?.() ?? new Promise((next) => {const {port1,port2}=new MessageChannel(); port1.onmessage=() => next(port1.close()); port2.postMessage(0);})); sliced=clock(); rested(now);};
 const random=(from=0,to=1) => from + (((seed=(seed*16807) % 2147483647) - 1)/2147483646)*(to - from);
@@ -66,7 +66,7 @@ function landscape({places,seas,hills,routes,rail}) {
 		if (!detail) return {height,sea}; const path=dry > 0.9 && line > 3 ? clamp(0.5 + (1.25 - along(d))*0.35,0,1) : 0;
 		return {height,sea,path,meadow:clamp(0.5 + (fbm(d,5.5,29) - 0.6)*4,0,1)*dry};};}
 let terrain; const ground=(d) => R + terrain(d).height;
-// --- Moulded shapes, made once; fewer corners when small.
+// --- Moulded shapes; fewer corners when small.
 let fine=1; const made=new Map(); const once=(key,make) => made.get(key) ?? made.set(key,make()).get(key);
 const seg=(n,least=4) => max(least,Math.round(n*fine)); const round=(r) => seg(r < 0.06 ? 5 : r < 0.12 ? 7 : r < 0.25 ? 9 : r < 0.5 ? 11 : 16,5); const lathe=(points,around) => new THREE.LatheGeometry(points.map(([x,y]) => new Vector2(x,y)),around);
 const drum=(r,h,top=r,sides) => {// soft rims: radius below, height, radius above

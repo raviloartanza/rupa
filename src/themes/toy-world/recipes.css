@@ -1,5 +1,6 @@
 :root {
 	--ink: var(--toy-world-outline);
+	--room-below: 0px; /* what floats over the lower edge */
 	--gold: var(--toy-world-gold);
 	--line: var(--border-width) solid var(--ink);
 	--press: var(--duration-press) var(--ease-out);
@@ -28,7 +29,7 @@ p, ul { margin: 0; padding: 0; list-style: none; }
 svg path, svg circle { vector-effect: non-scaling-stroke; }
 button, summary, label, input, select { cursor: pointer; }
 a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decoration: none; }
-/* every moulded piece: ink line, paper face */
+/* moulded pieces */
 .brand, .card, .entry, .spot, .sign, .table, .track, .menu-list, .tip-tag, .checkbox, .radio, .clear, .input, .select, .tabs [role="tabpanel"], .accordion details {
 	border: var(--line); background: var(--color-surface); color: var(--color-ink);
 }
@@ -119,7 +120,7 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 }
 .menu::details-content { opacity: 0; scale: 0.9 0.7; translate: 0 calc(var(--space-md) * -1); transform-origin: top left; transition: opacity var(--quick), scale var(--spring), translate var(--spring), content-visibility var(--duration-quick) allow-discrete; }
 .menu[open]::details-content { opacity: 1; scale: none; translate: none; }
-/* an open menu stays over what follows */
+/* open menus stay on top */
 :where(.entry, .card:not(.place)):has(.menu[open]) { position: relative; z-index: 4; }
 .menu-item {
 	display: flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-md); text-align: left;
@@ -377,16 +378,16 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .step { position: relative; min-height: 100svh; pointer-events: none; }
 .step > * { pointer-events: auto; }
 .story > .step:first-of-type { margin-top: -100svh; }
-.step-first { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: calc(var(--control-height) * 2) var(--layout-side) var(--space-xl); }
+.step-first { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: calc(var(--control-height) * 2) var(--layout-side) max(var(--space-xl), var(--room-below)); }
 .say {
-	display: flex; flex-direction: column; gap: var(--space-lg); max-width: 23rem;
+	display: flex; flex-direction: column; gap: var(--space-md); max-width: 23rem;
 	transition: opacity var(--quick) var(--duration-quick), translate var(--spring) var(--duration-quick);
 	& .lead { max-width: 20rem; font-size: var(--text-lead); }
 }
 .actions, .turns { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 .turns { gap: var(--space-sm); }
 
-.signs { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); max-width: 25rem; }
+.signs { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); max-width: 32rem; }
 .sign {
 	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-md);
 	border-radius: var(--radius-control); font: var(--small); line-height: 1; box-shadow: var(--raised);
@@ -397,7 +398,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	&:hover { scale: 1.07; }
 	&:active { transform: translateY(3px); box-shadow: var(--shadow-pressed), var(--moulded); } /* translate is its place */
 	&:disabled { background: var(--color-sunken); color: var(--color-ink-soft); box-shadow: var(--shadow-pressed); cursor: default; scale: 1; & .pennant { fill: var(--color-line); } }
-	/* no room: it fades; in focus, the planet turns to its place */
+	/* no room: it fades; focused, the planet turns to it */
 	&[data-shy]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 	.story:has(.stage:not([data-stilled])) &:not([data-laid]) { position: absolute; &:not(:focus-visible) { scale: 0; } }
 	/* set by the scene */
@@ -414,7 +415,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 }
 [data-away] .sign[data-laid], .step:has(.place:not([hidden])) .sign { opacity: 0; visibility: hidden; transition: opacity var(--quick), visibility var(--quick); }
 
-/* [wiring] A further step of a story is a .step like the first, its h2 at 0.8 of --text-display, its .say fading down while it has data-away. */
+/* [wiring] A further step is a .step like the first, its h2 at 0.8 of --text-display, its .say fading down while data-away. */
 .step:not(.step-first) {
 	display: flex; align-items: center; padding: var(--space-xl) var(--layout-side);
 	& h2 { font-size: calc(var(--text-display) * 0.8); }
@@ -438,15 +439,15 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .foot { padding: var(--space-xl) var(--layout-side); color: var(--color-ink-soft); font-size: var(--text-small); }
 
 @media (max-aspect-ratio: 9/10) {
-	.step-first { justify-content: flex-start; padding-block: calc(var(--control-height) * 2) calc(var(--control-height) + var(--space-xl)); }
+	.step-first { justify-content: flex-start; padding-block: calc(var(--control-height) * 2) calc(var(--control-height) + max(var(--space-xl), var(--room-below))); }
 	.say { gap: var(--space-md); }
 	/* turning keys in the two lower corners */
-	.turns { position: absolute; inset: auto var(--space-md) var(--space-md); justify-content: space-between; pointer-events: none; & > * { pointer-events: auto; } }
+	.turns { position: absolute; inset: auto var(--space-md) max(var(--space-md), var(--room-below)); justify-content: space-between; pointer-events: none; & > * { pointer-events: auto; } }
 	.step-first:has(.place:not([hidden])) .say { translate: none; } /* or the keys would move with the words */
 	/* [wiring] */
 	.step:not(.step-first) { align-items: flex-start; padding-top: calc(var(--control-height) * 2); }
 	/* [/wiring] */
-	.place { top: auto; bottom: var(--space-md); left: var(--space-md); width: calc(100vw - var(--space-md) * 2); max-height: 52svh; translate: none; }
+	.place { top: auto; bottom: max(var(--space-md), var(--room-below)); left: var(--space-md); width: calc(100vw - var(--space-md) * 2); max-height: 52svh; translate: none; }
 	.place[hidden] { translate: 0 var(--space-xl); }
 }
 @media (max-width: 480px) {

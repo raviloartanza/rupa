@@ -37,7 +37,7 @@ export function move(change) {
 	const was = look();
 	for (const one of document.getAnimations()) if (one.id === "move") one.cancel();
 	change();
-	// Sizes first: what follows a growing box is measured where the box still ends.
+	// Sizes first, so what follows is measured where the box ends.
 	for (const [one, { box }] of look()) {
 		const high = was.get(one)?.box.height, face = css(one);
 		if (high === undefined || Math.abs(high - box.height) < 1 || /^table/.test(face.display)) continue;
@@ -49,7 +49,7 @@ export function move(change) {
 		let up = one.parentElement;
 		while (up && !carried.has(up)) up = up.parentElement;
 		const [byX, byY, grown] = carried.get(up) ?? [0, 0], old = was.get(one);
-		// Far from or to out of sight, it does not cross the window: it fades and grows.
+		// Far from or to out of sight, it fades and grows instead.
 		const far = old && !(seen(old.box) && seen(box)) && Math.abs(old.box.y - box.y) > innerHeight / 2;
 		if (grown || !old || far) {
 			if (!grown && far && seen(old.box)) leave(one, old);

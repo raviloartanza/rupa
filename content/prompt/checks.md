@@ -5,8 +5,9 @@
 - [ ] Do corners, spacing, shadows, and durations too, apart from the stylesheet's own measures?
 - [ ] Are the typefaces loaded at the weights given, used where Typography says, stand-ins declared?
 - [ ] Is each view's first screen composed as Layout says?
-- [ ] Does each view rearrange as Layout says at 820 and 390 pixels, with no sideways scroll?
-- [ ] At 320 pixels, and at 200% zoom, is every text readable and control reachable, with no sideways scroll?
+- [ ] Does each view rearrange as Layout says at 820 and 390 pixels?
+- [ ] From 320 to 2560 pixels, lying down, and at 200% zoom: nothing cut, covered for good, or scrolled sideways{scene|, each scene's object whole}?
+- [ ] Is text at least 14 pixels (a figure or label 12), lines at most 75 characters?
 - [ ] Does text reach 4.5:1 (3:1 from 24 pixels, or 19 bold), and what shows a control's edge or state 3:1? Separators, ornament, and disabled controls aside.
 - [ ] Does every control work with the keyboard alone, in visual order, focus visible?
 - [ ] On touch, is every control at least 44 by 44 pixels? Links in sentences aside; a checkbox or switch counts with its label.

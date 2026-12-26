@@ -750,7 +750,7 @@
 }
 
 /* --- A phone's controls, upright or on its side: palettes and pairs as sheets --- */
-@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+@media (max-width: 599px), (max-width: 679px) and (min-height: 501px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
   .palette-button {
     display: grid;
   }
@@ -780,8 +780,9 @@
   }
 }
 
-/* Upright: the controls above, the two actions below, each half as wide. */
-@media (max-width: 599px) {
+/* Upright: the controls above, the two actions below, each half as wide. So up to 679 px, below
+   which the tablet's two rows break into four. */
+@media (max-width: 599px), (max-width: 679px) and (min-height: 501px) {
   .theme-page {
     --dock-space: 140px;
     --gap: 12px;

@@ -1,4 +1,4 @@
-// Whether this device may start a scene: one drawn in software would freeze the page to start.
+// May a scene start? One drawn in software would freeze the page.
 
 export const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** @param {string} renderer */

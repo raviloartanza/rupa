@@ -32,7 +32,7 @@ import "./theme-page.css";
     begins with "=", so no kept text can stand for it. */
 const SERVER = "";
 /** Where the controls are a phone's: upright in two rows, on its side in one. */
-const UPRIGHT = "(max-width: 599px)";
+const UPRIGHT = "(max-width: 599px), (max-width: 679px) and (min-height: 501px)";
 const LYING = "(orientation: landscape) and (max-height: 500px) and (min-width: 600px)";
 /** A frame that has said nothing for this long is shown as it is: it is broken, or nearly. A
     theme that is slow to draw is waited for, its ground standing over it (DESIGN.md, Into

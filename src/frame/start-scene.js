@@ -1,4 +1,4 @@
-// Starts a scene and looks after it. It serves any scene.
+// Starts and looks after any scene.
 import { createJudge } from "../frame-rate.js";
 import { thisDevice } from "./capability.js";
 
@@ -69,7 +69,7 @@ export function startScene(container, load, { files, onRate } = {}) {
     }
   };
 
-  // The still shows only where no scene will come: none is shown first and then taken away.
+  // A still shows only where no scene will come, never first.
   const still = () => container.toggleAttribute("data-stilled", true);
   const raise = async () => {
     if (!thisDevice()) return void still();

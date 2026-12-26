@@ -26,6 +26,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-contents[data-away]:not(:focus-within) { opacity: 0; pointer-events: none; }
 .guide-contents ul, .guide-contents p { margin: 0; padding: 0; list-style: none; }
 .guide-contents a { display: flex; align-items: center; min-height: 32px; white-space: nowrap; }
+@media (pointer: coarse) { .guide-contents a { min-height: 44px; } }
 
 /* The place is marked in one form in every theme, in the theme's own colours (PRD, The theme):
    its words full and strong, the others dim, and one short thin line beside it, which travels to

@@ -1,5 +1,9 @@
 /* One plain, complete look. Every value a look can change is a custom property. */
 
+:root {
+  /* What floats over the lower edge. */
+  --room-below: 0px;
+}
 *,
 *::before,
 *::after {
@@ -163,7 +167,7 @@ p {
   display: grid;
   align-content: center;
   min-height: var(--fixture-hero-height);
-  padding: var(--space-xl) var(--layout-side);
+  padding: var(--space-xl) var(--layout-side) max(var(--space-xl), var(--room-below));
   overflow: hidden;
 }
 .hero-words {
@@ -173,6 +177,14 @@ p {
   gap: var(--space-lg);
   justify-items: start;
   max-width: 34rem;
+}
+@media (min-width: 768px) and (max-height: 800px) {
+  .hero-words {
+    gap: var(--space-md);
+  }
+  .hero h1 {
+    font-size: min(var(--text-display), 9svh);
+  }
 }
 .eyebrow {
   color: var(--color-accent-text);

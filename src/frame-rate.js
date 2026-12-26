@@ -1,4 +1,4 @@
-// Judges the frame rate second by second, from the time whoever draws gives it.
+// Judges the frame rate by the second, on the drawer's time.
 
 const WANTED = 45;
 const WINDOW = 1000;

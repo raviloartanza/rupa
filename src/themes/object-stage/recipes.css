@@ -1,6 +1,7 @@
 /* --level (0 to 1) is the light: glows follow it, words never. */
 :root {
 	--level: 0.7;
+	--room-below: 0px; /* what floats over the lower edge */
 	--metal: var(--object-stage-metal);
 	--quick: var(--duration-quick) var(--ease-out);
 	--slow: var(--duration-move) var(--ease-out);
@@ -146,7 +147,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& > * { pointer-events: auto; transition: opacity var(--quick); }
 	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
-.step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
+.step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
 .name {
 	align-self: end; margin-bottom: calc(var(--text-display) * 0.14); white-space: nowrap; pointer-events: none;
 	text-shadow: 0 0 var(--space-xs) var(--color-ground), 0 0 var(--space-sm) var(--color-ground), 0 0 var(--space-lg) var(--color-ground);
@@ -155,6 +156,11 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .say, .head, .tabs { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }
+/* A low window draws the name and the panel together, and keeps the button in the first screen. */
+@media (min-aspect-ratio: 4/5) and (max-height: 800px) {
+	.name { margin-bottom: var(--space-lg); font-size: min(var(--text-display), 23svh); }
+	.say, .config { gap: var(--space-sm); }
+}
 .name, .say { position: relative; }
 /* A blur filter costs every frame. */
 .name::before, .say::before {
@@ -163,8 +169,10 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	background: currentColor; box-shadow: 0 0 var(--soft) var(--soft);
 }
 @media (min-aspect-ratio: 4/5) { .step + .step .say { --pool: ""; } }
+/* Upright, the object stands above what floats over the lower edge. */
+@media (max-aspect-ratio: 4/5) { .stage { bottom: calc(var(--room-below) * 1.5); } }
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) {
-	.stage { bottom: 16%; }
+	.stage { bottom: max(16%, var(--room-below) * 1.5); }
 	.story:not(:has(canvas)) .step-first :is(.name, .say) { --pool: ""; }
 	.step-first .name::before { --soft: calc(var(--space-md) * 2); inset: var(--space-md) calc(var(--soft) - var(--space-lg)) calc(var(--soft) - var(--space-xl)); }
 }
@@ -707,7 +715,7 @@ textarea.input {
 	}
 	.still img { object-position: top; }
 	.config { max-width: 100%; }
-	.step { align-content: end;padding-block: var(--space-xl) calc(var(--space-2xl) + var(--space-lg)); }
+	.step { align-content: end;padding-block: var(--space-xl) max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }
