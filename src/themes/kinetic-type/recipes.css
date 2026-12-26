@@ -241,6 +241,8 @@ b, strong { font-weight: var(--weight-strong); }
 .button, .segment, .place, [role="tab"] { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-lead); text-transform: uppercase; white-space: nowrap; transition: font-stretch var(--beat), font-weight var(--beat); }
 .button::after, .segment::after, .place::after, [role="tab"]::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-display); font-stretch: var(--kinetic-type-wide); }
 :is(.button, .segment, .place, [role="tab"], .link, .menu-item, .card, .entry, .clear, .tip-word):is(:focus-visible, [data-state~="focus"]), .table tr:is(:focus-visible, [data-state~="focus"]) { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
+/* The words of a row stand close: the ring stays near its own word, clear of the next. */
+.segment:is(:focus-visible, [data-state~="focus"]) { outline-offset: calc(var(--space-xs) / 2); }
 .button { padding: 0 var(--space-xs); font-weight: var(--weight-strong); font-stretch: 80%; text-decoration: underline; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-sm); }
 .button:is(:hover, [data-state~="hover"]) { font-stretch: 125%; }
 .button:is(:active, [data-state~="active"]) { font-stretch: var(--kinetic-type-wide); font-weight: var(--weight-display); transition-duration: var(--duration-press); }
@@ -262,7 +264,7 @@ b, strong { font-weight: var(--weight-strong); }
 
 /* Words in a row over a rule; the chosen one heavy and wide, with a bar that travels to it. */
 .segments, .places, [role="tablist"] { position: relative; isolation: isolate; border-bottom: var(--rule) currentColor; }
-.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: var(--space-sm); }
 .places, [role="tablist"] { display: flex; flex-wrap: wrap; column-gap: var(--space-lg); }
 .segment, .place, [role="tab"] { padding: 0 var(--space-sm) var(--space-sm) 0; color: inherit; font-weight: 500; font-stretch: 75%; text-decoration: none; }
 :is(.segment, .place, [role="tab"]):is(:hover, [data-state~="hover"]) { font-weight: var(--weight-strong); font-stretch: 100%; }
@@ -443,7 +445,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .dialog::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
 .dialog[open]::backdrop { opacity: 1; }
 @starting-style { .dialog[open] { clip-path: inset(0 0 100% 0); } .dialog[open]::backdrop { opacity: 0; } }
-.dialog h4 { font-size: var(--text-title); font-stretch: 75%; text-transform: uppercase; }
+.dialog h4 { margin-bottom: var(--space-md); font-size: var(--text-title); font-stretch: 75%; text-transform: uppercase; }
 .dialog p { margin-block: var(--space-md) var(--space-lg); font-size: var(--text-lead); }
 .dialog-still { position: static; width: 100%; padding: var(--space-md); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md) var(--space-lg); }

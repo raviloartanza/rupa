@@ -98,3 +98,43 @@ test("offers its clock to the recorder: nothing that began at the start is left 
   await page.goto("/frame/kinetic-type");
   await ready(page);
 });
+
+test("gives the words of the small examples their room", async ({ page }) => {
+  // The question of the small dialog stands clear of its keys.
+  const sample = page.locator("#guide-dialog .room-states dialog").first();
+  await sample.scrollIntoViewIfNeeded();
+  const clear = await sample.evaluate((one) => one.querySelector("button")!.getBoundingClientRect().top - one.querySelector("h4")!.getBoundingClientRect().bottom);
+  expect(clear).toBeGreaterThanOrEqual(12);
+
+  // A choice of the small open select stands in the middle of its line, not on the rule above.
+  const choice = page.locator("#guide-select .room-states .menu-item").first();
+  await choice.scrollIntoViewIfNeeded();
+  const off = await choice.evaluate((one) => {
+    const words = document.createRange();
+    words.selectNodeContents(one);
+    const text = words.getBoundingClientRect();
+    const line = one.getBoundingClientRect();
+    return Math.abs(text.top - line.top - (line.bottom - text.bottom));
+  });
+  expect(off).toBeLessThanOrEqual(3);
+});
+
+test("rings a focused key of a row clear of the word beside it", async ({ page }) => {
+  for (const row of ["[data-poster] .segments", "#guide-segmented .room-stage .segments"]) {
+    const keys = page.locator(row).locator(".segment");
+    await keys.first().scrollIntoViewIfNeeded();
+    await keys.first().focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(keys.first()).toBeFocused();
+    // From the ring's outer edge to where the next word begins.
+    const clear = await keys.first().evaluate((one) => {
+      const style = getComputedStyle(one);
+      const ring = one.getBoundingClientRect().right + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+      const words = document.createRange();
+      words.selectNodeContents(one.nextElementSibling!.firstChild!);
+      return words.getBoundingClientRect().left - ring;
+    });
+    expect(clear).toBeGreaterThan(1);
+  }
+});

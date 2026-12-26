@@ -266,8 +266,12 @@ export const specimens: Specimens = {
           </select>
           {state === "open" && (
             <div className="menu-list">
-              <span className="menu-item">Hall</span>
-              <span className="menu-item">Floor</span>
+              <button type="button" className="menu-item" tabIndex={-1}>
+                Hall
+              </button>
+              <button type="button" className="menu-item" tabIndex={-1}>
+                Floor
+              </button>
             </div>
           )}
         </div>
