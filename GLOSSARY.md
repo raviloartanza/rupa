@@ -7,9 +7,9 @@
 | Theme | One complete look and feel in the gallery, shown as an invented application of its own, such as Object Stage | Style, template, skin |
 | Shell | Rupa's own interface, everything around a theme | Site, chrome, app |
 | Mode | The shell's light: Light, Dark, or System | Theme mode |
-| Gallery | The page on which themes are explored, as canvas or as grid | Home, catalogue |
+| Gallery | The page on which themes are explored, as the canvas, or flat where the canvas cannot run | Home, catalogue |
 | Canvas | The endless arrangement of the gallery in three dimensions | Rail, wall, carousel |
-| Grid | The flat arrangement of the same panels | List view |
+| Flat page | The gallery without its canvas: the same panels in columns, where the canvas cannot run | Grid, list view |
 | Panel | One theme in the gallery: its preview, its name, and the kind of application it suits | Card, tile, thumbnail |
 | Preview | The looping video of a theme's hero at its default look, one per view | Clip, demo, tour |
 | Still | A picture of a theme, shown until its preview plays or its page is ready | Screenshot, poster |

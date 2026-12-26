@@ -64,6 +64,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Hedvig Letters Serif with Hanken Grotesk.
 - **Components.** Each looks like a part of the lamp, made in the same workshop: brass that warms and lights when it is pressed, a switch like the lamp's own, a slider like its dimmer with a knurled thumb, checkboxes like brass rivets and radios like small bulbs, fields milled into the dark, tabs and accordions that let light through a slit, a tooltip like an engraved tag, progress as a filament that heats. The light of the page falls on them, and they lose it when the lamp is dimmed. Drawn by the browser, never 3D, quiet at rest.
 - **Motion.** Slow and heavy, as a camera on rails; light always changes over time and never switches.
+- **Opening.** Dark ground and the words; then the lamp is lit: the filament glows first, and its light reaches shade, stone, and wall one after another.
 - **On a weak device** the shadows go first, at half their detail, then pixels, down to one a CSS pixel, and the clean edges of a large screen last. The background has no step of its own: its softness costs nothing, its glow is drawn at a quarter already, and a workshop that loses objects would be a visible jump.
 - **Realism.** Tone mapping: Khronos PBR Neutral, because the visitor's own colour has to stay recognisable on the lamp. The techniques of `TOOLKIT.md` (Realistic shaders) it uses:
 
@@ -90,6 +91,7 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Bagel Fat One with Figtree.
 - **Components.** Toys of the same moulded material: thick, outlined in ink, with a side that is seen and pressed flat. They squash, hop, and settle, and small figures take part (a switch is a flap with a sun and a moon, progress is the train on its track).
 - **Motion.** Springs with weight: things squash, hop, and settle, soft and unhurried as a toy in the hand; the planet has inertia.
+- **Opening.** The sky and the words; then the planet rolls up from below, slows as if by its own weight, and the signs hop up over their places one after another.
 - **Day and night** belong to the planet: its far side is dark, with lit windows. In a light look the sky behind the words stays light at every hour, at night a dusk from lavender to peach, so that ink words read. The night world (the palette Lantern) keeps a dark sky with light words, and its day is a low, warm dawn.
 - **On a weak device** pixels go first, down to one a CSS pixel. No shadow is thrown on any device: the soft shade under things is painted into the ground once, at the start, and costs nothing after it. The places, the figures, and the ink outlines go last: a world that loses things would be a visible jump.
 - **Without lessons.** In a project that teaches nothing, the places are its own main things (a bank's accounts, a clinic's rooms), and a flag is whatever is finished there; the prose says how to choose them.
@@ -103,13 +105,14 @@ Kinds: work tools, shops, finance, learning, media, events, portfolios, stays (p
 - **Type.** Roboto Flex alone, wide and heavy for headings, plain for text; the other pairs bring other variable faces, each with an axis of its own to move.
 - **Components.** Made of type and lines alone: a button is a word that widens under the pointer, a switch is ON and OFF changing their weights, progress is a number that fills its column. No surface, no shadow, no icon where a word or a figure does it.
 - **Motion.** On a beat: 120 beats a minute, and every movement begins and ends on one. What is large takes two beats (a second) and eases at both ends; only a small mark moves inside one. A press is answered at once, and what it sets off lands on the beat. Exact, without a bounce, which belongs to Toy World, and never hurried.
+- **Opening.** The paper and the talks; then the word is set column by column, each letter rising from its line as a hairline and taking its weight on the beat.
 - **Nearest theme:** Precision Dark, which also has no scene and lives from type and lines. It is dark, small, and dense, its panes lie in depth, and its type keeps still; here one word is as large as the window, flat, in daylight colours, and always moving.
 - **On a weak device** the running lines rest first, then the wave moves fewer letters at a time; the answer to the pointer and the setting of a new day go last. A letter whose axes change is laid out anew, so each is set anew on every other frame and only moved in between, in a box of its own that lays out nothing else.
 - **Without a festival.** The word is whatever the project is about at that moment: a name, a day, a state, or a figure (a warehouse's count is a word too), three to nine characters; the days are the project's main views. The prose says how to choose it, and what an ordinary screen of work does with a word that size.
 
 ## The other 12
 
-Each gets the same description here before it is built, once the pilots have set the standard. Liquid Glass is the first of them, and its direction is agreed already. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.
+Each gets the same description here, its opening movement among it, before it is built, once the pilots have set the standard. Liquid Glass is the first of them, and its direction is agreed already. Motorsport, Quiet Luxury, and Hardware (scenes of objects) and Liquid Glass (one surface in a WebGL 2 shader) are meant to look real, so theirs carry Realism too; the others are drawn, flat, or abstract.
 
 ### Liquid Glass
 

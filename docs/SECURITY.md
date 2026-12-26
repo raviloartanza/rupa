@@ -8,7 +8,7 @@ Rupa holds no data about anyone. What is worth protecting is **the prompt**: peo
 
 | Threat | Who and how | Answer |
 | --- | --- | --- |
-| Foreign text in a prompt | Someone shares a link whose look carries instructions for the agent | A palette or a pair is an id from the theme's own list, or a colour made of numbers. No text from an address, a message, or storage ever reaches a prompt (Input Validation) |
+| Foreign text in a prompt | Someone passes on an address of a frame whose look carries instructions for the agent | A palette or a pair is an id from the theme's own list, or a colour made of numbers. No text from an address, a message, or storage ever reaches a prompt (Input Validation) |
 | Script in the page | The same link, aimed at the page | The same rule; text is rendered as text; Content Security Policy |
 | A changed dependency or theme source | A compromised package, or a careless change to a file the prompt carries | The baseline's lockfile, audit, and scan; the theme contract tests (`docs/ARCHITECTURE.md`, Testing Strategy) |
 | A changed file | Someone replaces a 3D model, a texture, or a light that a prompt has the agent download | Files are committed and reviewed like code, never written at run time; the prompt gives each one's SHA-256 and has the agent compare it; no file is code; an address never changes its content (`docs/ARCHITECTURE.md`, Files) |

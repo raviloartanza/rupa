@@ -95,9 +95,9 @@ Spacing follows a 4 px unit: 4, 8, 12, 16, 24, 32, 48, 72, 112. Corners: full on
 - **Order.** The themes stand on a lattice that repeats in both directions with every row shifted, so that a theme never meets itself. The canvas opens on the first theme.
 - **Search and filters.** Panels that match gather into a compact group around the middle, the canvas ends at its edges with a soft resistance, and the others go dark and fall back into the mist. The matches stay nearly evenly lit in flat rows at least 48 px apart; on a phone they stand two abreast, and up to four are whole. Up to 15 matches on a laptop and 12 on a tablet stand whole between the navbar and the floor. Beyond that, as beyond four on a phone, the view starts at the first row, the floor cuts a row about half way down to show that more follow, and a drag or the wheel reaches the rest. Clearing brings the endless canvas back at the place it was left.
 
-### Gallery, grid
+### Gallery, flat
 
-Laptop three columns of desktop previews, tablet two, phone two of mobile previews; 32 px apart, 16 px on the phone; name and kinds under each. The page scrolls. The grid stands in the same room, without curve, mirror, or mist.
+Laptop three columns of desktop previews, tablet two, phone two of mobile previews; 32 px apart, 16 px on the phone; name and kinds under each. The page scrolls. It stands in the same room, without curve, mirror, or mist, and only where the canvas cannot run (PRD, FR-03).
 
 ### Navbar
 
@@ -105,20 +105,23 @@ One capsule, floating 20 px under the top edge, in the middle. Its two forms:
 
 | Form | Holds |
 | --- | --- |
-| **Small**, 44 px high | The logo, a search icon, the mode as a dot. While a search or a filter is on, the number found stands beside the search icon |
-| **Open**, 56 px high | Logo and name, search field, filters (Kind, Mood, Tone), "Pick for me", canvas or grid, "How it works", "Contact", GitHub, pause, mode |
+| **Small**, 44 px high | The logo and a search icon. While a search or a filter is on, the number found stands beside the search icon |
+| **Open**, 56 px high | Four groups, a thin rule and 16 px on each side between them: logo and name; the search field; the filters, as words (Kind, Mood, Tone); the icons, without words ("Pick for me", "How it works", pause, mode) |
 
 - It opens when the pointer comes within 24 px, when the keyboard's focus enters it, on a tap, and on the key `/`, which goes straight to the search. It shrinks 900 ms after the pointer or the focus has left, and at once when the canvas is dragged. It never shrinks while a menu is open or the search field holds the focus.
 - On a laptop it is open on arrival and shrinks after 4 seconds or at the first movement of the canvas, so that a visitor knows what it holds. On a tablet and a phone it arrives small, because open it would cover the canvas.
-- **Laptop.** All in one row. The filters open as menus under their word.
-- **Tablet and phone.** Open, it is a sheet of `raised` that grows out of the capsule: the search on top, then the filters as rows of labels, then the rest as a list. A tap outside, or a drag, closes it; the tap does nothing else.
+- **Its ground is one piece** and lies under everything it holds, from end to end, at every pixel ratio (Windows at 125% and 150% among them). A thin layer is never stretched to make it: at 1.25 a layer one pixel wide reaches only four fifths of its way.
+- **Laptop.** All in one row. A filter, "How it works", and the mode open out of the navbar itself: its body grows downward, as wide as what it shows needs, and the contents come into it from above, row after row. From one to another the body changes its height and the contents pass sideways, without closing. Closing, the contents leave first and the body draws up into the row. Opening and closing are one movement each, soft at both ends, `breathe` in and a little shorter out, and turn back from wherever they are.
+- **Tablet and phone.** Open, it is a sheet of `raised` that grows out of the capsule: the search on top, then the filters as rows of labels, then the rest as a list, each with its icon and its name. A tap outside, or a drag, closes it; the tap does nothing else.
 
 ### Theme page
 
-- **Laptop.** The theme fills the window. In the Mobile view it stands as a slab of 390 by 844 px (less on a low window) in the middle of the room, which takes the theme's colour. The dock floats 20 px above the lower edge, in the middle, 60 px high, in one row: back, the theme's name; five palettes and the own colour; the pair in use, which opens the list of five above it; Desktop or Mobile; "Components"; "Default look", "Pause", "Copy link", "Download DESIGN.md"; "Copy prompt"; "Hide the dock". Hidden, it leaves one round button of 44 px in the lower right corner that brings it back, as does the key `H`.
+- **Laptop.** The theme fills the window. The dock floats 20 px above the lower edge, in the middle, 60 px high, in one row: back, the theme's name; five palettes and the own colour; the pair in use, which opens the list of five above it; "Components", "Default look", "Pause", as icons whose names come on pointing; the two actions; "Close the dock". The two actions stand side by side, filled alike and of one height: a copy sign with "Copy prompt", a download sign with "DESIGN.md". Its ground is one piece, as the navbar's. Closed, the dock draws together where it stands into a capsule of 44 px in the middle, which holds the palette in use and an arrow up; dock and capsule are one body, and nothing leaves it on the way. The capsule, or the key `H`, opens it again.
 - **Tablet.** The same in two rows.
-- **Phone.** The dock is a bar at the lower edge: back, palette, type, "Copy prompt", and a button for the rest. Palette and type open as a sheet of at most 40% of the height, so the theme stays in sight while it changes.
+- **Phone.** The dock stands in two rows, about 116 px high: above, back, palette, type, "Components", "Default look", "Pause", and "Close the dock", as icons; below, the two actions, each half as wide. Nothing hides behind a further button. Palette and type open as a sheet of at most 40% of the height, so the theme stays in sight while it changes. Closed, it is the same capsule as on a laptop. On a phone lying on its side it is one row.
 - "Components" takes the theme to its guide as the guide's own contents do ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), The way to a room); under reduced motion it goes there at once. It is marked as current while the guide is in view.
+- **The guide's contents** mark the section in view the same way in every theme, in the theme's own colours: its words strong and in full colour, the others dim, and one short thin line beside it that travels to the next. No box, no fill, no shift of the words. On a laptop they stand at the left, on a tablet and a phone in a bar at the top.
+- **From one section to another** the contents stay exactly where they are, on every screen; only the content beside or below them changes: the old melts into the new in the same place, and the page is never seen to move. The guide stays one long page that can also be scrolled.
 - A theme leaves room for the dock at the end of its page, so that nothing lies under it for good, and the guide's list of contents ends above it.
 
 Every feature is on all three devices.
@@ -133,7 +136,7 @@ Every one has hover, focus, active, and disabled states. Focus is a solid 2 px `
 | Panel | A link with its still, preview, name, and kinds. A mark in Geist Mono, "Yours", when the visitor has a look of this theme. Loading: a dark slab with a slow sheen |
 | Search field | Clear button, number found; Enter flies to the first result |
 | Filter menu | Labels that can be on or off, each with its count; one that would match nothing is disabled |
-| Arrangement switch | Canvas or Grid, as two icons with their names for assistive technology |
+| Footer | Along the lower edge of the gallery, on the floor's band: version, "MIT licence", "GitHub", "Contact", in one line of small type, on a phone too. No logo and no name. The band covers what lies behind it, so that no caption of a panel is read through it |
 | Mode switch | Light, Dark, System |
 | Pause | Stops and starts every preview; states which it does. It stands on play when the previews wait: under reduced motion, on a device that saves data, and where the browser refuses to play by itself |
 | Palette option | A disc of three segments: ground, ink, accent; its name on hover and focus |
@@ -161,7 +164,7 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | `small` | 360 ms | A control, a message, a menu |
 | `breathe` | 600 ms | Navbar, dock, sheets, and a menu that covers more than 15% of the window |
 | `light` | 900 ms | Lighting and dimming, the room's colour, the mode |
-| `fly` | 1300 ms | Into a theme and out, to a result, between canvas and grid |
+| `fly` | 1300 ms | Into a theme and out, to a result |
 
 | Curve | Value | For |
 | --- | --- | --- |
@@ -170,10 +173,10 @@ Four gestures, each with one meaning, and nothing moves outside them:
 
 - **Soft, not hurried.** The PO: "yang penting smooth, seamless, dan lembut (tidak terlalu cepat)" (what matters is smooth, seamless, and soft, not too fast). A movement starts within 100 ms of the press, is seen all the way, and comes to rest gently. What makes a movement look rushed is its top speed, not its length: no curve covers more than about a third of its way in the first fifth of its time, or runs at more than about three times its average speed.
 - Every movement can be interrupted and goes on from where it is. No input waits for a movement to end.
-- **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one, and a width that would change with it moves or holds. Into a theme and out of it, no frame shows the room, a still, or a bare ground between the preview and the living theme. A new look has no moment in the old type or without colour. Between two places, the old one never goes before the new one is there: a dark or empty moment between them is a blink too.
+- **Nothing blinks** (PRD, The theme). In the navbar and the dock the mark of a choice travels to the new one; a menu, a sheet, and the list of pairs grow out of the control that opens them and go back into it, and one that takes another's place takes over its shape; a label that changes gives way to the new one, and a width that would change with it moves or holds. Into a theme and out of it, the theme's ground is the one thing between the panel and the living page: no video, no still, and no room is seen beside or through the living theme. A new look has no moment in the old type or without colour. Between two places, the old one never goes before the new one is there: a dark or empty moment between them is a blink too.
 - In the DOM, transforms, opacity, and clip-path move. The soft front of a change of mode is a mask that grows, because no transform makes a soft edge. A message's width and the height of the navbar's sheet also run, each out of the page's flow, and the colours of the dock's discs run. The rest is drawn by the canvas.
 - Left alone for 6 seconds, the canvas drifts at 6 px a second until it is touched. The previews and this drift are the only movements without a cause, and "Pause" stops both.
-- **Reduced motion.** The gallery opens as the grid with stills, and the previews wait for the pause switch. The canvas can still be chosen: it moves without inertia, drift, or tilt, and a flight and a change of mode are a 120 ms fade. Nothing is lost but the movement.
+- **Reduced motion.** The previews wait as stills for the pause switch. The canvas moves without inertia, drift, or tilt, and the way into a theme and a change of mode are a 120 ms fade, without an opening movement. Nothing is lost but the movement.
 
 ## Effects
 
@@ -183,10 +186,9 @@ Four gestures, each with one meaning, and nothing moves outside them:
 | Light from the work | Each preview throws its own moving colours on the slabs beside it, into the mist, and on the floor; the slab in front the most | Gallery | Colour sampled from the playing video at 8 by 5 points; reach one panel; a white or neutral picture throws 42% of the light of a saturated one, so that none washes the room out; in mode Light a tint of at most 12% under soft shadows | The floor and the mist take the colour of the slab in front only |
 | Lights on | The room is dark. The sentence stands in it, and the slabs light up one after another from the middle outward. At the first movement the sentence dissolves into light and the slab behind it comes to full brightness | Gallery, first visit | 1.5 s in all, 90 ms apart, each in `light`; until the sentence is gone, the slab directly behind it stays at 12%, so that its words do not show through, and the others at 30% | The same |
 | Answer of a slab | The slab under the pointer brightens, turns up to 4 degrees towards the pointer, and comes 24 px nearer; its name and kinds appear | Gallery | `small`, `settle`; a sheen crosses its edge once | The slab in the middle is the one that answers |
-| Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all; a reader left below the new end of the grid is carried up to it in `fly`, unless they scroll | The same |
+| Gathering | On search and filters the slabs that match fly together, and the others go dark and sink into the mist | Gallery | `fly` for the first, 25 ms apart, at most 400 ms in all; a reader left below the new end of the flat page is carried up to it in `fly`, unless they scroll | The same |
 | Pick for me | The room rushes past, slows like a wheel, and one slab stops in front and lights the room | Gallery | 1.6 s; any input stops it | The same |
-| Into the theme | The camera flies at the slab until its picture is the whole window, and the picture becomes the living theme. Going back, the theme becomes a slab again and the room comes into sight around it | Between gallery and theme page | `fly`, `travel`; the preview runs on until the theme is ready, then gives way in `small`; both show the same hero, so nothing jumps | The same |
-| Canvas to grid | The sphere flattens, and the slabs slide into columns | Gallery | `fly`; back to the sphere, the slabs take the grid's places and fly from there as soon as they are drawn, within 150 ms of the press; what is not a slab (the sentence, the captions) gives way while they fly | The same |
+| Into the theme | The camera flies at the slab, and on the way its picture melts into the theme's ground colour, so that the window fills with one colour and not with a picture. Out of it the hero comes with the theme's own opening movement ([theme-styles.md](docs/research/theme-styles.md)): its words at once, then what is drawn. Going back, the living page melts into its ground, and that ground becomes the slab with its preview playing | Between gallery and theme page | `fly`, `travel` for the slab; the ground is whole by two thirds of the way. The opening movement takes about a second and starts by itself when each part is ready; the page answers from the first word on. An address opened directly begins with the same ground and the same movement | The same |
 | Breathing bar | The capsule swells to show its contents and draws itself in to give the room back | Navbar, dock | `breathe`, `settle`; contents fade in 30 ms apart | It grows into a sheet |
 | Lights of the room | Changing the mode turns the light of the whole room up or down: the new light spreads from the switch that was pressed, behind a soft front, as from a lamp, and shadows and mirror come and go with it. Words stay whole on both sides of the front; nowhere do they turn grey on grey | Everywhere | `light` | The same |
 | New colours | A chosen palette or pair spreads over the theme from the dock upward | Theme page | `light`, a soft edge; with a new pair the edge is narrow, so that two typefaces are not read through each other; while the own colour is being dragged the change is direct | The same |
