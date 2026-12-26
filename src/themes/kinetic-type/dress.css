@@ -97,3 +97,7 @@
 /* Its faces are wide: a sample stays whole beside its figures, and alone on a narrow screen. */
 .guide .level-sample { font-size: min(var(--size), 11cqi); }
 @media (max-width: 1023px) { .guide .level-sample { font-size: min(var(--size), 14cqi); } }
+
+/* The frame's Pause holds every animation: what has an end still runs to it, or a turned tab would
+   stand blank and a shut control without its strike. */
+[data-paused] :is(:disabled, [aria-disabled="true"], [role="tabpanel"]) { animation-play-state: running !important; }

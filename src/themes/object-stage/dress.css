@@ -180,3 +180,6 @@
 	.room[data-room="list"] .room-states { grid-template-columns: minmax(0, 1fr); }
 	.room[data-room="segmented"] .room-states { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
 }
+
+/* The frame's Pause holds every animation: a tag's swing has an end, and runs to it. */
+[data-paused] .tip .tip-tag { animation-play-state: running !important; }

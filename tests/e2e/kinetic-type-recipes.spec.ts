@@ -138,3 +138,12 @@ test("lets what follows tabs and a list move down with them, not across what the
   await page.evaluate(() => (window as unknown as { move: (change: () => void) => void }).move(() => document.querySelector("#put .list")!.insertAdjacentHTML("beforeend", '<a class="entry" href="#put"><b>2</b><strong>Second</strong></a><a class="entry" href="#put"><b>3</b><strong>Third</strong></a>')));
   expect(await gap("#put .list", "#put-last")).toBeGreaterThanOrEqual(-1);
 });
+
+test("rests only what moves without end while motion is paused", async ({ page }) => {
+  // The theme's stylesheet alone, as another project has it: this page's frame pauses by a rule of its own.
+  const times = "--duration-quick:1s;--duration-move:1s;--ease-out:linear;--ease-spring:linear;--kinetic-type-run:9s";
+  const markup = '<div class="run-track">on</div><button class="button" aria-busy="true">Busy</button><button class="button" disabled>Shut</button><div role="tabpanel" data-turned>Turned</div>';
+  await page.setContent(`<!doctype html><html data-paused><style>:root{${times}}</style><style>${readFileSync("src/themes/kinetic-type/recipes.css", "utf8")}</style><body>${markup}</body></html>`);
+  const running = await page.evaluate(() => Object.fromEntries(document.getAnimations().map((one) => [(one as CSSAnimation).animationName, one.playState])));
+  expect(running).toEqual({ run: "paused", "kinetic-breathe": "paused", "kinetic-shut": "running", "kinetic-set": "running" });
+});

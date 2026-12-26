@@ -12,6 +12,7 @@ import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { differ, hold, picture } from "./frames";
 import { ready, withGraphics } from "./frame-page";
+import { laidOut } from "./states";
 
 /** Opens the theme's page and returns what went wrong and what was asked for. */
 async function open(page: Page, slug: string) {
@@ -102,6 +103,26 @@ for (const theme of [fixture, ...themes]) {
       await page.waitForTimeout(1000);
       expect(errors).toEqual([]);
       await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
+    });
+
+    test("lets what has an end run to it while motion is paused", async ({ page }) => {
+      test.skip(slug === fixture.slug, "the fixture is not held to what a theme must reach");
+      await open(page, slug);
+      await laidOut(page);
+      // The page's switch for what moves by itself, and then a control shut and a tab turned.
+      await page.evaluate(() => {
+        document.documentElement.setAttribute("data-paused", "");
+        document.querySelector<HTMLButtonElement>("#guide-button .room-stage button:not(:disabled)")!.disabled = true;
+        document.querySelector<HTMLElement>('#guide-tabs [data-part="tabs"] [role="tab"]:nth-of-type(2)')!.click();
+      });
+      await page.waitForTimeout(3000);
+      const stuck = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((one) => one.playState === "paused" && one.effect!.getTiming().iterations !== Infinity)
+          .map((one) => { const on = (one.effect as KeyframeEffect).target as Element; return `${(one as CSSAnimation).animationName ?? (one as CSSTransition).transitionProperty} on ${on.tagName.toLowerCase()}.${on.getAttribute("class")} ${on.closest("[data-state]")?.getAttribute("data-state") ?? ""} in ${on.closest(".room")?.id}`; }),
+      );
+      expect(stuck).toEqual([]);
     });
 
     test("shuts a menu and opens the dialog its entry asks for, and gives the focus back to the menu", async ({ page }) => {
