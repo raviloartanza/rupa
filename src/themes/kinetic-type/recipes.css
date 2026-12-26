@@ -272,7 +272,7 @@ a.brand { color: inherit; text-decoration: none; }
 
 /* A control is a word on a rule. Pointed at, the word widens; pressed, it is widest and heaviest
    at once. Its widest is held by a copy nobody sees (data-label), so nothing beside it moves. */
-.button, .segment, .place, [role=tab] { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-lead); text-transform: uppercase; white-space: nowrap; transition: font-stretch var(--beat), font-weight var(--beat); }
+.button, .segment, .place, [role=tab] { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-lead); text-transform: uppercase; white-space: nowrap; transition: font-stretch var(--beat), font-weight var(--beat), scale var(--beat); }
 .button::after, .segment::after, .place::after, [role=tab]::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-display); font-stretch: var(--kinetic-type-wide); }
 /* What opens runs out of a clip, so the ring of what it holds stays inside. */
 :is(.menu-item, .message .clear):focus-visible { outline-offset: calc(var(--kinetic-type-rule) * -2); }
@@ -300,10 +300,12 @@ a.brand { color: inherit; text-decoration: none; }
 .link, .accordion summary, .entry strong, .tip-word { text-transform: uppercase; }
 
 /* A link: a hair rule that thickens; where you stand, it is printed in reverse. */
-.link { display: inline-flex; align-items: center; min-height: var(--control-height); color: inherit; font-family: var(--font-display); font-weight: var(--weight-strong); font-size: var(--text-lead); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--space-sm); transition: text-decoration-thickness var(--beat), background-color var(--beat), color var(--beat); }
+.link { display: inline-flex; align-items: center; min-height: var(--control-height); color: inherit; font-family: var(--font-display); font-weight: var(--weight-strong); font-size: var(--text-lead); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--space-sm); transition: text-decoration-thickness var(--beat), background-color var(--beat), color var(--beat), scale var(--beat); }
 .link:hover { text-decoration-thickness: var(--space-sm); }
 .link:active { font-weight: var(--weight-display); }
-.link[aria-current=page] { padding-inline: var(--space-sm); background: var(--on); color: var(--field); text-decoration: none; }
+.link[aria-current=page] { padding-inline: var(--space-sm); background: var(--on); color: var(--field); font-weight: var(--weight-strong); text-decoration: none; }
+/* Chosen already, a word still answers: a little wider under the pointer, narrower pressed. */
+.segment[aria-pressed=true], .place[aria-current=page], [role=tab][aria-selected=true], .link[aria-current=page], [aria-sort] .sort { &:hover { scale: 1.05 1; } &:active { scale: 0.95 1; } }
 
 /* Words in a row over a rule; the chosen one heavy and wide, with a bar that travels to it. */
 .segments, .places, [role=tablist] { position: relative; border-bottom: var(--rule) currentColor; }
@@ -388,10 +390,10 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .check:has(:disabled) { color: var(--soft); text-decoration: line-through; cursor: not-allowed; }
 .checkbox, .radio { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; margin: 0; border: var(--rule) currentColor; border-radius: var(--radius-control); background: transparent center / 0 0 no-repeat; color: var(--on); cursor: pointer; transition: background-size var(--beat), background-color var(--beat), border-width var(--beat), scale var(--beat); }
 .radio { border-radius: 50%; }
-:is(.checkbox, .radio):hover { border-width: calc(var(--kinetic-type-rule) * 2); }
 :is(.checkbox, .radio):active { scale: 0.85; }
 .checkbox:checked { border-width: var(--kinetic-type-rule); background-color: var(--on); background-image: linear-gradient(45deg, transparent 43%, var(--field) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--field) 43% 57%, transparent 57%); background-size: 100% 100%; }
 .radio:checked { border-width: var(--kinetic-type-rule); background-image: radial-gradient(circle, currentColor 0 46%, transparent 50%); background-size: 100% 100%; }
+:is(.checkbox, .radio):hover { border-width: calc(var(--kinetic-type-rule) * 2); }
 :is(.checkbox, .radio):disabled { border-style: dotted; cursor: not-allowed; }
 
 /* A switch is two words; the one in force is heavy and wide, and a bar travels under it. */
@@ -468,7 +470,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .table tbody tr { transition: background-color var(--beat), color var(--beat); }
 .table tbody tr:hover { text-decoration: underline; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-xs); }
 /* A head that sorts: wider under the pointer; the column in force stands heavy. */
-.sort { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: var(--control-height); min-height: var(--control-height); font: inherit; font-stretch: 75%; text-transform: uppercase; transition: font-weight var(--beat), font-stretch var(--beat); }
+.sort { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: var(--control-height); min-height: var(--control-height); font: inherit; font-stretch: 75%; text-transform: uppercase; transition: font-weight var(--beat), font-stretch var(--beat), scale var(--beat); }
 .sort:hover { font-stretch: 100%; }
 .sort:active { font-weight: var(--weight-display); font-stretch: 125%; transition-duration: var(--duration-press); }
 [aria-sort] .sort { font-weight: var(--weight-display); font-stretch: 125%; }

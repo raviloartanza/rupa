@@ -60,7 +60,11 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 .brand[aria-current="page"]::after { scale: 1; }
 .link {
 	color: var(--color-ink-soft); font-size: var(--text-small);
-	&[aria-current="page"] { color: var(--color-ink); &::after { scale: 1; } }
+	&[aria-current="page"] {
+		color: var(--color-ink); &::after { scale: 1; }
+		&:hover::after { scale: 1.2 1; }
+		&:active { color: var(--color-accent-text); }
+	}
 }
 p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-xs); &:hover, &:active { color: var(--color-accent-text); } }
 
@@ -392,7 +396,11 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& > :nth-child(2) { flex: 1; }
 	&:hover { background-color: var(--catch); background-size: 40% 100%; }
 	&:active { background-color: var(--color-sunken); }
-	&[aria-current="true"] { background-color: var(--color-surface); background-size: 70% 100%; box-shadow: inset 0 0 0 1px var(--rim); }
+	&[aria-current="true"] {
+		background-color: var(--color-surface); background-size: 70% 100%; box-shadow: inset 0 0 0 1px var(--rim);
+		&:hover { background-size: 100% 100%; }
+		&:active { background-color: var(--color-sunken); }
+	}
 }
 .number {
 	display: inline-grid; flex: none; place-items: center; min-width: 3.5rem; min-height: 2rem; padding: 0 var(--space-sm); border-radius: calc(var(--radius-card) / 3);
@@ -590,6 +598,7 @@ textarea.input {
 	&:checked {
 		--lit: 100%;
 		filter: drop-shadow(0 0 8px var(--heat));
+		&:hover { filter: brightness(1.3) drop-shadow(0 0 8px var(--heat)); }
 	}
 	&:disabled { cursor: default; opacity: 0.45; }
 }
@@ -600,7 +609,7 @@ textarea.input {
 .place {
 	position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: end; gap: var(--space-sm);
 	min-width: calc(var(--control-height) + var(--space-lg)); min-height: calc(var(--control-height) + var(--space-2xl)); padding: var(--space-lg) var(--space-sm) var(--space-sm);
-	color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none; transition: color var(--quick);
+	color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none; transition: color var(--quick), filter var(--quick);
 	& svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.5; }
 	&:hover, &[aria-current="page"] { color: var(--color-ink); }
 	&:active { color: var(--color-accent-text); }
@@ -617,6 +626,7 @@ textarea.input {
 .place:hover::after { opacity: 0.5; }
 .place[aria-current="page"]::before, .places > .mark::before { background: var(--metal-lit); box-shadow: 0 2px 0 var(--color-accent), 0 5px 14px var(--heat); }
 .place[aria-current="page"]::after, .places > .mark::after { opacity: 1; }
+.place[aria-current="page"]:hover { filter: drop-shadow(0 0 6px var(--halo)); }
 [data-marked] > :is([aria-selected="true"], [aria-current="page"]) { &::before { opacity: 0; background: var(--metal-deep); box-shadow: none; } &::after { scale: 0; opacity: 0; } }
 
 .choices { display: grid; gap: var(--space-xs); justify-items: start; }

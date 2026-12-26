@@ -12,7 +12,7 @@ import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { differ, hold, picture } from "./frames";
 import { ready, withGraphics } from "./frame-page";
-import { laidOut, unringed } from "./states";
+import { CHOSEN, laidOut, unringed } from "./states";
 
 /** Opens the theme's page and returns what went wrong and what was asked for. */
 async function open(page: Page, slug: string) {
@@ -110,6 +110,37 @@ for (const theme of [fixture, ...themes]) {
       await open(page, slug);
       await laidOut(page);
       expect(await unringed(page)).toEqual([]);
+    });
+
+    test("answers a pointer and a press on what is chosen, and moves nothing beside it", async ({ page }, info) => {
+      test.skip(slug === fixture.slug, "the fixture is not held to what a theme must reach");
+      test.skip(info.project.name !== "laptop", "a pointer that can hover");
+      test.slow();
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, slug);
+      // Every room drawn, and no menu opened over another: what is chosen stands in the page.
+      await page.addStyleTag({ content: "* { content-visibility: visible !important; } html { scroll-behavior: auto !important; }" });
+      const silent: string[] = [];
+      for (const one of await page.locator(CHOSEN).all()) {
+        await one.scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+        const box = (await one.boundingBox())!;
+        const clip = { x: Math.max(0, box.x - 12), y: Math.max(0, box.y - 12), width: box.width + 24, height: box.height + 24 };
+        const beside = () => one.evaluate((chosen) => [...chosen.parentElement!.children].filter((each) => each !== chosen && each.tagName !== "I" && !(chosen.matches("input") && each === chosen.nextElementSibling)).map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }));
+        const [rest, stood] = [await page.screenshot({ clip }), await beside()];
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        const [pointed, stands] = [await page.screenshot({ clip }), await beside()];
+        await page.mouse.down();
+        const [pressed, held] = [await page.screenshot({ clip }), await beside()];
+        // Let go elsewhere, so that nothing is pressed for good.
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        const name = await one.evaluate((chosen) => `${chosen.tagName.toLowerCase()}.${chosen.className} "${chosen.textContent!.trim().slice(0, 20)}" in ${chosen.closest("[id]")?.id}`);
+        if (rest.equals(pointed)) silent.push(`${name}: pointed at`);
+        if (rest.equals(pressed)) silent.push(`${name}: pressed`);
+        expect([stands, held], `${name}: what stands beside it`).toEqual([stood, stood]);
+      }
+      expect(silent).toEqual([]);
     });
 
     test("lets what has an end run to it while motion is paused", async ({ page }) => {
