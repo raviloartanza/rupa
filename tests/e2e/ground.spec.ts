@@ -51,7 +51,7 @@ for (const ratio of RATIOS)
     };
     /** What moves in the bar has come to rest. */
     const rested = (selector: string) =>
-      expect.poll(() => page.locator(selector).evaluate((element) => element.getAnimations({ subtree: true }).filter((one) => one.playState !== "finished").length), { timeout: 30_000 }).toBe(0);
+      expect.poll(() => page.locator(selector).evaluate((element) => (element.hasAttribute("data-moving") ? 1 : 0) + element.getAnimations({ subtree: true }).filter((one) => one.playState !== "finished").length), { timeout: 30_000 }).toBe(0);
 
     await open("/");
     expect(await page.evaluate(() => devicePixelRatio)).toBe(ratio);

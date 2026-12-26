@@ -4,7 +4,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { collect, COUNT, front, frontBox, openBar, openCanvas, panels, report, SENTENCE, SLOW, still } from "./gallery-page";
-import { DURATION } from "../../src/motion/names";
 
 // Some of these draw a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -152,15 +151,13 @@ test("explains itself in three steps", async ({ page }) => {
   await page.goto("/");
   await openBar(page);
   await page.getByRole("button", { name: "How it works" }).click();
-  const sheet = page.getByRole("dialog", { name: "How it works" });
+  // Out of the bar's own body on a laptop, a sheet of its own where the bar is one.
+  const sheet = laptop(page) ? page.getByRole("group", { name: "How it works" }) : page.getByRole("dialog", { name: "How it works" });
   await expect(sheet.getByRole("listitem")).toHaveCount(3);
   // The second says that there is more to a theme than its hero (FR-27).
   await expect(sheet.getByRole("listitem").nth(1)).toContainText("Every theme has a guide to its components.");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await openBar(page);
-  await expect(page.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "https://piloo.site/#contacts");
-  await expect(page.getByRole("link", { name: "Rupa on GitHub" })).toHaveAttribute("href", /github\.com/);
 });
 
 // PRD, FR-03, and DESIGN.md, Reduced motion: the canvas opens, calm, with stills that wait
@@ -241,17 +238,6 @@ test.describe("the navbar", () => {
       await expect(bar(page)).toHaveAttribute("data-open", "false");
       await expect(page).toHaveURL(/\/$/);
     }
-  });
-
-  test("lets what it holds leave before its shape draws in", async ({ page }) => {
-    once(page);
-    await page.goto("/");
-    const delay = () => page.locator(".nav-capsule").evaluate((ground) => getComputedStyle(ground).transitionDelay.split(",")[0]);
-    await expect(bar(page)).toHaveAttribute("data-open", "true");
-    await expect(page.locator(".navbar[data-placed]")).toBeAttached();
-    expect(await delay()).toBe("0s");
-    await expect(bar(page)).toHaveAttribute("data-open", "false", { timeout: 8_000 });
-    expect(await delay()).toBe(`${DURATION.press}s`);
   });
 
   test("is reached by the keyboard when it is small", async ({ page }) => {

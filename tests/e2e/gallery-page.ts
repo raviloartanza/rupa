@@ -88,7 +88,8 @@ export async function openBar(page: Page) {
   // The bar says it is open before it has its size: on a tablet and a phone it grows out of
   // a capsule, and every control moves with it. A forced press does not wait for that, and
   // lands where a control was.
-  const moving = () => bar.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => animation.playState !== "finished").length);
+  const moving = () =>
+    bar.evaluate((element) => (element.hasAttribute("data-moving") ? 1 : 0) + element.getAnimations({ subtree: true }).filter((animation) => animation.playState !== "finished").length);
   await expect.poll(moving, SLOW).toBe(0);
 }
 

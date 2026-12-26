@@ -374,7 +374,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     keys.current = (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       // What is open has its own keys.
-      if (document.querySelector(":popover-open, dialog[open]")) return;
+      if (document.querySelector(":popover-open, dialog[open], .navbar[data-menu]")) return;
       const target = event.target as HTMLElement;
       const typing = !!target.closest?.("input:not([type=radio]), textarea, select");
       if (event.key === "/" && !typing && entries.length) {

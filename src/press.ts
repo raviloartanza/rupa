@@ -19,7 +19,8 @@ function controlAt(x: number, y: number) {
   const over =
     document.querySelector("dialog:modal") ??
     [...document.querySelectorAll(":popover-open")].findLast((menu) => holds(menu, x, y)) ??
-    [...document.querySelectorAll("header")].find((bar) => holds(bar, x, y));
+    // A bar may hang below its own box, as the navbar's body does with a menu in it.
+    [...document.querySelectorAll("header")].find((bar) => [bar, ...bar.children].some((part) => holds(part, x, y)));
   const controls = [...(over ?? document).querySelectorAll<HTMLElement>(CONTROLS)];
   return controls.findLast(
     (control) => holds(control, x, y) && !control.closest("[inert]") && control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(control).pointerEvents !== "none",

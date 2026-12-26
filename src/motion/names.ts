@@ -4,6 +4,9 @@
 /** Seconds. */
 export const DURATION = { press: 0.16, small: 0.36, breathe: 0.6, light: 0.9, fly: 1.3 } as const;
 
+/** A body draws in "a little shorter" than it breathes out (DESIGN.md, Navbar). */
+export const OUT = DURATION.breathe * 0.8;
+
 /** The four numbers of a cubic-bezier. */
 export const CURVE = {
   settle: "0.35, 0.3, 0.1, 1",

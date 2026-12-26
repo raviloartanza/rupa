@@ -58,131 +58,6 @@ const restingBox = async (target: Locator) => {
 /** Long past the end of any movement, on the movement's own clock. */
 const END = 10_000;
 
-test.describe("menus", () => {
-  test.beforeEach(async ({ page }) => {
-    test.skip(!laptop(page), "a tablet and a phone have their filters in the sheet");
-    await page.goto("/");
-    await openBar(page);
-  });
-
-  test("as the bar draws in, what the small one holds comes at once, before the rest has gone", async ({ page }) => {
-    await slow(page);
-    await page.mouse.move(700, 600);
-    await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
-    await frames(page);
-    const opacity = await page.locator(".nav-small").evaluate((element) => {
-      for (const one of element.getAnimations()) {
-        one.pause();
-        one.currentTime = 100;
-      }
-      return Number(getComputedStyle(element).opacity);
-    });
-    expect(opacity).toBeGreaterThan(0.2);
-  });
-
-  test("grows out of its control and goes back into it", async ({ page }) => {
-    const opener = page.getByRole("button", { name: "Kind" });
-    const menu = page.locator("#filter-kind");
-    await slow(page);
-    await opener.click();
-    await moving(menu);
-    const button = (await opener.boundingBox())!;
-    near(await shapeAt(menu, 0), button);
-    expect((await shapeAt(menu, 0)).opacity).toBe(0);
-    const whole = await shapeAt(menu, END);
-    expect(whole.height).toBeGreaterThan(button.height * 2);
-    near(whole, await restingBox(menu));
-
-    await page.keyboard.press("Escape");
-    await moving(menu);
-    // Closing, it is out of the order of the keyboard and of what is read at once.
-    await expect.poll(() => menu.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
-    near(await shapeAt(menu, 0), whole);
-    const gone = await shapeAt(menu, END);
-    near(gone, button);
-    expect(gone.opacity).toBe(0);
-  });
-
-  test("takes over the shape of the menu it takes the place of", async ({ page }) => {
-    const first = page.locator("#filter-kind");
-    const second = page.locator("#filter-mood");
-    await page.getByRole("button", { name: "Kind" }).click();
-    const was = await restingBox(first);
-    await slow(page);
-    await page.getByRole("button", { name: "Mood" }).click();
-    await moving(second);
-    // What is seen at the start is the old shape: the one that leaves holds it whole, and the
-    // one that comes stands in its place, cut to it, or as much of it as its box can show.
-    near(await shapeAt(first, 0), was);
-    const start = await shapeAt(second, 0);
-    near(start, { ...was, height: Math.min(was.height, start.height) });
-    expect(start.opacity).toBe(0);
-    const whole = await shapeAt(second, END);
-    expect(Math.abs(whole.x - was.x)).toBeGreaterThan(20);
-    // The one that leaves follows the same shape, under the one that comes.
-    const followed = await shapeAt(first, END);
-    expect(Math.abs(followed.x - whole.x)).toBeLessThan(2);
-    expect(followed.opacity).toBe(0);
-    near(whole, await restingBox(second));
-    // Once it has been followed, it goes.
-    await first.evaluate((element) => element.getAnimations().forEach((animation) => animation.finish()));
-    await expect(first).toBeHidden();
-  });
-
-  test("turns back from where it is", async ({ page }) => {
-    const opener = page.getByRole("button", { name: "Kind" });
-    const menu = page.locator("#filter-kind");
-    await slow(page);
-    await opener.click();
-    await moving(menu);
-    const half = await shapeAt(menu, 40);
-    await page.keyboard.press("Escape");
-    await expect.poll(async () => (await shapeAt(menu, 0)).height).toBeCloseTo(half.height, 0);
-  });
-
-  test("comes at once for a visitor who asks for less motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await slow(page);
-    await page.getByRole("button", { name: "Kind" }).click();
-    await expect(page.locator("#filter-kind")).toBeVisible();
-    expect(await page.locator("#filter-kind").evaluate((element) => element.getAnimations().filter((one) => one.constructor === Animation).length)).toBe(0);
-  });
-});
-
-test.describe("the small bar of a tablet and a phone", () => {
-  test.beforeEach(({ page }) => test.skip(laptop(page), "a laptop's bar is one capsule"));
-
-  test("holds what it holds whenever it is there, under the sheet as that comes and goes", async ({ page }) => {
-    await page.goto("/");
-    const bar = page.locator(".navbar");
-    const small = page.locator(".nav-small");
-    await expect(bar).toHaveAttribute("data-open", "false", SLOW);
-    const held = () =>
-      small.evaluate((element) => {
-        const { visibility, opacity } = getComputedStyle(element);
-        return [visibility, Number(opacity)];
-      });
-    await slow(page);
-    await small.tap();
-    await expect(bar).toHaveAttribute("data-open", "true");
-    await frames(page);
-    await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
-    expect(await held()).toEqual(["visible", 1]);
-    // The open sheet lies over it, so that it is neither seen nor pressed.
-    expect(
-      await small.evaluate((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return !!document.elementFromPoint(x + width / 2, y + height / 2)?.closest(".nav-full");
-      }),
-    ).toBe(true);
-    // As the sheet goes, nothing is waited for.
-    await page.keyboard.press("Escape");
-    await expect(bar).toHaveAttribute("data-open", "false");
-    await frames(page);
-    expect(await held()).toEqual(["visible", 1]);
-  });
-});
-
 test.describe("sheets of the dock", () => {
   test("grow out of their control and go back into it", async ({ page }) => {
     await page.goto("/themes/fixture");
@@ -256,19 +131,6 @@ test.describe("the mark of a choice", () => {
 test.describe("what changes gives way", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
   const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
-
-  test("the sheet of the bar runs to its new height as a row comes into it", async ({ page }) => {
-    test.skip(laptop(page), "a laptop has one row");
-    await page.goto("/");
-    await openBar(page);
-    const sheet = page.locator(".nav-full");
-    const was = (await sheet.boundingBox())!;
-    await slow(page);
-    await page.getByRole("button", { name: /^Dark/ }).click();
-    await moving(sheet);
-    expect((await shapeAt(sheet, 0)).height).toBeCloseTo(was.height, 0);
-    expect((await shapeAt(sheet, END)).height).toBeGreaterThan(was.height + 20);
-  });
 
   test("the word that nothing is found stands over the grid without pushing it", async ({ page }) => {
     await page.goto("/");
@@ -680,6 +542,8 @@ test.describe("light and dark", () => {
     await openBar(page);
     await page.getByRole("button", { name: "Mode" }).click();
     await page.getByRole("radio", { name: "Dark" }).waitFor();
+    // The bar's body has its size, and the radios their places.
+    await expect(page.locator(".navbar")).not.toHaveAttribute("data-moving");
     await frames(page);
     await finish(page);
   };

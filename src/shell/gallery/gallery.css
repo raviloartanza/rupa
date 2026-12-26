@@ -421,12 +421,12 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   padding: 0;
 }
 .pill:hover:not(:disabled),
-.nav-icon:hover,
+.nav-icon:hover:not(:disabled),
 .chip:hover:not(:disabled) {
   background-color: color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
 .pill:active:not(:disabled),
-.nav-icon:active,
+.nav-icon:active:not(:disabled),
 .chip:active:not(:disabled) {
   background-color: color-mix(in oklab, var(--color-ink) 16%, transparent);
   scale: 0.96;
@@ -467,7 +467,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     scale var(--transition-duration-small) var(--ease-settle);
 }
 .navbar .pill[data-on]::after,
-.navbar .pill:has(+ :popover-open)::after,
+.navbar .pill[aria-expanded="true"]::after,
 .nav-search:focus-within::after {
   opacity: 1;
   scale: 1;
@@ -520,8 +520,8 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     opacity var(--transition-duration-small) var(--ease-settle),
     visibility 0s var(--transition-duration-small);
 }
-/* The capsule's ground: one box, sized by script (navbar.tsx), which lies under all the
-   bar holds. Its corners are as round as its height allows. */
+/* The capsule's ground: one box, sized by script (use-body.ts), which lies under all the
+   bar holds. */
 .nav-capsule {
   position: absolute;
   top: 0;
@@ -536,14 +536,9 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     0 0 0 1px var(--color-line),
     0 12px 32px -4px light-dark(oklch(0.17 0.008 50 / 0.16), transparent);
 }
-.navbar[data-placed] .nav-capsule {
-  transition:
-    width var(--transition-duration-breathe) var(--ease-settle),
-    height var(--transition-duration-breathe) var(--ease-settle);
-}
-/* Drawing in, what it holds leaves first: the shape would otherwise pass over it. */
-.navbar[data-placed][data-open="false"] .nav-capsule {
-  transition-delay: var(--transition-duration-press);
+/* Grown, it is a part of the bar: a press on it does not fall through to the room. */
+.navbar[data-open="true"] .nav-capsule {
+  pointer-events: auto;
 }
 .nav-small,
 .nav-full {
@@ -560,57 +555,37 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  /* It comes at once, while what the open bar held is still leaving: waited for, it left
-     the capsule blank meanwhile. */
-  transition:
-    opacity var(--transition-duration-small) var(--ease-settle),
-    visibility 0s;
+  /* The body's own movement fades it (use-body.ts). */
+  transition: none;
 }
 .navbar[data-open="true"] .nav-small {
-  visibility: hidden;
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--transition-duration-press),
-    visibility 0s var(--transition-duration-press);
 }
-.mode-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--color-edge);
-}
-.mode-dot[data-mode="light"] {
-  background: var(--color-white);
-}
-.mode-dot[data-mode="dark"] {
-  background: var(--color-black);
-}
-.mode-dot[data-mode="system"] {
-  background: linear-gradient(90deg, var(--color-white) 50%, var(--color-black) 50%);
+.navbar[data-open="false"] .nav-full {
+  pointer-events: none;
 }
 .nav-full {
   display: flex;
   align-items: center;
-  gap: 12px;
   width: max-content;
   max-width: calc(100vw - 24px);
   min-height: 56px;
   padding: 0 6px 0 20px;
-  border-radius: 999px;
-}
-/* The contents come as there is room for them, a moment apart, and leave at once. */
-.nav-full > * {
-  --after: calc(var(--transition-duration-breathe) * 0.15 + var(--i, 0) * var(--transition-duration-small) / 12);
-  transition:
-    opacity var(--transition-duration-small) var(--ease-settle) var(--after),
-    transform var(--transition-duration-small) var(--ease-settle) var(--after);
 }
 .nav-brand {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   margin: 0;
+}
+/* Four groups, a thin rule and the same room on each side between them. */
+.nav-rule {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: var(--color-line);
 }
 .nav-search {
   position: relative;
@@ -662,64 +637,106 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 .nav-reset {
   color: var(--color-ink-soft);
 }
+.nav-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.nav-icon[aria-expanded="true"] {
+  background-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+}
 .sheet-name {
   display: none;
 }
-/* The names beside the icons stand where there is room for one row with them. */
-@media (max-width: 1359px) and (min-width: 1024px) {
-  .navbar .wide {
-    display: none;
-  }
-  .nav-search {
-    width: 168px;
-  }
-  .nav-full {
-    gap: 6px;
-  }
+
+/* A menu is a part of the bar's body, under its row (use-body.ts). */
+.nav-panel {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 4px 16px 16px;
+  visibility: hidden;
+}
+.nav-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 640px;
+}
+.nav-steps {
+  max-width: 520px;
+}
+.nav-steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The served page, before the script places the capsule: the open bar on a laptop, the
-   small one elsewhere, each on a ground of its own. */
-.navbar[data-open="served"] .nav-capsule {
-  display: none;
-}
+/* The names of the icons, which come on pointing and on focus; an open menu needs none. */
 @media (min-width: 1024px) {
+  .nav-actions [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--color-raised);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 8px 20px -6px light-dark(oklch(0.17 0.008 50 / 0.24), transparent);
+    color: var(--color-ink);
+    font: 500 0.875rem/1.3 var(--face-instrument);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--transition-duration-press);
+  }
+  .nav-actions [data-tip]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+  }
+  .navbar[data-menu] .nav-actions [data-tip]::after {
+    opacity: 0;
+  }
+  /* The served page, before the script places the capsule: the open bar on a laptop. */
   .navbar[data-open="served"] .nav-full {
+    border-radius: 999px;
     background: var(--color-raised);
     box-shadow: var(--float);
   }
   .navbar[data-open="served"] .nav-small {
     display: none;
   }
-  .navbar[data-open="false"] .nav-full {
-    pointer-events: none;
+}
+.navbar[data-open="served"] .nav-capsule {
+  display: none;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav-rule {
+    margin: 0 12px;
   }
-  .navbar[data-open="false"] .nav-full > * {
-    opacity: 0;
-    transform: scale(0.94);
-    transition:
-      opacity var(--transition-duration-press),
-      transform var(--transition-duration-press);
+  .nav-search {
+    width: 168px;
   }
 }
 
 /* A tablet and a phone: open, the bar is a sheet that grows out of the capsule. */
 @media (max-width: 1023px) {
-  /* The capsule stays under the sheet, and holds what it holds all along: bare, it would
-     show as the sheet comes and goes. */
-  .navbar[data-open="true"] .nav-small {
-    visibility: visible;
-    opacity: 1;
-  }
-  /* The sheet covers it while it is still small, before what the sheet holds has come. */
-  .navbar[data-open="true"] .nav-full {
-    transition:
-      transform var(--transition-duration-breathe) var(--ease-settle),
-      opacity var(--transition-duration-press) var(--ease-settle);
-  }
   .navbar[data-open="served"] .nav-small {
     background: var(--color-raised);
     box-shadow: var(--float);
+  }
+  .navbar[data-open="served"] .nav-full {
+    opacity: 0;
+    pointer-events: none;
   }
   .nav-full {
     display: grid;
@@ -732,24 +749,12 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     overscroll-behavior: contain;
     padding: 16px;
     border-radius: var(--radius-sheet);
-    background: var(--color-raised);
-    box-shadow: var(--float);
-    transform-origin: 50% 0;
-    transition:
-      transform var(--transition-duration-breathe) var(--ease-settle),
-      opacity var(--transition-duration-small) var(--ease-settle);
-  }
-  .navbar:is([data-open="false"], [data-open="served"]) .nav-full {
-    opacity: 0;
-    transform: scale(0.34, 0.12);
-    pointer-events: none;
-  }
-  .navbar[data-open="false"] .nav-full > * {
-    opacity: 0;
-    transition: opacity var(--transition-duration-press);
   }
   .nav-brand {
     padding: 0 4px;
+  }
+  .nav-rule {
+    display: none;
   }
   .nav-search {
     width: auto;
@@ -789,63 +794,33 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   .nav-actions {
     display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two beside each other where an icon and its name have room for it, else one. */
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
     gap: 4px;
     padding-top: 8px;
     border-top: 1px solid var(--color-line);
   }
-  .nav-actions .pill,
   .nav-actions .nav-icon {
     justify-content: flex-start;
     gap: 12px;
     width: auto;
     padding: 0 12px;
   }
+  .nav-actions .nav-icon > svg {
+    flex: none;
+  }
   .nav-actions .sheet-name {
     display: inline;
   }
-  .nav-actions > fieldset {
+  .nav-mode {
+    display: flex;
     grid-column: 1 / -1;
-    justify-self: center;
+    justify-content: center;
     margin-top: 4px;
   }
 }
 
-/* --- Menus and sheets ------------------------------------------------------------------ */
-.menu {
-  --wide: 264px;
-  position: fixed;
-  inset: auto;
-  top: var(--over, 90px);
-  left: clamp(8px, calc(var(--at, 50vw) - var(--wide) / 2), calc(100vw - var(--wide) - 8px));
-  box-sizing: border-box;
-  width: var(--wide);
-  margin: 0;
-  padding: 12px;
-  border: 0;
-  border-radius: var(--radius-sheet);
-  background: var(--color-raised);
-  box-shadow: var(--float);
-  color: var(--color-ink);
-  /* Its layout while it is leaving too. */
-  flex-wrap: wrap;
-  gap: 8px;
-  opacity: 0;
-  /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
-     for as long as that takes. */
-  transition:
-    display var(--transition-duration-small) allow-discrete,
-    overlay var(--transition-duration-small) allow-discrete;
-}
-.menu:popover-open {
-  display: flex;
-  opacity: 1;
-}
-#mode-menu {
-  --wide: 156px;
-  padding: 8px;
-}
-
+/* --- Sheets ---------------------------------------------------------------------------- */
 .sheet {
   box-sizing: border-box;
   width: min(560px, calc(100vw - 32px));
@@ -888,7 +863,9 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 }
 .how h2,
 .how h3,
-.how p {
+.how p,
+.nav-steps h3,
+.nav-steps p {
   margin: 0;
 }
 .how ol {
@@ -899,12 +876,14 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   padding: 0;
   list-style: none;
 }
-.how li {
+.how li,
+.nav-steps li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   column-gap: 16px;
 }
-.how li > span {
+.how li > span,
+.nav-steps li > span {
   display: grid;
   grid-row: span 2;
   place-items: center;
@@ -913,10 +892,12 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--color-edge);
 }
-.how h3 {
+.how h3,
+.nav-steps h3 {
   font: 600 1.0625rem/1.5 var(--face-instrument);
 }
-.how li > p {
+.how li > p,
+.nav-steps li > p {
   color: var(--color-ink-soft);
 }
 .how form {
@@ -938,16 +919,16 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   .gallery .nothing {
     animation: none !important;
   }
+  /* The bar's ground is sized by script: a transition of any length would hold it back. */
+  .gallery .nav-capsule {
+    transition: none !important;
+  }
 }
 @media (forced-colors: active) {
+  /* A shadow says nothing there: the ground is told by its edge. */
   .nav-capsule {
-    display: none;
-  }
-  .navbar[data-open="true"] .nav-full,
-  .navbar[data-open="false"] .nav-small,
-  .menu {
+    box-sizing: border-box;
     border: 1px solid CanvasText;
-    background: Canvas;
   }
   .chip[aria-pressed="true"] {
     border: 2px solid Highlight;
