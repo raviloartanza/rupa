@@ -343,6 +343,9 @@ export async function mount(container, tokens, options = {}) {
 		set.glow.value.setRGB(warm.r, warm.g * mix(0.7, 0.92, now.level), warm.b * 0.7).multiplyScalar((0.012 + level * on(0, 0.4)) * (1 + 0.04 * Math.sin(round * 17) * Math.sin(round * 5)));
 		inner.color.copy(warm); spot.intensity = level * (now.dome * 95 + now.cone * 130 + now.globe * 45) * on(0.35, 0.8); spot.angle = 1.22 - now.cone * 0.35;
 		const room = level * on(0.5, 1);
+		// Until the room is lit, its wall and bench give off the page's own ground, tone mapping's toe made good.
+		const ground = set.ambient.color, low = Math.min(ground.r, ground.g, ground.b), toe = Math.min(0.04, Math.sqrt(low) * 0.4 - low);
+		for (const { emissive } of [set.materials.wall, set.materials.bench]) emissive.copy(ground).addScalar(toe).multiplyScalar(1 - on(0.5, 1));
 		inner.intensity = level * (now.dome * 2.6 + now.cone * 2 + now.globe * 7) * on(0.2, 0.6); set.ambient.intensity = 0.5 + room * 2;
 		scene.environmentIntensity = 0.015 + room * 0.75;
 		head.localToWorld(spot.position.set(0, BULB[1] - JOINT[1], 0)); head.localToWorld(spot.target.position.set(0, -6, 0));

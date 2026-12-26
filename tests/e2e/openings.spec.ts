@@ -57,6 +57,29 @@ test("brings Object Stage's lamp on only once the page is seen", async ({ page }
   await expect.poll(after, { timeout: 120_000 }).toBeGreaterThan(0.08);
 });
 
+// The page comes to the scene on its ground: an opening that fell below it first would blink.
+test("opens Object Stage from its ground, never darker than it", async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await hidden(page, "object-stage");
+  const ground = await page.evaluate(() => {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-ground");
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  });
+  // A patch of the wall, well away from the lamp.
+  const wall = async () => [...(await sharp(await page.screenshot({ clip: { x: 786, y: 150, width: 4, height: 4 } })).removeAlpha().raw().toBuffer())].slice(0, 3);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await seen(page);
+  let darkest = [255, 255, 255];
+  for (let i = 0; i < 16; i++) {
+    await page.clock.fastForward(100);
+    const now = await wall();
+    darkest = darkest.map((value, at) => Math.min(value, now[at]));
+  }
+  for (const at of [0, 1, 2]) expect(darkest[at], `${darkest} against ${ground}`).toBeGreaterThanOrEqual(ground[at] - 6);
+});
+
 test("rolls Toy World's planet up, then lays its signs, only once the page is seen", async ({ page }) => {
   const before = await hidden(page, "toy-world");
   const laid = page.locator("[data-pin][data-laid]");
