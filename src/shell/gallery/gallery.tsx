@@ -349,7 +349,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     flown.current = true;
     room.uncover();
     keep(() => localStorage, SEEN_KEY, "1");
-    if (visited()) void room.canvas.back().then(() => setFlying(false));
+    // The camera set out as the theme's page was left, and may have landed before this page stood.
+    if (visited()) void room.canvas.back().then((flown) => (flown ? setFlying(false) : hear.current.onLeft?.()));
     else room.canvas.wake();
   }, [view, room, visited]);
 

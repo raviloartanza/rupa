@@ -131,6 +131,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       if (!handle.current) return Promise.resolve();
       turned.current = true;
       setCovering(true);
+      // The camera sets out at once: the slab covers the window for as long as the canvas
+      // takes to come back. Asked for after, the canvas tells when it is back.
+      void handle.current.back();
       return handle.current.resurface();
     },
     uncover: () => setCovering(false),

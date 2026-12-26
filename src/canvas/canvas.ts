@@ -1244,12 +1244,15 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     });
   }
 
+  /** The flight out, once one is under way: asked for again, it keeps its pace. */
+  let outbound: Promise<boolean> = Promise.resolve(false);
   function back(): Promise<boolean> {
     void resurface();
     touched = performance.now();
+    if (diving?.towards === 0) return outbound;
     if (!target) return Promise.resolve(false);
     scheduled = 0;
-    return fly(0, target);
+    return (outbound = fly(0, target));
   }
 
   function reveal(): Promise<void> {

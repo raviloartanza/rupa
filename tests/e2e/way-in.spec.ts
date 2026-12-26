@@ -118,6 +118,26 @@ test("turns back from half way in, and leaves no theme's page behind", async ({ 
   await expect(page.locator(".foot")).toBeVisible();
 });
 
+// The same way in reverse: the camera sets out while the canvas is still coming back over the
+// page, so that the window is not one bare colour for the length of both.
+test("sets out on the way back as the canvas comes over the page", async ({ page }) => {
+  test.slow();
+  await page.clock.install({ time: 0 });
+  await openCanvas(page);
+  await still(page);
+  await pressHeld(page);
+  await flyTo(page, 0.4, 100);
+  await expect(page).toHaveURL(new RegExp(`/themes/${THEME}($|\\?)`), SLOW);
+  await flyTo(page, 1, 600);
+  for (let i = 0; i < 20 && (await opacityOfCanvas(page)) > 0; i++) await page.clock.fastForward(100);
+  expect(await opacityOfCanvas(page)).toBe(0);
+
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(40);
+  expect(await opacityOfCanvas(page)).toBeLessThan(1);
+  expect((await report(page)).inside).toBeLessThan(1);
+});
+
 test("opens a theme's address on its ground, with no preview", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
