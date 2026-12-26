@@ -13,7 +13,7 @@
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--color-white) 24%, transparent),
     12px 2px 0 -2px color-mix(in oklab, var(--color-white) 10%, var(--color-black)),
-    0 30px 60px -30px light-dark(oklch(0.17 0.008 50 / 0.6), transparent);
+    var(--shadow-stand);
   outline: 0;
   transform: rotateY(-16deg);
   transition: transform var(--transition-duration-light) var(--ease-settle);

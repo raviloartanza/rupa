@@ -73,27 +73,6 @@
   visibility: hidden;
 }
 
-/* The Mobile view: a slab of a phone's size in the middle of the room, lit by the theme. */
-.theme-page[data-slab] {
-  background:
-    radial-gradient(48% 56% at 50% 44%, color-mix(in oklab, var(--light) 26%, transparent), transparent 100%),
-    radial-gradient(70% 18% at 50% 100%, color-mix(in oklab, var(--light) 16%, transparent), transparent 100%),
-    var(--color-ground);
-}
-.theme-page[data-slab] .stage {
-  --height: min(844px, calc(100dvh - var(--dock-space) - 24px));
-  inset: auto;
-  top: calc((100dvh - var(--dock-space) - var(--height)) / 2 + 3px);
-  left: calc(50% - 196px);
-  /* The theme sees 390 px: the edge lies outside them. */
-  box-sizing: content-box;
-  width: 390px;
-  height: var(--height);
-  overflow: hidden;
-  border: 1px solid var(--color-line);
-  border-radius: 28px;
-  box-shadow: 0 30px 80px -30px light-dark(oklch(0.17 0.008 50 / 0.45), oklch(0 0 0 / 0.7));
-}
 /* Named too, so that they stay over the stage while it moves. */
 .dock {
   view-transition-name: theme-dock;
@@ -115,24 +94,7 @@
   object-fit: cover;
   object-position: top center;
 }
-/* Between the views the wide one is cut to the box as it changes its shape, or it would be
-   painted past it over the whole window; the slab is shown whole, in its own shape. */
-:root[data-view-to="mobile"]::view-transition-old(theme-stage),
-:root[data-view-to="desktop"]::view-transition-new(theme-stage) {
-  width: 100%;
-  overflow: clip;
-}
-:root[data-view-to="mobile"]::view-transition-new(theme-stage),
-:root[data-view-to="desktop"]::view-transition-old(theme-stage) {
-  width: 100%;
-  object-fit: contain;
-}
-:root[data-view-to]::view-transition-old(theme-stage),
-:root[data-view-to]::view-transition-new(theme-stage) {
-  animation-duration: var(--transition-duration-small);
-}
-
-/* --- The dock --- */
+/* --- The dock: one body over the lower edge --- */
 .dock {
   position: fixed;
   bottom: var(--gap);
@@ -142,47 +104,23 @@
   max-width: calc(100vw - 2 * var(--gap));
   translate: -50% 0;
 }
+/* Closed, only the capsule is there: what lies around it is the theme's. */
 .dock[data-hidden] {
   pointer-events: none;
 }
-/* Until the script has measured the capsule, a dock that came with the page stands on a
-   plain one of the same shape. */
-.dock[data-served]:not([data-placed]) {
-  border-radius: 999px;
-  background: var(--color-raised);
-  box-shadow: 0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
+.dock[data-hidden] :is(.capsule, .show) {
+  pointer-events: auto;
 }
-.dock[data-served]:not([data-placed]) .capsule {
-  display: none;
-}
-/* The dock's ground: one box, placed and sized by script (use-capsule.ts). */
+/* The dock's ground: one box in the middle of its lower edge, which the script sizes
+   (use-capsule.ts). Until then it covers the dock. */
 .capsule {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   z-index: -1;
-  border-radius: 999px;
+  margin: auto auto 0;
+  border-radius: 30px;
   background: var(--color-raised);
-  box-shadow:
-    0 0 0 1px var(--color-line),
-    0 10px 30px -4px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
-}
-.dock[data-placed] .capsule {
-  transition:
-    translate var(--transition-duration-breathe) var(--ease-settle),
-    width var(--transition-duration-breathe) var(--ease-settle),
-    height var(--transition-duration-breathe) var(--ease-settle),
-    opacity var(--transition-duration-press);
-}
-/* Drawing in, the capsule waits for its contents to have gone; hidden, it gives way to the
-   button that stands where it has gone. */
-.dock[data-hidden] .capsule {
-  opacity: 0;
-  transition-delay:
-    var(--transition-duration-press),
-    var(--transition-duration-press),
-    var(--transition-duration-press),
-    calc(var(--transition-duration-breathe) * 0.8);
+  box-shadow: var(--shadow-bar);
 }
 
 .dock-row {
@@ -192,31 +130,16 @@
   gap: 4px;
   padding: 8px;
 }
+/* Come to from the gallery, nothing is seen before it has been measured. */
+.dock:not([data-placed], [data-served]) .dock-row {
+  visibility: hidden;
+}
 .part {
   display: flex;
   align-items: center;
   margin: 0;
   padding: 0;
   border: 0;
-}
-/* The contents come as there is room for them, a moment apart and from the side the capsule
-   reaches first, and leave at once. */
-.dock-row > * {
-  --after: calc(var(--transition-duration-breathe) * 0.25 + (6 - var(--place, 3)) * var(--transition-duration-small) / 12);
-  transition:
-    opacity var(--transition-duration-small) var(--ease-settle) var(--after),
-    translate var(--transition-duration-small) var(--ease-settle) var(--after),
-    visibility 0s;
-}
-.dock[data-hidden] .dock-row > *,
-.dock:not([data-placed], [data-served]) .dock-row > * {
-  opacity: 0;
-  translate: 0 4px;
-  visibility: hidden;
-  transition:
-    opacity var(--transition-duration-press) linear,
-    translate var(--transition-duration-press) linear,
-    visibility 0s var(--transition-duration-press);
 }
 .divide {
   width: 1px;
@@ -225,7 +148,8 @@
   background: var(--color-line);
 }
 .row-break,
-.divide-wide {
+.divide-wide,
+.palette-button {
   display: none;
 }
 .dock-name {
@@ -239,9 +163,7 @@
 
 /* --- Controls, all of them 44 px to touch --- */
 .quiet,
-.disc,
-.view,
-.show {
+.disc {
   position: relative;
   display: grid;
   place-items: center;
@@ -258,12 +180,10 @@
     scale var(--transition-duration-press) var(--ease-settle);
 }
 .quiet:hover:not(:disabled),
-.view:hover,
 .disc:hover {
   background: color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
 .quiet:active:not(:disabled),
-.view:active,
 .disc:active {
   background: color-mix(in oklab, var(--color-ink) 16%, transparent);
   scale: 0.94;
@@ -276,7 +196,6 @@
 
 /* A radio is worn by its label: the input lies over it, unseen. */
 .disc > input,
-.view > input,
 .pair > input {
   position: absolute;
   inset: 0;
@@ -286,28 +205,25 @@
   cursor: pointer;
 }
 .disc > input:focus-visible,
-.view > input:focus-visible,
 .pair > input:focus-visible {
   outline: none;
   box-shadow: none;
 }
 .disc:has(:focus-visible),
-.view:has(:focus-visible),
 .pair:has(:focus-visible) {
   outline: 2px solid var(--color-ink);
   box-shadow: 0 0 0 4px var(--color-ground);
 }
 /* What is chosen: a fill and a border of ink, seen without colour. */
-.view:has(:checked),
 .disc:has(:checked),
 .disc-own[data-on],
-:is(.quiet, .row)[aria-current]:not(:disabled) {
+.quiet[aria-current]:not(:disabled) {
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 /* In a group their fill is the mark's once that is laid, which travels (shell.css). */
 @media (forced-colors: none) {
-  [data-marked] > :is(.view:has(:checked), .disc:has(:checked), .disc-own[data-on]) {
+  [data-marked] > :is(.disc:has(:checked), .disc-own[data-on]) {
     background: transparent;
     box-shadow: none;
   }
@@ -315,11 +231,10 @@
 /* Forced colours take the fill and the shadow away: what is chosen keeps a border, which the
    ring of the keyboard, an outline, does not cover. */
 @media (forced-colors: active) {
-  .view:has(:checked),
   .disc:has(:checked),
   .disc-own[data-on],
   .pair:has(:checked),
-  :is(.quiet, .row)[aria-current] {
+  .quiet[aria-current] {
     border: 2px solid Highlight;
   }
   /* The ground's edge is a shadow, which forced colours take away. */
@@ -333,7 +248,6 @@
   }
 }
 .palettes,
-.views,
 .pairs {
   min-width: 0;
   margin: 0;
@@ -422,21 +336,24 @@
 }
 /* Its menu says it better than its name. */
 [data-tip]:has(+ :popover-open)::after,
-.show:not([data-shown])::after {
+.show[inert]::after {
   display: none;
 }
 
-/* --- Copy prompt, the main action --- */
-.part-copy {
+/* --- The two actions, equal in size and weight --- */
+.part-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   margin: 0 2px;
 }
-.copy {
+.action {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /* As wide as its longest words, so that nothing moves as they change. */
+  /* As wide as the longest words either has, so that nothing moves as they change. */
   min-width: 10rem;
   height: 44px;
   padding: 0 20px;
@@ -446,20 +363,24 @@
   font: 550 0.9375rem/1 var(--face-instrument);
   white-space: nowrap;
   cursor: pointer;
-  /* The light of the theme, behind the button. */
-  box-shadow: 0 6px 26px -6px color-mix(in oklab, var(--light) 80%, transparent);
   transition:
     background-color var(--transition-duration-press),
     box-shadow var(--transition-duration-light) var(--ease-settle),
     scale var(--transition-duration-press) var(--ease-settle);
 }
-.copy:hover {
+.action:hover {
   background: var(--color-ink-hover);
-  box-shadow: 0 8px 34px -4px var(--light);
 }
-.copy:active {
+.action:active {
   background: var(--color-ink-active);
   scale: 0.97;
+}
+/* The light of the theme, behind the copy of its prompt. */
+.copy {
+  box-shadow: 0 6px 26px -6px color-mix(in oklab, var(--light) 80%, transparent);
+}
+.copy:hover {
+  box-shadow: 0 8px 34px -4px var(--light);
 }
 .copy[data-state="copied"] {
   animation: taken var(--transition-duration-light) var(--ease-settle);
@@ -506,47 +427,28 @@
   }
 }
 
-/* --- The round button the dock leaves behind --- */
+/* --- Closed: the palette in use and the way up, in the middle of the capsule --- */
 .show {
-  position: fixed;
-  right: var(--gap);
-  bottom: var(--gap);
-  z-index: 11;
-  background: var(--color-raised);
-  box-shadow:
-    0 0 0 1px var(--color-line),
-    0 10px 24px light-dark(oklch(0.17 0.008 50 / 0.18), oklch(0 0 0 / 0.45));
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  translate: -50% 0;
+  cursor: pointer;
+  /* The script shows it as the body draws together (use-capsule.ts). */
   opacity: 0;
   visibility: hidden;
-  scale: 0.8;
-  transition:
-    opacity var(--transition-duration-press),
-    scale var(--transition-duration-small) var(--ease-settle),
-    visibility 0s var(--transition-duration-small);
 }
-.show[data-shown] {
-  opacity: 1;
-  visibility: visible;
-  scale: 1;
-  transition:
-    opacity var(--transition-duration-small) calc(var(--transition-duration-breathe) * 0.7),
-    scale var(--transition-duration-breathe) var(--ease-settle) calc(var(--transition-duration-breathe) * 0.7),
-    visibility 0s calc(var(--transition-duration-breathe) * 0.7);
+.show:hover {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
-.show[data-shown]:hover {
-  scale: 1.06;
-}
-.show[data-shown]:active {
-  scale: 0.94;
-}
-.show::after {
-  left: auto;
-  right: 0;
-  translate: 0 4px;
-}
-.show:hover::after,
-.show:focus-visible::after {
-  translate: 0 0;
+.show:active {
+  background: color-mix(in oklab, var(--color-ink) 16%, transparent);
 }
 
 /* --- Menus above the dock, sheets from the lower edge --- */
@@ -566,7 +468,7 @@
   border-radius: var(--radius-sheet);
   background: var(--color-raised);
   color: var(--color-ink);
-  box-shadow: 0 20px 50px light-dark(oklch(0.17 0.008 50 / 0.22), oklch(0 0 0 / 0.5));
+  box-shadow: var(--shadow-sheet);
   opacity: 0;
   /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
      for as long as that takes. */
@@ -812,7 +714,7 @@
     overlay var(--transition-duration-breathe) allow-discrete;
 }
 .by-hand[open]::backdrop {
-  background: oklch(0.17 0.008 50 / 0.6);
+  background: var(--color-scrim);
 }
 @starting-style {
   .by-hand[open]::backdrop {
@@ -835,46 +737,29 @@
     flex-wrap: wrap;
     max-width: 640px;
     padding: 8px 24px;
+    row-gap: 4px;
   }
   .row-break {
     display: block;
     flex-basis: 100%;
     height: 0;
   }
-  .row-break + .divide-wide + .views {
-    margin-left: 0;
+  .row-break + .divide-wide {
+    display: none;
   }
 }
 
-/* --- Phone: a bar at the lower edge, and sheets --- */
-@media (max-width: 599px) {
-  .theme-page {
-    --dock-space: 88px;
-    --gap: 12px;
+/* --- A phone's controls, upright or on its side: palettes and pairs as sheets --- */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+  .palette-button {
+    display: grid;
   }
-  .dock {
-    width: calc(100vw - 2 * var(--gap));
-  }
-  .dock-row {
-    flex-wrap: nowrap;
-    gap: 2px;
-    max-width: none;
-    padding: 8px;
-  }
-  .part-copy {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-  }
-  /* Large text takes two lines rather than push the other buttons out of the bar. */
-  .copy {
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    min-height: 44px;
-    padding: 0 8px;
-    line-height: 1.1;
-    white-space: normal;
+  .part-palette > .palettes,
+  .dock-name,
+  .row-break,
+  .divide,
+  [data-tip]::after {
+    display: none;
   }
   .popover {
     top: auto;
@@ -893,37 +778,71 @@
     flex-wrap: wrap;
     justify-content: space-between;
   }
-  #more {
-    max-height: 70dvh;
+}
+
+/* Upright: the controls above, the two actions below, each half as wide. */
+@media (max-width: 599px) {
+  .theme-page {
+    --dock-space: 140px;
+    --gap: 12px;
   }
-  [data-tip]::after {
-    display: none;
+  .dock {
+    width: calc(100vw - 2 * var(--gap));
   }
-  /* A dock that came with the page was built for a wide window: it shows what the bar of a
-     phone has, and holds the room of the two buttons that come with the script. */
-  .dock[data-served]:not([data-placed]) :is(.dock-name, .divide, .row-break, .views, .part-guide, .part-extras) {
-    display: none;
+  .dock-row {
+    justify-content: space-between;
+    gap: 8px 0;
+    max-width: none;
+    padding: 10px 8px;
   }
-  .dock[data-served]:not([data-placed]) :is(.part-palette, .part-last) {
-    width: 44px;
-    overflow: hidden;
-    visibility: hidden;
+  .part-tools {
+    display: contents;
+  }
+  .part-last {
+    order: 1;
+  }
+  .part-actions {
+    order: 2;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  /* Large text takes two lines rather than push its neighbour out. */
+  .action {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding: 0 8px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+}
+@media (max-width: 359px) {
+  .theme-page {
+    --gap: 4px;
+  }
+  /* The buttons of the upper row need every pixel; the two below them stand in from the edge. */
+  .dock-row {
+    padding-inline: 2px;
+  }
+  .part-actions {
+    margin-inline: 6px;
   }
 }
 
-/* The narrowest phones: less room around the buttons, and the words without their mark. */
-@media (max-width: 359px) {
+/* On its side: one row. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
   .theme-page {
-    --gap: 8px;
+    --dock-space: 84px;
+    --gap: 12px;
   }
   .dock-row {
-    padding: 8px 6px;
+    flex-wrap: nowrap;
+    max-width: none;
+    padding: 8px;
   }
-  .copy {
-    padding: 0 2px;
-  }
-  .copy > .copy-icon {
-    display: none;
+  .action {
+    min-width: 0;
+    padding: 0 16px;
   }
 }
 

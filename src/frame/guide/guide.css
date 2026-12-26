@@ -6,6 +6,8 @@
 }
 /* The dock hands it the keyboard: a place to go on from, not a control to be ringed. */
 .guide:focus { outline: none; }
+/* Where the page ends in its guide, the guide leaves what floats below its room. */
+main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below, 0px); }
 .guide-head { grid-column: 1 / -1; display: grid; gap: var(--space-md); padding-bottom: var(--space-2xl); }
 .guide-head p { max-width: 32rem; }
 

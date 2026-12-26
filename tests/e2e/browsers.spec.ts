@@ -28,7 +28,6 @@ test("opens a theme, changes its palette, and gives its prompt and its design do
   if (narrow) await dock.getByRole("button", { name: /^Palette/ }).click();
   await page.getByRole("radio", { name: "Night", exact: true }).check();
   if (narrow) await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/palette=night/);
   await expect.poll(() => inside.locator("html").evaluate((root) => getComputedStyle(root).getPropertyValue("--scheme").trim())).toBe("dark");
 
   // An engine that refuses the clipboard gets the prompt in a sheet, to copy by hand.
@@ -37,7 +36,6 @@ test("opens a theme, changes its palette, and gives its prompt and its design do
   await expect(page.getByRole("status").getByText("Prompt copied.").or(sheet)).toBeVisible();
   if (await sheet.isVisible()) await page.keyboard.press("Escape");
 
-  if (narrow) await dock.getByRole("button", { name: "More" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download DESIGN.md" }).click();
   expect((await download).suggestedFilename()).toBe("DESIGN.md");

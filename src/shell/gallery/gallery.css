@@ -14,8 +14,6 @@
   position: relative;
   z-index: 1;
   min-height: 100dvh;
-  /* What floats casts a shadow in mode Light alone. */
-  --float: 0 0 0 1px var(--color-line), 0 16px 32px -12px light-dark(oklch(0.17 0.008 50 / 0.22), transparent);
   transition: --light var(--transition-duration-light) var(--ease-settle);
 }
 /* The grid stands in the same room, faintly lit by the theme that is rested on. The light
@@ -238,7 +236,7 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
   border-radius: var(--radius-panel);
   /* The dark slab that stands while a picture loads. */
   background: color-mix(in oklab, var(--color-black) 90%, var(--color-white));
-  box-shadow: 0 22px 40px -24px light-dark(oklch(0.17 0.008 50 / 0.55), transparent);
+  box-shadow: var(--shadow-panel);
   transition:
     transform var(--transition-duration-small) var(--ease-settle),
     opacity var(--transition-duration-light) var(--ease-settle);
@@ -591,9 +589,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   margin: 0 auto;
   border-radius: 28px;
   background: var(--color-raised);
-  box-shadow:
-    0 0 0 1px var(--color-line),
-    0 12px 32px -4px light-dark(oklch(0.17 0.008 50 / 0.16), transparent);
+  box-shadow: var(--shadow-bar);
 }
 /* Grown, it is a part of the bar: a press on it does not fall through to the room. */
 .navbar[data-open="true"] .nav-capsule {
@@ -751,7 +747,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     background: var(--color-raised);
     box-shadow:
       0 0 0 1px var(--color-line),
-      0 8px 20px -6px light-dark(oklch(0.17 0.008 50 / 0.24), transparent);
+      var(--shadow-tip);
     color: var(--color-ink);
     font: 500 0.875rem/1.3 var(--face-instrument);
     white-space: nowrap;
@@ -769,7 +765,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   .navbar[data-open="served"] .nav-full {
     border-radius: 999px;
     background: var(--color-raised);
-    box-shadow: var(--float);
+    box-shadow: var(--shadow-menu);
   }
   .navbar[data-open="served"] .nav-small {
     display: none;
@@ -791,7 +787,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 @media (max-width: 1023px) {
   .navbar[data-open="served"] .nav-small {
     background: var(--color-raised);
-    box-shadow: var(--float);
+    box-shadow: var(--shadow-menu);
   }
   .navbar[data-open="served"] .nav-full {
     opacity: 0;

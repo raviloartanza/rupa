@@ -1,0 +1,259 @@
+// The dock of a theme's page (DESIGN.md, Theme page; PRD, FR-14 and FR-21): one body, open
+// and closed, on every size of window. Driven on the fixture.
+import { expect, test, type Page } from "@playwright/test";
+
+const address = "/themes/fixture";
+
+const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
+const show = (page: Page) => page.getByRole("button", { name: "Open the dock" });
+const laptop = (page: Page) => page.viewportSize()!.width >= 1280;
+
+const up = async (page: Page) => {
+  await expect(page.frameLocator("iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await expect(page.getByTestId("cover")).toBeHidden({ timeout: 10_000 });
+};
+const open = async (page: Page, search = "") => {
+  await page.goto(address + search);
+  await up(page);
+};
+/** The dock has its shape and holds still. */
+const still = (page: Page) => expect(page.locator(".dock[data-placed]:not([data-moving])")).toBeAttached();
+
+/** The open dock's controls that are seen, and the ones among them that are not whole: under
+    44 px, or outside the ground or the window. */
+const controls = (page: Page) =>
+  page.evaluate(() => {
+    const ground = document.querySelector(".dock .capsule")!.getBoundingClientRect();
+    const seen = [...document.querySelectorAll<HTMLElement>(".dock-row :is(a, button, label)")].filter((element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    const named = (element: HTMLElement) => element.getAttribute("aria-label") ?? element.querySelector("input")?.getAttribute("aria-label") ?? element.textContent!.trim();
+    const middles = seen.map((element) => element.getBoundingClientRect()).map((box) => box.top + box.height / 2);
+    return {
+      rows: middles.sort((a, b) => a - b).filter((middle, i) => i === 0 || middle - middles[i - 1] > 8).length,
+      astray: seen
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          return (
+            box.width < 43.5 ||
+            box.height < 43.5 ||
+            box.left < Math.max(0, ground.left) - 0.5 ||
+            box.right > Math.min(window.innerWidth, ground.right) + 0.5 ||
+            box.top < ground.top - 0.5 ||
+            box.bottom > ground.bottom + 0.5
+          );
+        })
+        .map(named),
+      names: seen.map(named),
+    };
+  });
+
+type Frame = { width: number; height: number; off: number; foot: number; outside: string[]; strongest: number };
+
+/** Presses what `selector` finds, or the key H, and reads the dock in every frame until it
+    holds still. `back` presses H again so many frames later, on the way. */
+const film = (page: Page, selector: string, back = 0) =>
+  page.evaluate(
+    ({ selector, back }) =>
+      new Promise<Frame[]>((resolve) => {
+        const bar = document.querySelector<HTMLElement>(".dock")!;
+        const ground = bar.querySelector<HTMLElement>(".capsule")!;
+        const row = bar.querySelector<HTMLElement>(".dock-row")!;
+        const small = bar.querySelector<HTMLElement>(".show")!;
+        const press = () => (selector === "h" ? window.dispatchEvent(new KeyboardEvent("keydown", { key: "h" })) : document.querySelector<HTMLElement>(selector)!.click());
+        /** How strongly a thing is painted, with what holds it. */
+        const strength = (element: Element) => {
+          let strength = 1;
+          for (let one: Element | null = element; one && one !== bar; one = one.parentElement) {
+            const style = getComputedStyle(one);
+            if (style.visibility === "hidden") return 0;
+            strength *= Number(style.opacity) * Number(/opacity\(([\d.]+)\)/.exec(style.filter)?.[1] ?? 1);
+          }
+          return strength;
+        };
+        /** The row's box less what its clip cuts away. */
+        const shownOfRow = () => {
+          const box = row.getBoundingClientRect();
+          const cut = /inset\(([^)]*?)(?: round [^)]*)?\)/.exec(getComputedStyle(row).clipPath)?.[1].split(" ").map(parseFloat);
+          const [top, right = top, bottom = top, left = right] = cut ?? [0];
+          return { left: box.left + left, top: box.top + top, right: box.right - right, bottom: box.bottom - bottom };
+        };
+        const frames: Frame[] = [];
+        let rest = 0;
+        const read = () => {
+          const body = ground.getBoundingClientRect();
+          const clip = shownOfRow();
+          const outside: string[] = [];
+          let strongest = 0;
+          for (const element of [...row.querySelectorAll<HTMLElement>("a, button, label, .dock-name"), small]) {
+            const painted = strength(element);
+            if (painted < 0.05) continue;
+            strongest = Math.max(strongest, painted);
+            const own = element.getBoundingClientRect();
+            const within = element === small ? own : { left: Math.max(own.left, clip.left), top: Math.max(own.top, clip.top), right: Math.min(own.right, clip.right), bottom: Math.min(own.bottom, clip.bottom) };
+            if (within.right - within.left <= 0.5 || within.bottom - within.top <= 0.5) continue;
+            if (within.left < body.left - 1 || within.right > body.right + 1 || within.top < body.top - 1 || within.bottom > body.bottom + 1) outside.push(element.getAttribute("aria-label") ?? element.textContent!.trim());
+          }
+          frames.push({ width: body.width, height: body.height, off: body.left + body.width / 2 - window.innerWidth / 2, foot: window.innerHeight - body.bottom, outside, strongest });
+          if (back && frames.length === back) press();
+          rest = bar.hasAttribute("data-moving") ? 0 : rest + 1;
+          if (frames.length > 6 && rest > 4) resolve(frames);
+          else requestAnimationFrame(read);
+        };
+        press();
+        requestAnimationFrame(read);
+      }),
+    { selector, back },
+  );
+
+/** One body on its way: whole in the middle, on its own line, with nothing outside it. */
+function whole(frames: Frame[]) {
+  for (const [i, frame] of frames.entries()) {
+    expect(Math.abs(frame.off), `frame ${i}: off the middle`).toBeLessThan(1.5);
+    expect(Math.abs(frame.foot - frames[0].foot), `frame ${i}: off its line`).toBeLessThan(1.5);
+    expect(frame.outside, `frame ${i}: outside the body`).toEqual([]);
+    expect(frame.strongest, `frame ${i}: an empty body`).toBeGreaterThan(0.05);
+  }
+}
+
+const SIZES = [
+  { name: "a laptop at 125%", width: 1536, height: 695, rows: 1 },
+  { name: "a small laptop", width: 1280, height: 720, rows: 1 },
+  { name: "a tablet", width: 820, height: 1180, rows: 2 },
+  { name: "a large phone", width: 428, height: 926, rows: 2 },
+  { name: "a phone", width: 360, height: 740, rows: 2 },
+  { name: "the narrowest phone", width: 320, height: 568, rows: 2 },
+  { name: "a phone on its side", width: 844, height: 390, rows: 1 },
+  { name: "a large phone on its side", width: 926, height: 428, rows: 1 },
+];
+
+for (const { name, width, height, rows } of SIZES) {
+  test(`stands whole on ${name}, in ${rows === 1 ? "one row" : "two rows"}, with nothing behind a further button`, async ({ page }) => {
+    test.skip(!laptop(page), "the window is set here");
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await still(page);
+    const seen = await controls(page);
+    expect(seen.astray).toEqual([]);
+    expect(seen.rows).toBe(rows);
+    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Components", "Default look", "Pause", "Copy prompt", "Download DESIGN.md", "Close the dock"]));
+    await expect(dock(page).getByRole("button", { name: "More" })).toHaveCount(0);
+
+    const copy = dock(page).getByRole("button", { name: "Copy prompt" });
+    const file = dock(page).getByRole("button", { name: "Download DESIGN.md" });
+    await expect(file).toHaveText("DESIGN.md");
+    const [a, b] = [(await copy.boundingBox())!, (await file.boundingBox())!];
+    expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+    expect(a.height).toBe(b.height);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    const fill = (element: Element) => getComputedStyle(element).backgroundColor;
+    expect(await file.evaluate(fill)).toBe(await copy.evaluate(fill));
+    // In two rows on a phone, each is half as wide as the dock.
+    const ground = (await page.locator(".dock .capsule").boundingBox())!;
+    if (width < 600) {
+      expect(a.width).toBeGreaterThan(ground.width * 0.4);
+      expect(ground.height).toBeLessThanOrEqual(124);
+    }
+    // Palette and type come as a sheet that leaves the theme in sight.
+    if (width < 600 || height < 500) {
+      for (const button of [/^Palette/, /^Type/]) {
+        await dock(page).getByRole("button", { name: button }).click();
+        const sheet = page.locator(".popover:popover-open");
+        await expect(sheet).toHaveCSS("opacity", "1");
+        expect((await sheet.boundingBox())!.height).toBeLessThanOrEqual(height * 0.4 + 1);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+      }
+    }
+  });
+}
+
+test("closes into a capsule where it stands, one body all the way, and opens from it", async ({ page }) => {
+  await open(page);
+  await still(page);
+  const shut = await film(page, '.dock-row [aria-label="Close the dock"]');
+  whole(shut);
+  for (let i = 1; i < shut.length; i++) {
+    expect(shut[i].width).toBeLessThanOrEqual(shut[i - 1].width + 0.5);
+    expect(shut[i].height).toBeLessThanOrEqual(shut[i - 1].height + 0.5);
+  }
+  expect(shut.at(-1)!.height).toBeCloseTo(44, 0);
+  expect(shut.at(-1)!.width).toBeLessThan(110);
+  await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeHidden();
+  const capsule = (await show(page).boundingBox())!;
+  expect(Math.round(capsule.height)).toBe(44);
+  expect(Math.abs(capsule.x + capsule.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(1.5);
+
+  const again = await film(page, ".dock .show");
+  whole(again);
+  for (let i = 1; i < again.length; i++) expect(again[i].width).toBeGreaterThanOrEqual(again[i - 1].width - 0.5);
+  expect(again.at(-1)!.width).toBeCloseTo(shut[0].width, 0);
+  await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
+});
+
+test("turns back half way from where it is", async ({ page }) => {
+  await open(page);
+  await still(page);
+  const frames = await film(page, "h", 5);
+  whole(frames);
+  const narrowest = Math.min(...frames.map((frame) => frame.width));
+  const turn = frames.findIndex((frame) => frame.width === narrowest);
+  for (let i = 1; i < frames.length; i++) {
+    if (i <= turn) expect(frames[i].width).toBeLessThanOrEqual(frames[i - 1].width + 0.5);
+    else expect(frames[i].width).toBeGreaterThanOrEqual(frames[i - 1].width - 0.5);
+  }
+  expect(frames.at(-1)!.width).toBeCloseTo(frames[0].width, -1);
+});
+
+test("closes and opens at once for a visitor who asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await still(page);
+  const frames = await film(page, "h");
+  expect(frames[0].height).toBeCloseTo(44, 0);
+});
+
+test("holds the palette in use in the capsule, and opens with the key H from the theme too", async ({ page }) => {
+  await open(page);
+  await still(page);
+  const accent = () => show(page).locator(".disc-mark").evaluate((disc) => getComputedStyle(disc).getPropertyValue("--disc-accent"));
+  await page.keyboard.press("h");
+  await expect(show(page)).toBeVisible();
+  const before = await accent();
+  await page.keyboard.press("h");
+  await still(page);
+  if (page.viewportSize()!.width < 600) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+  await page.getByRole("radio", { name: "Night" }).check();
+  if (page.viewportSize()!.width < 600) await page.keyboard.press("Escape");
+  await dock(page).getByRole("button", { name: "Close the dock" }).click();
+  await expect.poll(accent).not.toBe(before);
+  await page.frameLocator("iframe").locator("h1").click();
+  await page.keyboard.press("h");
+  await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
+});
+
+test("keeps the keyboard's place as it closes and opens", async ({ page }) => {
+  await open(page);
+  await still(page);
+  await dock(page).getByRole("button", { name: "Close the dock" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(show(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dock(page).getByRole("button", { name: "Close the dock" })).toBeFocused();
+});
+
+// DESIGN.md, Theme page, and the PO: the address of a theme's page carries no look.
+test("writes no look to the address, reads none from it, and offers no link and no second view", async ({ page }) => {
+  await open(page);
+  const accent = () => page.frameLocator("iframe").locator("html").evaluate((root) => getComputedStyle(root).getPropertyValue("--color-accent").trim());
+  const first = await accent();
+  if (page.viewportSize()!.width < 600) await dock(page).getByRole("button", { name: /^Palette/ }).click();
+  await page.getByRole("radio", { name: "Night" }).check();
+  if (page.viewportSize()!.width < 600) await page.keyboard.press("Escape");
+  await expect.poll(accent).not.toBe(first);
+  const night = await accent();
+  await expect(page).toHaveURL(address);
+  await open(page, "?palette=sand");
+  await expect.poll(accent).toBe(night);
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "View" })).toHaveCount(0);
+  await expect(page.locator(".theme-page iframe")).toHaveAttribute("title", "Fixture");
+});

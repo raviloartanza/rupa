@@ -40,14 +40,14 @@ async function choosePair(page: Page, name: string) {
   await page.getByRole("radio", { name: `${name}, ` }).check();
   await page.keyboard.press("Escape");
 }
-/** What a phone keeps behind "More". */
-async function control(page: Page, role: "button", name: string) {
-  const direct = dock(page).getByRole(role, { name, exact: true });
-  if (await direct.isVisible()) return direct;
-  await dock(page).getByRole("button", { name: "More" }).click();
-  return page.getByRole(role, { name, exact: true });
-}
-
+const control = (page: Page, role: "button", name: string) => dock(page).getByRole(role, { name, exact: true });
+/** What this browser keeps of the fixture's look. */
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem("rupa.look.fixture"));
+/** Opens the page in a look this browser has kept. */
+const wearing = async (page: Page, look: string) => {
+  await page.addInitScript((look) => localStorage.setItem("rupa.look.fixture", look), look);
+  await open(page);
+};
 const pattern = (page: Page) => page.evaluate(async () => (await fetch("/patterns/fixture.json")).json() as Promise<Pattern>);
 
 test("shows the theme filling the window with its dock, asks no other party, and logs no error", async ({ page, baseURL }) => {
@@ -59,7 +59,7 @@ test("shows the theme filling the window with its dock, asks no other party, and
   await open(page);
   await expect(page).toHaveTitle("Fixture | Rupa");
   await expect(page.getByRole("heading", { level: 1, name: "Fixture" })).toBeAttached();
-  await expect(page.locator("iframe")).toHaveAttribute("title", `Fixture, ${phone(page) ? "mobile" : "desktop"} view`);
+  await expect(page.locator("iframe")).toHaveAttribute("title", "Fixture");
   const box = (await page.locator("iframe").boundingBox())!;
   expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, page.viewportSize()!.width, page.viewportSize()!.height]);
   await expect(dock(page)).toBeVisible();
@@ -88,7 +88,7 @@ test("keeps every control of the dock large enough to touch, and inside the wind
   }
 });
 
-test("wears a chosen palette and pair at once, keeps them, and writes them to the address", async ({ page }) => {
+test("wears a chosen palette and pair at once and keeps them, out of the address", async ({ page }) => {
   await open(page);
   let loads = 0;
   page.on("framenavigated", (frame) => frame !== page.mainFrame() && loads++);
@@ -96,21 +96,19 @@ test("wears a chosen palette and pair at once, keeps them, and writes them to th
   await scheme(page).toBe("dark");
   await choosePair(page, "Journal");
   await expect.poll(() => token(page, "font-display")).toContain("Playfair Display");
-  await expect(page).toHaveURL(/\?palette=night&pair=journal$/);
+  await expect(page).toHaveURL(address);
+  expect(await kept(page)).toBe("palette=night&pair=journal");
   expect(loads, "the theme is not loaded again").toBe(0);
 
-  // Without the address the browser still remembers; with one, the address decides.
-  await open(page);
-  await scheme(page).toBe("dark");
-  await expect(page).toHaveURL(/\?palette=night&pair=journal$/);
+  // The browser remembers, and an address decides nothing.
   await open(page, "?palette=sand");
-  await scheme(page).toBe("light");
-  expect(await token(page, "font-display")).toContain("Instrument Sans");
+  await scheme(page).toBe("dark");
+  expect(await token(page, "font-display")).toContain("Playfair Display");
 
   // One press returns to the default look.
-  await (await control(page, "button", "Default look")).click();
-  await expect(page).toHaveURL(address);
-  expect(await page.evaluate(() => localStorage.getItem("rupa.look.fixture"))).toBeNull();
+  await control(page, "button", "Default look").click();
+  await scheme(page).toBe("light");
+  expect(await kept(page)).toBeNull();
 });
 
 test("makes a palette from a colour of the visitor's own", async ({ page }) => {
@@ -120,33 +118,34 @@ test("makes a palette from a colour of the visitor's own", async ({ page }) => {
   const hex = page.getByRole("textbox", { name: "Hex" });
   await hex.fill("#d9480f");
   await hex.press("Enter");
-  await expect(page).toHaveURL(/\?own=d9480f$/);
+  await expect.poll(() => kept(page)).toBe("own=d9480f");
   const accent = resolve(theme, { palette: { own: [0, 0, 0] }, pair: "plain" })["color-accent"];
   await expect.poll(() => token(page, "color-accent")).not.toBe(accent);
 
   await hex.fill("nonsense");
   await hex.press("Enter");
   await expect(hex).toHaveAttribute("aria-invalid", "true");
-  await expect(page).toHaveURL(/\?own=d9480f$/);
+  expect(await kept(page)).toBe("own=d9480f");
 
   // The field answers the arrow keys.
   const field = page.getByRole("slider", { name: "Lightness and strength" });
   await field.focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowLeft");
-  await expect(page).not.toHaveURL(/\?own=d9480f$/);
-  await expect(page).toHaveURL(/\?own=[0-9a-f]{6}$/);
+  await expect.poll(() => kept(page)).not.toBe("own=d9480f");
+  expect(await kept(page)).toMatch(/^own=[0-9a-f]{6}$/);
   const hue = page.getByRole("slider", { name: "Hue" });
-  const before = page.url();
+  const before = await kept(page);
   await hue.focus();
   await page.keyboard.press("End");
-  await expect.poll(() => page.url()).not.toBe(before);
+  await expect.poll(() => kept(page)).not.toBe(before);
+  await expect(page).toHaveURL(address);
 });
 
 test("copies the prompt of the look on screen, and says what to do next", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await open(page, "?palette=night&pair=buoy");
+  await wearing(page, "palette=night&pair=buoy");
   await dock(page).getByRole("button", { name: "Copy prompt" }).click();
   await expect(page.getByRole("status")).toContainText("Prompt copied. Paste it into your coding agent.");
   await expect(dock(page).getByRole("button", { name: "Copied" })).toBeVisible();
@@ -170,19 +169,13 @@ test("shows the prompt selected where the clipboard is refused", async ({ page }
   await expect(page).toHaveURL(address);
 });
 
-test("gives the design document as a file, and the address of the look", async ({ page, context, browserName }) => {
-  await open(page, "?palette=sage");
+test("gives the design document as a file", async ({ page }) => {
+  await wearing(page, "palette=sage");
   const download = page.waitForEvent("download");
-  await (await control(page, "button", "Download DESIGN.md")).click();
+  await control(page, "button", "Download DESIGN.md").click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("DESIGN.md");
   expect(readFileSync(await file.path(), "utf8")).toBe(designDocument(await pattern(page), resolve(theme, { palette: "sage", pair: "plain" })));
-
-  if (browserName !== "chromium") return;
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await (await control(page, "button", "Copy link")).click();
-  await expect(page.getByRole("status")).toContainText("Link copied.");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${address}?palette=sage`, page.url()).href);
 });
 
 // Painted a pixel at a time, which was long on a phone: not while nothing shows it.
@@ -203,8 +196,7 @@ test("paints the field of the own colour when its menu opens, and again for anot
   await expect.poll(() => pixel(47, 15)).not.toEqual(before);
 });
 
-// Safari throws on the hundredth write of the address within a few seconds.
-test("follows a drag over the own colour without writing the address at every move", async ({ page }) => {
+test("follows a drag over the own colour, and writes nothing to the address", async ({ page }) => {
   await page.addInitScript(() => {
     const write = history.replaceState.bind(history);
     const counted = window as unknown as { writes: number };
@@ -228,37 +220,18 @@ test("follows a drag over the own colour without writing the address at every mo
   await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20, { steps: 120 });
   await page.mouse.up();
   const hex = await page.getByRole("textbox", { name: "Hex" }).inputValue();
-  // The address and the theme arrive at where the drag ended.
-  await expect(page).toHaveURL(`${address}?own=${hex.slice(1)}`);
+  // What is kept and the theme arrive at where the drag ended.
+  await expect.poll(() => kept(page)).toBe(`own=${hex.slice(1)}`);
   await expect.poll(() => token(page, "color-accent")).toBe(resolve(theme, { palette: { own: hexToOklch(hex) }, pair: "plain" })["color-accent"]);
-  // A write for the press, one for where it ended, and Next.js writes once after each.
-  expect((await writes()) - before).toBeLessThan(20);
+  expect(await writes()).toBe(before);
 });
 
-test("shows the desktop view and the mobile view, and on a phone the mobile view alone", async ({ page }) => {
+test("closes the dock to a capsule and opens it again, also with the key H from the theme", async ({ page }) => {
   await open(page);
-  const views = dock(page).getByRole("group", { name: "View" });
-  if (phone(page)) return void (await expect(views).toBeHidden());
-  await views.getByRole("radio", { name: "Mobile" }).check();
-  await expect(page.locator("iframe")).toHaveAttribute("title", "Fixture, mobile view");
-  const height = page.viewportSize()!.height;
-  await expect.poll(async () => (await page.locator("iframe").boundingBox())!.width).toBe(390);
-  const slab = (await page.locator("iframe").boundingBox())!;
-  const bar = (await dock(page).boundingBox())!;
-  expect(slab.height).toBeLessThanOrEqual(Math.min(844, height));
-  expect(slab.y + slab.height).toBeLessThanOrEqual(bar.y);
-  await views.getByRole("radio", { name: "Desktop" }).check();
-  await expect.poll(async () => (await page.locator("iframe").boundingBox())!.width).toBe(page.viewportSize()!.width);
-});
-
-test("hides the dock to a button and brings it back, also with the key H from the theme", async ({ page }) => {
-  await open(page);
-  await (await control(page, "button", "Hide the dock")).click();
-  const show = page.getByRole("button", { name: "Show the dock" });
+  await control(page, "button", "Close the dock").click();
+  const show = page.getByRole("button", { name: "Open the dock" });
   await expect(show).toBeVisible();
   await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeHidden();
-  // It grows into place, so its size is asked for until it has arrived.
-  await expect.poll(async () => Math.round((await show.boundingBox())!.width)).toBe(44);
   await show.click();
   await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
 
@@ -281,9 +254,9 @@ test("goes back to the gallery with Escape, which first closes what is open", as
 
 test("stops the theme's movement with Pause, and starts it again", async ({ page }) => {
   await open(page);
-  await (await control(page, "button", "Pause")).click();
+  await control(page, "button", "Pause").click();
   await expect(inside(page).locator("html")).toHaveAttribute("data-paused", "");
-  await (await control(page, "button", "Play")).click();
+  await control(page, "button", "Play").click();
   await expect(inside(page).locator("html")).not.toHaveAttribute("data-paused", /.*/);
 });
 
@@ -427,7 +400,7 @@ test.describe("before the script has run", () => {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(await dock(page).evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    expect(await page.locator(".dock .capsule").evaluate((ground) => getComputedStyle(ground).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   });
 });
 
@@ -446,7 +419,6 @@ for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
     await page.keyboard.press("Enter");
     await expect.poll(() => guideTop(page)).toBeLessThan(4);
     await expect.poll(() => guideTop(page)).toBeGreaterThan(-4);
-    if (phone(page)) await dock(page).getByRole("button", { name: "More" }).click();
     await expect(components(page)).toHaveAttribute("aria-current", "true");
     // The one that is current keeps its fill under the pointer, as a chosen view does.
     if (!phone(page)) {
@@ -458,9 +430,7 @@ for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
       expect(await filled()).toBe(fill);
     }
     // The keyboard goes on from the guide, not from the top of the theme.
-    if (phone(page)) await page.keyboard.press("Escape");
     await inside(page).locator("html").evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    if (phone(page)) await dock(page).getByRole("button", { name: "More" }).click();
     await expect(components(page)).not.toHaveAttribute("aria-current");
   });
 }
@@ -468,7 +438,7 @@ for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
 test("goes to the guide at once for a visitor who asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await (await control(page, "button", "Components")).click();
+  await control(page, "button", "Components").click();
   // At once: no time to travel.
   await page.waitForTimeout(100);
   expect(Math.abs(await guideTop(page))).toBeLessThan(4);
@@ -489,11 +459,9 @@ test("keeps what is chosen in the dock visible when the system forces its colour
       .evaluate((element) => getComputedStyle(element).borderTopWidth);
   // A palette is its colours: they are still painted.
   expect(await page.locator(".disc:not(.disc-own) > span").first().evaluate((disc) => getComputedStyle(disc).backgroundImage)).toContain("conic-gradient");
-  expect(await border(".view:has(:checked)")).toBe("2px");
-  expect(await border(".view:not(:has(:checked))")).toBe("0px");
   expect(await border(".disc:has(:checked)")).toBe("2px");
   expect(await border(".disc:not(.disc-own):not(:has(:checked))")).toBe("0px");
-  await (await control(page, "button", "Components")).click();
+  await control(page, "button", "Components").click();
   await expect(components(page)).toHaveAttribute("aria-current", "true");
   expect(await border("button[aria-current]")).toBe("2px");
   await dock(page).getByRole("button", { name: /^Type/ }).click();
