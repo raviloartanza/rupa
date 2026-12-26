@@ -1,11 +1,10 @@
-// move(change) makes a change to the page, at once (React: in flushSync), and shows it: what stays
-// slides, a box with a face grows or shrinks, what comes grows in, and what goes, or words that
-// change, fade where they stood. It turns back midway, and returns [element, x, y] of what slid.
+// move(change) makes change at once (React: in flushSync) and shows it, turning back midway: a box
+// with a face grows or shrinks, what goes fades where it stood. Returns [element, x, y] of what slid.
 export function move(change) {
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change(), [];
 	const token = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
 	const timed = (name, curve) => ({ duration: parseFloat(token(name)) * (token(name).endsWith("ms") ? 1 : 1000), easing: token(curve) || token("--ease-out") });
-	const slow = timed("--duration-move", "--ease-move"), soft = timed("--duration-quick"); // --ease-move, if set, eases moving
+	const slow = timed("--duration-move", "--ease-move"), soft = timed("--duration-quick");
 	const seen = (box) => box.bottom > 0 && box.top < innerHeight;
 	const look = () =>
 		new Map(

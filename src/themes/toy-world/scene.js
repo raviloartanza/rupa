@@ -20,7 +20,7 @@ const clock=() => performance.now(); // the building's clock: nothing drawn read
 let lapped=0,waited=0; const lap=(name) => {const end=clock(); if (name) performance.measure?.(`scene ${name}`,{start:lapped,end}); else waited=0; lapped=end;};
 const rested=(since) => (since === undefined ? performance.measure?.("scene waiting between slices",{start:clock() - waited}) : (waited+=clock() - since));
 // [/measure]
-// Built in slices of 8 ms, the browser's turn between: a slice a frame would waste most of each.
+// Built in slices of 8 ms (a slice a frame would waste most of each).
 let sliced=0; const breathe=async () => {const now=clock(); if (now - sliced < 8) return;
 	await (globalThis.scheduler?.yield?.() ?? new Promise((next) => {const {port1,port2}=new MessageChannel(); port1.onmessage=() => next(port1.close()); port2.postMessage(0);})); sliced=clock(); rested(now);};
 const random=(from=0,to=1) => from + (((seed=(seed*16807) % 2147483647) - 1)/2147483646)*(to - from);

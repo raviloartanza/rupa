@@ -35,4 +35,4 @@ Each shows the whole subject, lit, no words or controls. Put them in the scene's
 </div>
 ```
 
-If none can be taken, put an empty `<div class="still" data-still></div>` there, not a space in it.
+Without one, put an empty `<div class="still" data-still></div>` there.
