@@ -302,7 +302,7 @@ for (const theme of [fixture, ...themes]) {
     test("gives every control 44 px to touch on a phone", async ({ page }) => {
       test.skip(page.viewportSize()!.width >= 600, "a phone's rule");
       await open(page, slug);
-      const small = await page.evaluate(() =>
+      const small = () => page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("a[href], button, input:not([type=hidden]), select, textarea, summary")]
           // A link among words is as tall as they are.
           .filter((control) => !(control.matches("a") && getComputedStyle(control).display === "inline"))
@@ -315,7 +315,8 @@ for (const theme of [fixture, ...themes]) {
           .filter((box) => box.width > 0 && (box.width < 43.5 || box.height < 43.5))
           .map(({ control, width, height }) => `${control} ${width}x${height}`),
       );
-      expect(small).toEqual([]);
+      // At rest: what grows into its place as the page opens is measured once it is there.
+      await expect.poll(small).toEqual([]);
     });
   });
 }
