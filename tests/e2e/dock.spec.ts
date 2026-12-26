@@ -46,7 +46,7 @@ const controls = (page: Page) =>
     };
   });
 
-type Frame = { width: number; height: number; off: number; foot: number; outside: string[]; strongest: number };
+type Frame = { width: number; height: number; off: number; foot: number; outside: string[]; cut: string[]; strongest: number };
 
 /** Presses what `selector` finds, or the key H, and reads the dock in every frame until it
     holds still. `back` presses H again so many frames later, on the way. */
@@ -81,7 +81,7 @@ const film = (page: Page, selector: string, back = 0) =>
         const read = () => {
           const body = ground.getBoundingClientRect();
           const clip = shownOfRow();
-          const outside: string[] = [];
+          const outside: string[] = [], sliced: string[] = [];
           let strongest = 0;
           for (const element of [...row.querySelectorAll<HTMLElement>("a, button, label, .dock-name"), small]) {
             const painted = strength(element);
@@ -90,9 +90,11 @@ const film = (page: Page, selector: string, back = 0) =>
             const own = element.getBoundingClientRect();
             const within = element === small ? own : { left: Math.max(own.left, clip.left), top: Math.max(own.top, clip.top), right: Math.min(own.right, clip.right), bottom: Math.min(own.bottom, clip.bottom) };
             if (within.right - within.left <= 0.5 || within.bottom - within.top <= 0.5) continue;
+            const lost = Math.max(within.left - own.left, own.right - within.right, within.top - own.top, own.bottom - within.bottom);
+            if (painted > 0.25 && lost > 16) sliced.push(element.getAttribute("aria-label") ?? element.textContent!.trim());
             if (within.left < body.left - 1 || within.right > body.right + 1 || within.top < body.top - 1 || within.bottom > body.bottom + 1) outside.push(element.getAttribute("aria-label") ?? element.textContent!.trim());
           }
-          frames.push({ width: body.width, height: body.height, off: body.left + body.width / 2 - window.innerWidth / 2, foot: window.innerHeight - body.bottom, outside, strongest });
+          frames.push({ width: body.width, height: body.height, off: body.left + body.width / 2 - window.innerWidth / 2, foot: window.innerHeight - body.bottom, outside, cut: sliced, strongest });
           if (back && frames.length === back) press();
           rest = bar.hasAttribute("data-moving") ? 0 : rest + 1;
           if (frames.length > 6 && rest > 4) resolve(frames);
@@ -110,7 +112,8 @@ function whole(frames: Frame[]) {
     expect(Math.abs(frame.off), `frame ${i}: off the middle`).toBeLessThan(1.5);
     expect(Math.abs(frame.foot - frames[0].foot), `frame ${i}: off its line`).toBeLessThan(1.5);
     expect(frame.outside, `frame ${i}: outside the body`).toEqual([]);
-    expect(frame.strongest, `frame ${i}: an empty body`).toBeGreaterThan(0.05);
+    expect(frame.cut, `frame ${i}: a control seen in part`).toEqual([]);
+    expect(frame.strongest, `frame ${i}: an empty body`).toBeGreaterThan(0.15);
   }
 }
 

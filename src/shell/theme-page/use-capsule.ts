@@ -2,13 +2,23 @@
 
 // The dock's one body (DESIGN.md, Theme page): its ground takes the shape of what it holds,
 // the open dock or the closed capsule, from its lower edge up, and its contents are let in as
-// there is room for them, as in the navbar (motion/body.ts).
+// the body holds them: its movement is the navbar's (motion/body.ts).
 import { useLayoutEffect, useRef } from "react";
-import { createBody, roomFor, type Aim, type Now } from "../../motion/body";
+import { createBody, type Aim, type Now, type Size, type Spot } from "../../motion/body";
 import { isReduced } from "../../motion/reduced";
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const px = (value: number) => `${value}px`;
+
+/** As much of a control as may be cut by the body's edges while it is still faintly seen. */
+const BITE = 16;
+
+/** How much of a thing the body holds: it is let in as the last of it is uncovered, so that no
+    control is seen in part. `spot.top` is the height of its foot over the body's. */
+function held(spot: Spot, form: number, body: Size) {
+  const side = (form - body.width) / 2 - Math.min(spot.left, form - spot.left - spot.width);
+  return clamp(1 - Math.max(0, side, spot.top + spot.height - body.height) / BITE);
+}
 
 const parts = (dock: HTMLElement) => ({
   ground: dock.querySelector<HTMLElement>(".capsule")!,
@@ -38,19 +48,24 @@ function draw(dock: HTMLElement, now: Now, moving: boolean) {
   row.style.visibility = !moving && now.open === 0 ? "hidden" : "visible";
 
   const fade = clamp((now.open - 0.1) / 0.6);
+  /** How clearly the clearest control of the row is seen. */
+  let seen = 0;
   for (const item of row.querySelectorAll<HTMLElement>("[data-item]")) {
     let room = 1;
     if (!whole) {
       // Measured from the lower edge: a thing comes as the body's upper edge passes over it.
       const box = item.getBoundingClientRect();
       const spot = { left: box.left - form.left, top: form.bottom - box.bottom, width: box.width, height: box.height };
-      room = box.width ? fade * roomFor(spot, form.width, now) : 1;
+      // One this window does not show has no box, and is not to be seen.
+      room = box.width ? fade * held(spot, form.width, now) : 0;
     }
+    seen = Math.max(seen, room);
     item.style.filter = room >= 0.999 ? "" : `opacity(${room.toFixed(3)})`;
   }
 
-  // The capsule's own two signs, in the middle of the body's height.
-  const gone = clamp(1 - now.open / 0.25);
+  // The capsule's own two signs, in the middle of the body's height: there for as long as no
+  // control of the row is clearly to be seen, so that the body is never empty.
+  const gone = whole ? 0 : clamp(1 - seen / 0.25);
   small.style.opacity = gone >= 0.999 ? "1" : String(gone);
   small.style.visibility = whole ? "hidden" : "visible";
   small.style.translate = `-50% ${px(-Math.max(0, now.height - small.offsetHeight) / 2)}`;
