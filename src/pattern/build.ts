@@ -54,7 +54,8 @@ function facesOf(theme: Theme): Pattern["faces"] {
       const has = range
         ? Array.from({ length: 9 }, (_, i) => (i + 1) * 100).filter((weight) => weight >= range.min && weight <= range.max)
         : weights.map(Number).filter(Boolean);
-      return [family, { weights: has, standIn: fallbackFace(family) }];
+      const moved = theme.pairs.find((pair) => pair.axes?.[family])?.axes?.[family];
+      return [family, { weights: has, standIn: fallbackFace(family), ...(moved && { axes: moved }) }];
     }),
   );
 }

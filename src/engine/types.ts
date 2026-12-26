@@ -34,7 +34,16 @@ export type Palette = { id: string; name: string; tone: Tone; colours: Colours; 
  * Two typefaces, for headings and for text. `heading` and `text` are their names on Google
  * Fonts; `tokens` holds the stacks, weights, and measures that go with them.
  */
-export type Pair = { id: string; name: string; heading: string; text: string; tokens: Tokens };
+export type Pair = {
+  id: string;
+  name: string;
+  heading: string;
+  text: string;
+  tokens: Tokens;
+  /** For a family the look moves along more than its weights: what Google Fonts is asked for,
+      as css2 takes it after the family's name (`wdth,wght@75..125,300..900`). */
+  axes?: Record<string, string>;
+};
 
 /** A value the hero goes through in its preview: a control of it, or an attribute of one of
     its elements, taken from what the default look has to `to` and back. */
@@ -156,5 +165,5 @@ export type Pattern = {
   start: string;
   files: FileEntry[];
   /** Every typeface a look can name: the weights Google Fonts has of it, and a stand-in of the same measure. */
-  faces: Record<string, { weights: number[]; standIn: string }>;
+  faces: Record<string, { weights: number[]; standIn: string; axes?: string }>;
 };

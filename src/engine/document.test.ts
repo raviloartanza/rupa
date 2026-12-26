@@ -86,6 +86,14 @@ describe("the design document", () => {
     expect(text).toContain('@font-face{font-family:"Instrument Sans Fallback";src:local("Arial")}');
   });
 
+  it("asks a family the look moves for its axes, and lets the page read its faces", () => {
+    const moving = { ...pattern, faces: { "Instrument Sans": { ...pattern.faces["Instrument Sans"], axes: "wdth,wght@75..100,400..700" } } };
+    const moved = designDocument(moving, tokens);
+    expect(moved).toContain('href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" crossorigin="anonymous">');
+    expect(moved).toContain("Load only these weights and axes");
+    expect(text).not.toContain("crossorigin");
+  });
+
   it("leaves out what nothing in the theme reads", () => {
     expect(text).not.toContain("--space-2xl");
     expect(text).not.toMatch(/^\s+2xl:/m);

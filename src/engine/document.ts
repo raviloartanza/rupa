@@ -80,7 +80,9 @@ function fontsAddress(faces: Pattern["faces"], stacks: string[], tokens: Tokens)
   }
   const families = [...asked].map(([name, weights]) => {
     const list = [...weights].sort((a, b) => a - b).join(";");
-    return `family=${name.replaceAll(" ", "+")}${list === "400" ? "" : `:wght@${list}`}`;
+    // A family the look moves is asked for whole along its axes; its weights lie within them.
+    const wanted = faces[name]?.axes ?? (list === "400" ? "" : `wght@${list}`);
+    return `family=${name.replaceAll(" ", "+")}${wanted && `:${wanted}`}`;
   });
   return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
 }
@@ -89,9 +91,11 @@ function customProperties(faces: Pattern["faces"], tokens: Tokens, read: Read): 
   const stacks = Object.keys(tokens).filter((name) => name === "font-display" || name === "font-body" || name.includes("-font-"));
   const families = [...new Set(stacks.map((name) => family(tokens[name])))];
   const used = Object.fromEntries(Object.entries(tokens).filter(([name]) => read(name)));
+  // What moves a face draws its letters to measure them, and may only where the stylesheet can be read.
+  const moved = families.some((name) => faces[name]?.axes);
   return [
-    `The typefaces, from Google Fonts: ${families.join(", ")}. Load only these weights, from there or from files the project serves:`,
-    code("html", `<link rel="stylesheet" href="${fontsAddress(faces, stacks, tokens)}">`),
+    `The typefaces, from Google Fonts: ${families.join(", ")}. Load only these weights${moved ? " and axes" : ""}, from there or from files the project serves:`,
+    code("html", `<link rel="stylesheet" href="${fontsAddress(faces, stacks, tokens)}"${moved ? ' crossorigin="anonymous"' : ""}>`),
     "These stand-ins of the same measure keep each line in place until the typeface arrives.",
     code("css", families.map((name) => faces[name]?.standIn ?? "").filter(Boolean).join("\n")),
     "Declare these custom properties on `:root`, as written. Every colour, size, space, corner, shadow, and duration of the look comes from them.",
