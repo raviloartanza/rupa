@@ -19,6 +19,12 @@ test("turns the day by keyboard, and the keyboard goes with the page", async ({ 
   await expect(shown(page).getByRole("button", { name: "Fri 11" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("leaves no stand-in behind a press made while the face is still measured", async ({ page }) => {
+  await shown(page).getByRole("button", { name: "Fri 11" }).click();
+
+  await expect(page.locator("[data-poster]")).toHaveAttribute("data-drawn", "", { timeout: 20_000 });
+});
+
 test("counts a seat taken wherever it is told", async ({ page }) => {
   const seat = shown(page).locator("[data-seat]").first();
   // Both labels lie on the key; only the one that is seen is read out.

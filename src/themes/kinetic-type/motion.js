@@ -597,6 +597,7 @@ export function mount(root) {
      * The opening has no old lines of text to wait for: each letter rises in turn, by its column.
      */
     const arrange = (length, opening) => {
+      element.dataset.drawn = ""; // from here the letters are the word: its stand-in goes
       const letters = lettersOf(sheets[at]);
       const old = particles.concat(leaving).sort((a, b) => a.order - b.order);
       const found = matching(old.map((particle) => particle.letter).join(""), letters.join(""));
@@ -687,7 +688,6 @@ export function mount(root) {
       arrange(0);
       setLines(0);
       particles.forEach((particle) => (particle.set = null));
-      element.dataset.drawn = "";
       draw();
     };
 
@@ -774,7 +774,6 @@ export function mount(root) {
         const length = beat();
         arrange(length, true);
         flight = { start: moment, length, opening: true };
-        element.dataset.drawn = "";
         draw();
         ask();
       },
