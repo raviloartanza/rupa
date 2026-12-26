@@ -775,7 +775,9 @@ test.describe("light and dark", () => {
     const light = await ground(page);
     await slow(page);
     await page.getByRole("radio", { name: "Dark" }).check({ force: true });
-    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    // Half way, so that the way back is long: slowed, the reversed light lasts only as long
+    // as the light had run, which is over before it can be looked at on a quick press.
+    await holdAt(page, 0.5);
     await page.getByRole("radio", { name: "Light" }).check({ force: true });
     // Said at once, and the same light runs backwards: nothing is cut and begun again.
     await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
@@ -815,7 +817,9 @@ test.describe("light and dark", () => {
     await switches(page);
     const light = await ground(page);
     await slow(page);
-    for (const name of ["Dark", "Light", "Dark"]) {
+    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await holdAt(page, 0.5);
+    for (const name of ["Light", "Dark"]) {
       await page.getByRole("radio", { name }).check({ force: true });
       await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
     }
