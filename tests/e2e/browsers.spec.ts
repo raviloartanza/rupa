@@ -170,3 +170,52 @@ test("goes from room to room of Object Stage without the page trembling", async 
     expect(Math.abs(tops.at(-1)!), leg).toBeLessThan(100);
   }
 });
+
+// A probe, to be read from the log: on the PO's iPhone the guide cannot be moved through, inside
+// the theme's page (26 December). It tells what a press does there in each engine that has touch.
+test("tells what the way of the guide does in the frame", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "a finger's press");
+  test.slow();
+  await page.setViewportSize({ width: 428, height: 926 });
+  for (const slug of ["kinetic-type", "object-stage"]) {
+    await page.goto(`/themes/${slug}`);
+    const inside = page.frameLocator("iframe");
+    await expect(inside.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+    const frame = page.frames().find((one) => one.url().includes("/frame/"))!;
+    await frame.evaluate(() => {
+      const log: string[] = ((window as unknown as { probe: string[] }).probe = []);
+      const own = document.startViewTransition?.bind(document);
+      if (own) {
+        document.startViewTransition = ((change: () => void) => {
+          log.push("start");
+          const way = own(() => {
+            log.push(`callback at ${Math.round(scrollY)}`);
+            change();
+            log.push(`callback done at ${Math.round(scrollY)}`);
+          });
+          way.ready.then(() => log.push("ready"), (error: Error) => log.push(`ready refused: ${error.name}`));
+          void way.finished.then(() => log.push("finished"));
+          return way;
+        }) as typeof document.startViewTransition;
+      }
+      for (const type of ["touchstart", "pointerdown", "click", "keydown", "wheel", "resize"]) addEventListener(type, () => log.push(type), true);
+    });
+    const seen = () =>
+      frame.evaluate(() => ({
+        transitions: "startViewTransition" in document,
+        scroll: Math.round(scrollY),
+        guide: Math.round(document.getElementById("guide")!.getBoundingClientRect().top),
+        named: location.hash && Math.round(document.getElementById(location.hash.slice(1))!.getBoundingClientRect().top),
+        log: (window as unknown as { probe: string[] }).probe.splice(0).join(", "),
+      }));
+    await page.getByRole("button", { name: "Components" }).tap();
+    await page.waitForTimeout(3000);
+    console.log(`${slug}, the dock's button:`, JSON.stringify(await seen()));
+    await frame.evaluate(() => scrollTo({ top: scrollY + document.getElementById("guide")!.getBoundingClientRect().top, behavior: "instant" }));
+    await page.waitForTimeout(1000);
+    await seen();
+    await inside.locator(".guide-contents-group[data-current] a").nth(2).tap();
+    await page.waitForTimeout(3000);
+    console.log(`${slug}, an entry of the contents:`, JSON.stringify(await seen()));
+  }
+});
