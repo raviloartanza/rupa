@@ -25,6 +25,40 @@ test("leaves no stand-in behind a press made while the face is still measured", 
   await expect(page.locator("[data-poster]")).toHaveAttribute("data-drawn", "", { timeout: 20_000 });
 });
 
+/** How tall each letter of the poster stood when first drawn, against how tall it stands at rest. */
+async function opening(page: Page) {
+  await page.addInitScript(() => {
+    new MutationObserver((_, watch) => {
+      const letters = [...document.querySelectorAll("[data-poster] > [data-view]:not([data-off]) > .letters > span")];
+      if (!letters.length) return;
+      watch.disconnect();
+      (window as unknown as { first: number[] }).first = letters.map((one) => one.getBoundingClientRect().height);
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await page.reload();
+  await ready(page);
+  await page.waitForFunction(() => "first" in window, null, { timeout: 30_000 });
+  await page.waitForTimeout(2500);
+  return page.evaluate(() => {
+    const letters = [...document.querySelectorAll("[data-poster] > [data-view]:not([data-off]) > .letters > span")];
+    return letters.map((one, i) => (window as unknown as { first: number[] }).first[i] / one.getBoundingClientRect().height);
+  });
+}
+
+test("sets the word for the first time letter by letter, each rising from its line", async ({ page }) => {
+  const shares = await opening(page);
+
+  // The last to rise still lies flat when the first is drawn.
+  expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
+});
+
+test("shows the word standing under reduced motion, without an opening", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const shares = await opening(page);
+
+  expect(Math.min(...shares), shares.join(" ")).toBeGreaterThan(0.97);
+});
+
 test("counts a seat taken wherever it is told", async ({ page }) => {
   const seat = shown(page).locator("[data-seat]").first();
   // Both labels lie on the key; only the one that is seen is read out.
