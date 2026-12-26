@@ -384,9 +384,20 @@ describe.each(all)("$name", (theme) => {
     expect(markup).not.toContain("data-behind");
   });
 
+  it("gives a prompt one script that holds how the page is changed, and imports nothing", async () => {
+    expect(pattern.motion).toMatch(/^export function move\(/m);
+    // `mount` is carried, or left in words to the project that takes the script.
+    expect(pattern.motion).toMatch(/^export function mount\(|^\/\/ Write mount\(root\) here/m);
+    expect(pattern.motion).not.toMatch(/^import /m);
+    // Whole, and no name of its own taken twice.
+    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.motion)}`)) as Record<string, unknown>;
+    expect(Object.keys(its)).toContain("move");
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
-    expect(imports(motion)).toEqual([]);
+    // The one thing a theme's script may bring in is what every theme shares, which a prompt carries in it.
+    for (const path of imports(motion)) expect(path).toBe("../../frame/move.js");
     for (const path of imports(scene)) expect(path, path).toMatch(THREE);
     // A scene draws with three or with its own shader, never both (docs/ARCHITECTURE.md).
     if (imports(scene).length) expect(scene).not.toMatch(/getContext\(\s*["']webgl/);

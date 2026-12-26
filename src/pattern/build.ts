@@ -19,6 +19,8 @@ const at = (path: string) => new URL(path, project);
 const read = (path: string) => readFileSync(at(path), "utf8");
 /** What starts a scene, as the frame runs it, in the order one module needs it. */
 const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-scene.js"];
+/** What every theme's script shares, carried at the head of it: a theme's script may import it, and nothing else. */
+const SHARED = "src/frame/move.js";
 /**
  * What a prompt leaves out of those files: their imports, which one module has no use for, and
  * their doc comments, which type and describe for this project what a stranger's agent copies as
@@ -111,7 +113,8 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
   const home = homeOf(theme.slug);
   const [recipes, motion, scene] = [read(`${home.code}/recipes.css`), read(`${home.code}/motion.js`), readIfThere(`${home.code}/scene.js`)];
   const files = JSON.parse(readIfThere(`${home.files}/files.json`) || "[]") as FileEntry[];
-  const code = [recipes, motion, scene].join("\n");
+  const script = `${read(SHARED)}\n${carried(motion).replace(/^import .*\n/gm, "")}`;
+  const code = [recipes, script, scene].join("\n");
   const { Components = "", Checks = "", ...prose } = sections(read(home.prose));
   const notes = sections(Components, 3);
   const has = { files: files.length > 0, scene: scene !== "" };
@@ -141,7 +144,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
     recipes: tight(lean(unwired(recipes))),
-    motion: dense(lean(carried(motion))),
+    motion: dense(lean(script)),
     scene: dense(lean(carried(scene))),
     start: scene ? dense(lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n"))) : "",
     files,

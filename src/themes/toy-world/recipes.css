@@ -10,6 +10,7 @@
 	--moulded: inset 0 3px 0 color-mix(in oklab, var(--toy-world-cloud) 60%, transparent), inset 0 -4px 0 color-mix(in oklab, var(--ink) 14%, transparent);
 	--raised: var(--shadow-control), var(--moulded);
 	--lift: translate var(--spring), box-shadow var(--spring), background-color var(--quick);
+	--ease-move: var(--ease-spring); /* what move() slides, it springs */
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; }

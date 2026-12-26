@@ -6,6 +6,8 @@
 // new place while the new field runs in down the columns.
 // seek(seconds) draws the moment it is given; nothing here reads a clock or sets a timer.
 
+import { move } from "../../frame/move.js";
+
 const COLUMNS = 12; // the most columns a field runs in by; --cols of a sheet says how many
 const SIZE = 144; // px: a letter is measured and set at this size, then scaled to its place
 // The instances of the face each letter's ink is measured in: where they lie along the width
@@ -794,7 +796,7 @@ export function mount(root) {
   // mark takes the chosen key's offset box as translate, width, and height, again when the choice,
   // a size, or the typeface changes. A press chooses among siblings: aria-pressed (.segment),
   // aria-current (.place "page", .card, .entry), aria-selected (tabs, which also take tabindex 0 and
-  // show their panel alone, marked data-turned, by arrow keys too; a .table row).
+  // show their panel alone, marked data-turned, inside move(), by arrow keys too; a .table row).
   // details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own;
   // Escape shuts it and focuses its summary; summary[aria-disabled] stays shut. On toggle, a list
   // that would pass the window's right edge gives its menu data-end.
@@ -832,7 +834,7 @@ export function mount(root) {
     for (const other of element.parentElement.children) if (other !== element && other.hasAttribute(name)) other.setAttribute(name, "false");
     element.setAttribute(name, value);
   };
-  const select = (tab) => {
+  const select = (tab) => move(() => {
     for (const other of tab.parentElement.querySelectorAll('[role="tab"]')) {
       other.setAttribute("aria-selected", String(other === tab));
       other.tabIndex = other === tab ? 0 : -1;
@@ -840,7 +842,7 @@ export function mount(root) {
       // Only a panel somebody turned to sets itself; the one there from the start simply stands.
       if (panel) panel.toggleAttribute("data-turned", !(panel.hidden = other !== tab));
     }
-  };
+  });
   // The toggle event does not bubble, so each menu is listened to.
   root.querySelectorAll("details.menu").forEach((menu) =>
     on(menu, "toggle", () => {

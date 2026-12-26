@@ -380,6 +380,8 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .tabs { width: 100%; max-width: 30rem; }
 [role="tabpanel"] { padding-top: var(--space-md); font-size: var(--text-lead); }
 [role="tabpanel"][data-turned] { animation: kinetic-set var(--duration-quick) var(--ease-out); }
+/* The next one sets itself at once: the one left does not fade under it. */
+[role="tabpanel"][data-gone] { display: none; }
 @keyframes kinetic-set { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 .accordion { width: 100%; max-width: 30rem; border-bottom: var(--rule); interpolate-size: allow-keywords; }

@@ -1,16 +1,17 @@
 // State is in data- attributes, which the scene reads.
+import { move } from "../../frame/move.js";
 
 const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
 
 const time = (element) => parseFloat(getComputedStyle(element).transitionDuration) * 1000;
-const move = (element, frames, timed = element) =>
+const play = (element, frames, timed = element) =>
 	element.animate(frames, { duration: time(timed), easing: getComputedStyle(timed).transitionTimingFunction.split(/,\s*(?=[a-z])/)[0] });
 
 export function mount(root) {
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), listening = new AbortController(), signal = listening.signal;
 	const find = (selector) => root.querySelector(selector), all = (selector) => root.querySelectorAll(selector);
 	const stage = find("[data-scene]"), over = new WeakMap();
-	let lit, nearest, frame = 0, sorts = 0;
+	let lit, nearest, frame = 0;
 
 	const lay = (group) => {
 		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth && !mark.dataset.off;
@@ -24,7 +25,7 @@ export function mount(root) {
 	const fold = (element, back) => {
 		const open = { height: `${element.offsetHeight}px`, opacity: 1, overflow: "clip" };
 		const shut = { height: "0px", opacity: 0, overflow: "clip", paddingBlock: 0, borderBlockWidth: 0, marginBottom: `-${getComputedStyle(element.parentElement).rowGap}` };
-		return move(element, back ? [shut, open] : [open, shut]);
+		return play(element, back ? [shut, open] : [open, shut]);
 	};
 
 	// Keeps a swinging tag, or a menu, inside.
@@ -38,7 +39,7 @@ export function mount(root) {
 		Object.assign(copy, { open: true, inert: true }).dataset.leaving = "";
 		copy.style.transition = "none";
 		document.body.append(copy);
-		move(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
+		play(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
 	};
 
 	// Marked: the preset headed for, else the nearest.
@@ -70,6 +71,36 @@ export function mount(root) {
 		frame = requestAnimationFrame(step);
 	};
 
+	// Not every engine animates to `auto`: an accordion's folds go by hand, called with the pressed summary.
+	const unfold = (summary) => {
+		if (calm.matches) return;
+		const folds = [...summary.closest(".accordion").children], was = folds.map((fold) => fold.offsetHeight);
+		requestAnimationFrame(() => folds.forEach((fold, i) => {
+			for (const flight of fold.getAnimations()) flight.cancel();
+			const height = fold.offsetHeight;
+			// One clock: a late frame sets two apart.
+			fold.toggleAttribute("data-shutting", height < was[i]);
+			if (height !== was[i]) play(fold, { height: [`${was[i]}px`, `${height}px`], overflow: ["clip", "clip"] }).onfinish = () => fold.removeAttribute("data-shutting");
+		}));
+	};
+
+	// [wiring]
+	// Write what a press, a key, and a slide do here, with listeners on `signal`; a press acts by the
+	// button or link it landed on. summary[aria-disabled] stays shut; unfold(a pressed accordion summary).
+	// A tab: aria-selected and tabindex 0 (arrow keys too), its panel alone neither hidden nor inert.
+	// [data-level-set]: run(it). [data-turn-by]: add to the stage's data-turn. [data-clear]: empty its
+	// field and focus it. .segment: aria-pressed alone among its siblings; .place: aria-current="page".
+	// [data-open=name]: showModal() on dialog[data-name=name], focusing its .button-main unless it has a
+	// field or [autofocus] (never the button that destroys). [data-close]: close its dialog.
+	// [data-dismiss]: its .message goes inert; after fold(it).finished, hidden. A .menu-item or a press
+	// outside shuts a menu, one opening shuts the others, Escape shuts one and focuses its summary.
+	// .sort: flip its th's aria-sort and order the rows inside move(), the tbody with data-sorting until
+	// the slides end. keep(a menu's list or a .tip's .tip-tag, its left edge) holds an opened or pointed
+	// one in the window; Escape sets data-dismissed on a .tip until pointer and focus leave.
+	// input[type=range]: [data-dimmer] gives light(value), ending a run; others --value, their share of
+	// min to max, now and on input.
+	// [code]
+	let sorts = 0;
 	const select = (tab) => {
 		for (const other of tab.parentElement.querySelectorAll('[role="tab"]')) {
 			const panel = document.getElementById(other.getAttribute("aria-controls"));
@@ -88,30 +119,18 @@ export function mount(root) {
 		const way = head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
 		for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
 		head.setAttribute("aria-sort", way);
-		const rows = [...body.rows], was = rows.map((row) => row.offsetTop + (parseFloat(getComputedStyle(row.cells[0]).translate.split(" ")[1]) || 0));
-		const order = [...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
-		body.append(...(way === "ascending" ? order : order.reverse()));
-		rows.forEach((row, i) => (was[i] -= row.offsetTop));
-		body.dataset.sorting = ""; // Read first: then the ground fades in.
-		const flights = rows.flatMap((row, i) => [...row.cells].map((cell) => move(cell, { translate: [`0 ${was[i]}px`, "0 0"] }, body))), mine = ++sorts;
-		flights.at(-1)?.finished.then(() => mine === sorts && body.removeAttribute("data-sorting"), () => {});
+		const order = [...body.rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+		move(() => body.append(...(way === "ascending" ? order : order.reverse())));
+		body.dataset.sorting = ""; // After the reading: then the ground fades in.
+		const flights = body.getAnimations({ subtree: true }).filter((one) => one.id === "move"), mine = ++sorts;
+		Promise.all(flights.map((one) => one.finished)).then(() => mine === sorts && body.removeAttribute("data-sorting"), () => {});
 	};
 
 	const click = (event) => {
 		closeMenus(event.target.closest("details.menu"));
 		if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
-		// Not every engine animates to `auto`.
 		const summary = event.target.closest(".accordion summary");
-		if (summary && !calm.matches) {
-			const folds = [...summary.closest(".accordion").children], was = folds.map((fold) => fold.offsetHeight);
-			requestAnimationFrame(() => folds.forEach((fold, i) => {
-				for (const flight of fold.getAnimations()) flight.cancel();
-				const height = fold.offsetHeight;
-				// One clock: a late frame sets two apart.
-				fold.toggleAttribute("data-shutting", height < was[i]);
-				if (height !== was[i]) move(fold, { height: [`${was[i]}px`, `${height}px`], overflow: ["clip", "clip"] }).onfinish = () => fold.removeAttribute("data-shutting");
-			}));
-		}
+		if (summary) unfold(summary);
 		const target = event.target.closest("button, a, [role='tab']");
 		if (!target) return;
 		const data = target.dataset;
@@ -139,9 +158,6 @@ export function mount(root) {
 		else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
-	// Where a press found a dialog, it leaves from.
-	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
-	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
 	root.addEventListener("keydown", (event) => {
 		const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -174,7 +190,11 @@ export function mount(root) {
 		} else if (target.type === "range") turned(target);
 	}, { signal });
 	for (const slider of all('input[type="range"]:not([data-dimmer])')) turned(slider);
+	// [/wiring]
 
+	// Where a press found a dialog, it leaves from.
+	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
+	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
 	const marked = [...all('.segments, .swatches, .places, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
 	const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target.closest("[data-marked]"))));
 	for (const group of marked) {

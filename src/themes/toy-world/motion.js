@@ -1,23 +1,25 @@
 // Controls set the stage's data- attributes for the scene; the toys' state is ARIA, drawn by CSS.
+import { move } from "../../frame/move.js";
+
+// [wiring]
+// Write mount(root) here, returning { start, stop, seek, dispose }, dispose taking its listeners and observers back. A press acts by the button or link it landed on.
+// .segments and tablists get data-marked and a last child i.mark (aria-hidden), which takes the chosen key's offset box as translate, width, and height (data-off where none is), also on resize. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. The squash, a dismissing, and a sort's hop take --duration-move and --ease-spring.
+// Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
+// [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.
+// [data-night]: the stage's data-hour is 1 while this checkbox differs from the stage's data-nightly, which it follows.
+// A choice unmarks its siblings: aria-pressed (.segment), aria-current (.spot "page", .card, .entry), aria-selected (tabs: tabindex 0 too, arrow keys, its panel alone shown, inside move()).
+// [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main. .clear: empty and focus its input. summary[aria-disabled] stays shut.
+// details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own; Escape shuts it and focuses its summary.
+// An opened menu's list, and a pointed or focused .tip-tag, get --shift (px) to stay inside the window. Escape sets data-dismissed on a .tip until pointer and focus leave.
+// input[type=range] --value: its share of min to max, now and on input.
+// [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
+// .sort: flip its th's aria-sort and order the rows inside move(); each cell it slid also hops 6px aside half way (composite add, id "move").
+// [code]
 export function mount(root) {
   const listening=new AbortController(), { signal }=listening;
   const on=(target, type, run, options) => target.addEventListener(type, run, { signal, ...options });
   const undo=[]; // what dispose() takes back, beside the listeners
 
-  // [wiring]
-  // Write what a press and a key do here, with on(); a press acts by the button or link it landed on.
-  // .segments and tablists get a last child i.mark (aria-hidden), and data-marked: the mark takes the chosen key's offset box as translate, width, and height (data-off where none is), also when a size changes. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. These and the two below take --duration-move and --ease-spring.
-  // Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
-  // [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.
-  // [data-night]: the stage's data-hour is 1 while this checkbox differs from the stage's data-nightly, which it follows.
-  // Choosing unmarks the siblings: aria-pressed (.segment), aria-current (.spot "page", .card, .entry), aria-selected (tabs: tabindex 0 too, its panel alone shown, arrow keys).
-  // [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main. .clear: empty and focus its input. summary[aria-disabled] stays shut.
-  // details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own; Escape shuts it and focuses its summary.
-  // An opened menu's list, and a pointed or focused .tip-tag, get --shift (px) to stay inside the window. Escape sets data-dismissed on a .tip until pointer and focus leave.
-  // input[type=range] --value: its share of min to max, now and on input.
-  // [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
-  // .sort: flip its th's aria-sort, order the rows, and hop each from where it was seen, 6px aside half way, cancelling a hop still in flight.
-  // [code]
   const calm=window.matchMedia("(prefers-reduced-motion: reduce)");
   const timing=(element) => { // the look's own time and curve
     const style=getComputedStyle(element), text=style.getPropertyValue("--duration-move").trim();
@@ -54,14 +56,9 @@ export function mount(root) {
     const way=head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
     for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
     head.setAttribute("aria-sort", way);
-    const rows=[...body.rows], was=rows.map((row) => row.cells[0].getBoundingClientRect().top); // where each is seen, mid-hop too
-    for (const row of rows) for (const cell of row.cells) cell.getAnimations().forEach((hop) => hop.constructor === Animation && hop.cancel());
-    const order=[...rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
-    body.append(...(way === "ascending" ? order : order.reverse()));
-    rows.forEach((row, i) => {
-      const far=was[i] - row.cells[0].getBoundingClientRect().top;
-      if (far) for (const cell of row.cells) cell.animate({ translate: [`0 ${far}px`, `${far > 0 ? -6 : 6}px ${far / 2}px`, "0 0"] }, timing(cell));
-    });
+    const order=[...body.rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+    for (const [cell, , y] of move(() => body.append(...(way === "ascending" ? order : order.reverse()))))
+      if (y) cell.animate({ translate: ["0px", `${y > 0 ? -6 : 6}px`, "0px"] }, { ...timing(cell), composite: "add", id: "move" });
   };
   const dismiss=(note) => { // it squashes, and its room closes
     note.inert=true;
@@ -103,14 +100,14 @@ export function mount(root) {
     for (const other of element.parentElement.children) if (other !== element && other.hasAttribute(name)) other.setAttribute(name, "false");
     element.setAttribute(name, value);
   };
-  const select=(tab) => {
+  const select=(tab) => move(() => {
     for (const other of all('[role="tab"]', tab.parentElement)) {
       const panel=document.getElementById(other.getAttribute("aria-controls"));
       other.setAttribute("aria-selected", String(other === tab));
       other.tabIndex=other === tab ? 0 : -1;
       if (panel) panel.hidden=other !== tab;
     }
-  };
+  });
   // --shift keeps a tray or a bubble inside the window.
   const keep=(box, from) => box.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - box.offsetWidth))}px`);
   const closeMenus=(but) => all("details.menu[open]").forEach((menu) => menu !== but && (menu.open=false));
@@ -191,7 +188,6 @@ export function mount(root) {
   if (flap) on(flap, "change", hour);
   if (flap && stage) looks.observe(stage, { attributeFilter: ["data-nightly"] });
   undo.push(() => looks.disconnect());
-  // [/wiring]
 
   return {
     start() {}, stop() {}, seek() {},
@@ -201,3 +197,4 @@ export function mount(root) {
     },
   };
 }
+// [/wiring]
