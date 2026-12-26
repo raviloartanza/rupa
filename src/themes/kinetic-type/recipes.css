@@ -408,6 +408,8 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .slider:disabled { color: var(--color-ink-soft); cursor: not-allowed; }
 
 /* Tabs: the page under the rule sets itself from the left. */
+/* A face without ink: move() grows these with what they hold, and what follows goes with them. */
+.tabs, .list { border-top: 0 solid; }
 .tabs { width: 100%; max-width: 30rem; }
 [role=tabpanel] { padding-top: var(--space-md); font-size: var(--text-lead); }
 [role=tabpanel][data-turned] { animation: kinetic-set var(--duration-quick) var(--ease-out); }

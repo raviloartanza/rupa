@@ -1,5 +1,6 @@
 // Kinetic Type's recipes where a stranger's project puts them, not only where its own page does:
 // a menu in a bar, an avatar in a list, a control on a coloured field.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { ready } from "./frame-page";
 
@@ -108,4 +109,32 @@ test("says that a sorting head, a tip's word, and a clear button are shut", asyn
 test("rules a wrong select double, as it does a wrong input", async ({ page }) => {
   await put(page, "main", '<div id="put"><select class="select" aria-invalid="true"><option>One</option></select></div>');
   expect(await style(page, "#put .select", "border-bottom-style")).toBe("double");
+});
+
+test("lets what follows tabs and a list move down with them, not across what they show", async ({ page }) => {
+  // A project's own change of the page goes through the script's move(), which the frame keeps to itself.
+  await page.addScriptTag({ type: "module", content: `${readFileSync("src/frame/move.js", "utf8")}\nwindow.move = move;` });
+  await page.waitForFunction(() => "move" in window);
+  const tab = (n: number) => `<button type="button" role="tab" data-label="Tab ${n}" aria-selected="${n === 1}" aria-controls="put-${n}">Tab ${n}</button>`;
+  await put(page, "main", `<div id="put"><div class="tabs"><div role="tablist">${tab(1)}${tab(2)}</div><div role="tabpanel" id="put-1">One line.</div><div role="tabpanel" id="put-2" hidden><p>One</p><p>Two</p><p>Three</p><p>Four</p></div></div><p id="put-after">What follows.</p><div class="list"><a class="entry" href="#put"><b>1</b><strong>First</strong></a></div><p id="put-last">The end.</p></div>`);
+  /** Holds every movement half way and says how far the second box starts below the first. */
+  const gap = (above: string, below: string) =>
+    page.evaluate(
+      ([first, second]) => {
+        for (const one of document.getAnimations()) {
+          if (one.effect?.getTiming().iterations === Infinity) continue;
+          one.pause();
+          one.currentTime = Number(one.effect!.getComputedTiming().duration) / 2;
+        }
+        const between = document.querySelector(second)!.getBoundingClientRect().top - document.querySelector(first)!.getBoundingClientRect().bottom;
+        for (const one of document.getAnimations()) one.play();
+        return between;
+      },
+      [above, below],
+    );
+  await page.locator("#put [role=tab]").nth(1).click();
+  expect(await gap("#put .tabs", "#put-after")).toBeGreaterThanOrEqual(-1);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => (window as unknown as { move: (change: () => void) => void }).move(() => document.querySelector("#put .list")!.insertAdjacentHTML("beforeend", '<a class="entry" href="#put"><b>2</b><strong>Second</strong></a><a class="entry" href="#put"><b>3</b><strong>Third</strong></a>')));
+  expect(await gap("#put .list", "#put-last")).toBeGreaterThanOrEqual(-1);
 });
