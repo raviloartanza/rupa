@@ -2,7 +2,12 @@
 // (docs/ARCHITECTURE.md, Testing Strategy). A new theme is tried here without a change.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { readValues } from "../../scripts/loop.mts";
+import { defaultLook } from "../../src/engine/look";
+import { prompt } from "../../src/engine/prompt";
+import { resolve } from "../../src/engine/resolve";
+import type { Pattern } from "../../src/engine/types";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { differ, hold, picture } from "./frames";
@@ -19,7 +24,8 @@ async function open(page: Page, slug: string) {
   return seen;
 }
 
-for (const { slug, name, loop } of [fixture, ...themes]) {
+for (const theme of [fixture, ...themes]) {
+  const { slug, name, loop } = theme;
   test.describe(name, () => {
     test("has nothing serious for axe to find, asks no other party, and logs no error", async ({ page, baseURL }) => {
       const seen = await open(page, slug);
@@ -57,6 +63,45 @@ for (const { slug, name, loop } of [fixture, ...themes]) {
       const places = await page.locator("[data-scene]").count();
       await expect(page.locator("[data-scene] canvas")).toHaveCount(places);
       expect(seen.errors).toEqual([]);
+    });
+
+    // As a stranger pastes it: the prompt's tokens and its two modules on an empty page, three
+    // beside them, and a story of two screens, whatever the camera places the module carries.
+    test("runs the scene its prompt gives, as it stands", async ({ page }, info) => {
+      test.skip(info.project.name !== "laptop", "one size is enough");
+      test.slow();
+      const pattern = (await (await page.request.get(`/patterns/${slug}.json`)).json()) as Pattern;
+      test.skip(!pattern.scene, "has no scene");
+      const text = prompt(pattern, resolve(theme, defaultLook(theme)));
+      const block = (head: string, lang: string, nth = 0) => {
+        const found = [...text.slice(text.indexOf(`\n${head}\n`)).matchAll(new RegExp("\\n```" + lang + "\\n([\\s\\S]*?)\\n```\\n", "g"))];
+        return found[nth][1];
+      };
+      const served: Record<string, string> = {
+        "index.html": `<!doctype html><html lang="en"><head><title>A stranger's page</title><style>${block("## Tokens", "css")}
+          body{margin:0}[data-scene]{position:sticky;top:0;height:100vh}section{height:100vh}</style>
+          <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/webgpu":"./three/build/three.webgpu.js","three/tsl":"./three/build/three.tsl.js","three/addons/":"./three/examples/jsm/"}}</script></head>
+          <body><div data-story><div data-scene></div><section></section><section></section></div>
+          <script type="module">import { startScene } from "./start-scene.js";
+          startScene(document.querySelector("[data-scene]"), () => import("./scene.js"), { files: "/files/${slug}" });</script></body></html>`,
+        "scene.js": block("## The scene", "js"),
+        "start-scene.js": block("### Starting it", "js", 1),
+      };
+      await page.route("**/stranger/**", (route) => {
+        const path = new URL(route.request().url()).pathname.split("/stranger/")[1];
+        const body = served[path] ?? readFileSync(`node_modules/${path}`, "utf8");
+        return route.fulfill({ body, contentType: path.endsWith(".html") ? "text/html" : "text/javascript" });
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => message.type() === "error" && !message.text().startsWith("Failed to load resource") && errors.push(message.text()));
+      await withGraphics(page);
+      await page.goto("/stranger/index.html");
+      await expect(async () => expect(errors.length || (await page.locator("[data-scene] canvas").count())).toBeTruthy()).toPass({ timeout: 90_000 });
+      await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+      await page.waitForTimeout(1000);
+      expect(errors).toEqual([]);
+      await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
     });
 
     test("moves nothing endlessly for a visitor who asks for less motion", async ({ page }) => {

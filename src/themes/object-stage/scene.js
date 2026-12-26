@@ -353,7 +353,7 @@ export async function mount(container, tokens, options = {}) {
 
 		const from = Math.max(0, Math.min(STATIONS.length - 2, Math.floor(at))), way = fade(0.08, 0.92, at - from);
 		const tall = width < height * 0.8 ? 1 : 0, half = Math.tan((camera.fov * Math.PI) / 360);
-		const [a, c] = [from, from + 1].map((i) => {
+		const [a, c] = [from, Math.min(from + 1, STATIONS.length - 1)].map((i) => {
 			const s = STATIONS[i];
 			const far = Math.max(s.frame[tall][1] / 2 / half, s.frame[tall][0] / 2 / (half * (width / height)));
 			return [...s.at, Math.log(far), s.round, s.rise, ...s.seen[tall]];
