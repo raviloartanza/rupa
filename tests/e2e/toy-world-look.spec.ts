@@ -49,6 +49,20 @@ test.describe("by any pointer", () => {
     expect(await states(page)).toEqual({ sort: true, sign: true, hiddenClearReached: false });
   });
 
+  test("gives every row on its way a ground of its own, so that none is read through another", async ({ page }) => {
+    await open(page);
+    const seen = await page.locator("#guide-table .room-stage table").evaluate(async (table) => {
+      table.scrollIntoView({ block: "center", behavior: "instant" });
+      await new Promise(requestAnimationFrame);
+      table.querySelectorAll<HTMLButtonElement>(".sort")[2].click();
+      await new Promise(requestAnimationFrame);
+      const flying = [...table.querySelectorAll<HTMLElement>("tbody td")].filter((cell) => cell.getAnimations().length);
+      return { flying: flying.length, bare: flying.filter((cell) => getComputedStyle(cell).backgroundColor === "rgba(0, 0, 0, 0)").length };
+    });
+    expect(seen.flying).toBeGreaterThan(0);
+    expect(seen.bare).toBe(0);
+  });
+
   test("opens a menu over the rows that follow it", async ({ page }) => {
     await open(page);
     expect(await menuInRow(page)).toBe(true);

@@ -1,4 +1,4 @@
-// Controls set the stage's data- attributes for the scene; the toys' state is ARIA, drawn by CSS.
+// Controls set the stage's data- attributes; state is ARIA, drawn by CSS.
 import { move } from "../../frame/move.js";
 
 // [wiring]
@@ -6,27 +6,27 @@ import { move } from "../../frame/move.js";
 // .segments and tablists get data-marked and a last child i.mark (aria-hidden), which takes the chosen key's offset box as translate, width, and height (data-off where none is), also on resize. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. The squash, a dismissing, and a sort's hop take --duration-move and --ease-spring.
 // Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
 // [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.
-// [data-night]: the stage's data-hour is 1 while this checkbox differs from the stage's data-nightly, which it follows.
+// [data-night]: data-hour on the stage is 1 while this checkbox differs from its data-nightly, which it follows.
 // A choice unmarks its siblings: aria-pressed (.segment), aria-current (.spot "page", .card, .entry), aria-selected (tabs: tabindex 0 too, arrow keys, its panel alone shown, inside move()).
 // [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main. .clear: empty and focus its input. summary[aria-disabled] stays shut.
 // details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own; Escape shuts it and focuses its summary.
 // An opened menu's list, and a pointed or focused .tip-tag, get --shift (px) to stay inside the window. Escape sets data-dismissed on a .tip until pointer and focus leave.
-// input[type=range] --value: its share of min to max, now and on input.
+// input[type=range] --value: its share of min to max, always.
 // [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
-// .sort: flip its th's aria-sort and order the rows inside move(); each cell it slid also hops 6px aside half way (composite add, id "move").
+// .sort: flip its th's aria-sort and order the rows inside move(); each cell it slid also hops 6px aside half way (composite add, id "move") on a ground (--color-surface, or its row's own).
 // [code]
 export function mount(root) {
   const listening=new AbortController(), { signal }=listening;
   const on=(target, type, run, options) => target.addEventListener(type, run, { signal, ...options });
-  const undo=[]; // what dispose() takes back, beside the listeners
+  const undo=[]; // undone by dispose()
 
   const calm=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const timing=(element) => { // the look's own time and curve
+  const timing=(element) => {
     const style=getComputedStyle(element), text=style.getPropertyValue("--duration-move").trim();
     return { duration: calm.matches ? 0 : parseFloat(text) * (text.endsWith("ms") ? 1 : 1000), easing: style.getPropertyValue("--ease-spring").trim() };
   };
   const find=(selector) => root.querySelector(selector), all=(selector, within=root) => [...within.querySelectorAll(selector)];
-  const lay=(group, chose) => { // the mark travels to a newly chosen key
+  const lay=(group, chose) => {
     const chosen=group.querySelector('[aria-pressed="true"], [aria-selected="true"]'), mark=group.lastElementChild;
     const placed=mark.offsetWidth && !mark.dataset.off, was=mark.style.translate;
     mark.toggleAttribute("data-off", !chosen);
@@ -58,7 +58,10 @@ export function mount(root) {
     head.setAttribute("aria-sort", way);
     const order=[...body.rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
     for (const [cell, , y] of move(() => body.append(...(way === "ascending" ? order : order.reverse()))))
-      if (y) cell.animate({ translate: ["0px", `${y > 0 ? -6 : 6}px`, "0px"] }, { ...timing(cell), composite: "add", id: "move" });
+      if (y) {
+        cell.animate({ translate: ["0px", `${y > 0 ? -6 : 6}px`, "0px"] }, { ...timing(cell), composite: "add", id: "move" });
+        if (!cell.closest("[aria-current]")) cell.animate({ background: Array(2).fill("var(--color-surface)") }, timing(cell));
+      }
   };
   const dismiss=(note) => { // it squashes, and its room closes
     note.inert=true;
