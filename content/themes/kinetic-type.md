@@ -1,0 +1,161 @@
+## Overview
+
+A screen is a poster made of one enormous word, and the word is alive. Type and lines alone: no picture, no shadow, no rounded box, no icon where a word or a figure does it. Very large against very small.
+
+## Colors
+
+Paper, ink, and one loud colour, each a whole field. A view takes one field, `ground`, `accent`, or `ink`, and everything on it is its one contrasting colour. Depth is never a tint.
+
+## Typography
+
+One variable face does the work, very light beside very heavy and very narrow beside very wide in the same line. Headings, controls, and figures are in capitals in it; running text is small and quiet. Figures that line up are `tabular-nums`.
+
+## Layout
+
+**The grid** is twelve columns on a wide screen, six on a tablet, four on a phone, with `--kinetic-type-gutter` between. A thick rule (`--kinetic-type-rule`) says where a thing begins; faint column lines show only behind the word. No card has a box.
+
+**The word** says what the view is about, in three to nine letters; a figure is a word too (`2027`, `128`). Pick the one noun or number the owner would shout: the name of the section, the state of the day, the count that matters. It fills its box edge to edge: `.sheet > h2.word[data-word]`, its text for assistive technology in `span.sr` and the `svg.stand-in` that shows before the script. `--word-lines` splits it over lines, `--word-turn: 1` stands it up to run from the lower edge, `--word-climb: a b` makes it rise from `a` of the box's height at the left by `b` to the right.
+
+**The first screen** is window-high: a mast (the name, the views as a segmented control whose bar rests on the mast's rule, one count at the right), the word, the content hung on the grid from its own rules, and at the foot a running line of small capitals. Views are compositions of the same parts, no two alike: the word across with four columns under it; the word climbing with each column hung on a step above it; the word on two lines with a list at its side. Phone: the word stacked on two lines, stood up beside the list, or on three lines; content under it.
+
+**Further down**, a few screens where type shows what the thing is, each a field of its own. A letter as large as the window goes from a hair to a slab while its screen is held (`position: sticky`), its weight read out large beside it. A title sets itself line by line, each line a `.word`. A count is a ruled column of figures, each as wide and heavy as it is large, the sum enormous under it. Each screen has `data-through`; the script keeps `--through` on it, 0 to 1 as it comes up the window, and the style sheet draws with that, so the scroll drives and is never taken over. Asked for no story, leave them out.
+
+**An ordinary screen** (a table with filters, a list beside a form, a dashboard) keeps the grid and the rules and takes one word as its head, about a third of the window high, the figure it counts or its name; the content follows at once under a thick rule. Filters are a segmented control, a search, and a select in one ruled row. A list beside a form is seven and five columns, one under the other on a phone. A dashboard is figures hung on columns, each with a small label, then the table. An empty part is the large thin nought.
+
+## Elevation & Depth
+
+None. What lies over the page, a menu or a dialog, is told by a thick rule and the scrim.
+
+## Shapes
+
+Right angles and rules: a thick one heads, a hair one separates, a double or broken one marks. The only circle is a radio.
+
+## Motion
+
+Soft, never hurried, on a beat of two a second: large things take two beats (`--duration-move`), small ones one (`--duration-quick`), a press is answered at once. Curves ease at both ends and nothing bounces or blinks. The mark of a choice travels.
+
+The word is never at rest: a slow wave of weight and width runs through it, so that a light letter stands beside a heavy one at every moment. A pointer or a finger widens and weighs down the letter under it and thins its neighbours; scrolling thins the whole word. Another view (`data-to`) turns the poster: the colour runs in down the columns, letters that both words hold travel to their places as hairlines, the others sink flat into their baseline or rise from it, and the lines of the new view set themselves once no letter lies on them. It can turn back midway. A lone word takes a new `data-word` the same way. Reduced motion: the word stands, and a view is simply there.
+
+Give the page one control, a word, that rests what moves by itself and lets it go again: it calls the script's `stop()` and `start()` and sets `data-paused` on the root, under which endless animations pause. A press still turns a view while all else rests.
+
+## Voice
+
+Short, declarative, in the present: a poster, not a manual. A wrong step says what to do.
+
+## Components
+
+### Button
+
+A word on a rule that widens under the pointer; `data-label` holds its room. The main one is printed in reverse.
+
+### Link
+
+A hair rule that thickens; the current page is printed in reverse.
+
+### Segmented control
+
+Words in a row, the chosen one heavy and wide, the bar travelling.
+
+### Dropdown menu
+
+The word's plus turns to a cross; choices are ruled rows.
+
+### Input
+
+Large letters on a rule that doubles while written. A wrong one takes `aria-invalid`, and `span.error` under it says what to enter.
+
+### Textarea
+
+Ruled lines.
+
+### Search
+
+The word FIND leads the line and breathes while it looks; `×` empties it and hides on `:placeholder-shown`, so give a placeholder.
+
+### Select
+
+The choice on a rule, the others in a ruled column.
+
+### Checkbox
+
+A ruled square inked with a cross; its words turn heavy.
+
+### Radio
+
+A ring that takes a full point.
+
+### Switch
+
+Two words, Off and On: the one in force is heavy and wide, a bar under it.
+
+### Slider
+
+A hair rule with a type slug; the figure gains weight and width as it grows.
+
+### Navigation
+
+Words in a row, the current one widest.
+
+### Tabs
+
+Words over a rule; the page sets itself from the left.
+
+### Accordion
+
+Ruled questions, a plus that turns.
+
+### Card
+
+A thick rule, a number as tall as the card bears, words under it.
+
+### List
+
+Ruled rows with a large figure at the head.
+
+### Table
+
+Ruled columns, small capital heads, a selected row in reverse.
+
+### Badge
+
+A word in a box of rules: inked, broken, or doubled says which.
+
+### Avatar
+
+Initials as large as their square.
+
+### Tooltip
+
+A reversed note that sets itself over the word.
+
+### Dialog
+
+A sheet under a very thick rule, one question large.
+
+### Message
+
+A ruled band with its first word heavy.
+
+### Progress and loading
+
+A number that fills its column as far as the thing is done, `--value` 0 to 1.
+
+### Empty state
+
+A large thin nought, what is missing, one action.
+
+## Do's and Don'ts
+
+- Do let one word be enormous and the rest small; do cut a word rather than shrink it.
+- Do keep the letters fitted edge to edge and the grid visible in the rules.
+- Don't add shadows, gradients, pictures, or round corners, or colour a part of one view differently.
+- Don't animate anything that nobody asked for besides the word and the running line.
+
+## Checks
+
+- [ ] Does one word fill its view edge to edge, a light letter beside a heavy one at every moment?
+- [ ] Does a pointer or a finger move the letters while the page still scrolls under it?
+- [ ] Does turning a view keep every line readable, the colour running down the columns?
+- [ ] Is every control a word or a figure and a rule, and the main one printed in reverse?
+- [ ] Under reduced motion, does the word stand still in full?
+- [ ] Can the visitor stop what moves by itself, and start it again?

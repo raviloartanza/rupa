@@ -1,0 +1,89 @@
+// Kinetic Type's own page: the days turned, a seat taken, and what the keyboard keeps.
+import { expect, test, type Page } from "@playwright/test";
+import { ready } from "./frame-page";
+
+/** The sheet in use: the others are inert, and hidden once the one that comes has covered them. */
+const shown = (page: Page) => page.locator("[data-poster] [data-view]:not([data-off]):not([inert])");
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+});
+
+test("turns the day by keyboard, and the keyboard goes with the page", async ({ page }) => {
+  await shown(page).getByRole("button", { name: "Fri 11" }).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(shown(page)).toHaveAttribute("data-view", "fri");
+  await expect(shown(page).getByRole("button", { name: "Fri 11" })).toBeFocused();
+  await expect(shown(page).getByRole("button", { name: "Fri 11" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("counts a seat taken wherever it is told", async ({ page }) => {
+  const seat = shown(page).locator(".seat").first();
+  // Both labels lie on the key; only the one that is seen is read out.
+  await expect(seat).toHaveAccessibleName("Take a seat");
+  await seat.click();
+
+  await expect(seat).toHaveAccessibleName("Seat is yours");
+  await expect(seat).toHaveAttribute("aria-pressed", "true");
+  await expect(shown(page).locator("[data-seats]")).toHaveText("1");
+  await expect(shown(page).locator("[data-left]").first()).toHaveText("5 left");
+  await expect(page.locator(".free [data-free]").first()).toHaveText("5");
+  await expect(page.locator("[data-free-all]")).toHaveText("623");
+});
+
+test("sets the two labels of a seat key on one another, at its left edge", async ({ page }) => {
+  const seat = shown(page).locator(".seat").first();
+  const corner = (one: Element) => [Math.round(one.getBoundingClientRect().left), Math.round(one.getBoundingClientRect().top)];
+
+  const [take, mine] = await seat.locator("span").evaluateAll((spans) => spans.map((one) => [Math.round(one.getBoundingClientRect().left), Math.round(one.getBoundingClientRect().top)]));
+  expect(mine).toEqual(take);
+  expect(take[0]).toBe((await seat.evaluate(corner))[0]);
+});
+
+test("opens the choices of a select beneath its line, as its room says", async ({ page }) => {
+  const select = page.locator("#guide-select .room-stage select");
+  // Half way down the window there is room on both sides, and a browser left to itself takes the larger.
+  await select.evaluate((one) => one.scrollIntoView({ block: "center" }));
+  await select.click();
+
+  await expect.poll(() => select.evaluate((one: HTMLSelectElement) => Math.round(one.options[0].getBoundingClientRect().top - one.getBoundingClientRect().bottom))).toBeGreaterThanOrEqual(0);
+});
+
+test("rests all that moves by itself with Pause, and still turns the day", async ({ page }) => {
+  // Pause is told by the page that holds the frame, so one is made to hold it.
+  await page.goto("/");
+  await page.evaluate(() => {
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    iframe.src = "/frame/kinetic-type";
+  });
+  await expect.poll(() => page.frames().length).toBe(2);
+  const inside = page.frames()[1];
+  await ready(inside);
+  const sheet = inside.locator("[data-poster] [data-view]:not([data-off]):not([inert])");
+  const playing = () => inside.evaluate(() => document.getAnimations().filter((one) => one.playState === "running" && one.effect?.getTiming().iterations === Infinity).length);
+  const word = () => sheet.locator(".letters > span").evaluateAll((letters) => letters.map((one) => (one as HTMLElement).style.cssText).join());
+
+  // The word stands in a stand-in until its face is measured, and is set anew once when that comes.
+  await expect.poll(word, { timeout: 30_000 }).toContain("Roboto Flex");
+
+  await page.evaluate(() => document.querySelector("iframe")!.contentWindow!.postMessage({ type: "rupa:pause", paused: true }, window.location.origin));
+  await expect.poll(playing).toBe(0);
+  await page.waitForTimeout(500);
+  const stood = await word();
+  await page.waitForTimeout(500);
+  expect(await word()).toBe(stood);
+
+  await sheet.getByRole("button", { name: "Fri 11" }).click();
+  await expect(sheet).toHaveAttribute("data-view", "fri");
+});
+
+test("offers its clock to the recorder: nothing that began at the start is left waiting", async ({ page }) => {
+  // As the recorder opens it (scripts/record.mts). An animation that begins in a room not yet in
+  // sight never ends, and the frame waits for every one before it offers its clock.
+  await page.addInitScript(() => (window.rupaHeld = true));
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+});

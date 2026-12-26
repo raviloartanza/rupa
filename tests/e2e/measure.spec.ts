@@ -40,6 +40,22 @@ test("runs through, gives a table, and copies it as text, by keyboard too", asyn
   expect(text).not.toMatch(/undefined|NaN|\[object/);
 });
 
+test("measures the page of a theme without a scene: at rest, pointed at, turned, and scrolled", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, `${staging}/frame/kinetic-type?measure`);
+  await results(page);
+
+  for (const row of ["At rest in the hero", "Another view, and back", "One slow scroll to the end"]) await expect(panel(page).getByRole("rowheader", { name: row })).toBeVisible();
+  await expect(panel(page).getByRole("row").filter({ hasText: "not measured" })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include("[data-measure]").analyze()).violations).toEqual([]);
+
+  await button(page, "Copy results").click();
+  await expect(panel(page)).toContainText("Copied.");
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  for (const part of ["Rupa page measure: kinetic-type,", "DEVICE", "FRAMES", "over the hero |", "NOTES"]) expect(text).toContain(part);
+  expect(text).not.toMatch(/undefined|NaN|\[object/);
+});
+
 test("shows the text selected where the clipboard is refused", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refused")) } }));
   await open(page, `${staging}/frame/fixture?measure`);
