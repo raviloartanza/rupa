@@ -422,9 +422,11 @@ describe.each(all)("$name", (theme) => {
     expect(Object.keys(its)).toContain("move");
   });
 
-  it("gives a script that calls nothing it only tells its reader to write", () => {
-    // Pasted as it is, it must run: what stands in words is added to it, never needed by it.
-    const found = new Linter().verify(pattern.motion, { languageOptions: { sourceType: "module", ecmaVersion: "latest", globals: globals.browser }, rules: { "no-undef": "error" } });
+  it("gives scripts that call nothing they only tell their reader to write", () => {
+    // Pasted as they are, they must run: what stands in words is added to them, never needed by them.
+    const found = [pattern.motion, pattern.scene, pattern.start].flatMap((code) =>
+      new Linter().verify(code, { languageOptions: { sourceType: "module", ecmaVersion: "latest", globals: globals.browser }, rules: { "no-undef": "error" } }),
+    );
     expect(found.map(({ line, message }) => `${line}: ${message}`)).toEqual([]);
   });
 
