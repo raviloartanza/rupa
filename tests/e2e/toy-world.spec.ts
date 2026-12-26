@@ -67,3 +67,18 @@ test("turns the planet to the place in focus", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(stage).toHaveAttribute("data-face", "observatory", { timeout: 30_000 });
 });
+
+test("puts a pressed sign down onto its side, as it does every key", async ({ page }) => {
+  await page.goto("/frame/toy-world");
+  await ready(page);
+  const one = page.locator(".sign").first();
+  await one.hover();
+  await page.waitForTimeout(800);
+  const rest = (await one.boundingBox())!;
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  const pressed = (await one.boundingBox())!;
+  await page.mouse.up();
+  expect(pressed.y - rest.y, "down").toBeGreaterThan(2);
+  expect(Math.abs(pressed.width - rest.width), "no smaller").toBeLessThan(1);
+});

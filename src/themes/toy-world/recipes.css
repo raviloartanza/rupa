@@ -382,12 +382,12 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .sign {
 	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-md);
 	border-radius: var(--radius-control); font: var(--small); line-height: 1; box-shadow: var(--raised);
-	transition: scale var(--spring), box-shadow var(--press), opacity var(--quick);
+	transition: scale var(--spring), transform var(--press), box-shadow var(--press), opacity var(--quick);
 	& .pennant { width: 0; height: 1em; fill: var(--color-accent); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; transition: width var(--spring); }
 	&[data-done] .pennant { width: 1em; }
 	&:not([data-done]) .pennant { margin-inline-end: calc(var(--space-sm) * -1); }
 	&:hover { scale: 1.07; }
-	&:active { scale: 0.95; box-shadow: var(--shadow-pressed), var(--moulded); }
+	&:active { transform: translateY(3px); box-shadow: var(--shadow-pressed), var(--moulded); } /* translate is its place */
 	&:disabled { background: var(--color-sunken); color: var(--color-ink-soft); box-shadow: var(--shadow-pressed); cursor: default; scale: 1; & .pennant { fill: var(--color-line); } }
 	/* no room: it fades; in focus, the planet turns to its place */
 	&[data-shy]:not(:focus-visible) { opacity: 0; pointer-events: none; }
