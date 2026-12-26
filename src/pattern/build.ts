@@ -1,6 +1,7 @@
 // The pattern of a theme: everything its prompt needs that no look changes, read from the
 // theme's own files and from its page as it renders. Runs at build time and in tests.
 import { existsSync, readFileSync } from "node:fs";
+import { parse } from "acorn";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { lean } from "../engine/document";
@@ -26,6 +27,31 @@ const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-
 const NOT_CARRIED = /^import .*\n|^ *\/\*\*[\s\S]*?\*\/\n|\/\*\* [^\n]*?\*\/ /gm;
 /** No agent needs the space after a stylesheet's punctuation either; comments and strings stay as written. */
 const tight = (css: string) => css.replace(/(\/\*[\s\S]*?\*\/|"[^"]*")|;? +(?=\})|([{:;,]) +/g, (_, kept, mark) => kept ?? mark ?? "");
+
+/**
+ * Nor after a script's punctuation: of its spaces only those stay that keep two words or two signs
+ * apart. Words, comments, strings, and lines stay as written.
+ */
+export function dense(script: string) {
+  const found: { start: number; end: number }[] = [];
+  parse(script, { ecmaVersion: "latest", sourceType: "module", onToken: (token) => found.push(token), onComment: (_block, _text, start, end) => found.push({ start, end }) });
+  found.sort((one, two) => one.start - two.start);
+  let out = "";
+  let last = 0;
+  for (const { start, end } of found) {
+    // The end of the file is a token of no length.
+    if (start === end) continue;
+    const gap = script.slice(last, start);
+    const [before, after] = [out.at(-1) ?? "", script[start]];
+    // Two words run into one; `+ +`, `- -`, `/ /`, `/ *`, `< !`, and `1 .` would read as something else.
+    const needed = (WORD.test(before) && WORD.test(after)) || (before === after && "+-/".includes(after)) || ["/*", "<!"].includes(before + after) || (after === "." && /\d/.test(before));
+    out += gap.includes("\n") ? "\n" : gap && needed ? " " : "";
+    out += script.slice(start, end);
+    last = end;
+  }
+  return out;
+}
+const WORD = /[\p{L}\p{N}_$#\\]/u;
 
 /** What a script leaves to the project that takes it: of a block between `[wiring]` and `[/wiring]`, only the words before `[code]` are carried. */
 const WIRING = /^[ \t]*\/\/ \[wiring\]\n((?:[ \t]*\/\/.*\n)*?)[ \t]*\/\/ \[code\]\n[\s\S]*?\n[ \t]*\/\/ \[\/wiring\]\n/gm;
@@ -112,9 +138,9 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
     recipes: tight(lean(recipes)),
-    motion: lean(carried(motion)),
-    scene: lean(carried(scene)),
-    start: scene ? lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n")) : "",
+    motion: dense(lean(carried(motion))),
+    scene: dense(lean(carried(scene))),
+    start: scene ? dense(lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n"))) : "",
     files,
     faces: facesOf(theme),
   };
