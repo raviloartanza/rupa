@@ -64,7 +64,8 @@ async function flyTo(page: Page, inside: number, jump: number) {
 test("melts the panel into the ground of the look last chosen, whole by two thirds of the way", async ({ page }) => {
   test.slow();
   // A look of the visitor's own choosing: light, where the theme's own is dark.
-  await page.goto(`/themes/${THEME}?palette=rose`);
+  await page.addInitScript((theme) => localStorage.setItem(`rupa.look.${theme}`, "palette=rose"), THEME);
+  await page.goto(`/themes/${THEME}`);
   const ground = await groundOfPage(page);
   await page.clock.install({ time: 0 });
   await openCanvas(page);
@@ -163,7 +164,8 @@ test("holds Toy World on its sky, in the look last chosen", async ({ page }) => 
     await held;
     await route.continue();
   });
-  await page.goto("/themes/toy-world?palette=lantern", { waitUntil: "domcontentloaded" });
+  await page.addInitScript(() => localStorage.setItem("rupa.look.toy-world", "palette=lantern"));
+  await page.goto("/themes/toy-world", { waitUntil: "domcontentloaded" });
   const cover = page.getByTestId("cover");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("rupa.ground.toy-world"))).toBe("oklch(0.34 0.08 305)");
   const under = await painted(page, await cover.evaluate((element) => getComputedStyle(element).backgroundColor));
