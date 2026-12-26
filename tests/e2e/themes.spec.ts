@@ -69,6 +69,78 @@ for (const { slug, name, loop } of [fixture, ...themes]) {
 
     // What an application's dialog does on a press: it comes and it goes, it and what dims the
     // page behind it, a frame at a time, and turns back from wherever it is.
+    test("keeps a full bar, with a menu at its end, inside every narrow window", async ({ page }, info) => {
+      test.skip(info.project.name !== "laptop", "sets its own sizes");
+      await open(page, slug);
+      // As an application fills it: a longer name, and a menu for the places a bar cannot hold.
+      await page.evaluate(() => {
+        const bar = document.querySelector(".bar, .masthead, .nav")!;
+        (bar.querySelector("[data-brand]") ?? bar.querySelector(".brand")!).textContent = "Muddy Paws Club";
+        (bar.querySelector(".bar-end") ?? bar).insertAdjacentHTML("beforeend", '<details class="menu"><summary class="button">Office</summary><div class="menu-list"><a class="menu-item" href="#top">Days</a></div></details>');
+      });
+      // A laptop at 200% is 720 by 450.
+      for (const [width, height] of [[320, 640], [480, 800], [600, 800], [720, 450], [820, 1180]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(600);
+        const faults = await page.evaluate(() => {
+          const bar = document.querySelector(".bar, .masthead, .nav")!;
+          // What a reader of the bar sees standing in it: its pieces, and those of its end and its ways.
+          const pieces = [...bar.children].flatMap((one) => (one.matches(".bar-end, nav") ? [...one.children] : [one])).filter((one) => one.checkVisibility());
+          const boxes = pieces.map((one) => [one.getAttribute("class") ?? one.tagName, one.getBoundingClientRect()] as const);
+          const out = boxes.filter(([, box]) => box.left < -0.5 || box.right > document.documentElement.clientWidth + 0.5).map(([name, box]) => `${name} at ${Math.round(box.left)} to ${Math.round(box.right)}`);
+          const over = boxes.flatMap(([name, box], i) => boxes.slice(i + 1).filter(([, other]) => Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1).map(([other]) => `${name} over ${other}`));
+          return [...out, ...over];
+        });
+        expect(faults, `${width} by ${height}`).toEqual([]);
+      }
+    });
+
+    test("gives five choices of a segmented control their room on a phone", async ({ page }, info) => {
+      test.skip(info.project.name !== "phone", "a phone's targets");
+      await open(page, slug);
+      test.skip((await page.locator("#guide-segmented .segment").count()) === 0, "no sample to fill");
+      // The sample its guide shows, with five choices, set on the page as an application would.
+      await page.evaluate(() => {
+        const sample = document.querySelector('#guide-segmented [data-part="segmented"], #guide-segmented .segments')!.cloneNode(true) as HTMLElement;
+        const [first] = sample.querySelectorAll(".segment");
+        sample.querySelectorAll(".segment, .mark").forEach((one) => one.remove());
+        delete sample.dataset.marked;
+        for (const words of ["Morning", "Noon", "Afternoon", "Evening", "Night"]) {
+          const choice = first.cloneNode() as HTMLElement;
+          choice.textContent = words;
+          choice.setAttribute("aria-pressed", String(words === "Night"));
+          sample.append(choice);
+        }
+        const room = document.createElement("div");
+        room.setAttribute("data-probe", "");
+        room.style.cssText = "position:absolute;z-index:999;inset:0 0 auto;padding:16px;background:var(--color-ground)";
+        room.append(sample);
+        document.body.append(room);
+        window.scrollTo(0, 0);
+      });
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(600);
+        const faults = await page.evaluate(() => {
+          const group = document.querySelector("[data-probe] > *")!;
+          const scrolls = /auto|scroll/.test(getComputedStyle(group).overflowX);
+          const own = group.getBoundingClientRect();
+          const out = own.left < -0.5 || own.right > document.documentElement.clientWidth + 0.5 ? [`the control at ${Math.round(own.left)} to ${Math.round(own.right)}`] : [];
+          return [
+            ...out,
+            ...[...group.querySelectorAll(".segment")].flatMap((one) => {
+              const box = one.getBoundingClientRect();
+              const small = box.width < 43.5 || box.height < 43.5;
+              const cut = one.scrollWidth > one.clientWidth + 1;
+              const gone = !scrolls && (box.left < own.left - 0.5 || box.right > own.right + 0.5);
+              return small || cut || gone ? [`${one.textContent}: ${Math.round(box.width)} by ${Math.round(box.height)}${cut ? ", its word cut" : ""}${gone ? ", outside the control" : ""}`] : [];
+            }),
+          ];
+        });
+        expect(faults, `${width} wide`).toEqual([]);
+      }
+    });
+
     test("changes a tab without what follows it jumping", async ({ page }) => {
       await open(page, slug);
       const tabs = page.locator('#guide-tabs [data-part="tabs"], #guide-tabs .tabs').first();
