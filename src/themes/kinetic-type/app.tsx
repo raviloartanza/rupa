@@ -12,16 +12,16 @@ function wire() {
   window.addEventListener(
     "click",
     (event) => {
-      const seat = (event.target as Element).closest<HTMLButtonElement>(".seat[data-seat]");
+      const seat = (event.target as Element).closest<HTMLButtonElement>("[data-seat]");
       if (!seat) return;
       const taken = seat.getAttribute("aria-pressed") !== "true";
       const id = seat.dataset.seat;
-      for (const same of all(`.seat[data-seat="${id}"]`)) same.setAttribute("aria-pressed", String(taken));
+      for (const same of all(`[data-seat="${id}"]`)) same.setAttribute("aria-pressed", String(taken));
       for (const left of all(`[data-left="${id}"]`)) left.textContent = `${Number(left.textContent!.split(" ")[0]) + (taken ? -1 : 1)} left`;
       // The column of free seats further down, and its sum, say the same.
       for (const free of all(`[data-free="${id}"]`)) free.textContent = String(Number(free.textContent) + (taken ? -1 : 1));
       for (const sum of all("[data-free-all]")) sum.textContent = String(all("[data-free]").reduce((total, free) => total + Number(free.textContent), 0));
-      const mine = new Set(all('.seat[aria-pressed="true"]').map((each) => each.dataset.seat)).size;
+      const mine = new Set(all('[data-seat][aria-pressed="true"]').map((each) => each.dataset.seat)).size;
       for (const count of all("[data-seats]")) count.textContent = String(mine);
     },
     { signal },

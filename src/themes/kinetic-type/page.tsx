@@ -94,12 +94,12 @@ function Story() {
         <p className="setting-note">Friday at five on the press floor, with Jun Baptiste. Bring an apron.</p>
       </section>
 
-      <section className="free" data-through="" aria-labelledby="story-free">
+      <section className="tally" data-through="" aria-labelledby="story-free">
         <h2 id="story-free">Free seats, talk by talk</h2>
         <ol>
           {TALKS.map((talk, at) => (
             <li style={{ "--share": talk.left / 180, "--at": at } as CSSProperties} key={talk.id}>
-              <span className="free-when">
+              <span className="tally-when">
                 {talk.day} {talk.hour}
               </span>
               <span>{talk.title}</span>
@@ -107,7 +107,7 @@ function Story() {
             </li>
           ))}
         </ol>
-        <p className="free-all">
+        <p className="tally-sum">
           <b data-free-all="">{TALKS.reduce((all, talk) => all + talk.left, 0)}</b>
           <span>seats still free over three days</span>
         </p>
@@ -122,16 +122,16 @@ function Sheet({ day, at }: { day: Day; at: number }) {
       <header className="masthead">
         <p className="brand">
           <span data-brand="">Makeready</span>
-          <span className="venue">Festival of type and print, Antwerp</span>
+          <span data-venue="">Festival of type and print, Antwerp</span>
         </p>
-        <div className="days segments" data-part="segmented" role="group" aria-label="Day">
+        <div className="segments" role="group" aria-label="Day">
           {DAYS.map((each, index) => (
-            <button type="button" className="day segment" data-to={index} data-label={`${each.short} ${each.date}`} aria-pressed={index === at} key={each.id}>
+            <button type="button" className="segment" data-to={index} data-label={`${each.short} ${each.date}`} aria-pressed={index === at} key={each.id}>
               {each.short} {each.date}
             </button>
           ))}
         </div>
-        <p className="seats">
+        <p className="count">
           <span>Your seats</span>
           <b data-seats="">0</b>
         </p>
@@ -142,21 +142,21 @@ function Sheet({ day, at }: { day: Day; at: number }) {
         <StandIn word={day.word} />
       </h2>
 
-      <ul className="programme" data-part="list">
+      <ul className="hung">
         {day.talks.map((talk) => (
-          <li className="talk" data-set="" key={talk.id}>
-            <p className="hour">{talk.hour}</p>
+          <li data-set="" key={talk.id}>
+            <p className="figure">{talk.hour}</p>
             <h3>{talk.title}</h3>
-            <p className="who">
+            <p className="note">
               <b>{talk.who}</b>
               <span>{talk.where}</span>
             </p>
-            <div className="booking">
-              <button type="button" className="button seat" data-part="button" data-seat={talk.id} aria-pressed="false">
-                <span className="seat-take">Take a seat</span>
-                <span className="seat-mine">Seat is yours</span>
+            <div className="foot">
+              <button type="button" className="button" data-seat={talk.id} aria-pressed="false">
+                <span>Take a seat</span>
+                <span>Seat is yours</span>
               </button>
-              <span className="left" data-left={talk.id}>
+              <span data-left={talk.id}>
                 {talk.left} left
               </span>
             </div>

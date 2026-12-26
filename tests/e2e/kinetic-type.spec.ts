@@ -20,7 +20,7 @@ test("turns the day by keyboard, and the keyboard goes with the page", async ({ 
 });
 
 test("counts a seat taken wherever it is told", async ({ page }) => {
-  const seat = shown(page).locator(".seat").first();
+  const seat = shown(page).locator("[data-seat]").first();
   // Both labels lie on the key; only the one that is seen is read out.
   await expect(seat).toHaveAccessibleName("Take a seat");
   await seat.click();
@@ -29,12 +29,12 @@ test("counts a seat taken wherever it is told", async ({ page }) => {
   await expect(seat).toHaveAttribute("aria-pressed", "true");
   await expect(shown(page).locator("[data-seats]")).toHaveText("1");
   await expect(shown(page).locator("[data-left]").first()).toHaveText("5 left");
-  await expect(page.locator(".free [data-free]").first()).toHaveText("5");
+  await expect(page.locator(".tally [data-free]").first()).toHaveText("5");
   await expect(page.locator("[data-free-all]")).toHaveText("623");
 });
 
 test("sets the two labels of a seat key on one another, at its left edge", async ({ page }) => {
-  const seat = shown(page).locator(".seat").first();
+  const seat = shown(page).locator("[data-seat]").first();
   const corner = (one: Element) => [Math.round(one.getBoundingClientRect().left), Math.round(one.getBoundingClientRect().top)];
 
   const [take, mine] = await seat.locator("span").evaluateAll((spans) => spans.map((one) => [Math.round(one.getBoundingClientRect().left), Math.round(one.getBoundingClientRect().top)]));
@@ -82,7 +82,8 @@ test("rests all that moves by itself with Pause, and still turns the day", async
 
   await page.evaluate(() => document.querySelector("iframe")!.contentWindow!.postMessage({ type: "rupa:pause", paused: true }, window.location.origin));
   await expect.poll(playing).toBe(0);
-  await page.waitForTimeout(500);
+  // What is on its way, the opening included, takes a second at most to arrive.
+  await page.waitForTimeout(1500);
   const stood = await word();
   await page.waitForTimeout(500);
   expect(await word()).toBe(stood);

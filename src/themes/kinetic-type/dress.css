@@ -74,3 +74,22 @@
 @media (prefers-reduced-motion: reduce) {
 	.guide-contents a, .room-replay { transition: none; }
 }
+
+/* What only the specimens stand in: none of it is a component, so no prompt carries it. */
+.fields { display: grid; justify-items: center; gap: var(--space-lg); width: 100%; }
+.picked { display: grid; width: 100%; max-width: 10rem; }
+.picked .menu-list { min-width: 0; }
+.dialog-still { position: static; width: 100%; padding: var(--space-md); }
+
+/* What is the invented application's own, on its page: a seat that is taken or not, and the line
+   under the name. Weighed as lightly as the stylesheet's own two-class rules need to win. */
+.brand [data-venue] { font-size: var(--text-small); }
+[data-seat][data-seat] { display: grid; justify-content: start; justify-items: start; align-items: center; width: 12.5rem; max-width: 100%; padding: 0; text-align: left; font-size: var(--text-body); text-decoration: none; }
+[data-seat] span { grid-area: 1 / 1; border-bottom: var(--rule) currentColor; transition: opacity var(--beat), visibility var(--beat); }
+[data-seat] span + span { opacity: 0; visibility: hidden; }
+:where([data-seat])[aria-pressed="true"] { font-weight: var(--weight-display); font-stretch: 100%; }
+[data-seat][aria-pressed="true"] span + span { opacity: 1; visibility: visible; }
+[data-seat][aria-pressed="true"] span:first-child { opacity: 0; visibility: hidden; }
+@media (min-width: 1400px) and (min-height: 860px) { .sheet[data-layout="side"] [data-seat] { width: 9rem; } }
+@media (max-width: 1023px) { .brand [data-venue] { display: none; } }
+@media (max-width: 767px) { [data-seat][data-seat] { width: 10.5rem; } }

@@ -347,16 +347,31 @@ function typeface(changed) {
   };
 }
 
+/** Where a key will stand once the words of its row have done widening: a still copy of the row,
+    its words already as wide as they go, says. */
+function settled(group, chosen) {
+  const twin = group.cloneNode(true);
+  twin.dataset.gone = ""; // no part of the page, to move() and to this script
+  for (const each of [twin, ...twin.querySelectorAll("*")]) each.style.transition = "none";
+  twin.style.cssText += `;position:absolute;margin:0;visibility:hidden;width:${group.offsetWidth}px`;
+  group.after(twin);
+  const key = twin.querySelectorAll("*")[[...group.querySelectorAll("*")].indexOf(chosen)];
+  const place = { translate: `${key.offsetLeft}px ${key.offsetTop}px`, width: `${key.offsetWidth}px`, height: `${key.offsetHeight}px` };
+  twin.remove();
+  return place;
+}
+
 /** Lays a group's mark under its chosen key; it travels there by its own transition. */
 function lay(group) {
-  const chosen = group.querySelector('[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]');
+  // The row's own keys: what a menu in a bar calls current is not the bar's.
+  const chosen = [...group.querySelectorAll('[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]')].find((key) => !key.closest(".menu-list"));
   let mark = group.querySelector(":scope > .mark");
   const fresh = !mark;
   if (fresh) group.append((mark = Object.assign(document.createElement("i"), { className: "mark", ariaHidden: "true" })));
   group.dataset.marked = "";
   if (fresh) mark.style.transition = "none";
   mark.style.opacity = chosen ? "" : "0";
-  if (chosen) Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
+  if (chosen) Object.assign(mark.style, settled(group, chosen));
   if (fresh) {
     void mark.offsetWidth; // the first place stands before the way is set
     mark.style.transition = "";
@@ -371,17 +386,21 @@ export function mount(root) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listening = new AbortController(), { signal } = listening;
   const on = (target, type, run, options) => target.addEventListener(type, run, { signal, ...options });
-  const stages = [], watching = [];
-  let running = false, held = false, moment = 0, wave = 0, before = 0, asked = 0, lean = 0;
+  const stages = new Map(), groups = new Set(), watching = [];
+  let running = false, held = false, moment = 0, wave = 0, before = 0, asked = 0, lean = 0, opened = false;
   const face = typeface(() => {
-    for (const stage of stages) stage.measure();
+    for (const one of stages.values()) one.refit();
     ask();
   });
+  // Two beats a second, and what a press or the opening sets off lands on one.
+  const beat = () => Math.ceil((moment + 0.9) * 2) / 2 - moment;
 
   // --- A stage is a poster, or a word by itself. The letters are the stage's own: every sheet in
   // sight draws them at the same places, in its own colours.
   function stage(element) {
-    const sheets = element.matches("[data-poster]") ? [...element.querySelectorAll("[data-view]")] : [element];
+    const views = () => (element.matches("[data-poster]") ? [...element.querySelectorAll("[data-view]")].filter((view) => view.querySelector("[data-word]")) : [element]);
+    const sheets = views(), ends = new AbortController(), watched = [];
+    const hear = (type, run, options) => element.addEventListener(type, run, { signal: ends.signal, ...options });
     const wordOf = (sheet) => (sheet.matches("[data-word]") ? sheet : sheet.querySelector("[data-word]"));
     const lettersOf = (sheet) => [...(wordOf(sheet).dataset.word || "").toUpperCase()];
     const linesOf = (sheet) => [...sheet.querySelectorAll("[data-set]")];
@@ -389,7 +408,8 @@ export function mount(root) {
     const full = (sheet) => ({ sheet, from: Array(COLUMNS).fill(1), to: 1, start: -1e9, length: 1 });
     let stack = [full(sheets[at])]; // the sheets in sight, the lowest first
     // A word by itself may stand far down the page: it is laid out and measured once it is near.
-    let particles = [], leaving = [], flight = null, box = null, seen = sheets.length > 1, scrolled = 0, turns = 0;
+    // Until it is first set, a word waits empty for its face.
+    let particles = [], leaving = [], flight = null, box = null, seen = sheets.length > 1, unset = true, scrolled = 0, turns = 0;
     const lines = new Map(); // a line of text to how far it has set itself, and where it is going
     const pointer = { x: 0, y: 0, on: 0, force: 0 };
     const layers = new Map(sheets.map((sheet) => {
@@ -405,6 +425,8 @@ export function mount(root) {
       else line.style.setProperty("--set", value.toFixed(3));
     };
     for (const sheet of sheets) {
+      // Of a poster one view shows, and the keyboard finds no other.
+      if (sheets.length > 1) sheet.toggleAttribute("data-off", (sheet.inert = sheet !== sheets[at]));
       for (const line of linesOf(sheet)) {
         const value = sheet === sheets[at] ? 1 : 0;
         lines.set(line, { from: value, to: value, value, t0: 0, span: 1 });
@@ -416,10 +438,12 @@ export function mount(root) {
     const read = (sheet) => {
       const word = wordOf(sheet), style = getComputedStyle(word);
       const outer = sheet.getBoundingClientRect(), inner = word.getBoundingClientRect(), whole = element.getBoundingClientRect();
+      // A page that move() is still growing into place is measured as it will stand.
+      const scale = sheet.offsetWidth ? outer.width / sheet.offsetWidth : 1, grown = Math.abs(scale - 1) > 0.005 ? scale : 1;
       return {
         top: whole.top + scrollY, tall: whole.height,
-        size: { width: outer.width, height: outer.height },
-        x: inner.left - outer.left, y: inner.top - outer.top, width: inner.width, height: inner.height,
+        size: { width: outer.width / grown, height: outer.height / grown },
+        x: (inner.left - outer.left) / grown, y: (inner.top - outer.top) / grown, width: inner.width / grown, height: inner.height / grown,
         lines: Math.max(1, Number(style.getPropertyValue("--word-lines")) || 1),
         turn: Number(style.getPropertyValue("--word-turn")) || 0,
         climb: style.getPropertyValue("--word-climb").split(" ").filter(Boolean).map(Number),
@@ -432,17 +456,21 @@ export function mount(root) {
     const compose = (letters) => {
       const { x, y, width, height, turn, climb } = box;
       const along = turn ? height : width, across = turn ? width : height;
-      const per = Math.ceil(letters.length / box.lines), between = box.lines > 1 ? across * GAP : 0;
-      const tall = (across - between * (box.lines - 1)) / box.lines;
-      const places = [];
-      for (let row = 0; row < box.lines; row++) {
-        const set = letters.slice(row * per, (row + 1) * per);
+      // Where the box has more than one line, a name of several words takes a line a word.
+      const names = box.lines > 1 && letters.includes(" ") ? letters.join("").split(" ") : null;
+      const count = names?.length ?? box.lines, per = Math.ceil(letters.length / count), between = count > 1 ? across * GAP : 0;
+      const tall = (across - between * (count - 1)) / count;
+      const places = letters.map(() => ({ w: 0, h: 0, g: 0, turn: turn ? -90 : 0, cx: x, cy: y }));
+      for (let row = 0, first = 0; row < count; row++) {
+        const set = names ? [...names[row]] : letters.slice(row * per, (row + 1) * per);
+        const begin = names ? first : row * per;
+        first += set.length + 1;
         const gaps = set.slice(1).map((letter, i) => tall * GAP * (((SIDES[set[i]]?.[1] ?? 1) + (SIDES[letter]?.[0] ?? 1)) / 2));
-        const natural = set.map(face.natural);
+        const natural = set.map((letter) => (letter === " " ? 0.3 : face.natural(letter)));
         const rest = fill(natural, gaps, along);
         const middle = (turn ? x : y) + row * (tall + between) + tall / 2;
         const spans = set.map((letter, i) => {
-          const index = row * per + i;
+          const index = begin + i;
           let { share, weight } = calm.matches ? { share: 1, weight: 1 } : breath(wave / box.period + scrolled * 1.5, index, letters.length);
           if (ROUND.includes(letter)) share = 1 + (share - 1) / 2;
           if (pointer.force > 0.001) {
@@ -457,11 +485,11 @@ export function mount(root) {
         fill(spans.map((each) => each.share), gaps, along).forEach(([start, wide], i) => {
           // A climbing word is as tall, letter by letter, as the slope is where the letter begins.
           const high = climb.length === 2 && !turn ? tall * clamp(climb[0] + (climb[1] * start) / along) : tall;
-          places.push({
+          places[begin + i] = {
             w: wide, h: high, g: spans[i].weight, turn: turn ? -90 : 0,
             cx: turn ? middle : x + start + wide / 2,
             cy: turn ? y + height - start - wide / 2 : middle + (tall - high) / 2,
-          });
+          };
         });
       }
       return places;
@@ -538,9 +566,11 @@ export function mount(root) {
         if (value !== state.value) setLine(line, (state.value = value));
       }
       const through = flight ? clamp((moment - flight.start) / flight.length) : 1;
-      // Half way every letter is thin, and heavy again where it comes to rest.
-      const thin = THIN * smooth(clamp(through / 0.22)) * smooth(clamp((1 - through) / 0.24));
-      const targets = compose(lettersOf(sheets[at]));
+      // Half way every letter is thin, and heavy again where it comes to rest; in the opening it is
+      // a hairline from the start, and takes its weight on the beat.
+      const thin = THIN * (flight?.opening ? 1 : smooth(clamp(through / 0.22))) * smooth(clamp((1 - through) / 0.24));
+      // The letters that are set, not those data-word says: a new word waits for its measures.
+      const targets = compose(particles.map((particle) => particle.letter));
       // Held, a moment is drawn whole; on a device that falls behind, a letter is set anew less often.
       const due = (i) => held || (turns + i) % (EVERY + lean) === 0;
       turns++;
@@ -564,8 +594,9 @@ export function mount(root) {
      * Sets the shown sheet's word, `length` seconds on the way (0: there at once). A letter both
      * words hold, in the same order, goes across; another sinks flat into its baseline; a new one
      * rises from its own. What a letter was doing goes on: nothing stops dead when the way turns.
+     * The opening has no old lines of text to wait for: each letter rises in turn, by its column.
      */
-    const arrange = (length) => {
+    const arrange = (length, opening) => {
       const letters = lettersOf(sheets[at]);
       const old = particles.concat(leaving).sort((a, b) => a.order - b.order);
       const found = matching(old.map((particle) => particle.letter).join(""), letters.join(""));
@@ -580,6 +611,11 @@ export function mount(root) {
         const particle = kept ?? { letter, nodes: new Map(), now: flat(places[i]) };
         particle.order = i / letters.length;
         if (!length) return Object.assign(particle, { from: null, now: places[i], target: places[i], t0: 0, span: 1 });
+        if (opening) {
+          const along = box.turn ? (box.y + box.height - places[i].cy) / box.height : (places[i].cx - box.x) / box.width;
+          setOut(particle, places[i], length * 0.4 * clamp(along), length * 0.6);
+          return particle;
+        }
         // One that moves already goes on at once; one at rest lets the lines of text leave first.
         const after = kept?.from ? 0 : length * GO;
         if (kept) setOut(particle, places[i], after, length * ARRIVE - after);
@@ -611,6 +647,7 @@ export function mount(root) {
     const turnTo = (next) => {
       next = clamp(Math.round(next), 0, sheets.length - 1);
       if (next === at) return;
+      unset = false; // a turn is answered at once, whatever the word was waiting for
       const sheet = sheets[next], old = sheets[at];
       at = next;
       element.dataset.at = String(next);
@@ -620,8 +657,7 @@ export function mount(root) {
         each.inert = each !== sheet;
         for (const key of each.querySelectorAll("[data-to]")) key.setAttribute("aria-pressed", String(Number(key.dataset.to) === next));
       }
-      // Two beats a second, and what a press sets off lands on one.
-      const length = calm.matches || !box ? 0 : Math.ceil((moment + 0.9) * 2) / 2 - moment;
+      const length = calm.matches || !box ? 0 : beat();
       const index = stack.findIndex((entry) => entry.sheet === sheet);
       if (!length) stack = [full(sheet)];
       // A sheet that lies below is uncovered by what ran over it drawing back.
@@ -639,7 +675,7 @@ export function mount(root) {
 
     /** Reads the page again and stands the word as it is now: at the start, and when a size or a face changes. */
     const measure = () => {
-      if (!face.ready) return;
+      if (unset || !face.ready) return;
       if (!seen) return void (box = null);
       box = read(sheets[at]);
       leaving.forEach(drop);
@@ -652,34 +688,44 @@ export function mount(root) {
       draw();
     };
 
-    // [wiring]
-    // A click on a [data-to] inside the poster, or a change of its data-at attribute from outside,
-    // turns it to the sheet of that number. A word by itself sets its new data-word the same way.
-    // The pointer is followed with passive pointermove and pointerdown listeners, in the sheet's
-    // own coordinates; it pushes while it is over the word's box, or within 40px at its sides, and
-    // lets go on leave, cancel, and a finger lifted. The word has touch-action: pan-y, so the page
-    // still scrolls. The stage is measured again when its size changes, and rests out of view.
-    // [code]
-    if (sheets.length > 1) {
-      watching.push(new MutationObserver(() => turnTo(Number(element.dataset.at))));
-      watching.at(-1).observe(element, { attributes: true, attributeFilter: ["data-at"] });
-      on(element, "click", (event) => {
-        const key = event.target.closest("[data-to]");
-        if (key) turnTo(Number(key.dataset.to));
-      });
-    } else {
-      watching.push(new MutationObserver(() => {
-        face.load(lettersOf(element)).then(() => {
-          if (!seen) return void (box = null);
-          box = read(element);
-          const length = calm.matches ? 0 : Math.ceil((moment + 0.9) * 2) / 2 - moment;
-          arrange(length);
-          flight = length ? { start: moment, length } : null;
-          ask();
-        });
-      }));
-      watching.at(-1).observe(element, { attributes: true, attributeFilter: ["data-word"] });
-    }
+    /** Reads the box again — a size or a face changed — without cutting short what is on its way:
+        every frame composes from the box. */
+    const refit = () => {
+      if (unset || !face.ready) return;
+      if (!seen) return void (box = null);
+      if (!box) return measure();
+      box = read(sheets[at]);
+      particles.forEach((particle) => (particle.set = null));
+      draw();
+      ask();
+    };
+
+    /** A new data-word on the shown sheet: the letters go to it as they do between views. */
+    const reword = () => face.load(sheets.flatMap(lettersOf)).then(() => {
+      if (unset || ends.signal.aborted || lettersOf(sheets[at]).join("") === particles.map((particle) => particle.letter).join("")) return;
+      if (!seen) return void (box = null);
+      box = read(sheets[at]);
+      const length = calm.matches ? 0 : beat();
+      arrange(length);
+      flight = length ? { start: moment, length } : null;
+      draw();
+      ask();
+    });
+
+    // A press on a [data-to] inside the poster, or a new data-at set from outside, turns it to that
+    // sheet; a new data-word sets the word. The pointer pushes while over the word's box (40px past
+    // its sides) and lets go on leave, cancel, or a finger lifted; the word has touch-action: pan-y,
+    // so the page still scrolls. A stage is measured again when a size changes, and rests out of view.
+    watched.push(new MutationObserver((changes) => {
+      if (changes.some((change) => change.attributeName === "data-at")) turnTo(Number(element.dataset.at));
+      if (changes.some((change) => change.attributeName === "data-word")) reword();
+      ask();
+    }));
+    watched[0].observe(element, { subtree: true, attributeFilter: ["data-at", "data-word"] });
+    hear("click", (event) => {
+      const key = event.target.closest("[data-to]");
+      if (key && sheets.length > 1 && !event.target.closest("[data-own]")) turnTo(Number(key.dataset.to));
+    });
     const point = (event) => {
       const outer = sheets[at].getBoundingClientRect(); // an event, not a frame: the page is laid out
       pointer.x = event.clientX - outer.left;
@@ -688,10 +734,10 @@ export function mount(root) {
       pointer.on = word && pointer.x >= word.left && pointer.x <= word.right && pointer.y >= word.top && pointer.y <= word.bottom ? 1 : 0;
       ask();
     };
-    on(element, "pointermove", point, { passive: true });
-    on(element, "pointerdown", point, { passive: true });
+    hear("pointermove", point, { passive: true });
+    hear("pointerdown", point, { passive: true });
     for (const type of ["pointerleave", "pointercancel", "pointerup"]) {
-      on(element, type, (event) => {
+      hear(type, (event) => {
         if (type === "pointerup" && event.pointerType === "mouse") return;
         pointer.on = 0;
         ask();
@@ -702,20 +748,38 @@ export function mount(root) {
       if (seen && !box) measure();
       ask();
     }, { rootMargin: "25% 0px" });
-    const sized = new ResizeObserver(() => {
-      if (!box) return;
-      measure();
-      ask();
-    });
+    const sized = new ResizeObserver(() => box && refit());
     sight.observe(element);
     sized.observe(element);
-    watching.push(sight, sized);
-    signal.addEventListener("abort", () => layers.forEach((layer) => layer.remove()));
-    // [/wiring]
+    for (const sheet of sheets) sized.observe(wordOf(sheet));
+    watched.push(sight, sized);
 
     return {
-      measure,
+      refit,
       letters: () => sheets.flatMap(lettersOf),
+      /** Sets the word for the first time: rising from its line if `rise` and in sight, else standing. */
+      set(rise) {
+        if (!unset) return;
+        unset = false;
+        const { top, bottom } = element.getBoundingClientRect();
+        if (!rise || bottom <= 0 || top >= window.innerHeight) {
+          measure();
+          return ask();
+        }
+        seen = true;
+        box = read(sheets[at]);
+        const length = beat();
+        arrange(length, true);
+        flight = { start: moment, length, opening: true };
+        element.dataset.drawn = "";
+        draw();
+        ask();
+      },
+      /** Whether the views and the letters' layers are still the ones it was made with. */
+      whole: () => {
+        const now = views();
+        return now.length === sheets.length && now.every((view, i) => view === sheets[i]) && [...layers.values()].every((layer) => layer.isConnected);
+      },
       /** Moves what eases by `dt` seconds, and draws. */
       tick(dt) {
         if (!seen && !held) return;
@@ -726,15 +790,14 @@ export function mount(root) {
         draw();
       },
       busy: () => seen && (flight !== null || stack.length > 1 || [...lines.values()].some((state) => state.value !== state.to) || (pointer.force !== pointer.on && !calm.matches) || (running && !calm.matches)),
+      dispose() {
+        ends.abort();
+        for (const watch of watched) watch.disconnect();
+        layers.forEach((layer) => layer.remove());
+        delete element.dataset.drawn;
+      },
     };
   }
-
-  for (const element of root.querySelectorAll("[data-poster]")) stages.push(stage(element));
-  for (const element of root.querySelectorAll("[data-word]")) if (!element.closest("[data-poster]")) stages.push(stage(element));
-  /** The face is measured once for every word there is. */
-  const loadFace = () => face.load([...new Set(stages.flatMap((one) => one.letters()))]);
-  loadFace();
-  const groups = [...root.querySelectorAll(MARKED)];
 
   // --- Time: a frame is asked for while something moves; held, seek() draws alone.
   // judge(dt), called each running frame, keeps a slow device up: under 45 frames a second over one
@@ -756,7 +819,7 @@ export function mount(root) {
   // Each [data-through] gets --through, its share come up the window (see passed), in every frame
   // that is in sight; the style sheet draws with it, so the scroll drives and is never taken over.
   // Under reduced motion it is 1.
-  const screens = [...root.querySelectorAll("[data-through]")];
+  let screens = [];
   function climb() {
     // All are read before any is written.
     const read = screens.map((screen) => screen.getBoundingClientRect());
@@ -775,37 +838,30 @@ export function mount(root) {
       wave += dt;
       judge(dt);
     }
-    for (const one of stages) one.tick(dt);
-    if (stages.some((one) => one.busy())) asked = requestAnimationFrame(frame);
+    for (const one of stages.values()) one.tick(dt);
+    if ([...stages.values()].some((one) => one.busy())) asked = requestAnimationFrame(frame);
     else before = 0;
   }
   function ask() {
     if (!held && !asked) asked = requestAnimationFrame(frame);
   }
 
-  // [wiring]
-  // A change of --font-display on the root measures the new face. A change of size, of scroll, of
-  // visibility, or of the reduced-motion preference asks for a frame.
-  // Each .segments, .places, and tablist has a last child i.mark (aria-hidden) and data-marked: the
-  // mark takes the chosen key's offset box as translate, width, and height, again when the choice,
-  // a size, or the typeface changes. A press chooses among siblings: aria-pressed (.segment),
-  // aria-current (.place "page", .card, .entry), aria-selected (tabs, which also take tabindex 0 and
-  // show their panel alone, marked data-turned, inside move(), by arrow keys too; a .table row).
-  // details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own;
-  // Escape shuts it and focuses its summary; summary[aria-disabled] stays shut. On toggle, a list
-  // that would pass the window's right edge gives its menu data-end.
-  // [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main; [data-close]
-  // shuts it. .clear empties and focuses its input. [data-dismiss] hides its .message.
-  // input[type=range]: --value, its share of min to max, on itself and on its .slider-field, whose
-  // output says the value. A .progress takes its figure (svg text and b) and --value from
-  // aria-valuenow. A pointed or focused .tip gets --shift (px) on its tag, to stay in the window.
-  // [code]
+  // The hooks. .segments, .places, and a tablist get a bar (i.mark) under the chosen key. A press
+  // chooses among siblings: aria-pressed (.segment), aria-current (.place "page", .card, .entry),
+  // aria-selected (tabs, a .table row); tabs show their panel inside move(), by arrow keys too.
+  // details.menu shuts on a press outside, Escape, or its .menu-item, and takes data-end where its
+  // list would pass the window's edge. [data-open=name] shows dialog[data-name=name], [data-close]
+  // shuts it; .clear empties its input; [data-dismiss] hides its .message; a range sets --value and
+  // its output; a .progress takes its figure and --value from aria-valuenow; a .tip gets --shift to
+  // stay in the window. All of it answers what is added later too. Inside [data-own] presses, keys,
+  // and input are the application's: it keeps the state, and the bars and the word follow it.
+  const mine = (event) => !event.target.closest("[data-own]");
   let typed = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
   watching.push(new MutationObserver(() => {
     const next = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
     if (next !== typed) {
       typed = next;
-      loadFace();
+      face.load([...stages.values()].flatMap((one) => one.letters()));
     }
     for (const group of groups) lay(group);
     ask();
@@ -814,7 +870,6 @@ export function mount(root) {
   on(window, "scroll", ask, { passive: true });
   const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target)));
   const chosen = new MutationObserver((changes) => changes.forEach(({ target }) => target.closest("[data-marked]") && lay(target.closest("[data-marked]"))));
-  for (const group of groups) sized.observe(group);
   chosen.observe(root, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current"] });
   watching.push(sized, chosen);
   on(window, "resize", ask);
@@ -837,17 +892,15 @@ export function mount(root) {
       if (panel) panel.toggleAttribute("data-turned", !(panel.hidden = other !== tab));
     }
   });
-  // The toggle event does not bubble, so each menu is listened to.
-  root.querySelectorAll("details.menu").forEach((menu) =>
-    on(menu, "toggle", () => {
-      const list = menu.querySelector(".menu-list");
-      if (menu.open) menu.toggleAttribute("data-end", menu.getBoundingClientRect().left + list.offsetWidth > document.documentElement.clientWidth);
-    }),
-  );
+  // The toggle event does not bubble, so it is heard on its way down.
+  on(root, "toggle", ({ target: menu }) => {
+    if (menu.matches("details.menu") && menu.open) menu.toggleAttribute("data-end", menu.getBoundingClientRect().left + menu.querySelector(".menu-list").offsetWidth > document.documentElement.clientWidth);
+  }, { capture: true });
   const closeMenus = (but) => root.querySelectorAll("details.menu[open]").forEach((menu) => menu !== but && (menu.open = false));
   on(root, "click", (event) => {
     closeMenus(event.target.closest("details.menu"));
     if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
+    if (!mine(event)) return;
     const row = event.target.closest(".table tbody tr:not(.table-empty)");
     if (row) return only(row, "aria-selected");
     const target = event.target.closest("button, a");
@@ -858,8 +911,12 @@ export function mount(root) {
     else if (target.getAttribute("role") === "tab") select(target);
     else if (target.matches(".menu-item")) target.closest("details").open = false;
     else if (target.matches(".clear[data-dismiss]")) target.closest(".message").hidden = true;
-    else if (target.matches(".clear")) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
-    else if (target.dataset.open) {
+    else if (target.matches(".clear")) {
+      const input = target.parentElement.querySelector("input");
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true })); // what filters by it hears
+      input.focus();
+    } else if (target.dataset.open) {
       const dialog = root.querySelector(`dialog[data-name="${target.dataset.open}"]`);
       dialog.showModal();
       dialog.querySelector(".button-main")?.focus(); // the main button keeps the thing, so it takes the focus
@@ -868,7 +925,7 @@ export function mount(root) {
   on(document, "click", (event) => !root.contains(event.target) && closeMenus());
   on(root, "keydown", (event) => {
     const tab = event.target.closest('[role="tab"]'), way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (tab && way) {
+    if (tab && way && mine(event)) {
       const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')], to = tabs[(tabs.indexOf(tab) + way + tabs.length) % tabs.length];
       select(to);
       to.focus();
@@ -886,27 +943,80 @@ export function mount(root) {
     if (field) field.querySelector("output").textContent = slider.value;
   };
   on(root, "input", ({ target }) => target.type === "range" && slid(target));
-  root.querySelectorAll(".slider-field input").forEach(slid);
-  const counted = new MutationObserver((changes) => {
-    for (const { target } of changes) {
-      const now = target.getAttribute("aria-valuenow");
-      if (now === null || !target.matches(".progress")) continue;
-      const share = Math.max(0.12, now / (target.getAttribute("aria-valuemax") || 100));
-      target.querySelector(".progress-fill").style.setProperty("--value", String(share));
-      for (const figure of target.querySelectorAll("text, b")) figure.textContent = now;
-    }
-  });
+  const tally = (target) => {
+    const now = target.getAttribute("aria-valuenow");
+    if (now === null) return;
+    target.querySelector(".progress-fill").style.setProperty("--value", String(now / (target.getAttribute("aria-valuemax") || 100)));
+    for (const figure of target.querySelectorAll("text, b")) figure.textContent = now;
+  };
+  const counted = new MutationObserver((changes) => changes.forEach(({ target }) => target.matches(".progress") && tally(target)));
   counted.observe(root, { subtree: true, attributeFilter: ["aria-valuenow"] });
   watching.push(counted);
-  for (const tip of root.querySelectorAll(".tip")) {
-    const keep = () => {
-      const tag = tip.querySelector(".tip-tag"), box = tip.getBoundingClientRect(), from = box.left + (box.width - tag.offsetWidth) / 2;
-      tag.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - tag.offsetWidth))}px`);
-    };
-    on(tip, "pointerenter", keep);
-    on(tip, "focusin", keep);
+  const keep = (event) => {
+    const tip = event.target.closest(".tip");
+    if (!tip) return;
+    const tag = tip.querySelector(".tip-tag"), box = tip.getBoundingClientRect(), from = box.left + (box.width - tag.offsetWidth) / 2;
+    tag.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - tag.offsetWidth))}px`);
+  };
+  on(root, "pointerover", keep);
+  on(root, "focusin", keep);
+
+  // --- What is on the page, now and later: a framework may add views after the mount, and take them.
+  const STAGES = "[data-poster], [data-word]";
+  const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
+  const known = new WeakSet();
+  // A copy that move() or a mark's measure has put in the page is no part of it.
+  const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
+  /** The first word of the mount rises from its line; what comes later simply stands. */
+  const stand = (list) => {
+    for (const one of list) one.set(running && !opened && !held && !calm.matches);
+    opened ||= list.length > 0;
+  };
+  function adopt() {
+    for (const [element, one] of stages) {
+      if (root.contains(element) && one.whole()) continue;
+      one.dispose();
+      stages.delete(element);
+    }
+    const fresh = [];
+    for (const element of found(STAGES)) {
+      // A word on a poster is the poster's; a poster waits until it has a view with a word.
+      if (stages.has(element) || (element.matches("[data-poster]") ? !element.querySelector("[data-view] [data-word]") : element.closest("[data-poster]"))) continue;
+      const one = stage(element);
+      stages.set(element, one);
+      fresh.push(one);
+    }
+    for (const group of groups) {
+      if (root.contains(group)) continue;
+      sized.unobserve(group);
+      groups.delete(group);
+    }
+    for (const group of found(MARKED)) {
+      if (groups.has(group)) lay(group);
+      else {
+        groups.add(group);
+        sized.observe(group);
+      }
+    }
+    screens = found("[data-through]");
+    // A field and a number are read once, as they come: from then on their events tell.
+    for (const [selector, read] of [[".slider-field input", slid], [".progress", tally]]) {
+      for (const one of found(selector)) {
+        if (known.has(one)) continue;
+        known.add(one);
+        read(one);
+      }
+    }
+    // The face is measured once for every word there is.
+    if (fresh.length) face.load([...new Set(fresh.flatMap((one) => one.letters()))]).then(() => signal.aborted || stand(fresh));
   }
-  // [/wiring]
+  const added = new MutationObserver((changes) => {
+    const tells = (node, at) => node.nodeType === 1 && !node.matches("[data-gone], .mark, .letters") && (node.matches(WANTED) || node.querySelector(WANTED) || at.closest(MARKED));
+    if (changes.some((change) => [...change.addedNodes, ...change.removedNodes].some((node) => tells(node, change.target)))) adopt();
+  });
+  adopt();
+  added.observe(root, { childList: true, subtree: true });
+  watching.push(added);
 
   return {
     start() {
@@ -927,7 +1037,11 @@ export function mount(root) {
       moment = wave = seconds;
       face.finish();
       climb();
-      for (const one of stages) one.tick(dt);
+      // Held, the settled state shows and no opening.
+      for (const one of stages.values()) {
+        one.set(false);
+        one.tick(dt);
+      }
       for (const group of groups) lay(group);
     },
     dispose() {
@@ -935,6 +1049,8 @@ export function mount(root) {
       cancelAnimationFrame(asked);
       face.drop();
       for (const watched of watching) watched.disconnect();
+      for (const one of stages.values()) one.dispose();
+      stages.clear();
       document.documentElement.removeAttribute("data-lean");
     },
   };
