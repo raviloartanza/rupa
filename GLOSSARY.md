@@ -20,7 +20,7 @@
 | Dock | The one floating bar of a theme's page | Toolbar, sidebar |
 | Theme page | The page of one theme, where it fills the screen | Detail page, fitting room |
 | Frame | The page inside the theme page that holds the theme itself, apart from the shell | Preview window, iframe |
-| View | The width a theme is seen at: Desktop or Mobile | Screen, device |
+| View | Which of a theme's two previews is meant: Desktop (wide) or Mobile (upright) | Screen, device |
 | Hero | The first screen of a theme, which can be used | Landing, header |
 | Story | The screens after a theme's hero, on which the scroll moves its scene to other views | Scrollytelling, sections |
 | Guide | The last part of a theme's page, which documents what the theme is made of: its foundations, then its core components | Documentation, docs, kit, style guide |
