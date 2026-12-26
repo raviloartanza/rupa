@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { clipFor, roomFor } from "./body";
+import { describe, expect, it, vi } from "vitest";
+import { clipFor, createBody, roomFor } from "./body";
 
 // A form 800 wide, a row 56 high: the body around it is centred on it.
 const form = 800;
@@ -36,5 +36,20 @@ describe("what a form is cut to", () => {
   it("is the body around it, out of the form where the body is larger", () => {
     expect(clipFor({ width: 800, height: 56 }, { width: 400, height: 56 }, 28)).toBe("inset(0px 200px 0px 200px round 28px)");
     expect(clipFor({ width: 800, height: 56 }, { width: 900, height: 200 }, 28)).toBe("inset(0px -50px -144px -50px round 28px)");
+  });
+});
+
+describe("a body turned back", () => {
+  it("is still once it has arrived", async () => {
+    let [width, moving] = [0, true];
+    const body = createBody((now, on) => ([width, moving] = [now.width, on]), []);
+    body.to({ open: true, width: 800, height: 56 }, true);
+    body.to({ open: false, width: 80, height: 44 }, false);
+    // Before the body has set out: its contents leave first.
+    await new Promise((done) => setTimeout(done, 40));
+    body.to({ open: true, width: 800, height: 56 }, false);
+    await vi.waitFor(() => expect(moving).toBe(false), { timeout: 4000 });
+    expect(width).toBe(800);
+    body.dispose();
   });
 });

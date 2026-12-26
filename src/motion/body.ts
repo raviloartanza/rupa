@@ -44,13 +44,21 @@ const ASIDE = 48;
 export function createBody(draw: (now: Now, moving: boolean) => void, order: readonly string[]) {
   const now: Now = { width: 0, height: 0, open: 0, panels: Object.fromEntries(order.map((id) => [id, { shown: 0, aside: 0 }])) };
   let aim: Aim | undefined;
-  const targets = () => [now, ...Object.values(now.panels)];
-  const moving = () => targets().some((target) => gsap.getTweensOf(target).some((tween) => tween.progress() < 1));
+  // Each thing on its way, by name, so that the next of its name ends it whole: a tween of
+  // which only the values are taken before it has set out stays where it is, for good.
+  const running = new Map<string, gsap.core.Tween>();
+  const moving = () => [...running.values()].some((tween) => tween.progress() < 1);
   const step = () => draw(now, moving());
 
-  const tween = (target: object, vars: gsap.TweenVars) => {
-    gsap.killTweensOf(target, Object.keys(vars).filter((key) => !["duration", "delay", "ease"].includes(key)).join(","));
-    gsap.to(target, { onUpdate: step, onComplete: () => draw(now, moving()), ...vars });
+  const stop = (...names: string[]) => {
+    for (const name of names) {
+      running.get(name)?.kill();
+      running.delete(name);
+    }
+  };
+  const tween = (name: string, target: object, vars: gsap.TweenVars) => {
+    stop(name);
+    running.set(name, gsap.to(target, { onUpdate: step, onComplete: () => draw(now, moving()), ...vars }));
   };
 
   return {
@@ -61,7 +69,7 @@ export function createBody(draw: (now: Now, moving: boolean) => void, order: rea
       aim = next;
       const panel = next.panel;
       if (instant || !last) {
-        for (const target of targets()) gsap.killTweensOf(target);
+        stop(...running.keys());
         Object.assign(now, { width: next.width, height: next.height, open: Number(next.open) });
         for (const [id, held] of Object.entries(now.panels)) Object.assign(held, { shown: Number(id === panel), aside: 0 });
         draw(now, false);
@@ -70,8 +78,8 @@ export function createBody(draw: (now: Now, moving: boolean) => void, order: rea
       // Drawing in, the contents leave first and the body follows them.
       const closing = !next.open || (!!last.panel && !panel && last.open);
       const duration = closing ? OUT : DURATION.breathe;
-      tween(now, { width: next.width, height: next.height, duration, delay: closing ? duration * 0.15 : 0, ease: "settle" });
-      tween(now, { open: Number(next.open), duration: closing ? duration * 0.6 : duration, ease: closing ? "none" : "settle" });
+      tween("size", now, { width: next.width, height: next.height, duration, delay: closing ? duration * 0.15 : 0, ease: "settle" });
+      tween("open", now, { open: Number(next.open), duration: closing ? duration * 0.6 : duration, ease: closing ? "none" : "settle" });
 
       const way = panel && last.panel ? Math.sign(order.indexOf(panel) - order.indexOf(last.panel)) : 0;
       // How much of another menu is still to be seen.
@@ -81,21 +89,19 @@ export function createBody(draw: (now: Now, moving: boolean) => void, order: rea
           // Beside a menu that is leaving, it comes as that one is nearly gone, or both would be
           // read through each other.
           if (way && held.shown === 0) held.aside = way * ASIDE;
-          tween(held, { shown: 1, duration: way ? duration * 0.5 : DURATION.press, delay: way ? duration * 0.18 * other : 0, ease: "none" });
-          tween(held, { aside: 0, duration, ease: "settle" });
+          tween(`${id} shown`, held, { shown: 1, duration: way ? duration * 0.5 : DURATION.press, delay: way ? duration * 0.18 * other : 0, ease: "none" });
+          tween(`${id} aside`, held, { aside: 0, duration, ease: "settle" });
           continue;
         }
         // One that was still on its way is called off.
-        gsap.killTweensOf(held);
+        stop(`${id} shown`, `${id} aside`);
         if (held.shown > 0) {
-          tween(held, { shown: 0, duration: duration * (way ? 0.3 : 0.8), ease: "none" });
-          if (way) tween(held, { aside: -way * ASIDE, duration, ease: "settle" });
+          tween(`${id} shown`, held, { shown: 0, duration: duration * (way ? 0.3 : 0.8), ease: "none" });
+          if (way) tween(`${id} aside`, held, { aside: -way * ASIDE, duration, ease: "settle" });
         }
       }
       step();
     },
-    dispose() {
-      for (const target of targets()) gsap.killTweensOf(target);
-    },
+    dispose: () => stop(...running.keys()),
   };
 }
