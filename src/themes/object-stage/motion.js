@@ -92,8 +92,9 @@ export function mount(root) {
 	// field and focus it. .segment: aria-pressed alone among its siblings; .place: aria-current="page".
 	// [data-open=name]: showModal() on dialog[data-name=name], focusing its .button-main unless it has a
 	// field or [autofocus] (never the button that destroys). [data-close]: close its dialog.
-	// [data-dismiss]: its .message goes inert; after fold(it).finished, hidden. A .menu-item or a press
-	// outside shuts a menu, one opening shuts the others, Escape shuts one and focuses its summary.
+	// [data-dismiss]: its .message goes inert; after fold(it).finished, hidden. A press outside shuts a
+	// menu, one opening shuts the others; Escape, or a .menu-item before its own work, shuts it and
+	// focuses its summary.
 	// .sort: flip its th's aria-sort and order the rows inside move(), the tbody with data-sorting until
 	// the slides end. keep(a menu's list or a .tip's .tip-tag, its left edge) holds an opened or pointed
 	// one in the window; Escape sets data-dismissed on a .tip until pointer and focus leave.
@@ -112,6 +113,10 @@ export function mount(root) {
 
 	const closeMenus = (but) => {
 		for (const menu of all("details.menu[open]")) if (menu !== but) menu.open = false;
+	};
+	const shut = (menu) => {
+		menu.open = false;
+		menu.querySelector("summary").focus();
 	};
 
 	const sort = (button) => {
@@ -134,6 +139,8 @@ export function mount(root) {
 		const target = event.target.closest("button, a, [role='tab']");
 		if (!target) return;
 		const data = target.dataset;
+		// Shut before a dialog opens, which gives the focus back to where it was.
+		if (target.matches(".menu-item")) shut(target.closest("details"));
 		if (target.getAttribute("role") === "tab") select(target);
 		else if (data.levelSet) run(target);
 		else if (data.turnBy && stage) stage.dataset.turn = String(Number(stage.dataset.turn) + Number(data.turnBy));
@@ -154,8 +161,7 @@ export function mount(root) {
 		} else if (target.classList.contains("place")) {
 			target.parentElement.querySelector("[aria-current]")?.removeAttribute("aria-current");
 			target.setAttribute("aria-current", "page");
-		} else if (target.classList.contains("menu-item")) target.closest("details").open = false;
-		else if (target.classList.contains("sort")) sort(target);
+		} else if (target.classList.contains("sort")) sort(target);
 	};
 	root.addEventListener("click", click, { signal });
 	document.addEventListener("click", (event) => !root.contains(event.target) && closeMenus(), { signal });
@@ -168,10 +174,7 @@ export function mount(root) {
 		}
 		if (event.key !== "Escape") return;
 		const menu = event.target.closest("details.menu[open]"), tip = event.target.closest(".tip");
-		if (menu) {
-			menu.open = false;
-			menu.querySelector("summary").focus();
-		}
+		if (menu) shut(menu);
 		tip?.setAttribute("data-dismissed", "");
 	}, { signal });
 	for (const tip of all(".tip")) {

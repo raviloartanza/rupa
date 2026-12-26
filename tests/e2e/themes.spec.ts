@@ -104,6 +104,33 @@ for (const theme of [fixture, ...themes]) {
       await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
     });
 
+    test("shuts a menu and opens the dialog its entry asks for, and gives the focus back to the menu", async ({ page }) => {
+      test.skip(slug === fixture.slug, "the fixture's script has no menu");
+      await open(page, slug);
+      await page.evaluate(() =>
+        document.querySelector("main")!.insertAdjacentHTML(
+          "afterbegin",
+          '<div data-probe style="position:relative;z-index:9"><details class="menu"><summary class="button">Ask</summary><div class="menu-list"><button type="button" class="menu-item" data-open="probe">Remind</button></div></details></div><dialog class="dialog" data-name="probe"><button type="button" class="button button-main" data-close="">Done</button></dialog>',
+        ),
+      );
+      const menu = page.locator("[data-probe] details"), summary = menu.locator("summary"), entry = menu.locator(".menu-item"), dialog = page.locator('dialog[data-name="probe"]');
+      for (const shut of [() => dialog.locator("[data-close]").click(), () => page.keyboard.press("Escape")]) {
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        // A list that opens on a beat takes the focus a moment later.
+        await expect(async () => {
+          await entry.focus();
+          await expect(entry).toBeFocused({ timeout: 100 });
+        }).toPass();
+        await page.keyboard.press("Enter");
+        await expect(dialog).toBeVisible();
+        await expect(menu).not.toHaveAttribute("open", "");
+        await shut();
+        await expect(dialog).toBeHidden();
+        await expect(summary).toBeFocused();
+      }
+    });
+
     test("moves nothing endlessly for a visitor who asks for less motion", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, slug);

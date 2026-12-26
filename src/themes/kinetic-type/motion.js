@@ -898,6 +898,10 @@ export function mount(root) {
     if (menu.matches("details.menu") && menu.open) menu.toggleAttribute("data-end", menu.getBoundingClientRect().left + menu.querySelector(".menu-list").offsetWidth > document.documentElement.clientWidth);
   }, { capture: true });
   const closeMenus = (but) => root.querySelectorAll("details.menu[open]").forEach((menu) => menu !== but && (menu.open = false));
+  const shut = (menu) => {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  };
   on(root, "click", (event) => {
     closeMenus(event.target.closest("details.menu"));
     if (event.target.closest('summary[aria-disabled="true"]')) return event.preventDefault();
@@ -906,11 +910,12 @@ export function mount(root) {
     if (row) return only(row, "aria-selected");
     const target = event.target.closest("button, a");
     if (!target) return;
+    // Shut before a dialog opens, which gives the focus back to where it was.
+    if (target.matches(".menu-item")) shut(target.closest("details"));
     if (target.matches(".segment")) only(target, "aria-pressed");
     else if (target.matches(".place")) only(target, "aria-current", "page");
     else if (target.matches(".card, .entry")) only(target, "aria-current");
     else if (target.getAttribute("role") === "tab") select(target);
-    else if (target.matches(".menu-item")) target.closest("details").open = false;
     else if (target.matches(".clear[data-dismiss]")) target.closest(".message").hidden = true;
     else if (target.matches(".clear")) {
       const input = target.parentElement.querySelector("input");
@@ -932,10 +937,7 @@ export function mount(root) {
       to.focus();
     }
     const menu = event.key === "Escape" && event.target.closest("details.menu[open]");
-    if (menu) {
-      menu.open = false;
-      menu.querySelector("summary").focus();
-    }
+    if (menu) shut(menu);
   });
   const slid = (slider) => {
     const share = String((slider.value - slider.min) / ((slider.max || 100) - slider.min)), field = slider.closest(".slider-field");

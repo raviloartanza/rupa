@@ -9,7 +9,7 @@ import { move } from "../../frame/move.js";
 // [data-night]: data-hour on the stage is 1 while this checkbox differs from its data-nightly, which it follows.
 // A choice unmarks its siblings: aria-pressed (.segment), aria-current (.spot "page", .card, .entry), aria-selected (tabs: tabindex 0 too, arrow keys, its panel alone shown, inside move()).
 // [data-open=name]: showModal() on dialog[data-name=name] and focus its .button-main. .clear: empty and focus its input. summary[aria-disabled] stays shut.
-// details.menu: opening one, or a press outside, shuts the others; a .menu-item shuts its own; Escape shuts it and focuses its summary.
+// details.menu: opening one, or a press outside, shuts the others; Escape, or a .menu-item before its own work, shuts it and focuses its summary.
 // An opened menu's list, and a pointed or focused .tip-tag, get --shift (px) to stay inside the window. Escape sets data-dismissed on a .tip until pointer and focus leave.
 // input[type=range] --value: its share of min to max, always.
 // [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
@@ -114,6 +114,10 @@ export function mount(root) {
   // --shift keeps a tray or a bubble inside the window.
   const keep=(box, from) => box.style.setProperty("--shift", `${Math.max(8 - from, Math.min(0, document.documentElement.clientWidth - 8 - from - box.offsetWidth))}px`);
   const closeMenus=(but) => all("details.menu[open]").forEach((menu) => menu !== but && (menu.open=false));
+  const shut=(menu) => {
+    menu.open=false;
+    menu.querySelector("summary").focus();
+  };
 
   on(root, "click", (event) => {
     closeMenus(event.target.closest("details.menu"));
@@ -123,6 +127,8 @@ export function mount(root) {
     const target=event.target.closest("button, a");
     if (!target) return;
     const data=target.dataset;
+    // Shut before a dialog opens, which gives the focus back to where it was.
+    if (target.matches(".menu-item")) shut(target.closest("details"));
     if (data.openPlace) open(data.openPlace, target);
     else if (data.next !== undefined) open(next(), target);
     else if (data.close !== undefined) {
@@ -143,7 +149,6 @@ export function mount(root) {
     else if (target.getAttribute("role") === "tab") select(target);
     else if (target.matches(".segment")) only(target, "aria-pressed");
     else if (target.matches(".spot")) only(target, "aria-current", "page");
-    else if (target.matches(".menu-item")) target.closest("details").open=false;
     else if (target.matches(".sort")) sort(target);
     else if (target.matches(".clear")) Object.assign(target.parentElement.querySelector("input"), { value: "" }).focus();
   });
@@ -157,10 +162,7 @@ export function mount(root) {
     }
     if (event.key !== "Escape") return;
     const menu=event.target.closest("details.menu[open]");
-    if (menu) {
-      menu.open=false;
-      menu.querySelector("summary").focus();
-    }
+    if (menu) shut(menu);
     event.target.closest(".tip")?.setAttribute("data-dismissed", "");
   });
   // Escape or scrolling away puts a place down.
