@@ -1,6 +1,6 @@
 // The dock of a theme's page (DESIGN.md, Theme page; PRD, FR-14 and FR-21): one body, open
 // and closed, on every size of window. Driven on the fixture.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const address = "/themes/fixture";
 
@@ -196,6 +196,44 @@ for (const { name, width, height, discs } of CHOICE) {
     expect(met.some((label) => label.startsWith("Palette:"))).toBe(!discs);
   });
 }
+
+// A name helps to choose. Once its control is pressed it has been read, and it would lie over
+// the theme for as long as a hand rests on the mouse.
+test("takes a control's name away with the press, until the pointer comes again", async ({ page }) => {
+  test.skip(!laptop(page), "names come on pointing, where there is a pointer");
+  await open(page);
+  await still(page);
+  const name = (control: Locator) => () => control.evaluate((element) => Number(getComputedStyle(element, "::after").opacity));
+  /** The name has had its time to go or to come. */
+  const after = async (control: Locator) => {
+    await page.waitForTimeout(600);
+    return name(control)();
+  };
+  for (const control of [dock(page).getByRole("button", { name: "Components" }), page.locator(".dock-row label.disc").nth(1)]) {
+    await control.hover();
+    await expect.poll(name(control)).toBe(1);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await after(control)).toBe(0);
+    await page.mouse.move(10, 10);
+    await control.hover();
+    await expect.poll(name(control)).toBe(1);
+    await page.mouse.move(10, 10);
+  }
+  // The keyboard's place keeps its name through a press: it is where the visitor is.
+  const pause = dock(page).getByRole("button", { name: /^(Pause|Play)$/ });
+  await dock(page).getByRole("link", { name: "Back to the gallery" }).focus();
+  for (let i = 0; i < 12 && !(await pause.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  expect(await after(pause)).toBe(1);
+  // "Components" hands that place to the theme, and its name goes with it.
+  const components = dock(page).getByRole("button", { name: "Components" });
+  await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < 6 && !(await components.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press("Shift+Tab");
+  await expect.poll(name(components)).toBe(1);
+  await page.keyboard.press("Enter");
+  expect(await after(components)).toBe(0);
+});
 
 test("closes into a capsule where it stands, one body all the way, and opens from it", async ({ page }) => {
   await open(page);

@@ -335,7 +335,9 @@
     translate: -50% 0;
   }
 }
-[data-tip]:active::after {
+/* A name goes with the press, and comes again with the pointer (dock.tsx). */
+[data-tip]:active::after,
+[data-tip][data-told]::after {
   opacity: 0;
 }
 /* Its menu says it better than its name. */
