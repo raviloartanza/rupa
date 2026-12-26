@@ -68,7 +68,7 @@ function wire() {
       const dialog = button?.parentElement!.querySelector("dialog");
       if (!button || !dialog?.open || dialog.matches(":modal")) return;
       const stack = button.parentElement!, from = dialog.getBoundingClientRect(); // before its place is padded
-      stack.style.paddingTop = `${dialog.offsetHeight + parseFloat(getComputedStyle(stack).rowGap)}px`;
+      stack.style.paddingTop = `${from.height + parseFloat(getComputedStyle(stack).rowGap)}px`; // as tall as it was, to the fraction
       stack.dataset.away = "";
       requestAnimationFrame(() => travel(dialog, from)); // before the first picture of it over the page
     },
