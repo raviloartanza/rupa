@@ -131,9 +131,11 @@ function live(theme: Theme) {
     } else change();
   };
 
+  /** The page that holds this frame has let it be seen: until then nothing moves, so that no opening is spent unseen. */
+  let open = false;
   /** Runs what may run and rests what may not: paused, hidden, or held. The scene also rests out of view. */
   const settle = () => {
-    const awake = !held && !paused && !document.hidden;
+    const awake = open && !held && !paused && !document.hidden;
     if (awake) motion?.start();
     else motion?.stop();
     view?.rest(held || paused);
@@ -145,6 +147,10 @@ function live(theme: Theme) {
   const cleared = new Promise<void>((done) => {
     clear = done;
     if (!shell || held) done();
+  });
+  void cleared.then(() => {
+    open = true;
+    settle();
   });
 
   const { motion: loadMotion, scene: loadScene } = modules[theme.slug];

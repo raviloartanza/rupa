@@ -968,10 +968,10 @@ export function mount(root) {
   const known = new WeakSet();
   // A copy that move() or a mark's measure has put in the page is no part of it.
   const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
-  /** The first word of the mount rises from its line; what comes later simply stands. */
+  /** The first word of the mount rises from its line, at the first start(): loaded out of sight, it waits. What comes later simply stands. */
+  let begun = false, due = false;
   const stand = (list) => {
-    // Loaded behind another tab, a word waits to be seen.
-    if (!running && document.hidden) return void on(document, "visibilitychange", () => stand(list), { once: true });
+    if (!begun && !held) return void (due = true);
     for (const one of list) one.set(running && !opened && !held && !calm.matches);
     opened ||= list.length > 0;
   };
@@ -1026,6 +1026,9 @@ export function mount(root) {
       held = false;
       running = true;
       before = 0;
+      const first = !begun;
+      begun = true;
+      if (first && due) stand([...stages.values()]);
       ask();
     },
     stop() {

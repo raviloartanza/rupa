@@ -72,6 +72,41 @@ test("keeps the opening for a page that was loaded behind another tab", async ({
   expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
 });
 
+// Flown into from the gallery, the frame loads under the camera: what it would open with
+// there, nobody would see.
+test("keeps the opening until the page that holds it lets the page be seen", async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, watch) => {
+      const letters = [...document.querySelectorAll("[data-poster] > [data-view]:not([data-off]) > .letters > span")];
+      if (!letters.length) return;
+      watch.disconnect();
+      (window as unknown as { first: number[] }).first = letters.map((one) => one.getBoundingClientRect().height);
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const said: unknown[] = [];
+    Object.assign(window, { said });
+    window.addEventListener("message", (event) => said.push(event.data));
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    iframe.src = "/frame/kinetic-type";
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: { type: string }[] }).said.map((message) => message.type));
+  await expect.poll(said, { timeout: 30_000 }).toContain("rupa:words");
+  const inside = page.frames()[1];
+  await page.waitForTimeout(2000);
+  expect(await inside.evaluate(() => "first" in window), "set before anyone looks").toBe(false);
+  await page.evaluate(() => document.querySelector("iframe")!.contentWindow!.postMessage({ type: "rupa:go" }, location.origin));
+  await inside.waitForFunction(() => "first" in window, null, { timeout: 30_000 });
+  await page.waitForTimeout(2500);
+  const shares = await inside.evaluate(() => {
+    const letters = [...document.querySelectorAll("[data-poster] > [data-view]:not([data-off]) > .letters > span")];
+    return letters.map((one, i) => (window as unknown as { first: number[] }).first[i] / one.getBoundingClientRect().height);
+  });
+  expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
+});
+
 test("shows the word standing under reduced motion, without an opening", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const shares = await opening(page);

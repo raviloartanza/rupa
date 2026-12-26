@@ -167,6 +167,7 @@ test("rests its movement for a visitor who asks for less", async ({ page }) => {
 });
 
 test("says its words stand before its scene does, which waits to be told to build", async ({ page }) => {
+  test.slow(); // a scene built in software
   await withGraphics(page);
   await embed(page);
   await expect.poll(() => said(page)).toContain("rupa:words");
