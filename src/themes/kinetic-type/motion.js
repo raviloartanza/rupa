@@ -737,11 +737,9 @@ export function mount(root) {
   const groups = [...root.querySelectorAll(MARKED)];
 
   // --- Time: a frame is asked for while something moves; held, seek() draws alone.
-  // [wiring]
   // judge(dt), called each running frame, keeps a slow device up: under 45 frames a second over one
   // second, lean is 1 (a letter is set anew every third frame) and the root gets data-lean (the
   // running lines rest); after ten seconds above 55, both are as before.
-  // [code]
   let spent = 0, drawn = 0, good = 0;
   function judge(dt) {
     spent += dt;
@@ -755,12 +753,9 @@ export function mount(root) {
     else return;
     document.documentElement.toggleAttribute("data-lean", lean > 0);
   }
-  // [/wiring]
-  // [wiring]
   // Each [data-through] gets --through, its share come up the window (see passed), in every frame
   // that is in sight; the style sheet draws with it, so the scroll drives and is never taken over.
   // Under reduced motion it is 1.
-  // [code]
   const screens = [...root.querySelectorAll("[data-through]")];
   function climb() {
     // All are read before any is written.
@@ -770,7 +765,6 @@ export function mount(root) {
       screens[i].style.setProperty("--through", calm.matches ? "1" : passed(top, height, window.innerHeight).toFixed(3));
     });
   }
-  // [/wiring]
   function frame(now) {
     climb();
     asked = 0;

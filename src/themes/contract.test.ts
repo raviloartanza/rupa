@@ -5,6 +5,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { transform } from "lightningcss";
+import { Linter } from "eslint";
+import globals from "globals";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { contrast, hexToOklch } from "../engine/colour";
 import { designDocument } from "../engine/document";
@@ -418,6 +420,12 @@ describe.each(all)("$name", (theme) => {
     // Whole, and no name of its own taken twice.
     const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.motion)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toContain("move");
+  });
+
+  it("gives a script that calls nothing it only tells its reader to write", () => {
+    // Pasted as it is, it must run: what stands in words is added to it, never needed by it.
+    const found = new Linter().verify(pattern.motion, { languageOptions: { sourceType: "module", ecmaVersion: "latest", globals: globals.browser }, rules: { "no-undef": "error" } });
+    expect(found.map(({ line, message }) => `${line}: ${message}`)).toEqual([]);
   });
 
   it("holds still under reduced motion every pseudo-element it moves, by a rule no browser drops", () => {
