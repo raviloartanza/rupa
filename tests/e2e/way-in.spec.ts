@@ -153,3 +153,22 @@ test("opens a theme's address on its ground, with no preview", async ({ page }) 
   release();
   await expect(cover).toBeHidden({ timeout: 60_000 });
 });
+
+// Toy World's hero is sky from edge to edge, and the paper its `color-ground` is lies under
+// the story: flown through paper, the window would go from blue to cream and back.
+test("holds Toy World on its sky, in the look last chosen", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/frame/toy-world*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/themes/toy-world?palette=lantern", { waitUntil: "domcontentloaded" });
+  const cover = page.getByTestId("cover");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("rupa.ground.toy-world"))).toBe("oklch(0.34 0.08 305)");
+  const under = await painted(page, await cover.evaluate((element) => getComputedStyle(element).backgroundColor));
+  expect(under).toEqual(await painted(page, "oklch(0.34 0.08 305)"));
+  release();
+  const sky = page.frameLocator(".theme-page iframe").locator("html");
+  await expect.poll(async () => painted(page, await sky.evaluate((html) => getComputedStyle(html).getPropertyValue("--toy-world-sky"))), { timeout: 60_000 }).toEqual(under);
+});

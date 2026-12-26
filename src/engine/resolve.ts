@@ -6,6 +6,9 @@ import type { Look, Pair, Theme, Tokens } from "./types";
 /** The pair of that id, else the default one. */
 export const pairById = (theme: Theme, id: string): Pair => theme.pairs.find((pair) => pair.id === id) ?? theme.pairs[0];
 
+/** The colour a theme's hero fills the window with, out of the tokens of a look. */
+export const fillOf = (theme: Theme, tokens: Tokens): string => tokens[theme.heroFill ?? "color-ground"];
+
 export function resolve(theme: Theme, look: Look): Tokens {
   const { tone, colours, own } = coloursOf(theme, look.palette);
   return {

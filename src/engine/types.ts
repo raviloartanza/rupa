@@ -71,6 +71,9 @@ export type Theme = {
   palettes: Palette[];
   /** Five; the first is the default. */
   pairs: Pair[];
+  /** The token of the colour its hero fills the window with, where that is not `color-ground`:
+      what the way in melts into, and what stands under its page until the page is there. */
+  heroFill?: string;
   /** The share of the way by which an own colour turns the hue of the other colours: 0 to 1. */
   turn: number;
   /** The tokens no look changes: sizes, spaces, corners, shadows, durations, and the theme's own. */

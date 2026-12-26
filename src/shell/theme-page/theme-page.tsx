@@ -12,7 +12,7 @@ import { defaultLook } from "../../engine/look";
 import { readFromFrame, sentBy, type ToFrame } from "../../engine/messages";
 import { paletteById } from "../../engine/palette";
 import { prompt } from "../../engine/prompt";
-import { pairById, resolve } from "../../engine/resolve";
+import { fillOf, pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
@@ -65,7 +65,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     setLook(initialLook(theme, search, storage || null));
   }
   const tokens = look && resolve(theme, look);
-  const ground = tokens?.["color-ground"];
+  const ground = tokens && fillOf(theme, tokens);
   const isDefault = !!look && stored(theme, look) === null;
 
   const phone = useMedia("(max-width: 599px)");
@@ -118,7 +118,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         const value = stored(theme, next);
         if (value) {
           window.localStorage.setItem(lookKey(theme.slug), value);
-          window.localStorage.setItem(groundKey(theme.slug), resolve(theme, next)["color-ground"]);
+          window.localStorage.setItem(groundKey(theme.slug), fillOf(theme, resolve(theme, next)));
         } else {
           window.localStorage.removeItem(lookKey(theme.slug));
           window.localStorage.removeItem(groundKey(theme.slug));
@@ -379,7 +379,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
 
   // The default look's ground is served with the page; the chosen one is known once read.
   const vars = {
-    "--default-ground": resolve(theme, defaultLook(theme))["color-ground"],
+    "--default-ground": fillOf(theme, resolve(theme, defaultLook(theme))),
     ...(tokens && { "--light": tokens["color-accent"], "--theme-ground": ground }),
   } as CSSProperties;
 

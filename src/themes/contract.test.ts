@@ -13,7 +13,8 @@ import { designDocument } from "../engine/document";
 import { coloursOf, PAIRS } from "../engine/palette";
 import { sections } from "../engine/prose";
 import { prompt } from "../engine/prompt";
-import { resolve } from "../engine/resolve";
+import { fillOf, resolve } from "../engine/resolve";
+import { readGround } from "../shell/theme-page/look";
 import { PREVIEWS } from "../previews";
 import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Part, type Pattern, type Theme } from "../engine/types";
 import { Guide } from "../frame/guide/guide";
@@ -202,6 +203,11 @@ describe.each(all)("$name", (theme) => {
     for (const name of [...Object.keys(theme.palettes[0].own ?? {}), ...Object.keys(theme.tokens).filter((key) => !TOKEN_NAMES.includes(key))]) {
       expect(name.startsWith(`${theme.slug}-`), name).toBe(true);
     }
+  });
+
+  // The shell holds this colour under the theme's page, and keeps it in the browser.
+  it("fills its hero's window with a colour every look has", () => {
+    for (const look of looks(theme)) expect(readGround(fillOf(theme, resolve(theme, look)))).toBeTruthy();
   });
 
   it("keeps every pair readable in its five palettes and with any own colour", () => {

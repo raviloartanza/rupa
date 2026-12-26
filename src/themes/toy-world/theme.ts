@@ -143,6 +143,8 @@ export const theme: Theme = {
   order: 2,
   mood: "playful",
   kinds: ["learning", "media"],
+  // Its hero is sky from edge to edge; the paper that `color-ground` is lies under the story.
+  heroFill: "toy-world-sky",
   traits: ["3D", "light", "planet", "toy", "illustrated", "outlines", "day and night", "scroll camera", "playful", "rounded"],
   application: "A small planet to learn by going around",
   turn: 0.5,
