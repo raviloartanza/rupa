@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { ready } from "./frame-page";
+import { laidOut, unfilled, unread, unringed } from "./states";
 
 const shown = "[data-poster] [data-view]:not([data-off]):not([inert])";
 
@@ -146,4 +147,37 @@ test("rests only what moves without end while motion is paused", async ({ page }
   await page.setContent(`<!doctype html><html data-paused><style>:root{${times}}</style><style>${readFileSync("src/themes/kinetic-type/recipes.css", "utf8")}</style><body>${markup}</body></html>`);
   const running = await page.evaluate(() => Object.fromEntries(document.getAnimations().map((one) => [(one as CSSAnimation).animationName, one.playState])));
   expect(running).toEqual({ run: "paused", "kinetic-breathe": "paused", "kinetic-shut": "running", "kinetic-set": "running" });
+});
+
+// What a stranger's project brings (docs/research/theme-styles.md, What every theme has to reach):
+// every ground, and content our own page does not hold.
+
+/** Every specimen of the guide, again on each of the theme's grounds. */
+async function onEveryGround(page: Page) {
+  await laidOut(page);
+  await page.evaluate(() => {
+    const samples = [...document.querySelectorAll("#guide .room-stage, #guide .room-states")].map((one) => one.innerHTML).join("");
+    const grounds = { paper: 'class="sheet"', red: 'class="sheet" data-field="accent"', ink: 'class="sheet" data-field="ink"', setting: 'class="setting"', tally: 'class="tally"' };
+    document.querySelector("main")!.insertAdjacentHTML("afterbegin", Object.entries(grounds).map(([name, as]) => `<section ${as} data-ground="${name}">${samples}</section>`).join(""));
+  });
+  await page.waitForTimeout(1500);
+}
+
+test("rings every control it is focused on, whatever ground it stands on", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await onEveryGround(page);
+  expect(await unringed(page, "[data-ground]")).toEqual([]);
+});
+
+test("keeps shut controls, empty fields, and what is chosen to be seen on every ground", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await onEveryGround(page);
+  expect(await unread(page, "[data-ground]")).toEqual([]);
+  expect(await unfilled(page, "[data-ground]")).toEqual([]);
+});
+
+test("rules a mast and a hung list that stand on no sheet", async ({ page }) => {
+  await put(page, "main", '<div id="put"><div class="masthead">A head</div><ul class="hung"><li>One</li></ul></div>');
+  expect(await style(page, "#put .masthead", "border-bottom-style")).toBe("solid");
+  expect(await style(page, "#put .hung li", "border-top-style")).toBe("solid");
 });

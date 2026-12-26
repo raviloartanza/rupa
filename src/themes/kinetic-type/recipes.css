@@ -3,6 +3,7 @@
 	--room-below: 0px; /* what floats over the lower edge */
 	--gutter: var(--kinetic-type-gutter);
 	--beat: var(--duration-quick) var(--ease-out);
+	--field: var(--color-ground); --on: var(--color-ink); --soft: var(--color-ink-soft); /* the field every part finds itself on */
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--color-ground); color-scheme: var(--scheme); }
@@ -26,13 +27,14 @@ b, strong { font-weight: var(--weight-strong); }
 	grid-area: 1 / 1; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
 	min-height: var(--kinetic-type-hero); padding: 0 var(--layout-side) var(--room-below); background: var(--field); color: var(--on);
 }
-.sheet[data-field=accent] { --field: var(--color-accent); --on: var(--color-on-accent); }
-.sheet[data-field=ink] { --field: var(--color-ink); --on: var(--color-ground); }
+.sheet[data-field=accent], .setting { --field: var(--color-accent); --on: var(--color-on-accent); }
+.sheet[data-field=ink], .tally { --field: var(--color-ink); --on: var(--color-ground); }
 /* What is printed in one colour on a field says its state in that colour, and by its shape. */
-.sheet[data-field=accent], .sheet[data-field=ink] { --status: var(--on); }
-.setting { --field: var(--color-accent); --on: var(--color-on-accent); --status: var(--color-on-accent); }
-.card[aria-current=true], .entry[aria-current=true], .table tr[aria-selected=true] { --field: var(--color-ink); --on: var(--color-ground); --status: var(--color-ground); }
-.dialog, .menu-list, .select::picker(select) { --field: initial; --on: initial; --status: initial; }
+.sheet:is([data-field=accent], [data-field=ink]), .setting, .tally { --status: var(--on); --soft: var(--on); background: var(--field); color: var(--on); }
+/* What is chosen among its like is printed in reverse, whatever field it stands on. */
+.card[aria-current=true], .entry[aria-current=true], .table tr[aria-selected=true] { --a: var(--field); --b: var(--on); background: var(--on); color: var(--field); }
+.card[aria-current=true] > *, .entry[aria-current=true] > *, .table tr[aria-selected=true] > * { --on: var(--a); --field: var(--b); --status: var(--a); --soft: var(--a); }
+.dialog, .menu-list { --field: var(--color-ground); --on: var(--color-ink); --soft: var(--color-ink-soft); --status: initial; }
 /* A sheet put away stays readable by the script and takes no room, so each is as tall as what
    it holds. */
 .sheet[data-off] { visibility: hidden; position: absolute; inset: 0; min-height: 0; overflow: clip; }
@@ -252,13 +254,13 @@ a.brand { color: inherit; text-decoration: none; }
 .grow-says p:not(.grow-figure) { font-size: var(--text-lead); }
 
 /* A title sets itself, one line after another, each line a living word of its own. */
-.setting { display: grid; gap: var(--space-md); padding: var(--space-2xl) var(--layout-side); background: var(--color-accent); color: var(--color-on-accent); }
+.setting { display: grid; gap: var(--space-md); padding: var(--space-2xl) var(--layout-side); }
 .setting .line { --line: 0; height: 21svh; margin: 0; clip-path: inset(0 calc((1 - clamp(0, calc(var(--through) * 2.6 - var(--line) * 0.3), 1)) * 100%) 0 0); }
 .setting .line::before { inset: 0 0 auto; height: 1px; opacity: 1; background: currentColor; }
 .setting-note { padding-top: var(--space-md); border-top: var(--rule); font-size: var(--text-lead); }
 
 /* A count as a column of figures: each as wide and heavy as it is large. */
-.tally { padding: var(--space-2xl) var(--layout-side); background: var(--color-ink); color: var(--color-ground); }
+.tally { padding: var(--space-2xl) var(--layout-side); }
 .tally h2 { padding-bottom: var(--space-md); border-bottom: calc(var(--kinetic-type-rule) * 3) solid; font-size: var(--text-title); text-transform: uppercase; }
 .tally ol { margin: 0; padding: 0; list-style: none; }
 .tally li { --at: 0; --share: 0.5; display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; column-gap: var(--gutter); align-items: baseline; padding-block: var(--space-xs); border-bottom: 1px solid; clip-path: inset(0 calc((1 - clamp(0, calc(var(--through) * 3 - var(--at) * 0.13), 1)) * 100%) 0 0); }
@@ -272,23 +274,24 @@ a.brand { color: inherit; text-decoration: none; }
    at once. Its widest is held by a copy nobody sees (data-label), so nothing beside it moves. */
 .button, .segment, .place, [role=tab] { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-lead); text-transform: uppercase; white-space: nowrap; transition: font-stretch var(--beat), font-weight var(--beat); }
 .button::after, .segment::after, .place::after, [role=tab]::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-display); font-stretch: var(--kinetic-type-wide); }
-:is(.button, .segment, .place, [role=tab], .link, .menu-item, .card, .entry, .clear, .tip-word, .sort):focus-visible, .table tr:focus-visible { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
 /* What opens runs out of a clip, so the ring of what it holds stays inside. */
 :is(.menu-item, .message .clear):focus-visible { outline-offset: calc(var(--kinetic-type-rule) * -2); }
 /* The words of a row stand close: the ring stays near its own word, clear of the next. */
 .segment:focus-visible { outline-offset: calc(var(--space-xs) / 2); }
+/* The ring of what is printed in reverse takes the colour of the field around it. */
+:is(.button-main, [aria-current], tr[aria-selected=true]):focus-visible { outline-color: var(--on); }
 .button { padding: 0 var(--space-xs); font-weight: var(--weight-strong); font-stretch: 80%; text-decoration: underline; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-sm); }
 .button:hover { font-stretch: 125%; }
 .button:active { font-stretch: var(--kinetic-type-wide); font-weight: var(--weight-display); transition-duration: var(--duration-press); }
 /* The main one is printed in reverse; the quiet one has its rule only while pointed at. */
-.button-main { padding: 0 var(--space-lg); background: var(--on, var(--color-ink)); color: var(--field, var(--color-ground)); text-decoration: none; }
+.button-main { padding: 0 var(--space-lg); background: var(--on); color: var(--field); text-decoration: none; }
 .button-quiet { text-decoration-color: transparent; }
 .button-quiet:hover { text-decoration-color: currentColor; }
 .button-glyph { align-items: center; min-width: var(--control-height); font-size: var(--text-title); line-height: 1; font-weight: var(--weight-display); text-decoration: none; }
 /* A control that is shut takes its strike on the beat, not in one frame. */
 :disabled, [aria-disabled=true], .check:has(:disabled), .switch input:disabled + span { animation: kinetic-shut var(--duration-quick) var(--ease-out); }
 @keyframes kinetic-shut { from { text-decoration-color: transparent; } }
-.button:disabled, .button[aria-disabled=true] { background: none; color: var(--color-ink-soft); font-stretch: 80%; font-weight: var(--weight-strong); text-decoration: line-through; cursor: not-allowed; }
+.button:disabled, .button[aria-disabled=true] { background: none; color: var(--soft); font-stretch: 80%; font-weight: var(--weight-strong); text-decoration: line-through; cursor: not-allowed; }
 /* While it works, its word breathes. */
 .button[aria-busy=true], .search[aria-busy=true] > span, .message[aria-busy=true] b { animation: kinetic-breathe var(--duration-move) var(--ease-spring) infinite alternate; }
 @keyframes kinetic-breathe { from { font-weight: 200; font-stretch: 62.5%; } }
@@ -300,7 +303,7 @@ a.brand { color: inherit; text-decoration: none; }
 .link { display: inline-flex; align-items: center; min-height: var(--control-height); color: inherit; font-family: var(--font-display); font-weight: var(--weight-strong); font-size: var(--text-lead); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--space-sm); transition: text-decoration-thickness var(--beat), background-color var(--beat), color var(--beat); }
 .link:hover { text-decoration-thickness: var(--space-sm); }
 .link:active { font-weight: var(--weight-display); }
-.link[aria-current=page] { padding-inline: var(--space-sm); background: var(--color-ink); color: var(--color-ground); text-decoration: none; }
+.link[aria-current=page] { padding-inline: var(--space-sm); background: var(--on); color: var(--field); text-decoration: none; }
 
 /* Words in a row over a rule; the chosen one heavy and wide, with a bar that travels to it. */
 .segments, .places, [role=tablist] { position: relative; border-bottom: var(--rule) currentColor; }
@@ -314,7 +317,7 @@ a.brand { color: inherit; text-decoration: none; }
 :is(.segment, .place, [role=tab]):hover { font-weight: var(--weight-strong); font-stretch: 100%; }
 :is(.segment, .place, [role=tab]):active { font-stretch: 125%; transition-duration: var(--duration-press); }
 .segment[aria-pressed=true], .place[aria-current=page], [role=tab][aria-selected=true] { font-weight: var(--weight-display); font-stretch: var(--kinetic-type-wide); }
-:is(.segment, [role=tab]):disabled { color: var(--color-ink-soft); font-weight: 500; font-stretch: 75%; text-decoration: line-through; cursor: not-allowed; }
+:is(.segment, [role=tab]):disabled { color: var(--soft); font-weight: 500; font-stretch: 75%; text-decoration: line-through; cursor: not-allowed; }
 :is(.segments, .places, [role=tablist]) > .mark { position: absolute; left: 0; top: 0; border-bottom: var(--space-sm) solid currentColor; pointer-events: none; transition: translate var(--duration-quick) var(--ease-spring), width var(--duration-quick) var(--ease-spring); }
 
 /* A menu: its word has a plus that turns to a cross, and the choices rule themselves off below. */
@@ -334,18 +337,18 @@ summary::-webkit-details-marker { display: none; }
 .menu-item[data-status=danger] { color: var(--color-danger); font-weight: var(--weight-display); }
 .menu-item[data-status=danger]::before { content: "! "; }
 .menu-item[data-status=danger]:hover { background: var(--color-danger); color: var(--color-ground); }
-.menu-item:disabled { background: none; color: var(--color-ink-soft); font-stretch: 80%; text-decoration: line-through; cursor: not-allowed; }
+.menu-item:disabled { background: none; color: var(--soft); font-stretch: 80%; text-decoration: line-through; cursor: not-allowed; }
 
 /* A field: a small label, and large letters on a rule that doubles while they are written. */
 .field { display: grid; gap: var(--space-xs); width: 100%; max-width: 22rem; font-size: var(--text-small); text-transform: uppercase; font-weight: var(--weight-strong); }
 .input, .select { width: 100%; min-width: 0; min-height: var(--control-height); margin: 0; padding: 0; border: 0; border-bottom: var(--rule) currentColor; border-radius: var(--radius-control); background: transparent; color: inherit; font-family: var(--font-display); font-size: var(--text-lead); font-weight: var(--weight-heading); transition: box-shadow var(--beat), font-stretch var(--beat), color var(--beat), border-color var(--beat); }
-.input::placeholder { color: var(--color-ink-soft); font-weight: var(--weight-body); }
+.input::placeholder { color: var(--soft); font-weight: var(--weight-body); }
 :is(.input, .select):hover { box-shadow: 0 1px 0 currentColor; }
 :is(.input, .select):focus-visible { outline: none; box-shadow: 0 var(--kinetic-type-rule) 0 currentColor; font-stretch: 112%; }
 :is(.input, .select)[aria-invalid=true] { border-bottom: calc(var(--kinetic-type-rule) * 3) double var(--status, var(--color-danger)); }
 .error { color: var(--status, var(--color-danger)); font-size: var(--text-small); font-weight: var(--weight-strong); text-transform: none; }
 .error::before { content: "! "; font-weight: var(--weight-display); }
-:is(.input, .select):disabled { border-bottom-style: dotted; color: var(--color-ink-soft); box-shadow: none; cursor: not-allowed; }
+:is(.input, .select):disabled { border-bottom-style: dotted; color: var(--soft); box-shadow: none; cursor: not-allowed; }
 /* A longer note is written on ruled lines. */
 textarea.input { display: block; line-height: 2rem; resize: vertical; font-size: var(--text-body); font-weight: var(--weight-body); background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--color-line) calc(2rem - 1px) 2rem); background-attachment: local; }
 
@@ -355,7 +358,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .search .input::-webkit-search-cancel-button { display: none; }
 .search:has(.input:enabled:hover) { box-shadow: 0 1px 0 currentColor; }
 .search:has(.input:focus-visible) { box-shadow: 0 var(--kinetic-type-rule) 0 currentColor; }
-.search:has(.input:disabled) { border-bottom-style: dotted; color: var(--color-ink-soft); }
+.search:has(.input:disabled) { border-bottom-style: dotted; color: var(--soft); }
 .search .input:placeholder-shown ~ .clear { visibility: hidden; opacity: 0; }
 .clear { flex: none; min-width: var(--control-height); min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-title); line-height: 1; font-weight: 200; transition: font-weight var(--beat), scale var(--beat), opacity var(--beat), visibility var(--beat); }
 .clear:hover { font-weight: var(--weight-display); }
@@ -382,13 +385,12 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .check { display: flex; align-items: center; gap: var(--space-md); min-height: var(--control-height); cursor: pointer; }
 .check > span:last-child { transition: font-weight var(--beat); }
 .check:has(:checked) > span:last-child { font-weight: var(--weight-display); }
-.check:has(:disabled) { color: var(--color-ink-soft); text-decoration: line-through; cursor: not-allowed; }
-.checkbox, .radio { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; margin: 0; border: var(--rule) currentColor; border-radius: var(--radius-control); background: transparent center / 0 0 no-repeat; color: var(--color-ink); cursor: pointer; transition: background-size var(--beat), background-color var(--beat), border-width var(--beat), scale var(--beat); }
+.check:has(:disabled) { color: var(--soft); text-decoration: line-through; cursor: not-allowed; }
+.checkbox, .radio { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; margin: 0; border: var(--rule) currentColor; border-radius: var(--radius-control); background: transparent center / 0 0 no-repeat; color: var(--on); cursor: pointer; transition: background-size var(--beat), background-color var(--beat), border-width var(--beat), scale var(--beat); }
 .radio { border-radius: 50%; }
 :is(.checkbox, .radio):hover { border-width: calc(var(--kinetic-type-rule) * 2); }
 :is(.checkbox, .radio):active { scale: 0.85; }
-:is(.checkbox, .radio):focus-visible { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
-.checkbox:checked { border-width: var(--kinetic-type-rule); background-color: var(--color-ink); background-image: linear-gradient(45deg, transparent 43%, var(--color-ground) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--color-ground) 43% 57%, transparent 57%); background-size: 100% 100%; }
+.checkbox:checked { border-width: var(--kinetic-type-rule); background-color: var(--on); background-image: linear-gradient(45deg, transparent 43%, var(--field) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--field) 43% 57%, transparent 57%); background-size: 100% 100%; }
 .radio:checked { border-width: var(--kinetic-type-rule); background-image: radial-gradient(circle, currentColor 0 46%, transparent 50%); background-size: 100% 100%; }
 :is(.checkbox, .radio):disabled { border-style: dotted; cursor: not-allowed; }
 
@@ -402,7 +404,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .switch input:not(:checked) + span i:first-child, .switch input:checked + span i:last-child { font-weight: var(--weight-display); font-stretch: 125%; }
 .switch input:checked + span { background-position: 100% 100%; }
 .switch input:focus-visible + span { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
-.switch input:disabled + span { color: var(--color-ink-soft); text-decoration: line-through; }
+.switch input:disabled + span { color: var(--soft); text-decoration: line-through; }
 .switch input:disabled { cursor: not-allowed; }
 
 /* A slider: a hair rule, thick as far as it is set, with a type slug on it; its figure gains
@@ -417,8 +419,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .slider::-moz-range-thumb { width: var(--space-sm); height: var(--control-height); border: 0; border-radius: var(--radius-control); background: currentColor; }
 .slider:hover::-webkit-slider-thumb { width: var(--space-md); }
 .slider:active::-webkit-slider-thumb { width: var(--space-lg); }
-.slider:focus-visible { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
-.slider:disabled { color: var(--color-ink-soft); cursor: not-allowed; }
+.slider:disabled { color: var(--soft); cursor: not-allowed; }
 
 /* Tabs: the page under the rule sets itself from the left. */
 /* A face without ink, so move() grows these and what follows goes with them. */
@@ -437,8 +438,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .accordion summary::after { content: "+"; position: absolute; right: 0; top: 50%; translate: 0 -50%; font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; transition: rotate var(--duration-quick) var(--ease-spring); }
 .accordion details[open] > summary::after { rotate: 45deg; }
 .accordion summary:hover { text-decoration-color: currentColor; }
-.accordion summary:focus-visible { outline: var(--rule) currentColor; }
-.accordion summary[aria-disabled=true] { color: var(--color-ink-soft); text-decoration: line-through; cursor: not-allowed; }
+.accordion summary[aria-disabled=true] { color: var(--soft); text-decoration: line-through; cursor: not-allowed; }
 .accordion details::details-content { block-size: 0; overflow: clip; transition: block-size var(--duration-quick) var(--ease-out), content-visibility var(--duration-quick) allow-discrete; }
 .accordion details[open]::details-content { block-size: auto; }
 .accordion p { padding-bottom: var(--space-md); }
@@ -451,7 +451,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .card p { font-size: var(--text-small); }
 .card:hover b { font-stretch: 100%; }
 .card:active b { font-stretch: var(--kinetic-type-wide); }
-.card[aria-current=true] { background: var(--color-ink); color: var(--color-ground); }
 
 .list { width: 100%; max-width: 30rem; border-bottom: var(--rule); }
 .entry { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--space-md); align-items: baseline; min-height: var(--control-height); padding: var(--space-sm); border-top: var(--rule); color: inherit; text-decoration: none; transition: background-color var(--beat), color var(--beat); }
@@ -461,7 +460,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .entry > .avatar { grid-row: span 2; }
 .entry:hover b { font-stretch: 75%; }
 .entry:active b { font-stretch: 100%; }
-.entry[aria-current=true] { background: var(--color-ink); color: var(--color-ground); }
 
 .table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
 .table :is(th, td) { padding: var(--space-sm) var(--space-sm); border-bottom: 1px solid var(--color-line); vertical-align: baseline; text-align: left; }
@@ -469,23 +467,22 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .table tbody th { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-heading); font-stretch: 62.5%; }
 .table tbody tr { transition: background-color var(--beat), color var(--beat); }
 .table tbody tr:hover { text-decoration: underline; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-xs); }
-.table tr[aria-selected=true] { background: var(--color-ink); color: var(--color-ground); }
 /* A head that sorts: wider under the pointer; the column in force stands heavy. */
 .sort { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: var(--control-height); min-height: var(--control-height); font: inherit; font-stretch: 75%; text-transform: uppercase; transition: font-weight var(--beat), font-stretch var(--beat); }
 .sort:hover { font-stretch: 100%; }
 .sort:active { font-weight: var(--weight-display); font-stretch: 125%; transition-duration: var(--duration-press); }
 [aria-sort] .sort { font-weight: var(--weight-display); font-stretch: 125%; }
-:is(.clear, .tip-word, .sort):disabled { color: var(--color-ink-soft); font-weight: var(--weight-body); text-decoration: line-through; cursor: not-allowed; }
+:is(.clear, .tip-word, .sort):disabled { color: var(--soft); font-weight: var(--weight-body); text-decoration: line-through; cursor: not-allowed; }
 .table-empty td { font-family: var(--font-display); font-weight: 200; font-size: var(--text-heading); }
 
 /* A badge is a word in a box of rules: inked, broken, or doubled says which without a colour. */
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md) var(--space-lg); }
 .badge { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 var(--space-sm); border: var(--rule) currentColor; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-small); font-stretch: 125%; text-transform: uppercase; }
-.badge[data-status=positive] { border-color: var(--on, var(--color-ink)); background: var(--on, var(--color-ink)); color: var(--field, var(--color-ground)); }
+.badge[data-status=positive] { border-color: var(--on); background: var(--on); color: var(--field); }
 .badge[data-status=caution] { border-style: dashed; color: var(--status, var(--color-caution)); }
 .badge[data-status=danger] { border-width: calc(var(--kinetic-type-rule) * 2); border-style: double; color: var(--status, var(--color-danger)); }
 
-.avatar { display: inline-grid; place-items: center; width: 4rem; height: 4rem; background: var(--on, var(--color-ink)); color: var(--field, var(--color-ground)); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 50%; }
+.avatar { display: inline-grid; place-items: center; width: 4rem; height: 4rem; background: var(--on); color: var(--field); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 50%; }
 .avatar[data-empty] { border: var(--rule) currentColor; background: none; color: inherit; font-weight: 200; }
 
 /* A note over a word: it sets itself from the left, and leaves the same way. --shift (px) keeps it inside the window. */

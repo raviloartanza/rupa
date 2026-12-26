@@ -12,7 +12,7 @@ import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { differ, hold, picture } from "./frames";
 import { ready, withGraphics } from "./frame-page";
-import { laidOut } from "./states";
+import { laidOut, unringed } from "./states";
 
 /** Opens the theme's page and returns what went wrong and what was asked for. */
 async function open(page: Page, slug: string) {
@@ -103,6 +103,13 @@ for (const theme of [fixture, ...themes]) {
       await page.waitForTimeout(1000);
       expect(errors).toEqual([]);
       await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
+    });
+
+    test("rings every focused control so that it is seen", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, slug);
+      await laidOut(page);
+      expect(await unringed(page)).toEqual([]);
     });
 
     test("lets what has an end run to it while motion is paused", async ({ page }) => {

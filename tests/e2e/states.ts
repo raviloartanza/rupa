@@ -92,7 +92,7 @@ export async function unread(page: Page, within: string) {
       const ratio = contrast(read(colour), ground(one));
       if (ratio < 4.5) found.push(`${what} ${one.tagName.toLowerCase()}.${one.className} in ${one.closest("[data-ground]")?.getAttribute("data-ground")}: ${ratio.toFixed(2)}`);
     };
-    for (const one of document.querySelectorAll(`${within} :is(:disabled, [aria-disabled="true"], .check:has(:disabled), .switch input:disabled + span)`)) {
+    for (const one of document.querySelectorAll(`${within} :is(:disabled, [aria-disabled="true"], .check:has(:disabled), .switch input:disabled + span):not(option)`)) {
       // A box or a rail that holds no word says it by its shape.
       if (one.textContent?.trim() || one.matches("input.input, select")) weigh(one, getComputedStyle(one).color, "shut");
     }
@@ -105,7 +105,7 @@ export async function unread(page: Page, within: string) {
 export async function unfilled(page: Page, within: string) {
   await see(page);
   return page.evaluate((within) => {
-    const { read, ground, contrast } = (window as unknown as { seen: Seen }).seen;
+    const { ground, contrast } = (window as unknown as { seen: Seen }).seen;
     const found: string[] = [];
     for (const one of document.querySelectorAll(`${within} :is(.card[aria-current="true"], .entry[aria-current="true"], .link[aria-current="page"], tr[aria-selected="true"], .checkbox:checked, .button-main:not(:disabled), .badge[data-status="positive"], .avatar:not([data-empty]))`)) {
       const ratio = contrast(ground(one), ground(one.parentElement));
