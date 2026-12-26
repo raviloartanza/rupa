@@ -25,6 +25,7 @@ import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying, type View } from "./dock";
 import { arrived, cross, reachedByPress, reachedFromInside, spendPress } from "./handoff";
+import { pressedKey } from "../gallery/by-keys";
 import { addressOf, groundKey, initialLook, lookKey, stored } from "./look";
 import { useMedia } from "./use-media";
 import "./theme-page.css";
@@ -225,7 +226,10 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       const data = sentBy(event, window.location.origin, frame.current?.contentWindow ?? null);
       const message = data && readFromFrame(data);
       if (!message) return;
-      if (message.type === "rupa:key") return press(message.key);
+      if (message.type === "rupa:key") {
+        pressedKey();
+        return press(message.key);
+      }
       if (message.type === "rupa:guide") return setAtGuide(message.shown);
       // The frame may have come after the last change.
       const { look, paused, pictured } = latest.current;

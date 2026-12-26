@@ -9,3 +9,6 @@ if (typeof window !== "undefined") {
 }
 
 export const byKeys = () => keys;
+
+/** A key pressed inside a theme's frame, which this window hears of only by message. */
+export const pressedKey = () => void (keys = true);

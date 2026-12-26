@@ -297,6 +297,23 @@ test("goes through the themes with the arrow keys, opens one, and comes back wit
   expect(errors).toEqual([]);
 });
 
+// An Escape pressed while the frame has the focus comes to the shell by message. The press in
+// the theme first: without it the key goes to the shell itself.
+test("rings the panel after a key pressed inside the theme", async ({ page }) => {
+  await openCanvas(page);
+  await still(page);
+  await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+  const box = await frontBox(page);
+  await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+  await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
+  await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
+  await page.frameLocator(".theme-page iframe").locator("h1").first().click();
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+  await expect(page.locator('a[data-slug="sample-aurora"]')).toBeFocused();
+  await expect(page.locator(".room [data-ring]")).toHaveAttribute("data-shown");
+});
+
 test("flies into a theme, whose page holds no preview, and back to what was left", async ({ page }) => {
   const errors = await openCanvas(page, { address: "/?tone=dark" });
   await still(page);
