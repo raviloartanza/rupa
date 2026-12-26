@@ -418,7 +418,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .tabs { width: 100%; max-width: 30rem; }
 [role=tabpanel] { padding-top: var(--space-md); font-size: var(--text-lead); }
 [role=tabpanel][data-turned] { animation: kinetic-set var(--duration-quick) var(--ease-out); }
-/* The next one sets itself at once: the one left does not fade under it. */
 [role=tabpanel][data-gone] { display: none; }
 @keyframes kinetic-set { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
@@ -499,7 +498,8 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 
 .messages { display: grid; width: 100%; justify-items: center; }
 .message { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); width: 100%; max-width: 28rem; min-height: var(--control-height); padding-block: var(--space-sm); border-top: calc(var(--kinetic-type-rule) * 2) solid; border-bottom: 1px solid; clip-path: inset(0 0 0 0); transition: clip-path var(--duration-quick) var(--ease-out), display var(--duration-quick) allow-discrete; }
-.message[hidden] { clip-path: inset(0 0 0 100%); }
+/* Run out, a message holds its room a beat more, unseen, to be slid into. */
+.message[hidden] { clip-path: inset(0 0 0 100%); opacity: 0; transition: clip-path var(--beat), opacity 0s var(--duration-quick), display var(--duration-move) allow-discrete; }
 @starting-style { .message { clip-path: inset(0 100% 0 0); } }
 .message b { margin-right: var(--space-sm); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 75%; text-transform: uppercase; }
 

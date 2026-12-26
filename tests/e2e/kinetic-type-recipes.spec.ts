@@ -248,3 +248,18 @@ test("tells a list's chosen choice by its weight, with no tick of the browser's"
   await put(page, "main", '<div id="put"><select class="select"><option>One</option><option>Two</option></select></div>');
   expect(await page.locator("#put option").first().evaluate((one) => getComputedStyle(one, "::checkmark").display)).toBe("none");
 });
+
+test("slides the rest into a dismissed message's room, and leaves the message in the page", async ({ page }) => {
+  const message = (words: string, clear = "") => `<div class="message"><b>${words}</b>${clear}</div>`;
+  await put(page, "main", `<div id="put">${message("One", '<button type="button" class="clear" data-dismiss="">\u00d7</button>')}${message("Two")}</div>`);
+  const [first, second] = [page.locator("#put .message").first(), page.locator("#put .message").nth(1)];
+  const room = (await first.boundingBox())!.y;
+  await page.locator("#put .clear").click();
+  // While the rest is on its way, the message that left is not seen again.
+  await page.waitForFunction(() => document.getAnimations().some((one) => one.id === "move"));
+  expect(await page.locator("#put [data-gone]").evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity))).toEqual(["0"]);
+  await expect(first).toBeHidden();
+  await expect(page.locator("#put [data-gone]")).toHaveCount(0);
+  expect((await second.boundingBox())!.y).toBeCloseTo(room, 0);
+  await expect(first).toBeAttached();
+});

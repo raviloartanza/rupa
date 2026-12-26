@@ -1,9 +1,7 @@
 // A poster made of one word. mount(root) fits each [data-word] into its box, a letter at a time,
-// so that the line is always full: a letter that widens takes its room from the others. The line is
-// never at rest: a wave of width and weight runs through it, a pointer or a finger pushes it about,
-// and the scroll thins it. A [data-poster] holds several sheets ([data-view]), each a field of
-// colour with its own word on its own composition; turning to another moves every letter to its
-// new place while the new field runs in down the columns.
+// so that the line is always full: a letter that widens takes its room from the others. A
+// [data-poster] holds several sheets ([data-view]), each a field of colour with its own word on its
+// own composition.
 // seek(seconds) draws the moment it is given; nothing here reads a clock or sets a timer.
 
 import { move } from "../../frame/move.js";
@@ -854,8 +852,7 @@ export function mount(root) {
   // list would pass the window's edge. [data-open=name] shows dialog[data-name=name], [data-close]
   // shuts it; .clear empties its input; [data-dismiss] hides its .message; a range sets --value and
   // its output; a .progress takes its figure and --value from aria-valuenow; a .tip gets --shift to
-  // stay in the window. All of it answers what is added later too. Inside [data-own] presses, keys,
-  // and input are the application's: it keeps the state, and the bars and the word follow it.
+  // stay in the window.
   const mine = (event) => !event.target.closest("[data-own]");
   let typed = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
   watching.push(new MutationObserver(() => {
@@ -916,8 +913,12 @@ export function mount(root) {
     else if (target.matches(".place")) only(target, "aria-current", "page");
     else if (target.matches(".card, .entry")) only(target, "aria-current");
     else if (target.getAttribute("role") === "tab") select(target);
-    else if (target.matches(".clear[data-dismiss]")) target.closest(".message").hidden = true;
-    else if (target.matches(".clear")) {
+    else if (target.matches(".clear[data-dismiss]")) {
+      const note = target.closest(".message");
+      note.hidden = true;
+      // Run out, it gives up its room inside move(), so that the rest slide into it.
+      on(note, "transitionend", (done) => done.target === note && done.propertyName === "opacity" && move(() => note.getAnimations().forEach((one) => one.finish())));
+    } else if (target.matches(".clear")) {
       const input = target.parentElement.querySelector("input");
       input.value = "";
       input.dispatchEvent(new Event("input", { bubbles: true })); // what filters by it hears
