@@ -82,3 +82,18 @@ test("puts a pressed sign down onto its side, as it does every key", async ({ pa
   expect(pressed.y - rest.y, "down").toBeGreaterThan(2);
   expect(Math.abs(pressed.width - rest.width), "no smaller").toBeLessThan(1);
 });
+
+test("draws an ordinary switch beside the one of day and night", async ({ page }) => {
+  await page.goto("/frame/toy-world");
+  await ready(page);
+  const plain = page.locator("#guide-switch .room-stage .switch.plain");
+  await expect(plain).toHaveCount(1);
+  // No night laid over it, and no moon cut into its knob.
+  const drawn = () => plain.evaluate((one) => [getComputedStyle(one, "::after").content, getComputedStyle(one, "::before").boxShadow]);
+  expect(await drawn()).toEqual(["none", "none"]);
+  const track = () => plain.evaluate((one) => getComputedStyle(one).backgroundColor);
+  const on = await track();
+  await plain.click();
+  await expect.poll(track).not.toBe(on);
+  expect(await drawn()).toEqual(["none", "none"]);
+});

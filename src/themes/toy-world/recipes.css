@@ -70,6 +70,12 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 	&:disabled { opacity: 0.5; cursor: default; }
 }
 
+.switch.plain {
+	background: var(--color-sunken);
+	&::before { background: var(--color-surface); box-shadow: none; }
+	&::after { content: none; }
+	&:checked { background: var(--color-accent); }
+}
 .link {
 	font-weight: var(--weight-strong); min-height: 44px; padding: var(--space-sm) var(--space-xs); border-radius: calc(var(--radius-control) * 0.4); border-bottom: var(--line);
 	background: linear-gradient(var(--color-accent-soft), var(--color-accent-soft)) 0 100% / 100% 30% no-repeat; transition: background-size var(--spring), translate var(--spring);

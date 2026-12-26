@@ -88,6 +88,10 @@ export const specimens: Specimens = {
             <input type="checkbox" role="switch" className="switch" />
             <span>Night on the planet</span>
           </label>
+          <label className="check">
+            <input type="checkbox" role="switch" className="switch plain" defaultChecked />
+            <span>Trains running</span>
+          </label>
         </div>
       ),
       states: ["rest", "hover", "focus", "active", "checked", "disabled"],

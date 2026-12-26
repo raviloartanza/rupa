@@ -82,7 +82,7 @@ A hole a glass marble drops into.
 
 ### Switch
 
-A flap whose sun turns to a moon; elsewhere draw its two sides.
+A flap whose sun turns to a moon; `.plain` for what is not day and night.
 
 ### Slider
 
