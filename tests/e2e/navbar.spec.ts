@@ -179,15 +179,21 @@ test.describe("what it holds", () => {
     await expect(page.getByRole("radio", { name: /^(Grid|Canvas)$/ })).toHaveCount(0);
   });
 
-  test("squeezes no icon on the narrowest screen", async ({ page }) => {
+  test("squeezes no icon, and says the modes in words, on every narrow width", async ({ page }) => {
     test.skip(laptop(page), "a laptop's bar is one row");
-    await page.setViewportSize({ width: 320, height: 700 });
-    await page.goto("/");
-    await openBar(page);
-    for (const name of ["Pick for me", "How it works", "Pause previews"]) {
-      const button = page.locator(".nav-full").getByRole("button", { name, exact: true });
-      expect((await button.locator("svg").boundingBox())!.width, name).toBeGreaterThanOrEqual(18);
-      expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0);
+    for (const width of [320, 390, 428, 820]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/");
+      await openBar(page);
+      for (const name of ["Pick for me", "How it works", "Pause previews"]) {
+        const button = page.locator(".nav-full").getByRole("button", { name, exact: true });
+        expect((await button.locator("svg").boundingBox())!.width, `${name} at ${width}`).toBeGreaterThanOrEqual(18);
+        expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
+      }
+      for (const name of ["Light", "Dark", "System"]) {
+        const words = page.locator(".nav-full fieldset").getByText(name, { exact: true });
+        expect((await words.boundingBox())!.width, `${name} at ${width}`).toBeGreaterThan(20);
+      }
     }
   });
 });
