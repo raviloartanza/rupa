@@ -138,3 +138,37 @@ test("rings a focused key of a row clear of the word beside it", async ({ page }
     expect(clear).toBeGreaterThan(1);
   }
 });
+
+test("keeps the same room between two words of a segmented control, whichever is heavy", async ({ page }) => {
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+  const group = page.locator('#guide-segmented [data-part="segmented"]').first();
+  await group.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1000);
+  const rooms = () =>
+    group.evaluate((one) => {
+      const words = [...one.querySelectorAll(".segment")].map((segment) => {
+        const word = document.createRange();
+        word.selectNodeContents(segment.firstChild!);
+        return word.getBoundingClientRect();
+      });
+      return words.slice(1).map((word, i) => Math.round(word.left - words[i].right));
+    });
+  const seen = [await rooms()];
+  for (const chosen of [1, 2, 0]) {
+    await group.locator(".segment").nth(chosen).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(800);
+    seen.push(await rooms());
+  }
+  expect(Math.max(...seen.flat()) - Math.min(...seen.flat()), JSON.stringify(seen)).toBeLessThanOrEqual(1);
+});
+
+test("sets the guide's navigation on one line on a laptop", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "a laptop's line");
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+  const tops = await page.locator('#guide-navigation .room-stage .place').evaluateAll((places) => places.map((one) => Math.round(one.getBoundingClientRect().top)));
+  expect(tops.length).toBeGreaterThan(2);
+  expect(new Set(tops).size, tops.join(" ")).toBe(1);
+});

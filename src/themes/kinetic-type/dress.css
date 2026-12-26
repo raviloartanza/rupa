@@ -27,6 +27,8 @@
 /* A word in capitals and its rules need wider columns than a small control does. */
 #guide-segmented .room-states, #guide-accordion .room-states, #guide-list .room-states, #guide-select .room-states { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 #guide-search .room-states { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+/* Its links are one line's worth: the stage takes the whole row. */
+@media (min-width: 768px) { #guide-navigation.room { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "stage" "replay" "states"; } }
 .room-states .entry { grid-template-columns: minmax(0, 1fr); }
 .room-states .entry b { grid-row: auto; }
 
