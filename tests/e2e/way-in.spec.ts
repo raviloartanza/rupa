@@ -172,3 +172,57 @@ test("holds Toy World on its sky, in the look last chosen", async ({ page }) => 
   const sky = page.frameLocator(".theme-page iframe").locator("html");
   await expect.poll(async () => painted(page, await sky.evaluate((html) => getComputedStyle(html).getPropertyValue("--toy-world-sky"))), { timeout: 60_000 }).toEqual(under);
 });
+
+/** Flown into the first theme, its page standing and its canvas gone from over it, the
+    clock held. */
+async function inside(page: Page) {
+  await page.clock.install({ time: 0 });
+  await openCanvas(page);
+  await still(page);
+  await pressHeld(page);
+  await flyTo(page, 0.4, 100);
+  await expect(page).toHaveURL(new RegExp(`/themes/${THEME}($|\\?)`), SLOW);
+  await flyTo(page, 1, 600);
+  for (let i = 0; i < 20 && (await opacityOfCanvas(page)) > 0; i++) await page.clock.fastForward(100);
+  expect(await opacityOfCanvas(page)).toBe(0);
+  await expect(page.getByTestId("cover")).toBeHidden(SLOW);
+}
+
+/** Whether the whole window is one colour. */
+const bare = async (page: Page) => (await sharp(await page.screenshot({ animations: "allow" })).stats()).channels.slice(0, 3).every(({ max, min }) => max - min <= 4);
+
+test("flies back by the browser's own button as by ours, the ground alone for no longer than 300 ms", async ({ page }) => {
+  test.setTimeout(180_000);
+  await inside(page);
+  await page.evaluate(() => history.back());
+  // The theme's page is held while the canvas comes over it, and the camera is already out.
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(40);
+  await expect(page.locator(".theme-page iframe")).toHaveCount(1);
+  expect(await opacityOfCanvas(page)).toBeGreaterThan(0);
+  expect(await opacityOfCanvas(page)).toBeLessThan(1);
+  expect((await report(page)).inside).toBeLessThan(1);
+
+  let alone = 0;
+  for (let time = 160; time < 800; time += 50) {
+    if (await bare(page)) alone += 50;
+    await page.clock.fastForward(50);
+  }
+  expect(alone).toBeLessThanOrEqual(300);
+
+  await page.clock.resume();
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".theme-page")).toHaveCount(0);
+});
+
+test("stands in the gallery at once where the browser drew a transition of its own", async ({ page }) => {
+  test.slow();
+  // As for a swipe on an iPhone.
+  await page.addInitScript(() => Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { configurable: true, get: () => true }));
+  await inside(page);
+  await page.evaluate(() => history.back());
+  await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
+  await page.clock.fastForward(40);
+  expect((await report(page)).inside).toBe(0);
+  expect(await opacityOfCanvas(page)).toBe(1);
+});

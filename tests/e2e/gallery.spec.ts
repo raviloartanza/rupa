@@ -339,7 +339,8 @@ test("shows a visitor who pointed no ring after the browser's way back", async (
   await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
   await page.goBack();
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
-  await expect(page.locator('a[data-slug="sample-aurora"]')).toBeFocused();
+  // The gallery is drawn once the canvas covers the theme's page, which is slow in software.
+  await expect(page.locator('a[data-slug="sample-aurora"]')).toBeFocused(SLOW);
   await expect(page.locator(".room [data-ring]")).not.toHaveAttribute("data-shown");
 });
 

@@ -153,6 +153,8 @@ export type CanvasHandle = {
   enter(slug?: string): Promise<boolean>;
   /** Flies out again, to the place that was left. */
   back(): Promise<boolean>;
+  /** Out of a panel with no flight: the canvas stands at rest, as before it was flown into. */
+  rest(): void;
   /** On the way into a panel its picture melts into this colour, and out of it the colour
       back into the picture: the ground of the page that comes under the canvas. */
   setInto(colour: string): void;

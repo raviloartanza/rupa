@@ -1255,6 +1255,17 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return (outbound = fly(0, target));
   }
 
+  function rest() {
+    void resurface(true);
+    if (!target) return;
+    gsap.killTweensOf(dive);
+    land(false);
+    dive.e = 0;
+    target = null;
+    delete root.dataset.inside;
+    invalidate();
+  }
+
   function reveal(): Promise<void> {
     return new Promise((resolve) => {
       tweened.add(root);
@@ -1462,6 +1473,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     pick,
     enter,
     back,
+    rest,
     setInto(colour) {
       into = rgbOf(colour);
       invalidate();

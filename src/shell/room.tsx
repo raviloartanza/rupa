@@ -75,6 +75,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const flight = useRef<Promise<unknown>>(Promise.resolve());
   /** The way back has begun: a flight in that lands now hands nothing over. */
   const turned = useRef(false);
+  /** The theme whose page stands now. */
+  const standing = useRef<string>(undefined);
 
   const [calls] = useState(() => ({
     setPaused,
@@ -111,7 +113,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     into: (ground: string) => handle.current?.setInto(ground),
     landed: () => flight.current,
     visit(slug: string, after = 0) {
-      visited.current = slug;
+      visited.current = standing.current = slug;
       turned.current = false;
       let late = 0;
       let left = false;
@@ -120,6 +122,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       });
       return () => {
         left = true;
+        standing.current = undefined;
         window.clearTimeout(late);
         // The room is there at once: faded in from nothing, the bare ground would show
         // between the theme and its panel, which holds the same picture.
@@ -143,6 +146,37 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       handle.current.setMatches(JSON.parse(matches) as string[] | null);
     },
   }));
+
+  // The browser's own way back (DESIGN.md, Into the theme). Where it has drawn a transition of
+  // its own, as for a swipe on an iPhone, nothing flies. By its button or a key, the router is
+  // told only once the canvas is over the theme's page, which melts as on our own way back.
+  useEffect(() => {
+    let presses = 0;
+    let replaying = false;
+    const popped = (event: PopStateEvent) => {
+      const canvas = handle.current;
+      const slug = standing.current;
+      if (replaying || !canvas || !slug || !element.current?.hasAttribute("data-on")) return;
+      const press = ++presses;
+      // Forward again before the theme's page had gone: the camera flies back into it.
+      if (window.location.pathname === `/themes/${slug}` && turned.current) {
+        turned.current = false;
+        setCovering(false);
+        return void canvas.enter(slug).then(() => (turned.current ? undefined : canvas.reveal()));
+      }
+      if (window.location.pathname !== "/" || turned.current) return;
+      if (event.hasUAVisualTransition) return canvas.rest();
+      event.stopImmediatePropagation();
+      void calls.cover().then(() => {
+        if (press !== presses) return;
+        replaying = true;
+        window.dispatchEvent(new PopStateEvent("popstate", { state: event.state }));
+        replaying = false;
+      });
+    };
+    window.addEventListener("popstate", popped, true);
+    return () => window.removeEventListener("popstate", popped, true);
+  }, [calls]);
 
   // A change of the system's light is spread on every page of the shell, as a press is.
   useEffect(followSystem, []);
