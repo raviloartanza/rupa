@@ -92,7 +92,7 @@ A theme is one page of one invented application of its own kind, made as if that
    - **Each component has a room of its own,** so that none stands in another's way: its name and one sentence; one large example that works; all its states; and, where the component moves, a button that plays its motion again. What it is made of, in figures, and its code are not shown: they are in the prompt. On a laptop and a tablet the states stand beside the example, and a room takes about half the window, so that two are seen at once, or what its example needs where that is taller (a menu, a table, a card); on a phone they stand under it. There is air between things, and no empty stretch.
    - **Every component is made for its theme,** its form and its answer to a press included. A common control with other colours does not pass.
    - The examples carry the words of the invented application.
-   - The list of its contents stays in sight and marks where the visitor is: at the side on a laptop; on a tablet and a phone as two rows that slide, the groups above and the entries of the group in force under them. A press in it takes the page there in one quick, unbroken movement.
+   - The list of its contents stays in sight and marks where the visitor is: at the side on a laptop; on a tablet and a phone as two rows that slide, the groups above and the entries of the group in force under them. A press in it changes only what stands beside or below it: the old melts into the new in its place, and nothing is seen to move.
 
 **No text is ever covered by a scene.** In no theme does an object stand in front of a letter; depth comes from light, shadow, and the camera.
 
