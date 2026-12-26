@@ -105,14 +105,17 @@ export function covers(quad: Quad, { width, height }: { width: number; height: n
   ].every((point) => inside(quad, point));
 }
 
+/** How far past the window the flight into a theme takes its slab. */
+const PAST = 1.1;
+
 /**
- * Where a flat slab and the camera stand when the slab covers the window, as a video with
- * `object-fit: cover` and `object-position: top center` would in a page: the theme's page
- * shows its preview from the top, as the theme under it starts.
+ * Where a flat slab and the camera stand at the end of the way into a theme: past every edge
+ * of the window, in its middle. The slab is one colour well before that, so nothing is lost
+ * beside the window, and the window is covered while the camera still comes to rest.
  */
 export function cover(layout: Layout) {
-  const scale = Math.max(layout.width / layout.slab.width, layout.height / layout.slab.height);
-  return { distance: focalOf(layout) / scale, y: layout.centre / scale - layout.slab.height / 2 };
+  const scale = PAST * Math.max(layout.width / layout.slab.width, layout.height / layout.slab.height);
+  return { distance: focalOf(layout) / scale, y: (layout.centre - layout.height / 2) / scale };
 }
 
 /** The margin a name keeps from the window's edges, and the narrowest it is set. */

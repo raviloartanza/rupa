@@ -79,18 +79,17 @@ describe("cover", () => {
     [820, 1180],
     [390, 844],
   ]) {
-    // The theme's page shows the preview from its top: the flight must end on the same picture.
-    it(`brings a slab to cover a window of ${width} by ${height} from its top, as object-fit cover at top center would`, () => {
+    // The slab is one colour long before the end: past the edges nothing is lost, and the window
+    // is covered while the camera still comes to rest.
+    it(`ends the flight past every edge of a window of ${width} by ${height}, in its middle`, () => {
       const layout = layoutFor(width, height);
       const focal = focalOf(layout);
       const end = cover(layout);
       const quad = quadOf({ ...flat, y: end.y }, layout.slab, { focal, distance: end.distance, width, centre: layout.centre });
       const shown = { width: quad[1].x - quad[0].x, height: quad[3].y - quad[0].y };
-      expect(shown.width).toBeGreaterThanOrEqual(width - 0.01);
-      expect(shown.height).toBeGreaterThanOrEqual(height - 0.01);
-      expect(Math.min(shown.width - width, shown.height - height)).toBeCloseTo(0, 1);
+      expect(Math.min(shown.width / width, shown.height / height)).toBeCloseTo(1.1);
       expect((quad[0].x + quad[2].x) / 2).toBeCloseTo(width / 2);
-      expect(quad[0].y).toBeCloseTo(0);
+      expect((quad[0].y + quad[2].y) / 2).toBeCloseTo(height / 2);
     });
   }
 });

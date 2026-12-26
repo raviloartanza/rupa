@@ -233,9 +233,9 @@ test("flies into a panel until it covers the window, and back to where it was", 
   await expect
     .poll(async () => {
       const box = await frontBox(page);
-      return [box.width >= width - 1, box.height >= height - 1, Math.min(box.width - width, box.height - height) < 1.5];
+      return [box.left < 0, box.left + box.width > width, box.top < 0, box.top + box.height > height];
     }, SLOW)
-    .toEqual([true, true, true]);
+    .toEqual([true, true, true, true]);
   await page.goBack();
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   await expect.poll(async () => Math.abs((await frontBox(page)).width - before.width), SLOW).toBeLessThan(before.width * 0.03);
