@@ -181,3 +181,70 @@ test("rules a mast and a hung list that stand on no sheet", async ({ page }) => 
   expect(await style(page, "#put .masthead", "border-bottom-style")).toBe("solid");
   expect(await style(page, "#put .hung li", "border-top-style")).toBe("solid");
 });
+
+test("holds two initials, however wide, in the avatar", async ({ page }) => {
+  await put(page, "main", '<div id="put" class="row"><span class="avatar">MA</span><span class="avatar">WW</span><span class="avatar">IM</span></div>');
+  const spills = await page.locator("#put .avatar").evaluateAll((all) =>
+    all.map((one) => {
+      const words = document.createRange();
+      words.selectNodeContents(one);
+      return Math.max(0, Math.round(words.getBoundingClientRect().width - one.getBoundingClientRect().width));
+    }),
+  );
+  expect(spills).toEqual([0, 0, 0]);
+});
+
+for (const width of [320, 390, 820, 1440]) {
+  test(`keeps a sum of six figures in its card and clear of its name at ${width} px, pointed at and pressed`, async ({ page }, info) => {
+    test.skip(info.project.name !== "laptop", "sets its own sizes");
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const card = (figure: string) => `<a class="card" href="#put"><b>${figure}</b><h4>Name</h4></a>`;
+    await put(page, "main", `<div id="put"><div class="cards">${card("€128,400")}${card("€1,860")}${card("€4,200")}</div><div class="list"><a class="entry" href="#put"><b>€128,400</b><strong>A client of a long name</strong><span>A note</span></a></div></div>`);
+    await page.locator("#put").scrollIntoViewIfNeeded();
+    for (const [target, box] of [["#put .card:first-child", "#put .card:first-child"], ["#put .entry", "#put .entry strong"]]) {
+      const at = () => page.evaluate(([figure, edge]) => {
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector(figure)!);
+        const bound = document.querySelector(edge)!.getBoundingClientRect();
+        return Math.round(words.getBoundingClientRect().right - (edge.endsWith("strong") ? bound.left : bound.right));
+      }, [`${target} b`, box]);
+      await page.mouse.move(0, 0);
+      expect(await at(), `${target} at rest`).toBeLessThanOrEqual(0);
+      await page.locator(target).hover();
+      expect(await at(), `${target} pointed at`).toBeLessThanOrEqual(0);
+      await page.mouse.down();
+      expect(await at(), `${target} pressed`).toBeLessThanOrEqual(0);
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+  });
+}
+
+test("gives a segment of two letters a finger's width", async ({ page }) => {
+  await put(page, "main", '<div id="put" class="segments" role="group" aria-label="Way"><button type="button" class="segment" aria-pressed="true">In</button><button type="button" class="segment" aria-pressed="false">Out</button></div>');
+  expect((await page.locator("#put .segment").first().boundingBox())!.width).toBeGreaterThanOrEqual(44);
+});
+
+test("keeps four views of a mast inside the narrowest window", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "sets its own size");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate((selector) => {
+    const views = document.querySelector(`${selector} .segments`)!;
+    views.querySelectorAll(".segment").forEach((one) => one.remove());
+    for (const words of ["Now", "Owed", "Spent", "Saved"]) views.insertAdjacentHTML("beforeend", `<button type="button" class="segment" data-label="${words}" aria-pressed="${words === "Owed"}">${words}</button>`);
+  }, shown);
+  const right = await page.locator(`${shown} .segment`).evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
+  expect(right).toBeLessThanOrEqual(320);
+});
+
+test("lets the progress figure fill the column it is given", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone's column is narrow");
+  await put(page, "main", '<div id="put" style="width:700px"><div class="progress" role="progressbar" aria-valuenow="50"><div class="progress-fill"><svg viewBox="0 0 100 80" preserveAspectRatio="none"><text x="0" y="80" textLength="100">50</text></svg></div></div></div>');
+  expect((await page.locator("#put .progress").boundingBox())!.width).toBe(700);
+});
+
+test("tells a list's chosen choice by its weight, with no tick of the browser's", async ({ page }) => {
+  await put(page, "main", '<div id="put"><select class="select"><option>One</option><option>Two</option></select></div>');
+  expect(await page.locator("#put option").first().evaluate((one) => getComputedStyle(one, "::checkmark").display)).toBe("none");
+});

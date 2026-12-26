@@ -18,8 +18,7 @@ b, strong { font-weight: var(--weight-strong); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: var(--rule) currentColor; outline-offset: var(--space-xs); }
 
-/* The poster: sheets lie over one another, each a field of its own with the same grid. A view
-   turns the page: ink on paper, paper on colour, paper on ink. */
+/* The poster: sheets over one another, each a field with the same grid. */
 .poster { display: grid; position: relative; }
 .sheet {
 	--cols: 12; --field: var(--color-ground); --on: var(--color-ink);
@@ -270,8 +269,6 @@ a.brand { color: inherit; text-decoration: none; }
 .tally-sum { display: grid; justify-items: end; padding-top: var(--space-md); }
 .tally-sum b { font-family: var(--font-display); font-weight: var(--weight-display); font-size: calc(var(--text-display) * 1.8); line-height: 0.85; font-variant-numeric: tabular-nums; }
 
-/* A control is a word on a rule. Pointed at, the word widens; pressed, it is widest and heaviest
-   at once. Its widest is held by a copy nobody sees (data-label), so nothing beside it moves. */
 .button, .segment, .place, [role=tab] { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: var(--control-height); font-family: var(--font-display); font-size: var(--text-lead); text-transform: uppercase; white-space: nowrap; transition: font-stretch var(--beat), font-weight var(--beat), scale var(--beat); }
 .button::after, .segment::after, .place::after, [role=tab]::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-display); font-stretch: var(--kinetic-type-wide); }
 /* What opens runs out of a clip, so the ring of what it holds stays inside. */
@@ -296,10 +293,8 @@ a.brand { color: inherit; text-decoration: none; }
 .button[aria-busy=true], .search[aria-busy=true] > span, .message[aria-busy=true] b { animation: kinetic-breathe var(--duration-move) var(--ease-spring) infinite alternate; }
 @keyframes kinetic-breathe { from { font-weight: 200; font-stretch: 62.5%; } }
 
-/* Headings, controls, and figures are in capitals. */
 .link, .accordion summary, .entry strong, .tip-word { text-transform: uppercase; }
 
-/* A link: a hair rule that thickens; where you stand, it is printed in reverse. */
 .link { display: inline-flex; align-items: center; min-height: var(--control-height); color: inherit; font-family: var(--font-display); font-weight: var(--weight-strong); font-size: var(--text-lead); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--space-sm); transition: text-decoration-thickness var(--beat), background-color var(--beat), color var(--beat), scale var(--beat); }
 .link:hover { text-decoration-thickness: var(--space-sm); }
 .link:active { font-weight: var(--weight-display); }
@@ -307,13 +302,12 @@ a.brand { color: inherit; text-decoration: none; }
 /* Chosen already, a word still answers: a little wider under the pointer, narrower pressed. */
 .segment[aria-pressed=true], .place[aria-current=page], [role=tab][aria-selected=true], .link[aria-current=page], [aria-sort] .sort { &:hover { scale: 1.05 1; } &:active { scale: 0.95 1; } }
 
-/* Words in a row over a rule; the chosen one heavy and wide, with a bar that travels to it. */
 .segments, .places, [role=tablist] { position: relative; border-bottom: var(--rule) currentColor; }
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: var(--space-sm); }
 /* Equal room between words, whatever their weights. */
 .segments:not(.masthead > *) { display: flex; column-gap: var(--space-lg); }
-.segments:not(.masthead > *) > .segment::after { content: none; }
-@media (max-width: 767px) { .segments:not(.masthead > *) { flex-wrap: wrap; } } /* what does not fit takes the next line */
+.segments:not(.masthead > *) > .segment::after { content: ""; width: calc(var(--control-height) - var(--space-sm)); }
+@media (max-width: 767px) { .segments:not(.masthead > *), .segments:has(> :nth-of-type(4)) { display: flex; flex-wrap: wrap; } } /* what does not fit takes the next line */
 .places, [role=tablist] { display: flex; flex-wrap: wrap; column-gap: var(--space-lg); }
 .segment, .place, [role=tab] { padding: 0 var(--space-sm) var(--space-sm) 0; color: inherit; font-weight: 500; font-stretch: 75%; text-decoration: none; }
 :is(.segment, .place, [role=tab]):hover { font-weight: var(--weight-strong); font-stretch: 100%; }
@@ -322,7 +316,6 @@ a.brand { color: inherit; text-decoration: none; }
 :is(.segment, [role=tab]):disabled { color: var(--soft); font-weight: 500; font-stretch: 75%; text-decoration: line-through; cursor: not-allowed; }
 :is(.segments, .places, [role=tablist]) > .mark { position: absolute; left: 0; top: 0; border-bottom: var(--space-sm) solid currentColor; pointer-events: none; transition: translate var(--duration-quick) var(--ease-spring), width var(--duration-quick) var(--ease-spring); }
 
-/* A menu: its word has a plus that turns to a cross, and the choices rule themselves off below. */
 .menu { position: relative; display: inline-block; }
 .menu > summary { position: relative; padding-right: var(--space-xl); list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -341,7 +334,6 @@ summary::-webkit-details-marker { display: none; }
 .menu-item[data-status=danger]:hover { background: var(--color-danger); color: var(--color-ground); }
 .menu-item:disabled { background: none; color: var(--soft); font-stretch: 80%; text-decoration: line-through; cursor: not-allowed; }
 
-/* A field: a small label, and large letters on a rule that doubles while they are written. */
 .field { display: grid; gap: var(--space-xs); width: 100%; max-width: 22rem; font-size: var(--text-small); text-transform: uppercase; font-weight: var(--weight-strong); }
 .input, .select { width: 100%; min-width: 0; min-height: var(--control-height); margin: 0; padding: 0; border: 0; border-bottom: var(--rule) currentColor; border-radius: var(--radius-control); background: transparent; color: inherit; font-family: var(--font-display); font-size: var(--text-lead); font-weight: var(--weight-heading); transition: box-shadow var(--beat), font-stretch var(--beat), color var(--beat), border-color var(--beat); }
 .input::placeholder { color: var(--soft); font-weight: var(--weight-body); }
@@ -379,10 +371,9 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 	.select option { min-height: var(--control-height); padding: 0 var(--space-md); border-bottom: 1px solid var(--color-line); font-stretch: 80%; text-transform: uppercase; }
 	.select option:is(:hover, :focus-visible) { background: var(--color-ink); color: var(--color-ground); font-stretch: 125%; }
 	.select option:checked { font-weight: var(--weight-display); }
+	.select option::checkmark { display: none; }
 }
 
-/* A ruled square that is inked with a cross, a ring that takes a full point: the words beside
-   the chosen one turn heavy. */
 .choices { display: grid; justify-items: start; gap: var(--space-sm); }
 .check { display: flex; align-items: center; gap: var(--space-md); min-height: var(--control-height); cursor: pointer; }
 .check > span:last-child { transition: font-weight var(--beat); }
@@ -396,7 +387,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 :is(.checkbox, .radio):hover { border-width: calc(var(--kinetic-type-rule) * 2); }
 :is(.checkbox, .radio):disabled { border-style: dotted; cursor: not-allowed; }
 
-/* A switch is two words; the one in force is heavy and wide, and a bar travels under it. */
 .switch { position: relative; display: inline-flex; flex: none; }
 .switch input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .switch input + span { display: inline-grid; grid-template-columns: repeat(2, 3.75rem); align-items: center; justify-items: center; min-height: var(--control-height); background: linear-gradient(currentColor, currentColor) 0 100% / 50% var(--space-xs) no-repeat; font-family: var(--font-display); font-size: var(--text-lead); line-height: 1; text-transform: uppercase; transition: background-position var(--duration-quick) var(--ease-spring), scale var(--beat); }
@@ -409,8 +399,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .switch input:disabled + span { color: var(--soft); text-decoration: line-through; }
 .switch input:disabled { cursor: not-allowed; }
 
-/* A slider: a hair rule, thick as far as it is set, with a type slug on it; its figure gains
-   weight and width as it grows. The input stands before its output, so the label names it. */
+/* The input stands before its output, so the label names it. */
 .slider-field .slider { order: 1; }
 .slider-field output { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; font-weight: calc(200 + var(--value, 0.5) * 700); font-stretch: calc(50% + var(--value, 0.5) * 75%); font-variant-numeric: tabular-nums; transition: font-weight var(--beat), font-stretch var(--beat); }
 .slider { appearance: none; width: 100%; max-width: 22rem; height: var(--control-height); margin: 0; background: transparent; color: inherit; cursor: pointer; }
@@ -445,7 +434,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .accordion details[open]::details-content { block-size: auto; }
 .accordion p { padding-bottom: var(--space-md); }
 
-/* A card: its number as tall as it can be, over a thick rule. */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-lg) var(--gutter); width: 100%; }
 .card { display: grid; align-content: start; gap: var(--space-sm); padding: var(--space-md) var(--space-sm) var(--space-lg); border-top: calc(var(--kinetic-type-rule) * 3) solid; color: inherit; text-decoration: none; transition: background-color var(--beat), color var(--beat); }
 .card b { font-family: var(--font-display); font-weight: var(--weight-display); font-size: calc(var(--text-title) * 1.8); line-height: 0.85; font-stretch: 40%; transition: font-stretch var(--beat); }
@@ -453,6 +441,11 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .card p { font-size: var(--text-small); }
 .card:hover b { font-stretch: 100%; }
 .card:active b { font-stretch: var(--kinetic-type-wide); }
+/* A sum (data-sum) takes a wider card or a smaller face, so that widened it still fits. */
+.cards:has([data-sum]) { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.card b[data-sum] { font-size: var(--text-title); }
+.card:hover b[data-sum] { font-stretch: 75%; }
+.card:active b[data-sum] { font-stretch: 100%; }
 
 .list { width: 100%; max-width: 30rem; border-bottom: var(--rule); }
 .entry { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--space-md); align-items: baseline; min-height: var(--control-height); padding: var(--space-sm); border-top: var(--rule); color: inherit; text-decoration: none; transition: background-color var(--beat), color var(--beat); }
@@ -462,6 +455,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .entry > .avatar { grid-row: span 2; }
 .entry:hover b { font-stretch: 75%; }
 .entry:active b { font-stretch: 100%; }
+.entry b[data-sum] { font-size: var(--text-heading); }
 
 .table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
 .table :is(th, td) { padding: var(--space-sm) var(--space-sm); border-bottom: 1px solid var(--color-line); vertical-align: baseline; text-align: left; }
@@ -477,17 +471,16 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 :is(.clear, .tip-word, .sort):disabled { color: var(--soft); font-weight: var(--weight-body); text-decoration: line-through; cursor: not-allowed; }
 .table-empty td { font-family: var(--font-display); font-weight: 200; font-size: var(--text-heading); }
 
-/* A badge is a word in a box of rules: inked, broken, or doubled says which without a colour. */
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md) var(--space-lg); }
 .badge { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 var(--space-sm); border: var(--rule) currentColor; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-small); font-stretch: 125%; text-transform: uppercase; }
 .badge[data-status=positive] { border-color: var(--on); background: var(--on); color: var(--field); }
 .badge[data-status=caution] { border-style: dashed; color: var(--status, var(--color-caution)); }
 .badge[data-status=danger] { border-width: calc(var(--kinetic-type-rule) * 2); border-style: double; color: var(--status, var(--color-danger)); }
 
-.avatar { display: inline-grid; place-items: center; width: 4rem; height: 4rem; background: var(--on); color: var(--field); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 50%; }
+.avatar { display: inline-grid; place-items: center; min-width: 4rem; height: 4rem; background: var(--on); color: var(--field); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 50%; }
 .avatar[data-empty] { border: var(--rule) currentColor; background: none; color: inherit; font-weight: 200; }
 
-/* A note over a word: it sets itself from the left, and leaves the same way. --shift (px) keeps it inside the window. */
+/* --shift (px) keeps the note inside the window. */
 .tip { position: relative; display: inline-flex; }
 .tip-word { min-height: var(--control-height); font-weight: var(--weight-strong); text-decoration: underline dotted; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-xs); transition: text-decoration-thickness var(--beat), font-weight var(--beat); }
 .tip-word:hover { text-decoration-thickness: var(--space-xs); }
@@ -495,7 +488,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .tip-tag { --shift: 0px; position: absolute; z-index: 6; bottom: 100%; left: 50%; translate: calc(-50% + var(--shift)) 0; width: max-content; max-width: 14rem; padding: var(--space-sm) var(--space-md); background: var(--color-ink); color: var(--color-ground); font-size: var(--text-small); text-align: left; visibility: hidden; clip-path: inset(0 100% 0 0); transition: clip-path var(--duration-quick) var(--ease-out), visibility var(--duration-quick); }
 .tip:is(:hover, :focus-within) .tip-tag, .tip-word:is([data-state~=hover], [data-state~=focus]) + .tip-tag { visibility: visible; clip-path: inset(0 0 0 0); }
 
-/* A dialog: a sheet under a thick rule, which runs down into view, and back up. */
 .dialog { position: fixed; inset: 0; width: min(30rem, calc(100vw - var(--space-xl))); height: fit-content; margin: auto; padding: var(--space-lg); border: 0; border-top: calc(var(--kinetic-type-rule) * 4) solid; background: var(--color-ground); color: var(--color-ink); clip-path: inset(0 0 100% 0); transition: clip-path var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
 .dialog[open] { clip-path: inset(0 0 0 0); }
 .dialog::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
@@ -505,7 +497,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .dialog p { margin-block: var(--space-md) var(--space-lg); font-size: var(--text-lead); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md) var(--space-lg); }
 
-/* A message: a ruled band that sets itself from the left, and leaves to the right. */
 .messages { display: grid; width: 100%; justify-items: center; }
 .message { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); width: 100%; max-width: 28rem; min-height: var(--control-height); padding-block: var(--space-sm); border-top: calc(var(--kinetic-type-rule) * 2) solid; border-bottom: 1px solid; clip-path: inset(0 0 0 0); transition: clip-path var(--duration-quick) var(--ease-out), display var(--duration-quick) allow-discrete; }
 .message[hidden] { clip-path: inset(0 0 0 100%); }
@@ -513,7 +504,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .message b { margin-right: var(--space-sm); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; font-stretch: 75%; text-transform: uppercase; }
 
 /* Progress: a number that fills its column as far as the thing is done. */
-.progress { display: grid; gap: var(--space-sm); width: 100%; max-width: 28rem; }
+.progress { display: grid; gap: var(--space-sm); width: 100%; }
 .progress p { font-size: var(--text-small); }
 .progress-fill { height: 6rem; border-bottom: var(--rule); }
 .progress-fill svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; font-family: var(--font-display); font-weight: var(--weight-display); transform: scaleX(max(0.12, var(--value, 1))); transform-origin: 0 50%; transition: transform var(--duration-move) var(--ease-out); }

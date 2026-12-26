@@ -966,7 +966,7 @@ export function mount(root) {
 
   // --- What is on the page now and later: a framework adds and removes views.
   const STAGES = "[data-poster], [data-word]";
-  const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
+  const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, .card, .entry, ${MARKED}`;
   const known = new WeakSet();
   // A copy that move() or a mark's measure has put in the page is no part of it.
   const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
@@ -977,6 +977,7 @@ export function mount(root) {
     for (const one of list) one.set(running && !opened && !held && !calm.matches);
     opened ||= list.length > 0;
   };
+  const sum = (figure) => figure.toggleAttribute("data-sum", figure.textContent.trim().length > (figure.closest(".card") ? 2 : 5));
   function adopt() {
     for (const [element, one] of stages) {
       if (root.contains(element) && one.whole()) continue;
@@ -1004,8 +1005,9 @@ export function mount(root) {
       }
     }
     screens = found("[data-through]");
-    // A field and a number are read once, as they come: from then on their events tell.
-    for (const [selector, read] of [[".slider-field input", slid], [".progress", tally]]) {
+    // A field and a number are read once, as they come: from then on their events tell. A figure
+    // of more than two letters in a card, five in a row, is a sum.
+    for (const [selector, read] of [[".slider-field input", slid], [".progress", tally], [".card b, .entry b", sum]]) {
       for (const one of found(selector)) {
         if (known.has(one)) continue;
         known.add(one);

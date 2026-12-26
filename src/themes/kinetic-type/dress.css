@@ -101,3 +101,6 @@
 /* The frame's Pause holds every animation: what has an end still runs to it, or a turned tab would
    stand blank and a shut control without its strike. */
 [data-paused] :is(:disabled, [aria-disabled="true"], [role="tabpanel"]) { animation-play-state: running !important; }
+
+/* The guide's specimen of progress stays a column's width, as the others do. */
+.guide .progress { max-width: 28rem; }
