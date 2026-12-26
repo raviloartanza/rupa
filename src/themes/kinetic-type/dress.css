@@ -93,3 +93,6 @@
 @media (min-width: 1400px) and (min-height: 860px) { .sheet[data-layout="side"] [data-seat] { width: 9rem; } }
 @media (max-width: 1023px) { .brand [data-venue] { display: none; } }
 @media (max-width: 767px) { [data-seat][data-seat] { width: 10.5rem; } }
+/* A room out of sight runs no animation to its end, and the recorder waits for every one: the
+   guide's shut controls stand as they are. */
+.room :is(:disabled, [aria-disabled="true"], .check:has(:disabled), .switch input:disabled + span):not([aria-busy="true"]) { animation: none; }

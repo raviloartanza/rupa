@@ -651,6 +651,9 @@ export function mount(root) {
       const sheet = sheets[next], old = sheets[at];
       at = next;
       element.dataset.at = String(next);
+      // The sheet that comes takes its room before it is read, and its bar sets out from where it lay.
+      sheet.removeAttribute("data-off");
+      void sheet.offsetWidth;
       // The keyboard goes with the page: to the same key on the sheet that comes.
       const focused = old.contains(document.activeElement) ? document.activeElement : null;
       for (const each of sheets) {

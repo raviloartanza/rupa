@@ -373,8 +373,8 @@ export const specimens: Specimens = {
       example: (
         <label className="field slider-field" data-part="slider" style={at(0.45)}>
           <span>Type size on your badge</span>
-          <output>48</output>
           <input type="range" className="slider" min="8" max="96" defaultValue="48" />
+          <output>48</output>
         </label>
       ),
       states: ["rest", "hover", "focus", "active", "disabled"],
