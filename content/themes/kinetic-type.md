@@ -8,15 +8,15 @@ Paper, ink, and one loud colour, each a whole field. A view takes one field, `gr
 
 ## Typography
 
-One variable face does the work, very light beside very heavy and very narrow beside very wide in the same line. Headings, controls, and figures are in capitals in it; running text is small and quiet. Figures that line up are `tabular-nums`.
+One variable face does the work, very light beside very heavy and very narrow beside very wide in the same line. The word, figures, controls, a list's names, and a dialog's title are in capitals in it, other headings as written; running text is small and quiet. Figures that line up are `tabular-nums`.
 
 ## Layout
 
 **The grid** is twelve columns on a wide screen, six on a tablet, four on a phone, with `--kinetic-type-gutter` between. A thick rule (`--kinetic-type-rule`) says where a thing begins; faint column lines show only behind the word. No card has a box.
 
-**The word** says what the view is about, in three to nine characters; a figure is a word too (`2027`, `128`), and one of one or two digits takes its noun into the word (`12 DUE`). Pick the one noun or number the owner would shout: the name of the section, the state of the day, the count that matters. It fills its box edge to edge: `.sheet > h2.word[data-word]`, its text for assistive technology in `span.sr` and the `svg.stand-in` that shows before the script. `--word-lines` splits it over lines, `--word-turn: 1` stands it up to run from the lower edge, `--word-climb: a b` makes it rise from `a` of the box's height at the left by `b` to the right.
+**The word** says what the view is about, in three to nine characters; a figure is a word too (`2027`, `128`), and one of one or two digits takes its noun into the word (`12 DUE`); thousands take a thin space (U+2009), with no comma and no cents, which would hang under the box. Pick the one noun or number the owner would shout: the name of the section, the state of the day, the count that matters. It fills its box edge to edge: `.sheet > h2.word[data-word]`, its text for assistive technology in `span.sr` and the `svg.stand-in` that shows before the script. `--word-lines` splits it over lines, `--word-turn: 1` stands it up to run from the lower edge, `--word-climb: a b` makes it rise from `a` of the box's height at the left by `b` to the right.
 
-**The first screen** is window-high: a mast (the name, the views as a segmented control whose bar rests on the mast's rule, one count at the right), the word, the content hung on the grid from its own rules, and at the foot a running line of small capitals. Views are compositions of the same parts, no two alike: the word across with four columns under it; the word climbing with each column hung on a step above it; the word on two lines with a list at its side. Phone: the word stacked on two lines, stood up beside the list, or on three lines; content under it. A main view is a sheet: a fourth or fifth finds its own composition from the same parts (`data-layout`), and two sheets may share a field when they are not neighbours.
+**The first screen** is window-high: a mast (the name, the views as a segmented control whose bar rests on the mast's rule, one count at the right), the word, the content hung on the grid from its own rules, and at the foot a running line of small capitals. Views are compositions of the same parts, no two alike: the word across with four columns under it; the word climbing with each column hung on a step above it; the word on two lines with a list at its side. Phone: the sheet runs longer than the window: the word takes most of the window, on two or three lines or stood up beside the list, what hangs from the grid follows, and the running line ends it. A main view is a sheet: a fourth or fifth finds its own composition from the same parts (`data-layout`), and two sheets may share a field when they are not neighbours.
 
 **Further down**, a few screens where type shows what the thing is, each a field of its own. A letter as large as the window goes from a hair to a slab while its screen is held (`position: sticky`), its weight read out large beside it. A title sets itself line by line, each line a `.word`. A count is a ruled column of figures, each as wide and heavy as it is large, the sum enormous under it. Each screen has `data-through`; the script keeps `--through` on it, 0 to 1 as it comes up the window, and the style sheet draws with that, so the scroll drives and is never taken over. Asked for no story, leave them out.
 
@@ -38,7 +38,7 @@ The word is never at rest: a slow wave of weight and width runs through it, so t
 
 Opening: the paper and the lines of text stand at once; then the word is set column by column, each letter rising from its line as a hairline and taking its weight on the beat, in about a second. It plays once, on the first `start()`, as soon as the face has arrived, and whatever is pressed or pointed at meanwhile turns it into the next movement.
 
-`mount` wires every `data-` hook by itself, what stands there and what is added later, so a framework only renders the markup and keeps its state. Put `data-own` around what your own code answers: there the script leaves presses, keys, and input alone, and its bars and word still follow your `aria-` attributes, `data-at`, and `data-word`.
+`mount` wires every `data-` hook by itself, what stands there and what is added later, so a framework only renders the markup and keeps its state. Put `data-own` around what your own code answers: there the script leaves presses, keys, and input alone, and its bars and word still follow your `aria-` attributes, `data-at`, and `data-word`. A slider's `output` and the figures in a `.progress` are the script's to write: render them empty, or leave them alone. A tab does not cross over: the page left goes at once, and the next sets itself from the left.
 
 Give the page one control, a word, that rests what moves by itself and lets it go again: it calls the script's `stop()` and `start()` and sets `data-paused` on the root, under which endless animations pause. A press still turns a view while all else rests.
 
@@ -138,7 +138,7 @@ A sheet under a very thick rule, one question large.
 
 ### Message
 
-A ruled band with its first word heavy.
+A ruled band with its first word heavy. `hidden` runs it out to the right. `[data-dismiss]` then slides the rest into its room: drop it from your state no sooner than `--duration-move` after. Under `data-own`, set `hidden`, and on its `opacity` `transitionend` remove it inside `move()`.
 
 ### Progress and loading
 
