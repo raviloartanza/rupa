@@ -59,21 +59,24 @@ export async function hold(page: Page) {
   return {
     /** The page's movements go by themselves again. */
     release: () => rate(1),
-    /** The page before `act`, at each moment of what `act` set going up to `until` of it, and at rest if that is all of it. */
-    async watch(act: () => Promise<unknown>, until = 1) {
-      const frames = [await picture(page)];
+    /**
+     * The page before `act`, at each moment of what `act` set going up to `until` of it, and at rest
+     * if that is all of it: a picture each, or whatever `look` sees.
+     */
+    async watch<T = Picture>(act: () => Promise<unknown>, until = 1, look = () => picture(page) as Promise<T>) {
+      const frames = [await look()];
       await mark();
       await act();
       await frame(page);
       for (let i = 0; i <= MOMENTS * until; i++) {
         await set(i / MOMENTS);
         await frame(page);
-        frames.push(await picture(page));
+        frames.push(await look());
       }
       if (until === 1) {
         await page.evaluate(() => document.getAnimations().forEach((one) => Number.isFinite(one.effect!.getComputedTiming().endTime) && one.finish()));
         await frame(page);
-        frames.push(await picture(page));
+        frames.push(await look());
       }
       return frames;
     },

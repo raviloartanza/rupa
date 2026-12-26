@@ -101,11 +101,11 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 	transition: translate var(--hop), width var(--hop), height var(--quick), opacity var(--quick);
 	&[data-off] { opacity: 0; }
 }
-.tabs { display: grid; justify-items: start; }
+.tabs { position: relative; display: grid; justify-items: start; }
 .tabs [role="tabpanel"] {
 	grid-area: 2 / 1; justify-self: stretch; margin-top: var(--space-md); padding: var(--space-md); border-radius: var(--radius-card); box-shadow: var(--shadow-control);
 	transition: opacity var(--quick), scale var(--spring), display var(--duration-quick) allow-discrete;
-	&[hidden] { opacity: 0; scale: 0.96; }
+	&[hidden] { position: absolute; inset: 0 0 auto; opacity: 0; scale: 0.96; } /* on its way out it takes no room */
 	@starting-style { opacity: 0; scale: 0.96; }
 }
 

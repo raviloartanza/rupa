@@ -69,6 +69,28 @@ for (const { slug, name, loop } of [fixture, ...themes]) {
 
     // What an application's dialog does on a press: it comes and it goes, it and what dims the
     // page behind it, a frame at a time, and turns back from wherever it is.
+    test("changes a tab without what follows it jumping", async ({ page }) => {
+      await open(page, slug);
+      const tabs = page.locator('#guide-tabs [data-part="tabs"], #guide-tabs .tabs').first();
+      // The fixture's sample is a bare row of tabs.
+      test.skip((await tabs.locator('[role="tabpanel"]').count()) === 0, "no panels to change between");
+      await tabs.scrollIntoViewIfNeeded();
+      // The panel shown is made tall, so that there is some way for what follows to travel.
+      await tabs.evaluate((one) => {
+        one.querySelector('[role="tabpanel"]:not([hidden])')!.insertAdjacentHTML("beforeend", '<p style="height:120px">and more</p>');
+        one.insertAdjacentHTML("afterend", '<div data-follower style="height:20px"></div>');
+      });
+      await page.waitForTimeout(1500);
+      const below = () => page.evaluate(() => document.querySelector("[data-follower]")!.getBoundingClientRect().top - document.querySelector('#guide-tabs [data-part="tabs"]')!.getBoundingClientRect().top);
+      const held = await hold(page);
+      for (const [which, way] of [[1, "to a shorter panel"], [0, "back to the taller"]] as const) {
+        const tops = await held.watch(() => tabs.getByRole("tab").nth(which).click(), 1, below);
+        const travel = Math.abs(tops.at(-1)! - tops[0]);
+        const steps = tops.slice(1).map((next, i) => Math.abs(next - tops[i]));
+        expect(Math.max(...steps), `${way}: ${tops.map(Math.round).join(" ")}`).toBeLessThanOrEqual(Math.max(1, 0.5 * travel));
+      }
+    });
+
     test("opens, closes, and turns its dialog back without a step", async ({ page }) => {
       // Some hundred pictures of the page: a laptop and a phone say what a tablet would.
       test.skip(page.viewportSize()!.width === 820, "between the two sizes tried");
