@@ -2,53 +2,62 @@
    they are made of. Not part of any look: no prompt carries it. */
 .guide {
 	display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: var(--space-2xl); align-items: start;
-	max-width: calc(var(--layout-width) + var(--layout-side) * 2); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0;
+	max-width: calc(var(--layout-width) + var(--layout-side) * 2); margin: 0 auto; padding: 0 var(--layout-side);
 }
 /* The dock hands it the keyboard: a place to go on from, not a control to be ringed. */
 .guide:focus { outline: none; }
 /* Where the page ends in its guide, the guide leaves what floats below its room. */
 main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below, 0px); }
-.guide-head { grid-column: 1 / -1; display: grid; gap: var(--space-md); padding-bottom: var(--space-2xl); }
+.guide-head { grid-column: 2; grid-row: 1; display: grid; gap: var(--space-md); padding-block: var(--space-section) var(--space-2xl); }
 .guide-head p { max-width: 32rem; }
 
-/* The contents stay in sight, and end above the lower edge, where a bar may float. On a laptop
-   they are one list at the side; its groups' names head it, and the row of them is not needed. */
+/* The contents stand in one place for as long as they are seen, so that a press in them never
+   moves them: they come into sight once the guide fills the window from its top (live.tsx), and
+   end above the lower edge, where a bar may float. On a laptop they are one list at the side; its
+   groups' names head it, and the row of them is not needed. */
 .guide-contents {
-	position: sticky; top: var(--space-xl);
+	grid-column: 1; grid-row: 1 / span 2; position: sticky; top: var(--space-xl); margin-top: var(--space-xl);
+	transition: opacity var(--duration-quick) var(--ease-out);
 	max-height: calc(100svh - var(--space-xl) - 96px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
 }
 .guide-names { display: none; }
 .guide-lists { position: relative; display: grid; gap: var(--space-lg); }
 .guide-contents-group { display: grid; gap: var(--space-xs); }
+.guide-contents[data-away]:not(:focus-within) { opacity: 0; pointer-events: none; }
 .guide-contents ul, .guide-contents p { margin: 0; padding: 0; list-style: none; }
 .guide-contents a { display: flex; align-items: center; min-height: 32px; white-space: nowrap; }
-/* The mark of the current place, which travels: laid by live.tsx, dressed by the theme. Each
-   row's mark lies behind its words. */
-.guide-names, .guide-lists, .guide-contents-group { isolation: isolate; }
-.guide-mark { z-index: -1; position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; transition: transform var(--duration-quick) var(--ease-out); }
 
-/* The way to a room (way.ts): the page is there at once, and the picture of where it was gives
-   way to it, both a short step in the direction of travel. The contents, where in sight, stay.
-   These stand over the rules of a look's spread (app/frame). */
-/* A way across the guide is never a flick nor a wait, whatever a look's own durations. Past
-   1100ms the two pictures below would be read through each other longer than a glance. */
-:root[data-going] { --way: 16px; --way-long: clamp(900ms, var(--duration-move) * 1.5, 1100ms); }
-:root[data-going="up"] { --way: -16px; }
+/* The place is marked in one form in every theme, in the theme's own colours (PRD, The theme):
+   its words full and strong, the others dim, and one short thin line beside it, which travels to
+   the next. Strength is a stroke around the letters, which moves no word. Over a dress's own. */
+.guide .guide-contents a { color: var(--color-ink-soft); text-decoration: none; transition: color var(--duration-quick) var(--ease-out); }
+.guide .guide-contents a:hover { color: var(--color-ink); }
+.guide .guide-contents a[aria-current] { color: var(--color-ink); -webkit-text-stroke: 0.035em currentColor; }
+/* The mark takes the place of the link, behind its words; the line is all of it that is seen. */
+.guide-names, .guide-lists, .guide-contents-group { isolation: isolate; }
+.guide-mark { z-index: -1; position: absolute; left: 0; top: 0; pointer-events: none; transition: translate var(--duration-quick) var(--ease-out), width var(--duration-quick) var(--ease-out), height var(--duration-quick) var(--ease-out); }
+.guide-mark::after { content: ""; position: absolute; left: 0; top: calc(50% - 0.5rem); width: 2px; height: 1rem; background: var(--color-accent); }
+@media (min-width: 1024px) {
+	.guide .guide-contents a { padding-left: var(--space-md); }
+}
+
+/* The way to a room (way.ts): the page is there at once, and the picture of where it was melts
+   into it, in the same place: nothing is seen to move. The contents, where in sight, stay. These
+   stand over the rules of a look's spread (app/frame). */
+/* A melt is never a flick nor a wait, whatever a look's own durations. */
+:root[data-going] { --way-long: clamp(600ms, var(--duration-move) * 1.2, 800ms); }
 /* The old picture stays still and whole under the new one, which comes over it: at every moment
    the words stand at full strength, old and new counted together, and the two are read through
-   each other no longer than a glance. The new one arrives from a short step in the direction of
-   travel, too short to read as a scroll. Both are translate and opacity alone, which the
-   compositor does by itself, so nothing the page is busy with makes them tremble. */
+   each other no longer than a glance. Opacity alone, which the compositor does by itself. */
 :root[data-going]::view-transition-group(root) { animation: none; }
 :root[data-going]::view-transition-old(root) { animation: none; }
-:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-come var(--way-long) var(--ease-out) both, way-show calc(var(--way-long) * 0.45) cubic-bezier(0.5, 0, 0.3, 1) both; }
-:root[data-going]::view-transition-group(guide-contents) { animation-duration: var(--way-long); animation-timing-function: var(--ease-out); }
+:root[data-going]::view-transition-new(root) { mask-image: none; animation: way-show var(--way-long) cubic-bezier(0.6, 0, 0.25, 1) both; }
+:root[data-going]::view-transition-group(guide-contents) { animation: none; }
 :root[data-going]::view-transition-old(guide-contents) { display: none; }
 :root[data-going]::view-transition-new(guide-contents) { animation: none; }
-@keyframes way-come { from { translate: 0 var(--way); } }
 @keyframes way-show { from { opacity: 0; } }
 
-.guide-body { display: grid; min-width: 0; }
+.guide-body { display: grid; grid-column: 2; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
 
 /* One column of rooms, one rhythm. What is out of sight costs nothing; until it is drawn it
@@ -118,8 +127,11 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
    upper one names the groups; the lower one holds the entries of the group in force, and gives
    way to the next group's where one crosses into it. */
 @media (max-width: 1023px) {
-	.guide { grid-template-columns: minmax(0, 1fr); }
-	.guide-contents { top: 0; z-index: 4; max-height: none; overflow: visible; margin-inline: calc(var(--layout-side) * -1); background: var(--color-ground); }
+	/* One column, not a grid: the contents stick to the head of the guide in every browser. */
+	.guide { display: block; }
+	.guide-contents { top: 0; z-index: 4; max-height: none; overflow: visible; margin: 0 calc(var(--layout-side) * -1); background: var(--color-ground); }
+	.guide-head { padding-top: var(--space-2xl); }
+	.guide-mark::after { left: calc(50% - 0.5rem); top: auto; bottom: 6px; width: 1rem; height: 2px; }
 	.guide-names, .guide-contents-group { position: relative; min-width: 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 	.guide-names { display: block; }
 	.guide-contents ul { display: flex; gap: var(--space-xs); width: max-content; padding-inline: var(--layout-side); }
@@ -127,12 +139,12 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	/* Clipped: a group waiting to the side would else widen the page. */
 	.guide-lists { position: static; grid-template-columns: minmax(0, 1fr); gap: 0; overflow-x: clip; }
 	.guide-contents-group {
-		grid-area: 1 / 1; display: block; visibility: hidden; opacity: 0; translate: var(--space-md) 0;
-		transition: opacity var(--duration-press) var(--ease-out), translate var(--duration-press) var(--ease-out), visibility var(--duration-press);
+		grid-area: 1 / 1; display: block; visibility: hidden; opacity: 0;
+		transition: opacity var(--duration-press) var(--ease-out), visibility var(--duration-press);
 		& p { display: none; }
 	}
 	/* The one coming waits: two rows of words in one place cannot be read. */
-	.guide-contents-group[data-current] { visibility: visible; opacity: 1; translate: none; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
+	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
 	.found, .room { scroll-margin-top: 88px; }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
@@ -161,5 +173,6 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	.found { contain-intrinsic-size: auto 720px; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.bead, .guide-mark, .guide-contents-group { transition: none; }
+	.bead, .guide-contents, .guide-mark, .guide-contents-group { transition: none; }
+	.guide .guide-contents a { transition: none; }
 }

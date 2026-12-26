@@ -14,6 +14,22 @@ for (const { slug, name } of [fixture, ...themes]) {
     });
 
     const contents = (page: Page) => page.getByRole("navigation", { name: "Contents of the guide" });
+    /** To the guide, as a visitor comes to it: its contents are there once it fills the window. */
+    const reach = async (page: Page) => {
+      // Gone to again until it holds: what comes into sight on the way takes its true height a
+      // few frames later, and moves the guide with it.
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            const top = () => document.getElementById("guide")!.getBoundingClientRect().top;
+            if (Math.abs(top()) >= 1) window.scrollTo({ top: scrollY + top(), behavior: "instant" });
+            for (let frame = 0; frame < 10; frame++) await new Promise(requestAnimationFrame);
+            return Math.abs(top()) < 1;
+          }),
+        )
+        .toBe(true);
+      await expect(contents(page)).toHaveCSS("opacity", "1");
+    };
     const offset = (page: Page, id: string) =>
       page.locator(`#${id}`).evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
 
@@ -43,7 +59,90 @@ for (const { slug, name } of [fixture, ...themes]) {
       expect(both.ends).toBe(1);
     });
 
+    test("shows its contents once the guide is reached, and not over what stands above it", async ({ page }) => {
+      await expect(contents(page)).toHaveCSS("opacity", "0");
+      await reach(page);
+      await page.evaluate(() => window.scrollBy({ top: -innerHeight / 2, behavior: "instant" }));
+      await expect.poll(() => page.locator("#guide").evaluate((guide) => guide.getBoundingClientRect().top)).toBeGreaterThan(100);
+      await expect(contents(page)).toHaveCSS("opacity", "0");
+      // The keyboard that comes to them brings them up wherever they stand.
+      await contents(page).getByRole("link").first().focus();
+      await expect(contents(page)).toHaveCSS("opacity", "1");
+    });
+
+    test("keeps its contents exactly where they are when one is pressed, in every frame", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await reach(page);
+      const narrow = page.viewportSize()!.width < 1024;
+      for (const name of narrow ? ["Content", "Tooltip", "Card"] : ["Tooltip", "Card"]) {
+        const seen = await contents(page).getByRole("link", { name, exact: true }).evaluate(
+          (link: HTMLAnchorElement) =>
+            new Promise<{ places: string[]; strays: string[] }>((done) => {
+              const root = document.documentElement, nav = link.closest("nav")!, row = link.closest("ul")!;
+              const places = new Set<string>(), strays: string[] = [];
+              const where = () => {
+                const bar = nav.getBoundingClientRect(), words = row.getBoundingClientRect();
+                return `${Math.round(bar.left)},${Math.round(bar.top)} ${Math.round(words.left)},${Math.round(words.top)}`;
+              };
+              places.add(where());
+              let still = 0, frames = 0;
+              const read = () => {
+                places.add(where());
+                // What is seen while the page goes by is the picture of the contents, not the box.
+                const flight = getComputedStyle(root, "::view-transition-group(guide-contents)").transform;
+                if (root.hasAttribute("data-going") && flight !== "none") {
+                  const at = new DOMMatrix(flight), bar = nav.getBoundingClientRect();
+                  if (Math.abs(at.m41 - bar.left) > 1 || Math.abs(at.m42 - bar.top) > 1) strays.push(`${at.m41},${at.m42}`);
+                }
+                still = root.hasAttribute("data-going") ? 0 : still + 1;
+                if (still < 40 || ++frames < 60) requestAnimationFrame(read);
+                else done({ places: [...places], strays });
+              };
+              link.click();
+              read();
+            }),
+        );
+        expect(seen.places, name).toHaveLength(1);
+        expect(seen.strays, name).toEqual([]);
+      }
+    });
+
+    test("marks the place in one form: its words full and strong, the others dim, a short line beside it", async ({ page }) => {
+      await reach(page);
+      const seen = await contents(page).evaluate((nav) => {
+        const link = nav.querySelector<HTMLAnchorElement>('.guide-lists [aria-current="location"]')!;
+        const other = [...link.closest("ul")!.querySelectorAll("a")].find((one) => one !== link)!;
+        const mark = link.closest("ul")!.parentElement!.parentElement!.querySelector<HTMLElement>(".guide-mark:not([hidden])") ?? nav.querySelector<HTMLElement>(".guide-lists .guide-mark:not([hidden])")!;
+        const line = getComputedStyle(mark, "::after");
+        const colour = (name: string) => {
+          const probe = nav.appendChild(document.createElement("i"));
+          probe.style.color = `var(${name})`;
+          const value = getComputedStyle(probe).color;
+          probe.remove();
+          return value;
+        };
+        return {
+          current: getComputedStyle(link).color,
+          other: getComputedStyle(other).color,
+          ink: colour("--color-ink"),
+          dim: colour("--color-ink-soft"),
+          strong: parseFloat(getComputedStyle(link).webkitTextStrokeWidth),
+          plain: parseFloat(getComputedStyle(other).webkitTextStrokeWidth),
+          line: [parseFloat(line.width), parseFloat(line.height)],
+          box: [getComputedStyle(mark).backgroundColor, line.borderTopWidth, line.boxShadow],
+        };
+      });
+      expect(seen.current).toBe(seen.ink);
+      expect(seen.other).toBe(seen.dim);
+      expect(seen.strong).toBeGreaterThan(0);
+      expect(seen.plain).toBe(0);
+      expect(Math.min(...seen.line)).toBe(2);
+      expect(Math.max(...seen.line)).toBeLessThanOrEqual(16);
+      expect(seen.box).toEqual(["rgba(0, 0, 0, 0)", "0px", "none"]);
+    });
+
     test("goes where its contents say, by the keyboard, and marks the place", async ({ page }) => {
+      await reach(page);
       // On a narrow screen the entries are those of one group: its name brings them up.
       if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
       const link = contents(page).getByRole("link", { name: "Tooltip" });
@@ -82,6 +181,7 @@ for (const { slug, name } of [fixture, ...themes]) {
 
     test("keeps its contents in two rows on a narrow screen, the groups above their entries", async ({ page }) => {
       test.skip(page.viewportSize()!.width >= 1024, "one list at the side");
+      await reach(page);
       const group = contents(page).getByRole("link", { name: "Content", exact: true });
       await group.click();
       await expect(page.locator("#guide-card h3")).toBeInViewport();
@@ -158,10 +258,9 @@ for (const { slug, name } of [fixture, ...themes]) {
       await expect.poll(async () => Math.abs(await short())).toBeLessThan(4);
     });
 
-    // Old and new give way without a dark moment: the old place stays still and whole under the
-    // new one, which comes over it from a step too short to read as a scroll, and the two are
-    // read through each other no longer than a glance.
-    test("holds the old place whole until the new one is over it", async ({ page }) => {
+    // Old and new give way without a dark moment, and without a movement: the old place stays
+    // still and whole while the new one melts in over it, in the same place.
+    test("melts the old place into the new one where it stands", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
       await page.waitForFunction(onTheWay);
@@ -182,16 +281,17 @@ for (const { slug, name } of [fixture, ...themes]) {
       });
       expect(Math.min(...seen.steps.map((step) => step.old))).toBe(1);
       expect(Math.max(...seen.steps.map((step) => step.moved))).toBe(0);
-      expect(Math.max(...seen.steps.map((step) => step.step))).toBeLessThanOrEqual(16);
+      expect(Math.max(...seen.steps.map((step) => step.step))).toBe(0);
       expect(seen.steps.at(-1)!.fresh).toBe(1);
-      expect(seen.steps.filter((step) => step.fresh > 0.2 && step.fresh < 0.8).length * 10).toBeLessThanOrEqual(150);
-      // Soft, not hurried: longer than a glance from end to end.
-      expect(seen.long).toBeGreaterThanOrEqual(900);
+      // The two are read through each other no longer than a glance.
+      expect(seen.steps.filter((step) => step.fresh > 0.2 && step.fresh < 0.8).length * 10).toBeLessThanOrEqual(220);
+      // Soft, not hurried.
+      expect(seen.long).toBeGreaterThanOrEqual(600);
     });
 
     // A browser with no view transitions has no old picture to hold: the place is there at
-    // once and comes to rest from a short step away, in full.
-    test("never goes dark where there is no view transition", async ({ page }) => {
+    // once, in full and at rest.
+    test("is there at once, and never dark, where there is no view transition", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const seen = await page.evaluate(
         () =>
@@ -207,12 +307,12 @@ for (const { slug, name } of [fixture, ...themes]) {
               faintest = Math.min(faintest, strength);
               tops.add(Math.round(room.getBoundingClientRect().top));
               if (++frames < 90) requestAnimationFrame(look);
-              else done({ faintest, moved: tops.size > 2 });
+              else done({ faintest, moved: tops.size > 1 });
             };
             look();
           }),
       );
-      expect(seen).toEqual({ faintest: 1, moved: true });
+      expect(seen).toEqual({ faintest: 1, moved: false });
       await expect.poll(async () => Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
     });
 
@@ -232,6 +332,7 @@ for (const { slug, name } of [fixture, ...themes]) {
     });
 
     test("obeys a press in the middle of a way", async ({ page }) => {
+      await reach(page);
       // On a narrow screen the entries are those of one group: its name brings them up.
       if (page.viewportSize()!.width < 1024) await contents(page).getByRole("link", { name: "Content", exact: true }).click();
       await page.emulateMedia({ reducedMotion: "no-preference" });

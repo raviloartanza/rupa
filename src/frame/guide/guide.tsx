@@ -272,12 +272,9 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
   };
   return (
     <section className="guide" id="guide" aria-labelledby="guide-name" tabIndex={-1}>
-      <header className="guide-head">
-        <h2 id="guide-name">{specimens.title}</h2>
-        <p>{specimens.lead}</p>
-      </header>
       {/* At the side on a laptop: every group and its entries. On a narrow screen two rows: the
-          groups, each going to its first room, and under them the entries of the group in force. */}
+          groups, each going to its first room, and under them the entries of the group in force.
+          First in the guide, so that they stand at its head wherever it is one column. */}
       <nav className="guide-contents" aria-label="Contents of the guide">
         <div className="guide-names">
           <ul>
@@ -306,6 +303,10 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
           <i className="guide-mark" aria-hidden="true" hidden />
         </div>
       </nav>
+      <header className="guide-head">
+        <h2 id="guide-name">{specimens.title}</h2>
+        <p>{specimens.lead}</p>
+      </header>
       <div className="guide-body">
         <section className="guide-group foundations" aria-label="Foundations">
           {FOUNDATIONS.map((name) => (

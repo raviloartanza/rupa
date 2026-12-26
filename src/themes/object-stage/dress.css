@@ -5,31 +5,16 @@
 .guide-head p, .room-head p { color: var(--color-ink-soft); }
 .guide-head p { font-size: var(--text-lead); }
 
-/* The contents. At the side, names on the bench; the place is marked by a slit of light that
-   travels to the next. */
+/* The contents. At the side, names on the bench. */
 .guide-contents p { color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
-.guide-contents a {
-	padding-left: var(--space-md); color: var(--color-ink-soft); font-size: var(--text-small); text-decoration: none;
-	transition: color var(--duration-quick) var(--ease-out);
-	&:hover, &[aria-current] { color: var(--color-ink); }
-}
-.guide-mark::after {
-	content: ""; position: absolute; left: 0; top: calc(50% - 8px); width: 2px; height: 16px; border-radius: var(--radius-pill);
-	background: var(--color-accent); box-shadow: 0 0 10px 1px var(--heat);
-}
+.guide-contents a { font-size: var(--text-small); }
 
-/* On a narrow screen, two rows of two forms: the groups as words over a slit of light, their
-   entries in a milled slot, where a turned cap stands under the one in force. */
+/* On a narrow screen, two rows: the groups as words, their entries in a milled slot. */
 @media (max-width: 1023px) {
 	.guide-contents { background: var(--color-ground); box-shadow: 0 1px 0 var(--color-line), 0 12px 24px -16px var(--color-shadow); }
 	.guide-lists { background: var(--color-sunken); box-shadow: var(--milled); }
 	.guide-contents a { padding-inline: var(--space-md); white-space: nowrap; }
 	.guide-names a { padding-inline: var(--space-sm); font: var(--text-heading) var(--font-display); }
-	.guide-names .guide-mark::after { inset: auto var(--space-sm) 5px; width: auto; height: 2px; }
-	.guide-contents-group .guide-mark::after {
-		inset: 5px 0; width: auto; height: auto; border: var(--border-width) solid var(--rim); border-radius: var(--radius-control);
-		background: var(--color-surface); box-shadow: var(--turned), inset 0 -9px 10px -9px var(--heat);
-	}
 }
 
 /* Each room begins at a hairline that catches the light towards the lamp's side. */

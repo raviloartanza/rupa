@@ -52,48 +52,48 @@ function live(guide: HTMLElement) {
   const places = [...guide.querySelectorAll<HTMLElement>(".found, .room")];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /** Lays its row's mark under a link; from where it stands, by the mark's own transition. */
+  /** Lays its row's mark behind a link; from where it stands, by the mark's own transition. */
   const lay = (link: HTMLAnchorElement, travel: boolean) => {
     // Each row's mark is a child of what the link is placed by, which is where the plan says.
     const mark = link.offsetParent?.querySelector<HTMLElement>(":scope > .guide-mark");
     if (!mark) return;
-    const from = travel && !mark.hidden && mark.getBoundingClientRect();
+    // One that stood nowhere yet has nowhere to travel from.
+    if (!travel || mark.hidden) mark.style.transition = "none";
     mark.hidden = false;
-    mark.style.transition = "none";
-    mark.style.transform = "";
     Object.assign(mark.style, { translate: `${link.offsetLeft}px ${link.offsetTop}px`, width: `${link.offsetWidth}px`, height: `${link.offsetHeight}px` });
-    if (from) {
-      const to = mark.getBoundingClientRect();
-      mark.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-    }
-    void mark.offsetWidth; // the start stands before the way is set
+    void mark.offsetWidth; // it stands before the way is set again
     mark.style.transition = "";
-    mark.style.transform = "";
   };
-  /** The row moves itself, and only itself, to keep the marked link in sight. */
+  /** The row moves itself, and only itself, only as far as it takes to bring the marked link
+      back into sight: a link that is in sight stays where it stands. */
   const sight = (link: HTMLAnchorElement, behavior: ScrollBehavior) => {
     let box: HTMLElement = link.parentElement!;
     while (box !== nav && box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) box = box.parentElement!;
     const frame = box.getBoundingClientRect(), at = link.getBoundingClientRect();
-    box.scrollBy({ left: at.left - frame.left - (frame.width - at.width) / 2, top: at.top - frame.top - (frame.height - at.height) / 2, behavior });
+    /** How far off the link stands on one side or the other, with a little room to spare. */
+    const off = (from: number, to: number, low: number, high: number) => (from < low ? from - low - 16 : to > high ? to - high + 16 : 0);
+    const left = off(at.left, at.right, frame.left, frame.right), top = off(at.top, at.bottom, frame.top, frame.bottom);
+    if (left || top) box.scrollBy({ left, top, behavior });
   };
 
   let current: HTMLAnchorElement | undefined, name: HTMLAnchorElement | undefined;
-  /** Puts the rows where their marked links are: `travel` for a change the visitor watches. */
-  const arrange = (travel: boolean, brought = false) => {
+  /** Puts the rows where their marked links are: `travel` for a change the visitor watches.
+      `pressed` for one made by a press in the contents, which moves no row. */
+  const arrange = (travel: boolean, brought = false, pressed = false) => {
     if (!current || !name) return;
     const glide = travel && !calm.matches ? "smooth" : "instant";
     const rows = name.offsetParent !== null;
     // A list just brought into the lower row arrives with its mark already in place.
     const arrives = rows && brought;
-    sight(current, arrives ? "instant" : glide);
+    if (arrives) sight(current, "instant");
+    else if (!pressed) sight(current, glide);
     lay(current, travel && !arrives);
     if (rows) {
-      sight(name, glide);
+      if (!pressed) sight(name, glide);
       lay(name, travel);
     }
   };
-  const place = (id: string, travel = true) => {
+  const place = (id: string, travel = true, pressed = false) => {
     const link = links.get(id);
     if (!link || link === current) return;
     const group = link.closest<HTMLElement>(".guide-contents-group")!;
@@ -103,7 +103,7 @@ function live(guide: HTMLElement) {
     for (const other of groups) other.toggleAttribute("data-current", other === group);
     name?.removeAttribute("aria-current");
     (name = names[groups.indexOf(group)]).setAttribute("aria-current", "true");
-    arrange(travel, brought);
+    arrange(travel, brought, pressed);
   };
   place(places[0].id, false);
 
@@ -121,15 +121,19 @@ function live(guide: HTMLElement) {
   for (const one of places) watch.observe(one);
   const sized = new ResizeObserver(() => arrange(false));
   sized.observe(nav);
+  // The contents are shown where they stay: with the guide at the top of the window, or above it.
+  // Seen as the guide crosses a band a few pixels deep there.
+  const reached = new IntersectionObserver(([guide]) => nav.toggleAttribute("data-away", !guide.isIntersecting), { rootMargin: "0px 0px -99.5% 0px" });
+  reached.observe(guide);
 
   // --- The way there. A press on a link into the guide moves the page by the frame's own hand;
   // the address and the keyboard go with it, as they do with any link within a page.
   let stop: (() => void) | undefined, journeys = 0;
-  const travel = (target: HTMLElement) => {
+  const travel = (target: HTMLElement, pressed = false) => {
     stop?.();
     const mine = ++journeys;
     held = true;
-    place(target.id);
+    place(target.id, true, pressed);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     stop = go(target, () => {
@@ -150,7 +154,7 @@ function live(guide: HTMLElement) {
       // An example's link to its own room is there to be seen, not to go anywhere.
       if (target.contains(link)) return;
       if (location.hash !== link.hash) history.pushState(null, "", link.hash);
-      travel(target);
+      travel(target, nav.contains(link));
     },
     { signal },
   );
@@ -199,6 +203,7 @@ function live(guide: HTMLElement) {
     stop?.();
     looks.disconnect();
     watch.disconnect();
+    reached.disconnect();
     sized.disconnect();
     ruler.remove();
     cancelAnimationFrame(asked);

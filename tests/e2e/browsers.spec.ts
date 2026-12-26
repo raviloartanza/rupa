@@ -137,6 +137,10 @@ test("goes from room to room of Object Stage without the page trembling", async 
   await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   const seen = await page.evaluate(async () => {
     /** Frame by frame, where the room asked for stands, until the page has been still for half a second. */
+    const nav = document.querySelector(".guide-contents")!;
+    // The contents are there once the guide fills the window, and stay there.
+    scrollTo({ top: scrollY + document.getElementById("guide")!.getBoundingClientRect().top, behavior: "instant" });
+    const stood = new Set<number>();
     const way = (id: string) =>
       new Promise<number[]>((done) => {
         const target = document.getElementById(id)!;
@@ -147,6 +151,7 @@ test("goes from room to room of Object Stage without the page trembling", async 
           still = top === tops.at(-1) ? still + (now - last) : 0;
           last = now;
           tops.push(top);
+          stood.add(Math.round(nav.getBoundingClientRect().top));
           if (still < 500 || tops.length < 30) requestAnimationFrame(look);
           else done(tops);
         };
@@ -154,8 +159,10 @@ test("goes from room to room of Object Stage without the page trembling", async 
         requestAnimationFrame(look);
       });
     await way("guide-button");
-    return { down: await way("guide-card"), up: await way("guide-button"), transitions: "startViewTransition" in document };
+    stood.clear();
+    return { down: await way("guide-card"), up: await way("guide-button"), transitions: "startViewTransition" in document, stood: [...stood] };
   });
+  expect(seen.stood, "where the contents stood, frame by frame").toHaveLength(1);
   for (const leg of ["down", "up"] as const) {
     const tops = seen[leg];
     const places = tops.filter((top, at) => top !== tops[at - 1]);

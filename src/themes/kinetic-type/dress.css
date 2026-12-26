@@ -4,12 +4,9 @@
 .guide-head h2 { font-size: var(--text-display); font-weight: var(--weight-display); font-stretch: 50%; line-height: 0.85; text-transform: uppercase; }
 .guide-head p { font-size: var(--text-lead); }
 
-/* The contents: words; a bar travels under the one in force. */
+/* The contents: words, the names of the groups set tall. */
 .guide-contents p { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lead); text-transform: uppercase; }
-.guide-contents a { color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-small); text-decoration: none; transition: font-weight var(--duration-quick) var(--ease-out); }
-.guide-contents a:hover { font-weight: var(--weight-display); }
-.guide-mark { width: 100%; height: 100%; transition-duration: var(--duration-quick); transition-timing-function: var(--ease-spring); }
-.guide-mark::after { content: ""; position: absolute; inset: auto 0 0; border-bottom: var(--kinetic-type-rule) solid; }
+.guide-contents a { font-family: var(--font-body); font-size: var(--text-small); }
 @media (min-width: 1024px) {
 	.guide-contents a { white-space: normal; }
 }
@@ -72,7 +69,7 @@
 .icons li span { font-size: var(--text-small); text-transform: uppercase; }
 
 @media (prefers-reduced-motion: reduce) {
-	.guide-contents a, .room-replay { transition: none; }
+	.room-replay { transition: none; }
 }
 
 /* What only the specimens stand in: none of it is a component, so no prompt carries it. */
