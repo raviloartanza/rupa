@@ -3,7 +3,7 @@ import { tokenizer } from "acorn";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 import { themes } from "../themes";
-import { carried, dense } from "./build";
+import { carried, dense, unwired } from "./build";
 
 const BROWSER = Object.fromEntries(
   "window document performance requestAnimationFrame cancelAnimationFrame getComputedStyle setTimeout AbortController ResizeObserver MutationObserver Animation MessageChannel Event Image"
@@ -15,6 +15,11 @@ describe("what of a theme's script its prompt carries", () => {
   it("says a block of wiring in its own words, and leaves its code out", () => {
     const script = ["export function mount(root) {", "  // [wiring]", "  // A press opens it.", "  // [code]", "  const open=() => root.open();", "  // [/wiring]", "  return {};", "}", ""].join("\n");
     expect(carried(script)).toBe(["export function mount(root) {", "  // A press opens it.", "  return {};", "}", ""].join("\n"));
+  });
+
+  it("leaves a stylesheet's block of wiring to its words", () => {
+    const styles = [".step { a: b; }", "/* [wiring] A further step is like the first. */", ".step + .step { c: d; }", "/* [/wiring] */", "\t/* [wiring] */", "\t.step { e: f; }", "\t/* [/wiring] */", ".say {}", ""].join("\n");
+    expect(unwired(styles)).toBe([".step { a: b; }", "/* A further step is like the first. */", ".say {}", ""].join("\n"));
   });
 
   it("leaves out what only measures the start", () => {

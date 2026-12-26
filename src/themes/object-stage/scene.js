@@ -18,14 +18,17 @@ const SHADES = {
 	globe: [[0.2, 1.88], [0.52, 2.15], [0.62, 2.5], [0.52, 2.85], [0.2, 3.12]],
 	cone: [[0.7, 2.25], [0.24, 3.2], [0.13, 3.38]],
 };
-// Camera places; `frame` and `seen` are [wide, tall].
+// Camera places, one a screen of a story; `frame` and `seen` are [wide, tall].
 const WHOLE = { at: [0.7, 1.85, 0], round: 0, rise: 0.09, frame: [[8, 5], [4.3, 8.6]], seen: [[0.66, 0.54], [0.45, 0.31]] };
 const STATIONS = [
 	WHOLE,
+	// [wiring]
+	// [code]
 	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]] },
 	{ at: [1.37, 2.7, 0.61], round: 0.08, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]] },
 	{ at: [0.78, 2.55, 0.35], round: -0.39, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]] },
 	WHOLE,
+	// [/wiring]
 ];
 
 const GLOW = 1; // layer of what glows or can hide it
@@ -348,7 +351,7 @@ export async function mount(container, tokens, options = {}) {
 		if (!lite) Object.assign(metal, { anisotropy: grain, clearcoat: lacquer });
 		materials.face.color.copy(metal.color); materials.face.roughness = metal.roughness + 0.08;
 
-		const from = Math.min(STATIONS.length - 2, Math.floor(at)), way = fade(0.08, 0.92, at - from);
+		const from = Math.max(0, Math.min(STATIONS.length - 2, Math.floor(at))), way = fade(0.08, 0.92, at - from);
 		const tall = width < height * 0.8 ? 1 : 0, half = Math.tan((camera.fov * Math.PI) / 360);
 		const [a, c] = [from, from + 1].map((i) => {
 			const s = STATIONS[i];

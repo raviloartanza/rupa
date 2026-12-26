@@ -29,10 +29,11 @@ const random=(from=0,to=1) => from + (((seed=(seed*16807) % 2147483647) - 1)/214
 // upright one; sun: lat, lon. A story screen takes its place's lat and lon, up 45, near 1.45, and a sun to its west.
 const STATIONS=[
 	{lat:-24,lon:-2,up:0,near:1,wide:[0.69,0.82],tall:[0.5,0.84],sun:[14,-44]},
-	{lat:1,lon:-36,up:44,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[18,-66]},
-	{lat:37,lon:17,up:46,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[6,-52]},
-	{lat:-4,lon:76,up:34,near:1.3,wide:[0.7,0.6],tall:[0.5,0.55],sun:[-12,-112]},
-	{lat:-12,lon:-2,up:0,near:0.82,wide:[0.68,0.58],tall:[0.5,0.66],sun:[14,-44]},
+	// [wiring]
+	// [code]
+	{lat:1,lon:-36,up:44,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[18,-66]}, {lat:37,lon:17,up:46,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[6,-52]},
+	{lat:-4,lon:76,up:34,near:1.3,wide:[0.7,0.6],tall:[0.5,0.55],sun:[-12,-112]}, {lat:-12,lon:-2,up:0,near:0.82,wide:[0.68,0.58],tall:[0.5,0.66],sun:[14,-44]},
+	// [/wiring]
 ]; const VISIT={wide:{up:32,near:1.75,x:0.66,y:0.53},tall:{up:30,near:1.55,x:0.5,y:0.34}}; // an opened place
 // --- The ground by direction: height, sea, meadows, paths.
 const lattice=(x,y,z) => {let n=Math.imul(x,374761393) ^ Math.imul(y,668265263) ^ Math.imul(z,1274126177); n=Math.imul(n ^ (n >>> 13),1103515245); return ((n ^ (n >>> 16)) >>> 0)/4294967296;};

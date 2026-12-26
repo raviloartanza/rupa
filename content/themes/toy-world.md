@@ -1,10 +1,10 @@
 ## Overview
 
-A small planet you turn with a finger, a place on it for each thing you can do. Thick moulded toys, each with an ink line, under one sky from day to night.
+A small planet you turn with a finger, a place on it for each thing you can do.
 
 ## Colors
 
-`toy-world-*` paint the world: a palette is another world and weather. Few flat colours at once.
+`toy-world-*` paint the world: a palette is another world and weather.
 
 ## Typography
 

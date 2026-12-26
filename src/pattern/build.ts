@@ -58,6 +58,9 @@ const WIRING = /^[ \t]*\/\/ \[wiring\]\n((?:[ \t]*\/\/.*\n)*?)[ \t]*\/\/ \[code\
 /** What only measures a scene's start, for Rupa's own measuring page: a marked block, and the calls to what it holds. */
 const MEASURE = /^[ \t]*\/\/ \[measure\][\s\S]*?^[ \t]*\/\/ \[\/measure\]\n|\b(?:lap|rested)\([^()]*\);[ \t]?/gm;
 export const carried = (script: string) => script.replace(WIRING, "$1").replace(MEASURE, "");
+/** A stylesheet's blocks of wiring, such as the rules of a story's later steps: their words are carried, their rules are not. */
+const STYLE_WIRING = /^[ \t]*\/\* \[wiring\] ?([^\n]*?) ?\*\/\n[\s\S]*?^[ \t]*\/\* \[\/wiring\] \*\/\n/gm;
+export const unwired = (styles: string) => styles.replace(STYLE_WIRING, (_, words: string) => (words ? `/* ${words} */\n` : ""));
 
 /** A file a theme may do without. */
 const readIfThere = (path: string) => (existsSync(at(path)) ? read(path) : "");
@@ -137,7 +140,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     },
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
-    recipes: tight(lean(recipes)),
+    recipes: tight(lean(unwired(recipes))),
     motion: dense(lean(carried(motion))),
     scene: dense(lean(carried(scene))),
     start: scene ? dense(lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n"))) : "",
