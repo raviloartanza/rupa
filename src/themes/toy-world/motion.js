@@ -2,7 +2,7 @@
 import { move } from "../../frame/move.js";
 
 // [wiring]
-// Write mount(root) here, returning { start, stop, seek, dispose }, dispose taking its listeners and observers back. A press acts by the button or link it landed on.
+// Write mount(root) here, as above; a press acts by the button or link it landed on.
 // .segments and tablists get data-marked and a last child i.mark (aria-hidden), which takes the chosen key's offset box as translate, width, and height (data-off where none is), also on resize. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. The squash, a dismissing, and a sort's hop take --duration-move and --ease-spring.
 // Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
 // [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.

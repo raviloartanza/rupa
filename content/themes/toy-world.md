@@ -12,7 +12,7 @@ A chunky round face for few large words on the sky; a soft geometric sans for th
 
 ## Layout
 
-**The first screen** is window-high sky and a planet about that large, with a horizon. Wide: its middle right of centre and low; on the free sky at the left a headline and a lead of two or three short lines each, the main action, two round turning keys. Phone: words above, the planet below, the turning keys in its two lower corners. Only signs lie on the world, each clear above its roof (behind the horizon, at the rim with an arrow; where it would cover words, it fades). Before the scene is drawn, and without it, they stand in a row under the words. A headline line holds about nine letters: keep the words short.
+**The first screen** is window-high sky and a planet about that large, with a horizon. Wide: its middle right of centre and low; on the free sky at the left a headline and a lead of two or three short lines each, the main action, two round turning keys. Phone: words above, the planet below, the turning keys in its lower corners. Only signs lie on the world, each clear above its roof (behind the horizon, at the rim with an arrow; where it would cover words, it fades). Without a scene they stand in a row under the words. A headline line holds about nine letters: keep the words short.
 
 **Further steps** move the camera round the planet or to a place, large words on the sky beside it (above, on a phone). A card holds something to do, never plain text. Asked for no story, leave them out.
 
@@ -32,7 +32,7 @@ Thick ink lines, pill keys and tags, generous corners, no hairlines. Drawings ar
 
 Springs with weight: squash, hop, settle, one soft overshoot at most, never fast. An answer starts at once. Nothing blinks: what appears grows from where it came, and what can be undone turns back midway. Reduced motion: all instant.
 
-The planet follows the hand, rolls on, and slows; trains, boats, and clouds come round in eight seconds.
+The planet follows the hand, rolls on, and slows; trains, boats, and clouds come round in eight seconds. It opens once: the planet rolls up, then its signs grow.
 
 ## Voice
 
@@ -54,7 +54,7 @@ Keys in a tray; a block hops to the chosen one.
 
 ### Dropdown menu
 
-A tray of pieces, a stud on each. Places a bar cannot hold go at its end: `.bar-end > details.menu > summary.button + .menu-list > a.menu-item`.
+A tray of pieces, a stud on each. The bar's: `.bar-end > details.menu > summary.button + .menu-list > a.menu-item`.
 
 ### Input
 
@@ -148,7 +148,7 @@ A small island with a bare pole, what is missing, one action.
 
 ## Checks
 
-- [ ] Does a finger or mouse turn a large planet with a horizon, with weight?
+- [ ] Does the planet roll up, then its signs grow, and a finger or mouse turn it with weight?
 - [ ] Is each place reached by a button sign, its task done there, and its flag kept?
 - [ ] Do signs and words clear each other and the buildings, at every width and hour?
 - [ ] Does night light windows and lamps, words still readable?
@@ -160,4 +160,4 @@ Needs `three` 0.188 or later.
 
 **Controls:** the stage's `data-` attributes (see the module's head) drive the scene, which writes each sign's place back. A sign: `nav.signs > button.sign[data-pin=name][data-open-place=name] > svg.pennant`. A place's card: `.card.place[data-place=name][hidden]` with `.button.button-round.place-close[data-close]`, an `h2[tabindex=-1]`, its task, and `[data-plant=name]`. The bar: `header.bar > a.brand` (`svg.spinner`, the name), then `.bar-end`: the progress `.track` and `label.night > span.sr + input.switch[data-night]`.
 
-**The world:** `mount` takes `container.world`, or `pattern`, a small one that shows how. Write the project's as a module `world(kit)` with the kit, light, and camera kept; set it as `container.world`, put `data-world` on the scene's element, send a `"world"` event. Build every place, and all round it, from the kit: a silhouette and a few large things, then small ones for a close look; villages, woods, paths, and water between, so no side is bare. Places are seen from above: lean what stands flat and upright back (`r: [-0.7, 0, 0]`), give a place one tall thing, in its middle and 3 units at most (its sign stands above it, under the bar; more leans over the neighbour at the rim), the rest under 1.5, set places 30 to 55 degrees apart. An activity is DOM controls in the place's card that write `data-<place>`; its `act` moves the world at once. `STATIONS` takes a row for each screen of the story, its spot that screen's place.
+**The world:** `mount` takes `container.world`, or `pattern`, a small example. Write the project's as a module `world(kit)` with the kit, light, and camera kept; set `container.world`, mark the scene's element `data-world`, send a `"world"` event. Build every place, and all round it, from the kit: a silhouette and a few large things, then small ones; villages, woods, paths, and water between, so no side is bare. Places are seen from above: lean what stands flat and upright back (`r: [-0.7, 0, 0]`), give a place one tall thing, in its middle and 3 units at most (its sign stands above it, under the bar; more leans over the neighbour at the rim), the rest under 1.5, set places 30 to 55 degrees apart. An activity is DOM controls in the place's card that write `data-<place>`; its `act` moves the world at once. `STATIONS` takes a row for each screen of the story.

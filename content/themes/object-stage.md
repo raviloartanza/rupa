@@ -28,9 +28,9 @@ Controls are pills, one-pixel lines, finishes round.
 
 All is heavy, as on rails, and nothing blinks: what appears, goes, or moves takes time, on `--ease-out`, turns back midway, and is instant under reduced motion. Light never switches: after level, finish, and shade, name, panel, and scene ease over about `--duration-move`; the control answers at once.
 
-Over `--duration-move`: one mark travels to a new segment, tab, place, or swatch; a dialog and scrim fade, rising `--space-lg`; a message put away closes its height; a preset runs slider, figure, and light there, the nearest preset staying marked; another shade grows from the joint as the old shrinks into it; sorted rows slide; the still fades off the first frame. Over `--duration-quick`: a tab's panels, stacked in one place, cross-fade; a menu fades, drifting `--space-sm`, and a select's list fades; tick and rivet grow; a bulb warms.
+Over `--duration-move`: one mark travels to a new segment, tab, place, or swatch; a dialog and scrim fade, rising `--space-lg`; a message put away closes its height; a preset runs slider, figure, and light there, the nearest preset staying marked; another shade grows from the joint as the old shrinks into it; sorted rows slide. Over `--duration-quick`: a tab's panels, stacked in one place, cross-fade; a menu fades, drifting `--space-sm`, and a select's list fades; tick and rivet grow; a bulb warms.
 
-Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in an eight-second loop.
+Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in an eight-second loop. Once, as it opens, the light comes on from dark: the object's own, then what stands by, then the room.
 
 ## Voice
 
@@ -145,6 +145,7 @@ An unlit bulb, what is missing, one action.
 ## Checks
 
 - [ ] Is the first screen an unboxed stage whose light control changes picture and page, the name whole and readable?
+- [ ] Does the light come on once from dark as it opens?
 - [ ] Does dimming darken room, panels, glows, and still, with words readable?
 - [ ] Without its colour, is each control still a part of the object's workshop?
 - [ ] Do the scene's metal, stone, wood, and glass read as themselves, the object sharp?

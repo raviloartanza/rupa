@@ -324,6 +324,9 @@ export async function mount(container, tokens, options = {}) {
 		for (const name of Object.keys(SHADES)) now[name] = glide(name, now[name], Number(name === goal.shade));
 		now.x = ease(now.x, still ? 0 : aim.x, 0.18); now.y = ease(now.y, still ? 0 : aim.y, 0.18);
 		const round = still ? 0 : (seconds / LOOP) * Math.PI * 2, at = clamp(now.at, 0, STATIONS.length - 1);
+		// The lamp comes on once, from the first start(): filament, shade, what stands by, then the room. seek() shows it lit.
+		const on = (from, to) => (sought || still ? 1 : fade(from, to, time / 1.4));
+		renderer.domElement.style.opacity = on(0, 0.2);
 
 		lamp.rotation.y = HOME + (now.turn + aim.drag) * (1 - fade(0, 0.75, at) * (1 - fade(3.25, 4, at)));
 		const apart = fade(2.3, 2.95, at) * (1 - fade(3.2, 3.85, at));
@@ -337,10 +340,11 @@ export async function mount(container, tokens, options = {}) {
 
 		const level = now.level ** 1.7, { r, g, b } = set.lampColour;
 		const warm = spot.color.setRGB(r, g * mix(0.5, 1, fade(0, 0.75, now.level)), b * mix(0.22, 1, fade(0, 0.8, now.level)));
-		set.glow.value.setRGB(warm.r, warm.g * mix(0.7, 0.92, now.level), warm.b * 0.7).multiplyScalar((0.012 + level) * (1 + 0.04 * Math.sin(round * 17) * Math.sin(round * 5)));
-		inner.color.copy(warm); spot.intensity = level * (now.dome * 95 + now.cone * 130 + now.globe * 45); spot.angle = 1.22 - now.cone * 0.35;
-		inner.intensity = level * (now.dome * 2.6 + now.cone * 2 + now.globe * 7); set.ambient.intensity = 0.5 + level * 2;
-		scene.environmentIntensity = 0.015 + level * 0.75;
+		set.glow.value.setRGB(warm.r, warm.g * mix(0.7, 0.92, now.level), warm.b * 0.7).multiplyScalar((0.012 + level * on(0, 0.4)) * (1 + 0.04 * Math.sin(round * 17) * Math.sin(round * 5)));
+		inner.color.copy(warm); spot.intensity = level * (now.dome * 95 + now.cone * 130 + now.globe * 45) * on(0.35, 0.8); spot.angle = 1.22 - now.cone * 0.35;
+		const room = level * on(0.5, 1);
+		inner.intensity = level * (now.dome * 2.6 + now.cone * 2 + now.globe * 7) * on(0.2, 0.6); set.ambient.intensity = 0.5 + room * 2;
+		scene.environmentIntensity = 0.015 + room * 0.75;
 		head.localToWorld(spot.position.set(0, BULB[1] - JOINT[1], 0)); head.localToWorld(spot.target.position.set(0, -6, 0));
 		inner.position.copy(spot.position);
 		const posed = `${lamp.rotation.y.toFixed(3)} ${apart.toFixed(3)} ${goal.shade} ${now[goal.shade].toFixed(1)}`;

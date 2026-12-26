@@ -1,5 +1,5 @@
-// A moulded toy planet, built in code: two tones of light, ink lines, day and night. The page drives it: element.world (see `pattern`); data-face,
-// data-close, data-flags, data-hour, data-turn (radians), data-<place>; [data-pin] signs; [data-clear] words and keys; scroll walks STATIONS.
+// A moulded toy planet in code: two tones of light, ink lines, day and night. The page drives it: element.world (see `pattern`); data-face,
+// -close, -flags, -hour, -turn (radians), -<place>; [data-pin] signs; [data-clear] words and keys; scroll walks STATIONS.
 import*as THREE from "three"; import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 export const files={};
 export const tokenNames=[
@@ -20,13 +20,13 @@ const clock=() => performance.now(); // the building's clock: nothing drawn read
 let lapped=0,waited=0; const lap=(name) => {const end=clock(); if (name) performance.measure?.(`scene ${name}`,{start:lapped,end}); else waited=0; lapped=end;};
 const rested=(since) => (since === undefined ? performance.measure?.("scene waiting between slices",{start:clock() - waited}) : (waited+=clock() - since));
 // [/measure]
-// Built in slices of 8 ms (a slice a frame would waste most of each).
+// Built in 8 ms slices (one a frame would waste most of each).
 let sliced=0; const breathe=async () => {const now=clock(); if (now - sliced < 8) return;
 	await (globalThis.scheduler?.yield?.() ?? new Promise((next) => {const {port1,port2}=new MessageChannel(); port1.onmessage=() => next(port1.close()); port2.postMessage(0);})); sliced=clock(); rested(now);};
 const random=(from=0,to=1) => from + (((seed=(seed*16807) % 2147483647) - 1)/2147483646)*(to - from);
-// The camera, a row a screen. lat, lon: the spot looked at (degrees); up: how far it stands above the disc's middle (degrees: 0 the whole face,
-// 45 a place); near: the planet's size, 1 the first screen's; wide, tall: its middle as shares of width and height, on a wide screen and an
-// upright one; sun: lat, lon. A story screen takes its place's lat and lon, up 45, near 1.45, and a sun to its west.
+// The camera, a row a screen. lat, lon: the spot looked at; up: its height above the disc's middle, in degrees (0 the whole face, 45 a place);
+// near: the planet's size (1: the first screen's); wide, tall: its middle as shares of the window; sun: lat, lon. A story screen takes its
+// place's lat and lon, up 45, near 1.45, a sun to the west.
 const STATIONS=[
 	{lat:-24,lon:-2,up:0,near:1,wide:[0.69,0.82],tall:[0.5,0.84],sun:[14,-44]},
 	// [wiring]
@@ -46,7 +46,7 @@ const fbm=(d,scale,off) => noise(d.x*scale + off,d.y*scale,d.z*scale)*0.68 + noi
 const degrees=(a,b) => deg(Math.acos(clamp(a.dot(b),-1,1)));
 function landscape({places,seas,hills,routes,rail}) {
 	const spot=(end) => towards(...(places[end]?.at ?? end));
-	// The last of each: the cosine of the angle past which it changes nothing.
+	// Last of each: cosine of the angle past which it changes nothing.
 	const water=seas.map(([lat,lon,r]) => [towards(lat,lon),r,cos(rad(min(180,r + 14)))]),high=hills.map(([lat,lon,r,h,flat]) => [towards(lat,lon),r,h,flat,cos(rad(r))]);
 	const axis=towards(...rail),step=v3(),leg=v3(); const legs=routes.map(([a,b]) => {
 		const from=spot(a),to=spot(b),side=v3().crossVectors(from,to).normalize();
@@ -79,7 +79,7 @@ const flat=(w,h,d) => once(`flat ${w} ${h} ${d}`,() => new THREE.BoxGeometry(w,h
 const box=(w,h,d,e=0.28) => (fine < 1 && max(w,h,d) < 0.4 ? flat(w,h,d) : once(`box ${w} ${h} ${d} ${e}`,() => new RoundedBoxGeometry(w,h,d,1,min(w,h,d)*e)));
 const ring=(r,t,arc=TAU) => once(`ring ${r} ${t} ${arc}`,() => new THREE.TorusGeometry(r,t,seg(5,3),seg(r < 0.15 ? 11 : 20,8),arc));
 const pill=(r,len) => once(`pill ${r} ${len}`,() => new THREE.CapsuleGeometry(r,len,2,round(r)));
-// --- Merged: a mesh per place and per side of the rest; hidden sides are not drawn.
+// --- Merged: a mesh per place and per side of the rest, hidden sides undrawn.
 const WAYS=Array.from({length:8},(_,i) => v3(i & 1 ? 1 : -1,i & 2 ? 1 : -1,i & 4 ? 1 : -1).normalize());
 function gather(ways=[UP]) {
 	const lists=ways.map(() => []),p=v3(),set={shade:[],lamps:[],tops:[]}; set.add=(shape,tint,matrix,ink,kind,extra) => {
@@ -249,7 +249,7 @@ float over(float edge,float x) { float w=fwidth(x)*0.7+1e-5; return smoothstep(e
 	#endif
 	#include <colorspace_fragment>
 }`;
-// Lights and stars, one additive draw. kind 0 glow, 1 pool, 2 gleam, 3 beam, 4 star clear of the words.
+// Lights and stars, one additive draw. kind 0 glow, 1 pool, 2 gleam, 3 beam, 4 star off the words.
 const GLOW_VERTEX = `
 attribute vec3 spot; attribute vec2 look; uniform vec3 sun; uniform mat4 planetAt; uniform float time,night; uniform vec4 disc; uniform vec2 size,hush;
 varying vec2 vUv; varying float vKind,vNight; void main() { vUv=position.xy; vKind=look.y; if (look.y>3.5) { vec2 at=disc.xy+vec2(cos(spot.x),-sin(spot.x))*disc.z*spot.y;
@@ -305,7 +305,7 @@ export function stage(world=pattern,{small=false}={}) {
 			set.tops.sort((a,b) => b.length() - a.length()).splice(60); keep(set); await breathe();}
 		lap("places"); const rest=gather(WAYS); railway(rest,onRail); await breathe(); for (const step of spec.around(rest,out.arms)) {step(); await breathe();}
 		lap("surroundings"); for (const [i,way] of WAYS.entries()) {out.sides.push([way,draw(rest.bake(i))]); await breathe();} keep(rest); lap("merging");
-		const sun=towards(...STATIONS[0].sun),away=(dir) => sun.clone().negate().addScaledVector(dir,sun.dot(dir)).normalize(); // Soft shade painted into the ground: under each thing, and fainter a little away from the sun.
+		const sun=towards(...STATIONS[0].sun),away=(dir) => sun.clone().negate().addScaledVector(dir,sun.dot(dir)).normalize(); // Shade under each thing, fainter away from the sun.
 		for (const [dir,reach,dark] of shade.flatMap(([dir,reach,dark]) => [[dir,reach,dark],[dir.clone().addScaledVector(away(dir),rad(reach)).normalize(),reach,dark*0.6]])) {
 			await breathe();
 			const lat=deg(Math.asin(clamp(dir.y,-1,1))),lon=deg(atan2(dir.x,dir.z)),span=reach*1.35,across=span/max(0.2,cos(rad(lat)));
@@ -339,8 +339,8 @@ function spring(value=0,damping=1) { return {value, speed:0,
 				const h=min(left,1/120); this.speed+=((to - this.value)*k - this.speed*2*damping*Math.sqrt(k))*h; this.value+=this.speed*h;}
 			return this.value;}, set(to) {[this.value,this.speed]=[to,0];},};}
 const wrap=(angle) => angle - TAU*Math.round(angle/TAU);
-// Where each sign goes (w by h, its foot 12 above x, y; `far`: a point of the rim): clear of `words` ([left, top, right, bottom]) and of other
-// signs, below the bar, a small step at most, and never nearer another place: else it is `shy`.
+// Each sign (w by h, foot 12 above x, y; `far`: on the rim) goes clear of `words` ([left, top, right, bottom]), other signs, and the bar,
+// a small step at most and never nearer another place: else it is `shy`.
 export function lay(signs,words,width,height) {
 	const boxed=(s,[x,y]) => [x - s.w/2,y - 12 - s.h,x + s.w/2,y - 12],clash=([a,b,c,d],[l,t,r,u]) => a < r + 8 && c > l - 8 && b < u + 8 && d > t - 8;
 	const on=(s,x,y) => [clamp(x,s.w/2 + 8,max(s.w/2 + 8,width - s.w/2 - 8)),clamp(y,84 + s.h,max(84 + s.h,height - 16))];
@@ -393,13 +393,13 @@ export async function mount(container, tokens) {
 			} else {spin.yaw.value+=spin.speed*dt; spin.speed*=Math.exp(-dt*1.5); ease(spin.pitch,0,far);} if (free === 0) ease(spin.yaw,TAU*Math.round(spin.yaw.value/TAU),far);}
 		shared.lean.value.set(-clamp(spin.speed*0.16 + spin.yaw.speed*0.16,-0.22,0.22),0,0); freely=1 - close; return {where,close,free};};
 	const pose=({where,close,free}) => {
-		const now=view(stationAt(where)),turn=calm() ? 0 : (time/LOOP)*TAU,near=close*free,visit=tall ? VISIT.tall : VISIT.wide;
+		const now=view(stationAt(where)),turn=calm() ? 0 : (time/LOOP)*TAU,near=close*free,visit=tall ? VISIT.tall : VISIT.wide,low=held || calm() ? 0 : (1 - min(1,time/1.2))**3; // once: it rolls up
 		radius=mix(now.r,(now.r/mix(STATIONS[now.from].near,STATIONS[now.to].near,now.way))*visit.near,near);
-		const yaw=-rad(now.lon) + (spin.yaw.value + turned.value)*free + sin(turn)*0.035,pitch=rad(now.lat - now.up) + spin.pitch.value*free;
+		const yaw=-rad(now.lon) + (spin.yaw.value + turned.value)*free + sin(turn)*0.035 - low*1.5,pitch=rad(now.lat - now.up) + spin.pitch.value*free;
 		planet.quaternion.copy(tip.setFromAxisAngle(p.set(1,0,0),pitch)).multiply(orient.setFromAxisAngle(UP,yaw));
 		const f=height/2/Math.tan(rad(camera.fov/2)),distance=hypot((f*R)/radius,R); camera.position.set(0,0,distance); camera.aspect=width/height;
 		const e=rad(mix(now.up,visit.up,near)),rise=(f*(R + 0.6)*sin(e))/(distance - (R + 0.6)*cos(e)); // aim so the looked at point lands where asked
-		middle={x:mix(now.x,visit.x*width,near),y:mix(now.y,visit.y*height,near) + rise};
+		middle={x:mix(now.x,visit.x*width,near),y:mix(now.y,visit.y*height,near) + rise + low*height};
 		camera.setViewOffset(width,height,width/2 - middle.x,height/2 - middle.y,width,height); camera.updateMatrixWorld(); planet.updateMatrixWorld(true);
 		shared.unturn.value.copy(planet.matrixWorld).invert();
 		const a=STATIONS[set.nightly ? 0 : now.from].sun,b=STATIONS[set.nightly ? 0 : now.to].sun; // in a dark look data-hour brings dawn
@@ -457,7 +457,7 @@ export async function mount(container, tokens) {
 			const style=pin.element.style; pin.was=was;
 			style.setProperty("--x",(x + home.left - parent.left).toFixed(1)); style.setProperty("--y",(y + home.top - parent.top).toFixed(1));
 			style.setProperty("--turn",`${turn.toFixed(0)}deg`);
-			pin.element.toggleAttribute("data-far",far); pin.element.toggleAttribute("data-shy",shy); pin.element.toggleAttribute("data-laid",true);}
+			pin.element.toggleAttribute("data-far",far); pin.element.toggleAttribute("data-shy",shy); pin.element.toggleAttribute("data-laid",held || calm() || time > 0.9 + pins.indexOf(pin)*0.2);} // then its signs
 		screens.forEach((screen,i) => screen.toggleAttribute("data-away",abs(where - i) > 0.55));
 		const dusk=Math.round(night*100); if (dusk!==aired) story.style.setProperty("--globe-night",(aired=dusk));
 	}; const render=(seconds,shownNow=true) => {

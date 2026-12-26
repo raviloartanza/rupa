@@ -356,7 +356,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .brand[aria-current="page"] { background: var(--color-accent-soft); }
 .spinner { width: 2em; height: 2em; fill: var(--color-accent); stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--spring); .brand:hover & { rotate: -14deg; } }
 
-/* The stage: page's sky, world over it, words on the sky */
+/* The stage: sky, world, words */
 .story { position: relative; --globe-night: 0; }
 .view {
 	--dusk: calc(var(--globe-night) * 1%);
@@ -369,7 +369,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 }
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transition: opacity var(--duration-scene) var(--ease-out); @starting-style { opacity: 0; } }
 .still { position: absolute; inset: 0; }
-[data-scene]:not([data-stilled]) .still { visibility: hidden; }
+.stage:not([data-stilled]) .still { visibility: hidden; }
 .still img { width: 100%; height: 100%; object-fit: cover; }
 /* [wiring] */
 .still:empty { background: radial-gradient(circle at 67% 82%, var(--toy-world-land) 0 38%, transparent 38.4%); }
@@ -399,6 +399,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	&:disabled { background: var(--color-sunken); color: var(--color-ink-soft); box-shadow: var(--shadow-pressed); cursor: default; scale: 1; & .pennant { fill: var(--color-line); } }
 	/* no room: it fades; in focus, the planet turns to its place */
 	&[data-shy]:not(:focus-visible) { opacity: 0; pointer-events: none; }
+	.story:has(.stage:not([data-stilled])) &:not([data-laid]) { position: absolute; &:not(:focus-visible) { scale: 0; } }
 	/* set by the scene */
 	--x: 0; --y: 0; --turn: 0rad;
 	&[data-laid] {
