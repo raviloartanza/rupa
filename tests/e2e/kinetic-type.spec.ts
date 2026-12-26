@@ -26,7 +26,7 @@ test("leaves no stand-in behind a press made while the face is still measured", 
 });
 
 /** How tall each letter of the poster stood when first drawn, against how tall it stands at rest. */
-async function opening(page: Page) {
+async function opening(page: Page, meanwhile?: () => Promise<void>) {
   await page.addInitScript(() => {
     new MutationObserver((_, watch) => {
       const letters = [...document.querySelectorAll("[data-poster] > [data-view]:not([data-off]) > .letters > span")];
@@ -37,6 +37,7 @@ async function opening(page: Page) {
   });
   await page.reload();
   await ready(page);
+  await meanwhile?.();
   await page.waitForFunction(() => "first" in window, null, { timeout: 30_000 });
   await page.waitForTimeout(2500);
   return page.evaluate(() => {
@@ -49,6 +50,25 @@ test("sets the word for the first time letter by letter, each rising from its li
   const shares = await opening(page);
 
   // The last to rise still lies flat when the first is drawn.
+  expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
+});
+
+test("keeps the opening for a page that was loaded behind another tab", async ({ page }) => {
+  // Hidden while it loads, then looked at.
+  await page.addInitScript(() => {
+    let behind = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => behind });
+    (window as unknown as { look: () => void }).look = () => {
+      behind = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  const shares = await opening(page, async () => {
+    await page.waitForTimeout(3000);
+    expect(await page.evaluate(() => "first" in window), "set before anyone looks").toBe(false);
+    await page.evaluate(() => (window as unknown as { look: () => void }).look());
+  });
+
   expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
 });
 

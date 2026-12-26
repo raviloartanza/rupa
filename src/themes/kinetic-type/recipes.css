@@ -32,8 +32,8 @@ b, strong { font-weight: var(--weight-strong); }
 .setting { --field: var(--color-accent); --on: var(--color-on-accent); --status: var(--color-on-accent); }
 .card[aria-current=true], .entry[aria-current=true], .table tr[aria-selected=true] { --field: var(--color-ink); --on: var(--color-ground); --status: var(--color-ground); }
 .dialog, .menu-list, .select::picker(select) { --field: initial; --on: initial; --status: initial; }
-/* A sheet put away keeps running, for the script to read, and takes no room: each sheet in sight
-   is as tall as what it holds, not as the tallest of them. */
+/* A sheet put away stays readable by the script and takes no room, so each is as tall as what
+   it holds. */
 .sheet[data-off] { visibility: hidden; position: absolute; inset: 0; min-height: 0; overflow: clip; }
 /* A sheet that comes runs in down the columns: how far each has come is in --col-1 to --col-12,
    registered so that a change of them styles the sheet and nothing in it. */
@@ -70,12 +70,12 @@ b, strong { font-weight: var(--weight-strong); }
 		repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc((100% + var(--gutter)) / var(--span))),
 		linear-gradient(currentColor, currentColor) right / 1px 100% no-repeat;
 }
-/* A word off a poster, the head of a screen people work at all day, is low: its first rows are on the first screen. */
+/* A word off a poster heads a screen of work: low, so its first rows show at once. */
 :where(.word:not([data-poster] *)) { height: max(7rem, 20svh); }
 /* Before the letters are set, and without the script, the word stands stretched to its box. */
 .stand-in { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: currentColor; font-family: var(--font-display); font-weight: var(--weight-display); }
 [data-drawn] .stand-in { display: none; }
-/* With a script, the word's place waits empty for its face: nothing is shown first and then taken away. */
+/* With a script the word's place waits empty for its face. */
 @media (scripting: enabled) { .stand-in { visibility: hidden; } }
 .letters { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
 .letters > span {
@@ -420,7 +420,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .slider:disabled { color: var(--color-ink-soft); cursor: not-allowed; }
 
 /* Tabs: the page under the rule sets itself from the left. */
-/* A face without ink: move() grows these with what they hold, and what follows goes with them. */
+/* A face without ink, so move() grows these and what follows goes with them. */
 .tabs, .list { border-top: 0 solid; }
 .tabs { width: 100%; max-width: 30rem; }
 [role=tabpanel] { padding-top: var(--space-md); font-size: var(--text-lead); }

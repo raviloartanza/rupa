@@ -347,8 +347,7 @@ function typeface(changed) {
   };
 }
 
-/** Where a key will stand once the words of its row have done widening: a still copy of the row,
-    its words already as wide as they go, says. */
+/** Where a key stands once its row's words have widened: a still copy of the row says. */
 function settled(group, chosen) {
   const twin = group.cloneNode(true);
   twin.dataset.gone = ""; // no part of the page, to move() and to this script
@@ -456,7 +455,7 @@ export function mount(root) {
     const compose = (letters) => {
       const { x, y, width, height, turn, climb } = box;
       const along = turn ? height : width, across = turn ? width : height;
-      // Where the box has more than one line, a name of several words takes a line a word.
+      // Where the box has more than one line, each word of a name takes its own.
       const names = box.lines > 1 && letters.includes(" ") ? letters.join("").split(" ") : null;
       const count = names?.length ?? box.lines, per = Math.ceil(letters.length / count), between = count > 1 ? across * GAP : 0;
       const tall = (across - between * (count - 1)) / count;
@@ -652,7 +651,7 @@ export function mount(root) {
       const sheet = sheets[next], old = sheets[at];
       at = next;
       element.dataset.at = String(next);
-      // The sheet that comes takes its room before it is read, and its bar sets out from where it lay.
+      // The coming sheet takes its room first; its bar sets out from where it lay.
       sheet.removeAttribute("data-off");
       void sheet.offsetWidth;
       // The keyboard goes with the page: to the same key on the sheet that comes.
@@ -963,7 +962,7 @@ export function mount(root) {
   on(root, "pointerover", keep);
   on(root, "focusin", keep);
 
-  // --- What is on the page, now and later: a framework may add views after the mount, and take them.
+  // --- What is on the page now and later: a framework adds and removes views.
   const STAGES = "[data-poster], [data-word]";
   const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
   const known = new WeakSet();
@@ -971,6 +970,8 @@ export function mount(root) {
   const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
   /** The first word of the mount rises from its line; what comes later simply stands. */
   const stand = (list) => {
+    // Loaded behind another tab, a word waits to be seen.
+    if (!running && document.hidden) return void on(document, "visibilitychange", () => stand(list), { once: true });
     for (const one of list) one.set(running && !opened && !held && !calm.matches);
     opened ||= list.length > 0;
   };
