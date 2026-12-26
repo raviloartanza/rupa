@@ -60,6 +60,9 @@ test("brings Object Stage's lamp on only once the page is seen", async ({ page }
 test("rolls Toy World's planet up, then lays its signs, only once the page is seen", async ({ page }) => {
   const before = await hidden(page, "toy-world");
   const laid = page.locator("[data-pin][data-laid]");
+  /** How far into the night its sky stands. */
+  const dusk = () => page.locator("[data-story]").evaluate((story) => (story as HTMLElement).style.getPropertyValue("--globe-night"));
+  const waiting = await dusk();
   await page.waitForTimeout(2000);
   await expect(laid).toHaveCount(0);
   // No sign stands anywhere else first.
@@ -67,6 +70,8 @@ test("rolls Toy World's planet up, then lays its signs, only once the page is se
   await seen(page);
   await expect(laid).toHaveCount(4, { timeout: 60_000 });
   await seen(page, false);
+  // The sky the words stand on is the same before the planet comes and after.
+  expect(await dusk()).toBe(waiting);
   expect(changed(before, await stage(page))).toBeGreaterThan(0.15);
 });
 

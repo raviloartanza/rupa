@@ -66,7 +66,7 @@ function landscape({places,seas,hills,routes,rail}) {
 		if (!detail) return {height,sea}; const path=dry > 0.9 && line > 3 ? clamp(0.5 + (1.25 - along(d))*0.35,0,1) : 0;
 		return {height,sea,path,meadow:clamp(0.5 + (fbm(d,5.5,29) - 0.6)*4,0,1)*dry};};}
 let terrain; const ground=(d) => R + terrain(d).height;
-// --- Moulded shapes, made once; fewer corners on a small screen.
+// --- Moulded shapes, made once; fewer corners when small.
 let fine=1; const made=new Map(); const once=(key,make) => made.get(key) ?? made.set(key,make()).get(key);
 const seg=(n,least=4) => max(least,Math.round(n*fine)); const round=(r) => seg(r < 0.06 ? 5 : r < 0.12 ? 7 : r < 0.25 ? 9 : r < 0.5 ? 11 : 16,5); const lathe=(points,around) => new THREE.LatheGeometry(points.map(([x,y]) => new Vector2(x,y)),around);
 const drum=(r,h,top=r,sides) => {// soft rims: radius below, height, radius above
@@ -152,7 +152,7 @@ function boat(o,hull,sail) { o(pill(0.2,0.42),hull,0,0.07,0,{r:[PI/2,0,0],s:[1,1
 function fence(at,from,to,z) {// pickets along x
 	for (let x=from; x <= to; x+=0.25) {
 		const o=at(x,z + sin(x*1.3)*0.08); o(box(0.07,0.24,0.05,0.45),WALL,0,0.1,0,{ink:0.6}); o(flat(0.25,0.035,0.03),WALL,0.125,0.13,0,{ink:0});}}
-// --- The railway: a great circle about `axis`, bridged over water.
+// --- The railway: a great circle about `axis`, bridging water.
 const railFrames=(axis) => { const east=v3().crossVectors(UP,axis).normalize(),north=v3().crossVectors(axis,east); return (angle,lift=LIFT) => {
 		const up=east.clone().multiplyScalar(cos(angle)).addScaledVector(north,-sin(angle)),ahead=v3().crossVectors(up,axis).normalize();
 		return new Matrix4().makeBasis(ahead,up,v3().crossVectors(ahead,up)).setPosition(up.multiplyScalar(R + lift));};};
@@ -393,12 +393,12 @@ export async function mount(container, tokens) {
 			} else {spin.yaw.value+=spin.speed*dt; spin.speed*=Math.exp(-dt*1.5); ease(spin.pitch,0,far);} if (free === 0) ease(spin.yaw,TAU*Math.round(spin.yaw.value/TAU),far);}
 		shared.lean.value.set(-clamp(spin.speed*0.16 + spin.yaw.speed*0.16,-0.22,0.22),0,0); freely=1 - close; return {where,close,free};};
 	const pose=({where,close,free}) => {
-		const now=view(stationAt(where)),turn=calm() ? 0 : (time/LOOP)*TAU,near=close*free,visit=tall ? VISIT.tall : VISIT.wide,low=held || calm() ? 0 : (1 - min(1,time/1.2))**3; // once: it rolls up
+		const now=view(stationAt(where)),turn=calm() ? 0 : (time/LOOP)*TAU,near=close*free,visit=tall ? VISIT.tall : VISIT.wide,low=held || calm() ? 0 : (1 - min(1,time/1.2))**3;
 		radius=mix(now.r,(now.r/mix(STATIONS[now.from].near,STATIONS[now.to].near,now.way))*visit.near,near);
-		const yaw=-rad(now.lon) + (spin.yaw.value + turned.value)*free + sin(turn)*0.035 - low*1.5,pitch=rad(now.lat - now.up) + spin.pitch.value*free;
-		planet.quaternion.copy(tip.setFromAxisAngle(p.set(1,0,0),pitch)).multiply(orient.setFromAxisAngle(UP,yaw));
+		const yaw=-rad(now.lon) + (spin.yaw.value + turned.value)*free + sin(turn)*0.035,pitch=rad(now.lat - now.up) + spin.pitch.value*free;
+		planet.quaternion.copy(tip.setFromAxisAngle(p.set(1,0,0),pitch)).multiply(orient.setFromAxisAngle(UP,yaw)); planet.rotateOnWorldAxis(p.set(0,0,1),low); // z: the light stays
 		const f=height/2/Math.tan(rad(camera.fov/2)),distance=hypot((f*R)/radius,R); camera.position.set(0,0,distance); camera.aspect=width/height;
-		const e=rad(mix(now.up,visit.up,near)),rise=(f*(R + 0.6)*sin(e))/(distance - (R + 0.6)*cos(e)); // aim so the looked at point lands where asked
+		const e=rad(mix(now.up,visit.up,near)),rise=(f*(R + 0.6)*sin(e))/(distance - (R + 0.6)*cos(e)); // the looked at point lands where asked
 		middle={x:mix(now.x,visit.x*width,near),y:mix(now.y,visit.y*height,near) + rise + low*height};
 		camera.setViewOffset(width,height,width/2 - middle.x,height/2 - middle.y,width,height); camera.updateMatrixWorld(); planet.updateMatrixWorld(true);
 		shared.unturn.value.copy(planet.matrixWorld).invert();
@@ -457,7 +457,7 @@ export async function mount(container, tokens) {
 			const style=pin.element.style; pin.was=was;
 			style.setProperty("--x",(x + home.left - parent.left).toFixed(1)); style.setProperty("--y",(y + home.top - parent.top).toFixed(1));
 			style.setProperty("--turn",`${turn.toFixed(0)}deg`);
-			pin.element.toggleAttribute("data-far",far); pin.element.toggleAttribute("data-shy",shy); pin.element.toggleAttribute("data-laid",held || calm() || time > 0.9 + pins.indexOf(pin)*0.2);} // then its signs
+			pin.element.toggleAttribute("data-far",far); pin.element.toggleAttribute("data-shy",shy); pin.element.toggleAttribute("data-laid",held || calm() || time > 0.9 + pins.indexOf(pin)*0.2);}
 		screens.forEach((screen,i) => screen.toggleAttribute("data-away",abs(where - i) > 0.55));
 		const dusk=Math.round(night*100); if (dusk!==aired) story.style.setProperty("--globe-night",(aired=dusk));
 	}; const render=(seconds,shownNow=true) => {
