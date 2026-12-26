@@ -104,7 +104,7 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     // There is no old picture to hold, and a page faded out would be a dark moment: the new
     // place is shown in full, and only moves.
     const style = getComputedStyle(root);
-    const long = Math.min(1200, Math.max(900, time("--duration-move") * 1.5)); // as guide.css
+    const long = Math.min(1100, Math.max(900, time("--duration-move") * 1.5)); // as guide.css
     land();
     const into = target.animate({ translate: [`0 ${distance > 0 ? 16 : -16}px`, "0 0"] }, { duration: long, easing: style.getPropertyValue("--ease-out").trim() || "ease-out" });
     into.onfinish = done;
