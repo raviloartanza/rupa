@@ -437,6 +437,12 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  it("gives the brand, which a project makes a link of its bar, its pointed and current looks", () => {
+    const brands = rulesOf(recipes).flatMap((rule) => rule.selectors).filter((selector) => /\.brand\b/.test(selector));
+    expect(brands.some((selector) => /\.brand(\b[^ ]*)?:hover|\.brand:is\([^)]*:hover/.test(selector)), "pointed at").toBe(true);
+    expect(brands.some((selector) => /\.brand\b[^ ]*\[aria-current/.test(selector)), "current").toBe(true);
+  });
+
   it("uses one library at most, three, and that only for the scene", () => {
     const imports = (text: string) => [...text.matchAll(/^\s*(?:import|export)\b[^"'\n]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]);
     // The one thing a theme's script may bring in is what every theme shares, which a prompt carries in it.

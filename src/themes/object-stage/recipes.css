@@ -56,6 +56,7 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 	&:active { color: var(--color-accent-text); }
 }
 .brand { font: var(--text-heading) var(--font-display); }
+.brand[aria-current="page"]::after { scale: 1; }
 .link {
 	color: var(--color-ink-soft); font-size: var(--text-small);
 	&[aria-current="page"] { color: var(--color-ink); &::after { scale: 1; } }

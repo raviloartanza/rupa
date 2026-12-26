@@ -347,6 +347,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-md);
 	border-radius: var(--radius-pill); box-shadow: var(--raised); font: var(--text-heading) var(--font-display);
 }
+.brand[aria-current="page"] { background: var(--color-accent-soft); }
 .spinner { width: 2em; height: 2em; fill: var(--color-accent); stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--spring); .brand:hover & { rotate: -14deg; } }
 
 /* The stage: page's sky, world over it, words on the sky */

@@ -74,6 +74,10 @@ p {
   display: inline-flex;
   align-items: center;
 }
+.brand:hover,
+.brand[aria-current="page"] {
+  text-decoration: underline;
+}
 .nav nav {
   display: flex;
   gap: var(--space-lg);
