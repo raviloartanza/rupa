@@ -17,7 +17,10 @@ export function move(change) {
 		const copy = one.cloneNode(true);
 		if (!copy.childElementCount) copy.textContent = says;
 		copy.removeAttribute("id");
-		for (const each of [copy, ...copy.querySelectorAll("[name]")]) each.removeAttribute("name");
+		for (const each of [copy, ...copy.querySelectorAll("*")]) {
+			each.removeAttribute("name");
+			each.style.transition = "none"; // or it travels there
+		}
 		copy.inert = !(copy.hidden = false);
 		copy.dataset.gone = "";
 		copy.style.cssText += `;position:absolute;inset:0 auto auto 0;margin:0;translate:none;box-sizing:border-box;width:${box.width}px;height:${box.height}px`;

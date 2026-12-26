@@ -74,6 +74,16 @@ test.describe("a change made through move()", () => {
     await expect(gone).toHaveCount(0);
   });
 
+  // A row that lifts by itself, as a theme's does: its copy is set where it stood, not sent there.
+  test("fades what goes where it stood though its style makes a move of its own", async ({ page }) => {
+    await bare(page, `<style>li { transition: translate 1s linear; }</style>${ROWS}`);
+    await change(page, `b.remove()`);
+    for (const part of [0, 0.5]) {
+      await at(page, part);
+      expect(await page.locator("li[data-gone]").boundingBox(), `${part}`).toMatchObject({ x: 0, y: 40 });
+    }
+  });
+
   test("grows a card with a face of its own, and what follows goes down with it", async ({ page }) => {
     await bare(page, `<div class="card" id="card"><p>One</p></div><p id="after">After the card</p>`);
     const before = await top(page, "#after");
