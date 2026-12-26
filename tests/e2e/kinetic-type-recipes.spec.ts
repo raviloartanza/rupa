@@ -263,3 +263,20 @@ test("slides the rest into a dismissed message's room, and leaves the message in
   expect((await second.boundingBox())!.y).toBeCloseTo(room, 0);
   await expect(first).toBeAttached();
 });
+
+test("breaks a sum that is the word at its thousands, never inside a group of digits", async ({ page }) => {
+  await put(page, "main", '<div id="put"><h2 class="word" data-word="€14\u2009260" style="--word-lines: 3; width: 300px; height: 400px"><span class="sr">€14,260</span></h2></div>');
+  await page.locator("#put").scrollIntoViewIfNeeded();
+  // The letters of each row, by how far down they stand.
+  const rows = () =>
+    page.locator("#put .letters > span").evaluateAll((letters) => {
+      const found = new Map<number, string>();
+      for (const one of letters) {
+        if (!one.textContent!.trim()) continue;
+        const box = one.getBoundingClientRect(), at = Math.round((box.top + box.height / 2) / 20);
+        found.set(at, (found.get(at) ?? "") + one.textContent);
+      }
+      return [...found].sort(([a], [b]) => a - b).map(([, word]) => word);
+    });
+  await expect.poll(rows).toEqual(["€14", "260"]);
+});

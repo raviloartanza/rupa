@@ -453,8 +453,8 @@ export function mount(root) {
     const compose = (letters) => {
       const { x, y, width, height, turn, climb } = box;
       const along = turn ? height : width, across = turn ? width : height;
-      // Where the box has more than one line, each word of a name takes its own.
-      const names = box.lines > 1 && letters.includes(" ") ? letters.join("").split(" ") : null;
+      // Where the box has more than one line, each word of a name or group of a sum takes its own.
+      const parts = box.lines > 1 ? letters.join("").split(/[ \u2009]/) : [], names = parts.length > 1 ? parts : null;
       const count = names?.length ?? box.lines, per = Math.ceil(letters.length / count), between = count > 1 ? across * GAP : 0;
       const tall = (across - between * (count - 1)) / count;
       const places = letters.map(() => ({ w: 0, h: 0, g: 0, turn: turn ? -90 : 0, cx: x, cy: y }));
