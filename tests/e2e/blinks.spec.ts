@@ -457,8 +457,9 @@ test.describe("a new look", () => {
     await frame.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
     if (phone) {
       await dock(page).getByRole("button", { name: /^Palette/ }).click();
-      // The sheet is whole before the clock is slowed, so that its own growing is not.
-      await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))));
+      // The sheet is whole before the clock is slowed: its growing begins a frame after the
+      // press, and slowed from there a swatch is not yet drawn where it will stand.
+      await restingBox(page.locator("#palette"));
     }
     await slow(page);
     await page.getByRole("radio", { name: "Sand" }).check({ force: true });
