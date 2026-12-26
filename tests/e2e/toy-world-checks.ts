@@ -75,15 +75,25 @@ export async function leavings(page: Page) {
     return { backdrop, menuStays, panelStays, faces, entrances };
   });
 
+  // The list closes by the key alone. It is watched from within, from before the key, and read
+  // in the first frame that finds it closed: a look taken from outside 40 ms later came after it
+  // had gone, or before a frame of it was drawn, on a busy machine. Held there to fade, and told
+  // to: a browser does not list what runs on this part among its animations.
   const select = page.locator(".select").first();
   await select.click();
   await page.waitForTimeout(600);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(40);
-  const picker = await select.evaluate((element) => {
-    const style = getComputedStyle(element, "::picker(select)");
-    return style.display !== "none" && Number(style.opacity) < 1;
+  await select.evaluate((element) => {
+    (window as unknown as { left: Promise<boolean> }).left = new Promise((done) => {
+      const look = () => {
+        if (element.matches(":open")) return void requestAnimationFrame(look);
+        const list = getComputedStyle(element, "::picker(select)");
+        done(list.display !== "none" && list.transitionProperty.includes("opacity") && parseFloat(list.transitionDuration) > 0);
+      };
+      requestAnimationFrame(look);
+    });
   });
+  await page.keyboard.press("Escape");
+  const picker = await page.evaluate(() => (window as unknown as { left: Promise<boolean> }).left);
   return { ...seen, picker };
 }
 
