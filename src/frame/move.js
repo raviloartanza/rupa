@@ -2,15 +2,15 @@
 // with a face grows or shrinks, what goes fades where it stood. Returns [element, x, y] of what slid.
 export function move(change) {
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change(), [];
-	const token = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
-	const timed = (name, curve) => ({ duration: parseFloat(token(name)) * (token(name).endsWith("ms") ? 1 : 1000), easing: token(curve) || token("--ease-out") });
+	const css = getComputedStyle, token = (name) => css(document.body).getPropertyValue(name).trim();
+	const timed = (name, curve) => ({ duration: parseFloat(token(name)) * (/ms$/.test(token(name)) ? 1 : 1000), easing: token(curve) || token("--ease-out") });
 	const slow = timed("--duration-move", "--ease-move"), soft = timed("--duration-quick");
 	const seen = (box) => box.bottom > 0 && box.top < innerHeight;
 	const look = () =>
 		new Map(
 			[...document.body.querySelectorAll("*")]
-				.filter((one) => one instanceof HTMLElement && !one.closest("[data-gone]") && one.checkVisibility({ contentVisibilityAuto: true }))
-				.map((one) => [one, { box: one.getBoundingClientRect(), under: one.parentElement, says: one.childElementCount ? "" : one.textContent, faded: getComputedStyle(one).opacity }]),
+				.filter((one) => one instanceof HTMLElement && !one.closest("[data-gone]") && one.checkVisibility({ contentVisibilityAuto: 1 }))
+				.map((one) => [one, { box: one.getBoundingClientRect(), under: one.parentElement, says: one.childElementCount ? "" : one.textContent, faded: css(one).opacity }]),
 		);
 	// A copy fades where it was, nameless: a second radio of one name would take the tick.
 	const leave = (one, { box, under, says, faded }) => {
@@ -39,10 +39,10 @@ export function move(change) {
 	change();
 	// Sizes first: what follows a growing box is measured where the box still ends.
 	for (const [one, { box }] of look()) {
-		const high = was.get(one)?.box.height, face = getComputedStyle(one);
-		if (high === undefined || Math.abs(high - box.height) < 1 || face.display.startsWith("table")) continue;
+		const high = was.get(one)?.box.height, face = css(one);
+		if (high === undefined || Math.abs(high - box.height) < 1 || /^table/.test(face.display)) continue;
 		if (face.borderTopStyle === "none" && face.backgroundColor === "rgba(0, 0, 0, 0)" && face.boxShadow === "none") continue;
-		one.animate({ height: [`${high}px`, `${box.height}px`], boxSizing: ["border-box", "border-box"], overflow: ["clip", "clip"] }, { ...slow, id: "move" });
+		one.animate({ height: [`${high}px`, `${box.height}px`], boxSizing: ["border-box", "border-box"], overflow: one.options ? [] : ["clip", "clip"] }, { ...slow, id: "move" }); // a select's clip kills Chromium
 	}
 	const now = look(), carried = new Map(), moved = [];
 	for (const [one, { box, says }] of now) {
@@ -54,7 +54,7 @@ export function move(change) {
 		if (grown || !old || far) {
 			if (!grown && far && seen(old.box)) leave(one, old);
 			// Unless the style sheet brings it in itself.
-			if (!grown && seen(box) && !one.getAnimations().length) one.animate([{ opacity: 0, scale: "0.96", offset: 0 }], soft);
+			if (!grown && seen(box) && !one.getAnimations().length) one.animate([{ opacity: 0, scale: .96, offset: 0 }], soft);
 			carried.set(one, [byX, byY, true]);
 			continue;
 		}
@@ -64,9 +64,9 @@ export function move(change) {
 		}
 		const x = old.box.x - box.x - byX, y = old.box.y - box.y - byY;
 		// A row slides by its cells, a word in a line by its line.
-		const slides = Math.abs(x) + Math.abs(y) > 0.5 && (seen(box) || seen(old.box)) && !/^inline$|^table-(?!cell)/.test(getComputedStyle(one).display);
+		const slides = Math.abs(x) + Math.abs(y) > 0.5 && (seen(box) || seen(old.box)) && !/^inline$|^table-(?!cell)/.test(css(one).display);
 		if (slides) {
-			one.animate({ translate: [`${x}px ${y}px`, "0px 0px"] }, { ...slow, composite: "add", id: "move" });
+			one.animate({ translate: [`${x}px ${y}px`, "0px"] }, { ...slow, composite: "add", id: "move" });
 			moved.push([one, x, y]);
 		}
 		carried.set(one, slides ? [byX + x, byY + y] : [byX, byY]);

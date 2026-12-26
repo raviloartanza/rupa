@@ -95,6 +95,18 @@ test.describe("a change made through move()", () => {
     }
   });
 
+  // Chromium 160 kills the renderer when `overflow` is animated on a select that draws itself.
+  test("grows a select that draws itself without taking the page down", async ({ page }) => {
+    await bare(page, `<style>select { appearance: base-select; border: 1px solid; height: 40px; }</style><select id="pick"><option>one</option></select>`);
+    let crashed = false;
+    page.on("crash", () => (crashed = true));
+    await change(page, `pick.style.height = "60px"`).catch(() => {});
+    await at(page, 0.5).catch(() => {});
+    await page.waitForTimeout(500);
+    expect(crashed).toBe(false);
+    expect(await page.locator("#pick").evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBe(50);
+  });
+
   test("crosses over words that change where they stand", async ({ page }) => {
     await bare(page, `<p>Seats: <b id="seats">2</b></p>`);
     await change(page, `seats.textContent = "3"`);
