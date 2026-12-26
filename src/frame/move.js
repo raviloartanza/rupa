@@ -1,7 +1,7 @@
 // move(change) makes change at once (React: in flushSync) and shows it, turning back midway: a box
 // with a face grows or shrinks, what goes fades where it stood. Returns [element, x, y] of what slid.
 export function move(change) {
-	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change(), [];
+	if (matchMedia("(prefers-reduced-motion)").matches) return change(), [];
 	const css = getComputedStyle, token = (name) => css(document.body).getPropertyValue(name).trim();
 	const timed = (name, curve) => ({ duration: parseFloat(token(name)) * (/ms$/.test(token(name)) ? 1 : 1000), easing: token(curve) || token("--ease-out") });
 	const slow = timed("--duration-move", "--ease-move"), soft = timed("--duration-quick");
@@ -12,11 +12,11 @@ export function move(change) {
 				.filter((one) => one instanceof HTMLElement && !one.closest("[data-gone]") && one.checkVisibility({ contentVisibilityAuto: 1 }))
 				.map((one) => [one, { box: one.getBoundingClientRect(), under: one.parentElement, says: one.childElementCount ? "" : one.textContent, faded: css(one).opacity }]),
 		);
-	// A copy fades where it was, nameless: a second radio of one name would take the tick.
+	// A copy fades where it was; a second radio of one name would take the tick.
 	const leave = (one, { box, under, says, faded }) => {
 		const copy = one.cloneNode(true);
 		if (!copy.childElementCount) copy.textContent = says;
-		copy.removeAttribute("id");
+		copy.id = "";
 		for (const each of [copy, ...copy.querySelectorAll("*")]) {
 			each.removeAttribute("name");
 			each.style.transition = "none"; // or it travels there
@@ -24,12 +24,12 @@ export function move(change) {
 		copy.inert = !(copy.hidden = false);
 		copy.dataset.gone = "";
 		copy.style.cssText += `;position:absolute;inset:0 auto auto 0;margin:0;translate:none;box-sizing:border-box;width:${box.width}px;height:${box.height}px`;
-		// A lone row keeps its cells' widths.
-		if (one.tagName === "TR") {
+		under.append(copy);
+		// A lone row keeps its cells' widths, unless it is folded.
+		if (css(copy.cells?.[0] || copy).display == "table-cell") {
 			copy.style.display = "table";
 			[...copy.cells].forEach((cell, i) => (cell.style.width = `${was.get(one.cells[i])?.box.width}px`));
 		}
-		under.append(copy);
 		const at = copy.getBoundingClientRect();
 		copy.style.translate = `${box.x - at.x}px ${box.y - at.y}px`;
 		copy.animate({ opacity: [faded, 0] }, soft).onfinish = () => copy.remove();
@@ -49,11 +49,11 @@ export function move(change) {
 		let up = one.parentElement;
 		while (up && !carried.has(up)) up = up.parentElement;
 		const [byX, byY, grown] = carried.get(up) ?? [0, 0], old = was.get(one);
-		// Far from or to out of sight, it fades and grows instead.
+		// Far out of sight, it fades and grows instead.
 		const far = old && !(seen(old.box) && seen(box)) && Math.abs(old.box.y - box.y) > innerHeight / 2;
 		if (grown || !old || far) {
 			if (!grown && far && seen(old.box)) leave(one, old);
-			// Unless the style sheet brings it in itself.
+			// Unless the style sheet brings it in.
 			if (!grown && seen(box) && !one.getAnimations().length) one.animate([{ opacity: 0, scale: .96, offset: 0 }], soft);
 			carried.set(one, [byX, byY, true]);
 			continue;

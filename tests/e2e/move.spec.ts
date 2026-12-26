@@ -126,6 +126,14 @@ test.describe("a change made through move()", () => {
     expect(await page.locator("tr[data-gone]").count()).toBeGreaterThan(10);
   });
 
+  // A narrow screen folds a row: its cells stand over one another.
+  test("fades a folded row as it stood, not unfolded", async ({ page }) => {
+    await bare(page, `<style>tr { display: grid; } td { display: block; }</style><table><tbody id="body"><tr id="one"><td>Ada</td><td>1</td></tr><tr><td>Bo</td><td>2</td></tr></tbody></table>`);
+    await change(page, `one.remove()`);
+    const gone = page.locator("tr[data-gone]");
+    expect(await gone.evaluate((row) => [getComputedStyle(row).display, (row as HTMLElement).id])).toEqual(["grid", ""]);
+  });
+
   test("takes a press where a thing is seen on its way", async ({ page }) => {
     await bare(page, ROWS);
     await page.evaluate(() => document.querySelector("#a")!.addEventListener("click", () => (document.body.dataset.pressed = "")));
