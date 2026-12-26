@@ -149,16 +149,18 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
 .name {
-	align-self: end; margin-bottom: calc(var(--text-display) * 0.14); white-space: nowrap; pointer-events: none;
+	/* A letter's foot hangs below the box, by the typeface: the room under the name grows with the name. */
+	--size: var(--text-display); margin-bottom: calc(var(--size) * 0.14);
+	align-self: end; white-space: nowrap; pointer-events: none;
 	text-shadow: 0 0 var(--space-xs) var(--color-ground), 0 0 var(--space-sm) var(--color-ground), 0 0 var(--space-lg) var(--color-ground);
 	color: color-mix(in oklab, var(--color-ink) calc(46% + var(--level) * 54%), var(--color-ground));
-	font-size: var(--text-display); font-weight: var(--weight-display); transition: color var(--slow), opacity var(--quick);
+	font-size: var(--size); font-weight: var(--weight-display); transition: color var(--slow), opacity var(--quick);
 }
 .say, .head, .tabs { display: grid; gap: var(--space-md); }
 .say { justify-items: start; justify-self: start; max-width: 34rem; }
 /* A low window draws the name and the panel together, and keeps the button in the first screen. */
 @media (min-aspect-ratio: 4/5) and (max-height: 800px) {
-	.name { margin-bottom: var(--space-lg); font-size: min(var(--text-display), 23svh); }
+	.name { --size: min(var(--text-display), 23svh); }
 	.say, .config { gap: var(--space-sm); }
 }
 .name, .say { position: relative; }
@@ -704,7 +706,6 @@ textarea.input {
 .dialog[data-leaving] { position: fixed; inset: 0; z-index: 6; height: fit-content; margin: auto; box-shadow: var(--shadow-floating), 0 0 0 100vmax var(--color-scrim); }
 
 @media (max-width: 1023px) {
-	.name { margin-bottom: var(--space-md); }
 	.pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-aspect-ratio: 4/5) {
@@ -721,7 +722,6 @@ textarea.input {
 	.bar { padding: var(--space-sm) var(--space-md); }
 	.bar nav, .levels { display: none; }
 	.step { padding-inline: var(--space-md); }
-	.name { margin-bottom: var(--space-sm); }
 	.say { gap: var(--space-sm); justify-self: stretch; }
 	.step-first .say > p { font-size: var(--text-small); }
 	.config { gap: var(--space-sm); width: 100%; padding: var(--space-sm); }

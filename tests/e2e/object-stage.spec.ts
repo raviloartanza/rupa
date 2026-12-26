@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { readValues, setValues } from "../../scripts/loop.mts";
 import { theme } from "../../src/themes/object-stage/theme";
 import { ready, withGraphics } from "./frame-page";
+import { SIZES } from "./screen-sizes";
 
 /** The first screen, and the large example of a component: the guide says the same words again. */
 const hero = (page: Page) => page.locator(".step-first");
@@ -32,30 +33,46 @@ test("dims the page with the lamp, down to one line of text", async ({ page }) =
   await expect(root).toHaveAttribute("data-ember", "");
 });
 
-test("leaves the name's lowest letter clear of the line under it", async ({ page }, info) => {
-  test.skip(info.project.name !== "laptop", "the widths from 1024 up are set here");
-  for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
-    await page.setViewportSize({ width, height });
-    // From the lowest ink of the name to the highest ink of the line, as the faces draw them.
-    const clear = await page.evaluate(async () => {
-      await new Promise(requestAnimationFrame);
-      const ink = (selector: string) => {
-        const element = document.querySelector<HTMLElement>(selector)!;
-        const mark = document.createElement("span");
-        element.prepend(mark);
-        mark.style.cssText = "display:inline-block;vertical-align:baseline";
-        const base = mark.getBoundingClientRect().bottom;
-        mark.remove();
-        const style = getComputedStyle(element), pen = document.createElement("canvas").getContext("2d")!;
-        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const metrics = pen.measureText(element.textContent!);
-        return { top: base - metrics.actualBoundingBoxAscent, bottom: base + metrics.actualBoundingBoxDescent };
-      };
-      return ink(".step-first .say > p").top - ink(".step-first .name").bottom;
-    });
-    expect(clear, `${width}px wide`).toBeGreaterThan(4);
-  }
-});
+/** The room between the lowest ink of the name and the highest ink of the line under it, as
+    the faces in use draw them: a letter's foot hangs below its box. */
+const clearance = () =>
+  (async () => {
+    const pen = document.createElement("canvas").getContext("2d")!;
+    const ink = async (selector: string) => {
+      const element = document.querySelector<HTMLElement>(selector)!;
+      const style = getComputedStyle(element);
+      // The first family alone: a stand-in named after it is a face of this device.
+      await document.fonts.load(`${style.fontWeight} 16px ${style.fontFamily.split(",")[0]}`, element.textContent!);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const mark = document.createElement("span");
+      element.prepend(mark);
+      mark.style.cssText = "display:inline-block;vertical-align:baseline";
+      const base = mark.getBoundingClientRect().bottom;
+      mark.remove();
+      const metrics = pen.measureText(element.textContent!);
+      return { top: base - metrics.actualBoundingBoxAscent, bottom: base + metrics.actualBoundingBoxDescent };
+    };
+    await new Promise(requestAnimationFrame);
+    const name = await ink(".step-first .name");
+    return (await ink(".step-first .say > p")).top - name.bottom;
+  })();
+
+// Every pair of typefaces has a descender of its own, and the hero three shapes: wide, low,
+// and upright.
+for (const pair of theme.pairs) {
+  test(`keeps the foot of the name's p off the line under it, in ${pair.name}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "laptop", "the windows are set here");
+    await page.goto(`/frame/object-stage?pair=${pair.id}`);
+    await ready(page);
+    const near: string[] = [];
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      const clear = await page.evaluate(clearance);
+      if (clear < 4) near.push(`${width}x${height}: ${clear.toFixed(1)}`);
+    }
+    expect(near).toEqual([]);
+  });
+}
 
 // The scene frames the lamp's base a twentieth up from the stage's lower edge, where the dock
 // of the theme's page floats: the stage ends above it, in a wide window of any height.

@@ -1,0 +1,22 @@
+// The screens every theme is held to (PRD, FR-13).
+export const SIZES: [width: number, height: number, name: string, touch?: "touch"][] = [
+  [320, 568, "a small phone", "touch"],
+  [360, 800, "a phone", "touch"],
+  [390, 844, "a phone", "touch"],
+  [428, 926, "a large phone", "touch"],
+  [600, 960, "a small tablet", "touch"],
+  [768, 1024, "a tablet", "touch"],
+  [820, 1180, "a tablet", "touch"],
+  [1180, 820, "a tablet lying down", "touch"],
+  [1366, 1024, "a large tablet lying down", "touch"],
+  [1024, 768, "a small laptop"],
+  [1280, 720, "a laptop"],
+  [1366, 768, "a laptop"],
+  [1536, 695, "a laptop at 125%"],
+  [1920, 1080, "a large screen"],
+  [2560, 1440, "a very large screen"],
+  [844, 390, "a phone lying down", "touch"],
+  [926, 428, "a large phone lying down", "touch"],
+  [640, 360, "1280x720 at twice the size"],
+  [768, 348, "1536x695 at twice the size"],
+];
