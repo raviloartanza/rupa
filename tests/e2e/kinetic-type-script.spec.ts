@@ -50,6 +50,8 @@ test("keeps the bar under the row's own word, whatever a menu in the row calls c
     group.insertAdjacentHTML("afterbegin", '<details class="menu"><summary class="button">More</summary><div class="menu-list"><a class="menu-item" href="#" aria-current="page">Here</a></div></details>'),
   );
   await page.locator(`${row} > .segment`).nth(1).click();
+  // Under the pointer the chosen word answers, a little wider than its box: it is read at rest.
+  await page.mouse.move(0, 0);
   await page.waitForTimeout(2000);
   expect(await astray(page, row)).toBeLessThanOrEqual(1);
 });

@@ -260,7 +260,8 @@ test("slides the rest into a dismissed message's room, and leaves the message in
   expect(await page.locator("#put [data-gone]").evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity))).toEqual(["0"]);
   await expect(first).toBeHidden();
   await expect(page.locator("#put [data-gone]")).toHaveCount(0);
-  expect((await second.boundingBox())!.y).toBeCloseTo(room, 0);
+  // The slide outlasts the copy that fades: the rest is read where it comes to stand.
+  await expect.poll(async () => (await second.boundingBox())!.y).toBeCloseTo(room, 0);
   await expect(first).toBeAttached();
 });
 
