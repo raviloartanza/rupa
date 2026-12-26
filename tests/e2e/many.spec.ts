@@ -24,9 +24,12 @@ test.describe.configure({ timeout: 300_000 });
 async function holds(page: Page) {
   const { held, slabs } = await report(page);
   const most = limits(page);
-  expect(held.videos).toBeLessThanOrEqual(most.videos);
+  // And more videos only where more themes are in view, for a slab in view never goes back to
+  // its still (docs/ARCHITECTURE.md, Videos): a tall tablet has nine before it.
+  const videos = Math.max(most.videos, new Set(slabs.map((slab) => slab.slug)).size);
+  expect(held.videos).toBeLessThanOrEqual(videos);
   expect(held.textures).toBeLessThanOrEqual(most.textures);
-  expect(await page.locator(".room video").count()).toBeLessThanOrEqual(most.videos);
+  expect(await page.locator(".room video").count()).toBeLessThanOrEqual(videos);
   // Nobody meets the same theme beside itself: none stands twice in one view.
   const shown = slabs.filter((slab) => !slab.ghost).map((slab) => slab.slug);
   expect(new Set(shown).size).toBe(shown.length);
