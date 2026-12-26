@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { antonio, geistMono, instrument } from "./fonts";
-import { comingScript } from "./gallery/arrangement";
+import { comingScript } from "./gallery/coming";
 import { MODE_SCRIPT } from "./mode";
 
 const faces = [antonio, instrument, geistMono].map((face) => face.variable).join(" ");

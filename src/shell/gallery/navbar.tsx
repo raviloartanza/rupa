@@ -4,17 +4,15 @@
 // gallery, small at rest so that the room is seen, open while something holds it. On a
 // laptop it is one row with its filters as menus; on a tablet and a phone, open, it is a
 // sheet that grows out of the capsule.
-import { ChevronDown, CircleHelp, Dices, LayoutGrid, Mail, Monitor, Moon, Orbit, Pause, Play, Search, Sun, X } from "lucide-react";
+import { ChevronDown, CircleHelp, Dices, Mail, Monitor, Moon, Pause, Play, Search, Sun, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type RefObject, type ToggleEvent } from "react";
 import { morphPopover } from "../../motion/morph";
 import { CONTACT_URL, REPOSITORY_URL } from "../../site";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
-import { useMark } from "../use-mark";
 import { useMode } from "../use-mode";
 import { useGrow, useSlide } from "../use-slide";
-import type { Arrangement } from "./arrangement";
 import type { Breath } from "./breath";
 import { GROUP_NAMES, GROUPS, isOn, LABELS, LONGEST, type countsOf, type Group, type Query } from "./find";
 import { GitHubMark } from "./github";
@@ -34,13 +32,10 @@ type Props = {
   onToggle(group: Group, value: string): void;
   onClear(): void;
   onPick(): void;
-  arrangement: Arrangement;
-  canCanvas: boolean;
-  onArrange(arrangement: Arrangement): void;
   paused: boolean;
   onPause(): void;
   onHow(): void;
-  /** No theme stands: nothing to search, filter, pick, arrange, or pause. */
+  /** No theme stands: nothing to search, filter, pick, or pause. */
   empty: boolean;
   /** Out of the way while the canvas flies: not to be reached. */
   away: boolean;
@@ -78,9 +73,6 @@ export function Navbar({
   onToggle,
   onClear,
   onPick,
-  arrangement,
-  canCanvas,
-  onArrange,
   paused,
   onPause,
   onHow,
@@ -90,8 +82,6 @@ export function Navbar({
   const bar = useRef<HTMLElement>(null);
   const small = useRef<HTMLButtonElement>(null);
   const full = useRef<HTMLDivElement>(null);
-  const arrange = useRef<HTMLFieldSetElement>(null);
-  useMark(arrange, "label:has(:checked)");
   const menus = useRef(new Set<string>());
   const mode = useMode();
   const filtering = isOn(query);
@@ -251,42 +241,10 @@ export function Navbar({
 
         <div className="nav-actions" style={at(3)}>
           {!empty && (
-            <>
-              <button type="button" className="pill nav-pick" title="Pick for me" disabled={!found} onClick={onPick}>
-                <Dices size={18} strokeWidth={1.5} aria-hidden="true" />
-                <span className="wide">Pick for me</span>
-              </button>
-              <fieldset ref={arrange} className="arrange">
-                <legend className="sr-only">Arrangement</legend>
-                <i className="choice-mark" aria-hidden="true" />
-                {(
-                  [
-                    ["canvas", "Canvas", Orbit],
-                    ["grid", "Grid", LayoutGrid],
-                  ] as const
-                ).map(([value, name, Icon]) => (
-                  <label key={value} title={value === "canvas" && !canCanvas ? "This device shows the grid" : name}>
-                    <input
-                      type="radio"
-                      name="arrangement"
-                      value={value}
-                      checked={arrangement === value}
-                      disabled={value === "canvas" && !canCanvas}
-                      onChange={() => {
-                        onArrange(value);
-                        // Out of the way of the panels as they move.
-                        if (sheet) breath.current?.drag();
-                      }}
-                    />
-                    <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                    <span className="sr-only">{name}</span>
-                    <span className="sheet-name" aria-hidden="true">
-                      {name}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            </>
+            <button type="button" className="pill nav-pick" title="Pick for me" disabled={!found} onClick={onPick}>
+              <Dices size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span className="wide">Pick for me</span>
+            </button>
           )}
           <button
             type="button"

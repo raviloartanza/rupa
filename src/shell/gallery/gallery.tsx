@@ -1,15 +1,14 @@
 "use client";
 
 // The gallery (PRD, FR-01 to FR-11): the home page a visitor explores. The server sends the
-// grid; where the device can draw it, the canvas takes over in the room behind the page
+// flat page; where the device can draw it, the canvas takes over in the room behind the page
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
-import type { Box, Direction } from "../../canvas/types";
+import type { Direction } from "../../canvas/types";
 import { measuring } from "../../meter";
 import { growDialog } from "../../motion/morph";
-import { MORPH_AT_MOST } from "../../motion/names";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
 import { arrived, cross, handPreview, markInside } from "../theme-page/handoff";
@@ -17,7 +16,7 @@ import { lookKey } from "../theme-page/look";
 import { useMedia } from "../theme-page/use-media";
 import { useClient } from "../use-client";
 import { lightAtOnce, useLight } from "../use-mode";
-import { ARRANGEMENT_KEY, readArrangement, SEEN_KEY, type Arrangement } from "./arrangement";
+import { SEEN_KEY } from "./coming";
 import { createBreath, type Breath } from "./breath";
 import { byKeys } from "./by-keys";
 import type { Entry } from "./entries";
@@ -52,14 +51,13 @@ const keep = (storage: () => Storage, key: string, value: string) => {
   }
 };
 
-type Facts = [search: string, refusal: Refusal | null, arrangement: string | null, seen: boolean, mine: string[]];
+type Facts = [search: string, refusal: Refusal | null, seen: boolean, mine: string[]];
 
 /** What only the browser knows, as one string, so that it can be read as a store. */
 const facts = (entries: readonly Entry[]) =>
   JSON.stringify([
     window.location.search,
     canvasRefusal(),
-    kept(() => localStorage, ARRANGEMENT_KEY),
     kept(() => localStorage, SEEN_KEY) !== null,
     entries.filter((entry) => kept(() => localStorage, lookKey(entry.slug)) !== null).map((entry) => entry.slug),
   ] satisfies Facts);
@@ -86,7 +84,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const [query, setQuery] = useState<Query>(NOTHING);
   if (!start && client) {
     const found = readQuery(new URLSearchParams(client[0]));
-    setStart({ query: found, first: !client[3] && !isOn(found) && !visited() });
+    setStart({ query: found, first: !client[2] && !isOn(found) && !visited() });
     setQuery(found);
   }
 
@@ -94,8 +92,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const sheet = useMedia(SHEET);
   const light = useLight();
 
-  const [choice, setChoice] = useState<Arrangement>();
-  const [morph, setMorph] = useState<"to-grid" | "to-canvas">();
   const [moved, setMoved] = useState(false);
   // Back from a theme, the bar comes once the room is in sight again.
   const [flying, setFlying] = useState(() => !!visited() && !!room.canvas);
@@ -105,26 +101,23 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const [open, setOpen] = useState(true);
   const [said, setSaid] = useState("");
 
-  const arrangement = choice ?? readArrangement(client?.[2], reduced);
-  const capable = !!client && client[1] === null;
-  const possible = capable && entries.length > 0 && !room.failed;
-  const wants = possible && arrangement === "canvas";
+  // The canvas wherever the device can draw it, and the flat page where it cannot.
+  const wants = !!client && client[1] === null && entries.length > 0 && !room.failed;
   const paused = room.paused ?? (reduced || client?.[1] === "saves-data");
-  const view = !start ? "served" : morph && !room.failed ? morph : wants ? (room.canvas && room.ready ? "canvas" : "coming") : "grid";
+  const view = !start ? "served" : wants ? (room.canvas && room.ready ? "canvas" : "coming") : "grid";
 
   const found = useMemo(() => matching(entries, query), [entries, query]);
   const foundSlugs = useMemo(() => new Set(found.map((entry) => entry.slug)), [found]);
   const counts = useMemo(() => countsOf(entries, query), [entries, query]);
   const filtering = isOn(query);
   const gathering = filtering ? JSON.stringify(found.map((entry) => entry.slug)) : "null";
-  const marked = client?.[4].join(" ") ?? "";
+  const marked = client?.[3].join(" ") ?? "";
   const mine = useMemo(() => new Set(marked.split(" ").filter(Boolean)), [marked]);
   const first = !!start?.first && !moved;
   /** The sentence of a first visit has just been moved past, and is still dissolving. */
   const [dissolved, setDissolved] = useState(false);
   const dissolving = !!start?.first && moved && !dissolved;
 
-  const gallery = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const opening = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -315,7 +308,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   useEffect(() => {
     if (view === "served") return;
     delete document.documentElement.dataset.canvas;
-    if (view === "canvas" || view === "to-grid") room.show(true);
+    if (view === "canvas") room.show(true);
     else if (view === "coming") room.show(false);
     else if (view === "grid") {
       room.show(false);
@@ -339,67 +332,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   useEffect(() => room.canvas?.setPaused(paused), [paused, room.canvas]);
   useEffect(() => room.canvas?.setReducedMotion(reduced), [reduced, room.canvas]);
   useEffect(() => room.canvas?.setMarks([...mine], MARK), [mine, room.canvas]);
-
-  // --- Between canvas and grid ("Canvas to grid"): the panels fly into the grid's places,
-  // or out of them.
-  useEffect(() => {
-    if (!morph || !room.canvas || !room.ready) return;
-    const canvas = room.canvas;
-    let turned = false;
-    const links = [...list.current!.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) > a")];
-    const boxes: Box[] = links.map((link) => {
-      const { left, top, width, height } = link.querySelector(".picture-box")!.getBoundingClientRect();
-      // A video that has a picture goes with its panel, so that both show one moment.
-      return { slug: link.dataset.slug!, left, top, width, height, video: link.querySelector<HTMLVideoElement>("video[data-moving]") ?? undefined };
-    });
-    // Said to the styles alone (gallery.css): what has landed, and what is drawn under it.
-    const root = gallery.current!;
-    delete root.dataset.landed;
-    const land = () => {
-      if (turned) return;
-      if (morph === "to-grid") {
-        for (const link of links) {
-          const entry = entries.find((one) => one.slug === link.dataset.slug);
-          const box = link.querySelector(".picture-box")!;
-          if (!entry || box.querySelector("video")) continue;
-          const video = canvas.handOver(entry.slug, (window.innerWidth < 768 ? entry.mobile : entry.desktop).video);
-          if (!video) continue;
-          video.setAttribute("aria-hidden", "true");
-          video.setAttribute("data-moving", "");
-          box.append(video);
-        }
-        root.dataset.landed = "";
-      }
-      setMorph(undefined);
-    };
-    // In the turn the canvas has drawn them: it is shown, and the grid's pictures go.
-    const drawn = () => {
-      if (turned) return;
-      room.show(true);
-      root.dataset.spread = "";
-    };
-    void (morph === "to-grid" ? canvas.lineUp(boxes) : canvas.spread(boxes, drawn)).then((arrived) => arrived && land());
-    // No movement makes a visitor wait, however slowly a device draws it.
-    const late = window.setTimeout(land, MORPH_AT_MOST);
-    return () => {
-      turned = true;
-      window.clearTimeout(late);
-      delete root.dataset.spread;
-    };
-    // `room` changes as the canvas does, which the two named here already say.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [morph, room.canvas, room.ready]);
-
-  const arrange = (next: Arrangement) => {
-    if (next === arrangement) return;
-    keep(() => localStorage, ARRANGEMENT_KEY, next);
-    setMoved(true);
-    setChoice(next);
-    if (next === "grid") {
-      window.scrollTo(0, 0);
-      setMorph(view === "canvas" || view === "to-canvas" ? "to-grid" : undefined);
-    } else setMorph("to-canvas");
-  };
 
   // --- The navbar's actions.
   const show = (entry: Entry) => {
@@ -516,7 +448,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   return (
     <div
-      ref={gallery}
       className="gallery"
       data-view={view}
       data-first={first || undefined}
@@ -540,9 +471,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         onToggle={(group: Group, value) => ask(toggle(query, group, value as never))}
         onClear={clear}
         onPick={pick}
-        arrangement={possible || !client ? arrangement : "grid"}
-        canCanvas={possible || !client}
-        onArrange={arrange}
         paused={paused}
         onPause={pause}
         onHow={() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutFor } from "./layout";
-import { bend, boxPose, cover, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
+import { bend, cover, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
 
 const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 
@@ -126,22 +126,4 @@ describe("underneath", () => {
       expect(at.y).toBeLessThanOrEqual(window_.height - 44);
     }
   });
-});
-
-describe("a box of the window", () => {
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ]) {
-    it(`is met exactly by a slab of a window of ${width} by ${height} that stands flat in it`, () => {
-      const layout = layoutFor(width, height);
-      const focal = focalOf(layout);
-      const box = { left: 40, top: 220, width: 300, height: (300 * layout.slab.height) / layout.slab.width };
-      const [topLeft, , bottomRight] = quadOf(boxPose(box, layout), layout.slab, { focal, distance: focal, width, centre: layout.centre });
-      expect(topLeft.x).toBeCloseTo(box.left);
-      expect(topLeft.y).toBeCloseTo(box.top);
-      expect(bottomRight.x).toBeCloseTo(box.left + box.width);
-      expect(bottomRight.y).toBeCloseTo(box.top + box.height);
-    });
-  }
 });

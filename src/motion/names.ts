@@ -10,9 +10,5 @@ export const CURVE = {
   travel: "0.6, 0, 0.25, 1",
 } as const;
 
-/** The longest the gallery waits for the panels to land, between canvas and grid, in
-    milliseconds: the flight and room for a slow device. */
-export const MORPH_AT_MOST = (DURATION.fly + 2 * DURATION.small) * 1000 + 1200;
-
 /** Gathering: each thing starts this long after the one before, and the last no later. */
 export const GATHER = { each: 0.025, most: 0.4 } as const;

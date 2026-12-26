@@ -60,10 +60,9 @@ test("holds no more under a filter that half the themes match", async ({ page })
   expect(errors).toEqual([]);
 });
 
-// What is shown is the same list in both arrangements; the grid draws it at once.
+// What is shown is the same list on the canvas and on the flat page, which draws it at once.
 test("searches, filters, and picks among all of them", async ({ page }) => {
   const errors = collect(page);
-  await page.addInitScript(() => localStorage.setItem("rupa.arrangement", "grid"));
   await page.goto("/");
   await expect(panels(page)).toHaveCount(COUNT);
   const name = await panels(page).last().locator(".panel-name").textContent();
@@ -84,7 +83,6 @@ test("searches, filters, and picks among all of them", async ({ page }) => {
 
 test("keeps the grid to the same limits, scrolled to its end", async ({ page }) => {
   const errors = collect(page);
-  await page.addInitScript(() => localStorage.setItem("rupa.arrangement", "grid"));
   await page.goto("/");
   await expect(panels(page)).toHaveCount(COUNT);
   const videos = page.locator(".themes video");

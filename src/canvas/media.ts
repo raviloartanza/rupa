@@ -26,8 +26,6 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
   let still: Texture | null = null;
   let moving: VideoTexture | null = null;
   let asked = false;
-  /** Its still did not arrive: there is nothing to wait for. */
-  let failed = false;
   /** Counted up when the still is given up: one asked for before then is not held. */
   let wave = 0;
   let live = false;
@@ -52,10 +50,6 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
     },
     get video() {
       return video;
-    },
-    /** It has all the picture it is going to have for now. */
-    get settled() {
-      return !!(live ? moving : still) || failed;
     },
     /** How many textures it holds: its still's, its video's, or none. */
     get textures() {
@@ -87,10 +81,7 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
           events.changed();
         },
         // A still that does not arrive leaves the slab loading; its video may still play.
-        () => {
-          failed = true;
-          events.changed();
-        },
+        () => events.changed(),
       );
     },
     /** Gives up the still's texture, until it is loaded again. */
@@ -108,35 +99,6 @@ export function createMedia(preview: Preview, row: number, aspect: number, holde
       // The still was given up when the video's picture came.
       if (!still) asked = false;
       media.version++;
-    },
-    /**
-     * Takes the element the grid plays this preview in, so that the slab shows the moment the
-     * grid showed. It keeps playing as it moves.
-     */
-    adopt(element: HTMLVideoElement) {
-      if (gone || element === video || element.getAttribute("src") !== preview.video) return;
-      if (video && !taken()) stop();
-      follow(element);
-      // What it shows now, before its next picture arrives.
-      if (element.readyState >= element.HAVE_CURRENT_DATA) {
-        moving!.needsUpdate = true;
-        arrived();
-      }
-    },
-    /** Gives the element with its moment to the grid, which plays it on; the still is loaded
-        again when it is next asked for. */
-    hand(source: string): HTMLVideoElement | null {
-      if (!video || !live || taken() || preview.video !== source) return null;
-      const element = video;
-      element.cancelVideoFrameCallback?.(callback);
-      video = null;
-      moving?.dispose();
-      moving = null;
-      live = false;
-      asked = false;
-      counted = { frames: 0, dropped: 0 };
-      media.version++;
-      return element;
     },
     play(on: boolean) {
       wanted = on;

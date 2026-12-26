@@ -351,12 +351,6 @@ test("turns the lights of the room up and down with the mode", async ({ page }) 
   await expect.poll(spot, SLOW).toBeLessThan(60);
 });
 
-test("lines the panels up in the grid's places, with none of the others drawn in their way", async ({ page }) => {
-  await open(page);
-  expect(await page.evaluate(() => window.__rupaCanvas!.lineUp([{ slug: "sample-aurora", left: 200, top: 200, width: 320, height: 200 }]))).toBe(true);
-  expect((await report(page)).slabs.filter((slab) => slab.opacity > 0).map((slab) => slab.slug)).toEqual(["sample-aurora"]);
-});
-
 test("lights the panels around the sentence on a first visit, and the rest once it is moved", async ({ page }) => {
   await open(page, { storage: {} });
   const sentence = page.getByRole("heading", { name: SENTENCE });
@@ -385,7 +379,7 @@ test("takes a press on the panel the sentence stands over", async ({ page }) => 
 test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
   // The previews wait here, so the same stills stand above the floor in every run.
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-  await openCanvas(page, { storage: { "rupa.seen": "1", "rupa.arrangement": "canvas" } });
+  await openCanvas(page);
   await page.addStyleTag({ content: ".navbar { visibility: hidden }" });
   await page.waitForTimeout(3000);
   const { width, height } = page.viewportSize()!;
@@ -423,7 +417,7 @@ test("opens at the place it is given back", async ({ page }) => {
 test("neither runs on nor drifts under reduced motion, and waits to be played", async ({ page }) => {
   once(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await open(page, { storage: { "rupa.seen": "1", "rupa.arrangement": "canvas" } });
+  await open(page);
   expect(await report(page)).toMatchObject({ paused: true, playing: [] });
   const { width, height } = page.viewportSize()!;
   // A quick throw, which would otherwise run on.

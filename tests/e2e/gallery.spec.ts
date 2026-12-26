@@ -35,8 +35,8 @@ test("stays the grid where WebGL is drawn in software, and says why the canvas i
   await expect(panels(page).first()).toBeVisible();
   await expect(page.locator(".room canvas")).toHaveCount(0);
   await openBar(page);
-  await expect(page.getByRole("radio", { name: "Canvas" })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: "Grid" })).toBeChecked();
+  // No switch between the canvas and the flat page: it comes by itself (PRD, FR-03).
+  await expect(page.getByRole("radio", { name: /^(Grid|Canvas)$/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -163,20 +163,21 @@ test("explains itself in three steps", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Rupa on GitHub" })).toHaveAttribute("href", /github\.com/);
 });
 
-test("is the grid with stills where less motion is asked for, and the canvas can be chosen", async ({ page }) => {
+// PRD, FR-03, and DESIGN.md, Reduced motion: the canvas opens, calm, with stills that wait
+// for the pause switch.
+test("opens the canvas with stills where less motion is asked for", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.__rupaGraphicsCard = true;
     window.__rupaGovernor = false;
+    // What a visitor once chose is not asked any more.
+    localStorage.setItem("rupa.arrangement", "grid");
   });
   await page.goto("/");
-  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
   await openBar(page);
   await expect(page.getByRole("button", { name: "Play previews" })).toBeAttached();
   await expect(page.locator(".themes video")).toHaveCount(0);
-  await page.getByRole("radio", { name: "Canvas" }).check({ force: true });
-  await front(page).not.toBeNull();
-  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
   expect(await report(page)).toMatchObject({ paused: true });
 });
 
@@ -192,23 +193,6 @@ test("fetches no preview until play is pressed on a device that saves data", asy
   expect(videos).toEqual([]);
   await page.getByRole("button", { name: "Play previews" }).click();
   await expect.poll(() => videos.length, SLOW).toBeGreaterThan(0);
-});
-
-test("opens the canvas again as the visitor left it arranged", async ({ page }) => {
-  once(page);
-  const errors = await openCanvas(page);
-  await openBar(page);
-  await page.getByRole("radio", { name: "Grid" }).check({ force: true });
-  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
-  await expect(panels(page).first()).toBeVisible();
-  await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
-  await page.reload();
-  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
-  await expect(page.locator(".room canvas")).toHaveCount(0);
-  await openBar(page);
-  await page.getByRole("radio", { name: "Canvas" }).check({ force: true });
-  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
-  expect(errors).toEqual([]);
 });
 
 test("gives way to the grid when the graphics are lost", async ({ page }) => {

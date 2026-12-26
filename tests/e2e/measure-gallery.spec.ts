@@ -121,7 +121,6 @@ test("says that a hidden tab spoiled the run, leaves no trace of it, and starts 
 });
 
 test("says why there is nothing to measure where the gallery shows the grid", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("rupa.arrangement", "grid"));
   await page.goto(`${staging}/?measure`);
   await expect(panel(page)).toContainText("Nothing to measure", SLOW);
   await expect(panel(page)).toContainText("The gallery shows the grid here");

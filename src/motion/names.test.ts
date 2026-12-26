@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURVE as CANVAS_CURVE } from "../canvas/motion";
-import { CURVE, DURATION, MORPH_AT_MOST } from "./names";
+import { CURVE, DURATION } from "./names";
 
 /** How far a `cubic-bezier()` has gone at each thousandth of its time. */
 function curve(value: string) {
@@ -34,9 +34,5 @@ describe("every named curve of the shell and the canvas", () => {
 describe("the durations", () => {
   it("are those of DESIGN.md, and as shipped here", () => {
     expect(DURATION).toEqual({ press: 0.16, small: 0.36, breathe: 0.6, light: 0.9, fly: 1.3 });
-  });
-
-  it("leave the way between canvas and grid time to be seen whole before it is cut short", () => {
-    expect(MORPH_AT_MOST).toBeGreaterThan((DURATION.fly + 2 * DURATION.small) * 1000 + 1000);
   });
 });

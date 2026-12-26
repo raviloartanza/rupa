@@ -87,7 +87,7 @@ html[data-canvas="coming"] .gallery[data-view="served"] .opening,
   text-shadow: 0 0 28px var(--color-ground), 0 0 8px var(--color-ground);
 }
 html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .opening > *,
-.gallery:is([data-view="coming"], [data-view="canvas"], [data-view="to-canvas"][data-ready]):not([data-first]) .opening > * {
+.gallery:is([data-view="coming"], [data-view="canvas"]):not([data-first]) .opening > * {
   opacity: 0;
 }
 /* Under the open sheet of a tablet or a phone, the sentence moves down to where it is read. */
@@ -370,57 +370,17 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   padding-top: 112px;
   opacity: 0;
   pointer-events: none;
-  /* The panels have flown from under it: there is nothing of it left to fade. */
+  /* The canvas stands whole over it: there is nothing of it left to fade. */
   transition: none;
 }
 /* Where the canvas stands, a hand on the room goes through the page to it: only what is
    drawn over the room is pressed. */
-.gallery:is([data-view="canvas"], [data-view="to-grid"], [data-view="to-canvas"][data-ready]) {
+.gallery[data-view="canvas"] {
   pointer-events: none;
 }
 .gallery[data-view="canvas"] .nothing button,
 .gallery .sheet {
   pointer-events: auto;
-}
-/* The panels are flying to the grid's places, or out of them. */
-.gallery[data-view="to-grid"] .themes {
-  opacity: 0;
-  transition: none;
-}
-/* The sentence comes to its place above them once they have landed, and their names. */
-.gallery[data-view="to-grid"] .opening > * {
-  opacity: 0;
-}
-.panel-name,
-.panel-kinds {
-  transition: opacity var(--transition-duration-small) var(--ease-settle);
-}
-.gallery[data-view="to-grid"] :is(.panel-name, .panel-kinds) {
-  opacity: 0;
-  transition: none;
-}
-/* Landed, they are there soon: the flight and they are over within its own length and a touch. */
-.gallery[data-landed] :is(.panel-name, .panel-kinds, .opening > *) {
-  transition-duration: var(--transition-duration-press);
-}
-/* The flying canvas stands under the grid: a grid that has been landed in is whole at once,
-   over the canvas that goes, and gives way only to a canvas that stands whole under it, so
-   that no panel is ever half there. */
-.gallery[data-landed] .themes {
-  transition: none;
-}
-/* The way back to the canvas: drawn standing in the same places, the panels of the canvas
-   take over from the grid's at once, under a room that is whole from the start, so that no
-   panel is ever half there or seen twice. What is not a panel gives way as they fly. */
-html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
-  transition: none;
-}
-.gallery[data-view="to-canvas"][data-spread] .picture-box,
-.gallery[data-view="to-canvas"][data-spread] .themes a::before {
-  visibility: hidden;
-}
-.gallery[data-view="to-canvas"][data-spread] :is(.panel-name, .panel-kinds) {
-  opacity: 0;
 }
 
 /* --- Controls -------------------------------------------------------------------------- */
@@ -702,68 +662,6 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
 .nav-reset {
   color: var(--color-ink-soft);
 }
-.arrange {
-  display: flex;
-  margin: 0 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: 0 0 0 1px var(--color-line);
-}
-.arrange label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-sizing: border-box;
-  min-width: 44px;
-  height: 44px;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  color: var(--color-ink-soft);
-  cursor: pointer;
-  transition: color var(--transition-duration-small);
-}
-.arrange input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  border-radius: inherit;
-  appearance: none;
-  cursor: pointer;
-}
-.arrange input:focus-visible {
-  outline: 0;
-  box-shadow: none;
-}
-.arrange label:hover {
-  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
-}
-.arrange label:has(:checked) {
-  border-color: var(--color-ink);
-  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
-  color: var(--color-ink);
-}
-/* Its fill is the mark's once that is laid, which travels (shell.css). */
-@media (forced-colors: none) {
-  .arrange[data-marked] label:has(:checked) {
-    border-color: transparent;
-    background: transparent;
-  }
-}
-.arrange .choice-mark {
-  box-shadow: none;
-  border: 1.5px solid var(--color-ink);
-}
-.arrange label:has(:disabled) {
-  opacity: 0.45;
-  cursor: default;
-}
-.arrange label:has(:focus-visible) {
-  outline: 2px solid var(--color-ink);
-  box-shadow: 0 0 0 4px var(--color-ground);
-}
 .sheet-name {
   display: none;
 }
@@ -906,14 +804,7 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
   .nav-actions .sheet-name {
     display: inline;
   }
-  .nav-actions .arrange {
-    grid-column: 1 / -1;
-    margin: 0 0 4px;
-  }
-  .nav-actions .arrange label {
-    flex: 1;
-  }
-  .nav-actions > fieldset:not(.arrange) {
+  .nav-actions > fieldset {
     grid-column: 1 / -1;
     justify-self: center;
     margin-top: 4px;
@@ -1058,8 +949,7 @@ html:has(.gallery[data-view="to-canvas"]) .room[data-on] {
     border: 1px solid CanvasText;
     background: Canvas;
   }
-  .chip[aria-pressed="true"],
-  .arrange label:has(:checked) {
+  .chip[aria-pressed="true"] {
     border: 2px solid Highlight;
   }
 }

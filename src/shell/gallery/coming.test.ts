@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingScript, readArrangement } from "./arrangement";
+import { comingScript } from "./coming";
 
 /** Runs the head script against a browser that is this much of one. */
 function run({
@@ -41,15 +41,6 @@ function run({
   return root.dataset;
 }
 
-describe("the arrangement", () => {
-  it("is the stored choice, else the canvas, else the grid for less motion", () => {
-    expect(readArrangement("grid", false)).toBe("grid");
-    expect(readArrangement("canvas", true)).toBe("canvas");
-    expect(readArrangement(null, false)).toBe("canvas");
-    expect(readArrangement("cube", true)).toBe("grid");
-  });
-});
-
 // It runs in the head, so that the served grid is not seen where the canvas takes over.
 describe("the script that says a canvas is coming", () => {
   it("says so on the gallery of a device that draws, and that it is a first visit", () => {
@@ -60,8 +51,6 @@ describe("the script that says a canvas is coming", () => {
 
   it.each([
     ["on another page", { path: "/themes/a" }],
-    ["where the grid was chosen", { stored: { "rupa.arrangement": "grid" } }],
-    ["under reduced motion", { reduced: true }],
     ["under forced colours", { forced: true }],
     ["where data is saved", { savesData: true }],
     ["without WebGL", { renderer: null }],
@@ -70,8 +59,11 @@ describe("the script that says a canvas is coming", () => {
     expect(run(device).canvas).toBeUndefined();
   });
 
-  it("goes by the choice where the canvas was chosen under reduced motion", () => {
-    expect(run({ reduced: true, stored: { "rupa.arrangement": "canvas" } }).canvas).toBe("coming");
+  // There is no switch between the canvas and the flat page: what a visitor chose once is
+  // not asked, and under reduced motion the canvas opens, calm (PRD, FR-03).
+  it("says so under reduced motion, and whatever was once chosen", () => {
+    expect(run({ reduced: true }).canvas).toBe("coming");
+    expect(run({ stored: { "rupa.arrangement": "grid", "rupa.seen": "1" } }).canvas).toBe("coming");
   });
 
   it("says that the address asks for some themes, whatever draws the gallery", () => {

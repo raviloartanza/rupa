@@ -105,18 +105,6 @@ export function cover(layout: Layout) {
   return { distance: focalOf(layout) / scale, y: layout.centre / scale - layout.slab.height / 2 };
 }
 
-/** A slab standing flat in a box of the window, seen from the focal distance. */
-export function boxPose(box: { left: number; top: number; width: number; height: number }, layout: Layout): Pose & { scale: number } {
-  return {
-    x: box.left + box.width / 2 - layout.width / 2,
-    y: layout.centre - (box.top + box.height / 2),
-    z: 0,
-    rx: 0,
-    ry: 0,
-    scale: box.width / layout.slab.width,
-  };
-}
-
 /** The margin a name keeps from the window's edges, and the narrowest it is set. */
 const EDGE = 12;
 const NARROWEST = 180;
