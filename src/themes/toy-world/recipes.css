@@ -331,12 +331,12 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 
 /* Dialog */
 .dialog {
-	display: grid; gap: var(--space-lg); width: min(28rem, calc(100vw - var(--space-xl)));
-	border-radius: var(--radius-large); 
+	position: fixed; inset: 0; z-index: 10; display: grid; gap: var(--space-lg); width: min(28rem, calc(100vw - var(--space-xl))); height: fit-content; margin: auto;
+	border-radius: var(--radius-large);
+	opacity: 0; scale: 0.85; translate: 0 var(--space-xl);
 	transition: opacity var(--quick), scale var(--spring), translate var(--spring), display var(--duration-quick) allow-discrete, overlay var(--duration-quick) allow-discrete;
 	&:not([open]) { display: none; }
-	&:modal { opacity: 0; scale: 0.85; translate: 0 var(--space-xl); }
-	&:modal[open] { opacity: 1; scale: 1; translate: 0; @starting-style { opacity: 0; scale: 0.85; translate: 0 var(--space-xl); } }
+	&[open] { opacity: 1; scale: 1; translate: 0; @starting-style { opacity: 0; scale: 0.85; translate: 0 var(--space-xl); } }
 	&::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--quick), display var(--duration-quick) allow-discrete, overlay var(--duration-quick) allow-discrete; }
 	&[open]::backdrop { opacity: 1; }
 	@starting-style { &[open]::backdrop { opacity: 0; } }

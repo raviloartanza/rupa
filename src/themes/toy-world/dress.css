@@ -104,7 +104,8 @@
 .room[data-room="menu"] .room-stage { align-content: start; min-height: 25rem; }
 .room[data-room="slider"] .field { max-width: 30rem; }
 /* In the column it takes the width there is; over the page it stands as the recipe has it. */
-.room-stage .dialog:not(:modal) { position: relative; margin: 0; width: auto; max-width: 27rem; }
+.room-stage .dialog { transition-property: opacity, scale, translate, visibility; }
+.room-stage .dialog:not(:modal) { position: relative; z-index: auto; margin: 0; width: auto; max-width: 27rem; }
 .room-stage .dialog:not([open]) { display: grid; visibility: hidden; opacity: 0; translate: 0 var(--space-lg); }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }
 .room[data-room="tooltip"] .room-stage .tip-tag { opacity: 1; visibility: visible; scale: 1; }
@@ -129,7 +130,7 @@
 .room-pose .list { width: 100%; max-width: 13rem; text-align: left; }
 .room-pose .entry { gap: var(--space-sm); padding-inline: var(--space-sm); }
 .room-pose .table { width: 100%; max-width: 9rem; }
-.room-pose .dialog { position: relative; width: auto; max-width: 14rem; margin: 0; padding: var(--space-md); gap: var(--space-md); text-align: center; }
+.room-pose .dialog { position: relative; z-index: auto; width: auto; max-width: 14rem; margin: 0; padding: var(--space-md); gap: var(--space-md); text-align: center; }
 .room-pose .message { max-width: 13rem; text-align: left; padding: var(--space-sm); gap: var(--space-sm); }
 .room-pose .message > svg { width: 2rem; }
 .room-pose .empty { width: 16rem; max-width: 100%; padding: var(--space-lg) var(--space-md); }

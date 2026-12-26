@@ -440,7 +440,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 .tip:is(:hover, :focus-within) .tip-tag, .tip-word:is([data-state~="hover"], [data-state~="focus"]) + .tip-tag { visibility: visible; clip-path: inset(0 0 0 0); }
 
 /* A dialog: a sheet under a thick rule, which runs down into view, and back up. */
-.dialog { width: min(30rem, calc(100vw - var(--space-xl))); margin: auto; padding: var(--space-lg); border: 0; border-top: calc(var(--kinetic-type-rule) * 4) solid; background: var(--color-ground); color: var(--color-ink); clip-path: inset(0 0 100% 0); transition: clip-path var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
+.dialog { position: fixed; inset: 0; width: min(30rem, calc(100vw - var(--space-xl))); height: fit-content; margin: auto; padding: var(--space-lg); border: 0; border-top: calc(var(--kinetic-type-rule) * 4) solid; background: var(--color-ground); color: var(--color-ink); clip-path: inset(0 0 100% 0); transition: clip-path var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
 .dialog[open] { clip-path: inset(0 0 0 0); }
 .dialog::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
 .dialog[open]::backdrop { opacity: 1; }

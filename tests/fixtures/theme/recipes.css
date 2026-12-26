@@ -495,30 +495,49 @@ p {
 
 /* --- Dialog --- */
 .dialog {
+  position: fixed;
+  inset: 0;
   width: min(26rem, calc(100vw - 2 * var(--space-lg)));
+  height: fit-content;
+  margin: auto;
   padding: var(--space-lg);
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-large);
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-floating);
-  opacity: 1;
-  translate: none;
+  opacity: 0;
+  translate: 0 var(--space-md);
   transition:
     opacity var(--duration-move) var(--ease-out),
-    translate var(--duration-move) var(--ease-out);
+    translate var(--duration-move) var(--ease-out),
+    display var(--duration-move) allow-discrete,
+    overlay var(--duration-move) allow-discrete;
 }
 .dialog[open] {
   display: grid;
   gap: var(--space-lg);
+  opacity: 1;
+  translate: none;
 }
 .dialog::backdrop {
   background: var(--color-scrim);
+  opacity: 0;
+  transition:
+    opacity var(--duration-move) var(--ease-out),
+    display var(--duration-move) allow-discrete,
+    overlay var(--duration-move) allow-discrete;
+}
+.dialog[open]::backdrop {
+  opacity: 1;
 }
 @starting-style {
   .dialog[open] {
     opacity: 0;
     translate: 0 var(--space-md);
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
   }
 }
 

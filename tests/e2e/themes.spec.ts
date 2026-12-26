@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readValues } from "../../scripts/loop.mts";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
+import { differ, hold, picture } from "./frames";
 import { ready, withGraphics } from "./frame-page";
 
 /** Opens the theme's page and returns what went wrong and what was asked for. */
@@ -64,6 +65,85 @@ for (const { slug, name, loop } of [fixture, ...themes]) {
       const endless = () =>
         page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getTiming().iterations === Infinity).length);
       await expect.poll(endless).toBe(0);
+    });
+
+    // What an application's dialog does on a press: it comes and it goes, it and what dims the
+    // page behind it, a frame at a time, and turns back from wherever it is.
+    test("opens, closes, and turns its dialog back without a step", async ({ page }) => {
+      // Some hundred pictures of the page: a laptop and a phone say what a tablet would.
+      test.skip(page.viewportSize()!.width === 820, "between the two sizes tried");
+      test.slow();
+      await open(page, slug);
+      // The sample its guide shows standing, where it has one: closed and opened again, as its replay does.
+      const sample = page.locator('#guide-dialog dialog[data-part="dialog"][open]');
+      if (await sample.count()) {
+        await sample.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(1500);
+        const stands = (await sample.boundingBox())!;
+        const held = await hold(page);
+        const shut = await held.watch(() => sample.evaluate((one) => one.removeAttribute("open")));
+        const travel = differ(shut[0], shut.at(-1)!, stands).inside;
+        const reopened = await held.watch(() => page.evaluate(() => document.querySelector('#guide-dialog dialog[data-part="dialog"]')!.setAttribute("open", "")));
+        for (const frames of [shut, reopened]) {
+          const steps = frames.slice(1).map((next, i) => differ(frames[i], next, stands).inside);
+          expect(Math.max(...steps), `the guide's sample, ${frames === shut ? "closed" : "opened"}: frame ${steps.indexOf(Math.max(...steps))} of ${steps.length}`).toBeLessThanOrEqual(0.5 * travel);
+        }
+        await held.release();
+      }
+      // The guide's own dialog, set on a bare grey page as an application would set it.
+      await page.evaluate(() => {
+        const dialog = document.querySelector('#guide-dialog [data-part="dialog"]')!.cloneNode(true) as HTMLDialogElement;
+        dialog.removeAttribute("open");
+        dialog.removeAttribute("aria-labelledby");
+        dialog.querySelectorAll("[id]").forEach((one) => one.removeAttribute("id"));
+        dialog.dataset.name = "probe";
+        dialog.insertAdjacentHTML("beforeend", '<button type="button" data-close="" data-probe-close="">Done</button>');
+        document.body.insertAdjacentHTML("beforeend", '<button type="button" data-open="probe" data-probe-key="" style="position:fixed;inset:0 auto auto 0;opacity:0">Open</button>');
+        document.body.append(dialog);
+        document.head.insertAdjacentHTML("beforeend", "<style>body > :not(dialog, [data-probe-key]) { visibility: hidden !important; } html, body { background: #808080 !important; }</style>");
+        // Well down the page, where a dialog that stops being fixed would be left behind.
+        window.scrollTo({ top: 600, behavior: "instant" });
+      });
+      const key = page.locator("[data-probe-key]");
+      const enter = async (target: typeof key) => {
+        await target.focus();
+        await page.keyboard.press("Enter");
+      };
+      const close = page.locator("[data-probe-close]");
+
+      // Once without watching, to know where it stands and how much there is to travel.
+      await key.focus();
+      await page.screenshot();
+      const shut = await picture(page);
+      await enter(key);
+      await page.waitForTimeout(1500);
+      const rest = (await page.locator('dialog[data-name="probe"]').boundingBox())!;
+      const box = { x: rest.x - 80, y: rest.y - 80, width: rest.width + 160, height: rest.height + 160 };
+      const whole = differ(shut, await picture(page), box);
+      expect(whole.inside, "the dialog is there").toBeGreaterThan(1);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(1500);
+
+      const held = await hold(page);
+      const paths: Record<string, Awaited<ReturnType<typeof picture>>[]> = {};
+      paths["opened by its key"] = await held.watch(() => enter(key));
+      paths["closed by its key"] = await held.watch(() => enter(close));
+      await held.watch(() => enter(key));
+      paths["closed by Escape"] = await held.watch(() => page.keyboard.press("Escape"));
+      const half = await held.watch(() => enter(key), 0.5);
+      paths["turned back while it opens"] = [...half, ...(await held.watch(() => page.keyboard.press("Escape"))).slice(1)];
+      await held.watch(() => enter(key));
+      const going = await held.watch(() => page.keyboard.press("Escape"), 0.5);
+      paths["turned back while it closes"] = [...going, ...(await held.watch(() => enter(key))).slice(1)];
+
+      for (const [name, frames] of Object.entries(paths)) {
+        const steps = frames.slice(1).map((next, i) => differ(frames[i], next, box));
+        for (const where of ["inside", "outside"] as const) {
+          const most = Math.max(...steps.map((step) => step[where]));
+          // The fastest curve takes less than half of the way between two moments; a step takes all of it.
+          expect(most, `${name}, ${where} the dialog: frame ${steps.findIndex((step) => step[where] === most)} of ${steps.length}`).toBeLessThanOrEqual(Math.max(0.2, 0.5 * whole[where]));
+        }
+      }
     });
 
     test("gives every control 44 px to touch on a phone", async ({ page }) => {
