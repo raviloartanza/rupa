@@ -41,7 +41,7 @@ function Glow({ id, stops }: { id: string; stops: [number, string, number][] }) 
 const DRAWN = `.swatch[data-finish="brushed"] { background-image: repeating-linear-gradient(100deg, ${METAL} 0 2px, var(--color-edge) 2px 3px); }
 .swatch[data-finish="polished"] { background-image: radial-gradient(circle at 34% 28%, var(--color-ink), ${METAL} 30%, var(--color-sunken)); }
 .swatch[data-finish="blackened"] { background-image: radial-gradient(circle at 34% 28%, ${METAL}, var(--color-sunken) 55%); }
-.drawn { position: absolute; inset: 8% 6% 4% auto; width: 52%; height: 88%; }
+.drawn { position: absolute; inset: 8% 6% 4% auto; width: 52%; height: 88%; overflow: visible; }
 @media (max-aspect-ratio: 4/5) { .drawn { inset: 6% 0 auto; width: 100%; height: 44%; } }
 [data-still-shade] { display: none; }
 ${["dome", "cone", "globe"].map((shade) => `[data-shade="${shade}"] [data-still-shade="${shade}"]`).join(", ")} { display: inline; }`;

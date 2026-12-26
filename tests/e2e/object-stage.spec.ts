@@ -57,6 +57,33 @@ test("leaves the name's lowest letter clear of the line under it", async ({ page
   }
 });
 
+// The scene frames the lamp's base a twentieth up from the stage's lower edge, where the dock
+// of the theme's page floats: the stage ends above it, in a wide window of any height.
+test("ends the stage above what floats over the window's lower edge", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the windows are set here");
+  const under = () => page.locator(".view .stage").evaluate((stage) => innerHeight - stage.getBoundingClientRect().bottom);
+  for (const [width, height] of [[1536, 695], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator("html").evaluate((root) => root.style.removeProperty("--room-below"));
+    expect(await under(), `${width}px wide, alone`).toBe(0);
+    await page.locator("html").evaluate((root) => root.style.setProperty("--room-below", "88px"));
+    expect(await under(), `${width}px wide, under a dock`).toBe(66);
+  }
+});
+
+// The drawing's pool of light reaches past the drawing's own box, and fades out there.
+test("cuts no edge into the drawn pool of light", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the window is set here");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const box = (await page.locator(".still > svg").boundingBox())!;
+  // The pool's middle stands 80 of the drawing's 720 above its lower edge.
+  const y = box.y + box.height - (80 / 720) * box.height;
+  const row = await page.screenshot({ clip: { x: box.x + box.width - 3, y, width: 6, height: 1 } });
+  const { data, info: pixels } = await sharp(row).raw().toBuffer({ resolveWithObject: true });
+  const step = [0, 1, 2].map((channel) => Math.abs(data[channel] - data[(pixels.width - 1) * pixels.channels + channel]));
+  expect(Math.max(...step)).toBeLessThan(4);
+});
+
 // The recorder moves these as the loop has them: a value the page did not take up would
 // record a lamp that stands still.
 test("dims and turns by its preview's loop as by its own dial", async ({ page }) => {

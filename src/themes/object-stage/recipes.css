@@ -118,7 +118,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .story { position: relative; }
 .view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .stage {
-	position: absolute; inset: 0; cursor: grab; touch-action: pan-y;
+	position: absolute; inset: 0 0 calc(var(--room-below) * 0.75); cursor: grab; touch-action: pan-y;
 	& > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 	&::after {
 		content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -169,7 +169,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	background: currentColor; box-shadow: 0 0 var(--soft) var(--soft);
 }
 @media (min-aspect-ratio: 4/5) { .step + .step .say { --pool: ""; } }
-/* Upright, the object stands above what floats over the lower edge. */
+/* Upright, the object stands higher still above what floats over the lower edge. */
 @media (max-aspect-ratio: 4/5) { .stage { bottom: calc(var(--room-below) * 1.5); } }
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) {
 	.stage { bottom: max(16%, var(--room-below) * 1.5); }
