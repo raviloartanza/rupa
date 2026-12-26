@@ -104,7 +104,8 @@
 .room[data-room="menu"] .room-stage { align-content: start; min-height: 25rem; }
 .room[data-room="slider"] .field { max-width: 30rem; }
 /* In the column it takes the width there is; over the page it stands as the recipe has it. */
-.room-stage .dialog { transition-property: opacity, scale, translate, visibility; }
+/* In the order of the recipe, whose durations they take; without display and overlay, what dims the page would be gone at once. */
+.room-stage .dialog { transition-property: opacity, scale, translate, display, overlay, visibility; }
 .room-stage .dialog:not(:modal) { position: relative; z-index: auto; margin: 0; width: auto; max-width: 27rem; }
 .room-stage .dialog:not([open]) { display: grid; visibility: hidden; opacity: 0; translate: 0 var(--space-lg); }
 .room-stage .tip { margin-top: calc(var(--space-section) * 0.7); }

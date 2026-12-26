@@ -111,6 +111,20 @@ for (const { slug, name, loop } of [fixture, ...themes]) {
           expect(Math.max(...steps), `the guide's sample, ${frames === shut ? "closed" : "opened"}: frame ${steps.indexOf(Math.max(...steps))} of ${steps.length}`).toBeLessThanOrEqual(0.5 * travel);
         }
         await held.release();
+        // Put over the page in the guide, by its key where the room has one: what dims the page goes a frame at a time there too.
+        const over = page.locator('#guide-dialog .room-stage [data-open]');
+        if (await over.count()) await over.click();
+        else await sample.evaluate((one: HTMLDialogElement) => (one.close(), one.showModal()));
+        await page.waitForTimeout(1500);
+        const there = (await page.locator('#guide-dialog dialog[data-part="dialog"]').first().boundingBox())!;
+        const box = { x: there.x - 80, y: there.y - 80, width: there.width + 160, height: there.height + 160 };
+        const watching = await hold(page);
+        const leaving = await watching.watch(() => page.keyboard.press("Escape"));
+        const way = differ(leaving[0], leaving.at(-1)!, box).outside;
+        const dims = leaving.slice(1).map((next, i) => differ(leaving[i], next, box).outside);
+        expect(way, "the page was dimmed").toBeGreaterThan(1);
+        expect(Math.max(...dims), `the guide's dialog over the page, closed: frame ${dims.indexOf(Math.max(...dims))} of ${dims.length}`).toBeLessThanOrEqual(0.5 * way);
+        await watching.release();
       }
       // The guide's own dialog, set on a bare grey page as an application would set it.
       await page.evaluate(() => {
