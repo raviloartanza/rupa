@@ -476,9 +476,10 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	.actions .button-main { padding-inline: var(--space-md); }
 }
 @media (prefers-reduced-motion: reduce) {
-	*, *::before, *::after { transition-duration: 0s !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+	*, *::before, *::after, ::backdrop { transition-duration: 0s !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 	/* a rule each: one unknown selector drops a whole list */
-	::backdrop { transition-duration: 0s !important; }
 	::details-content { transition-duration: 0s !important; }
 	::picker(select) { transition-duration: 0s !important; }
+	::picker-icon { transition-duration: 0s !important; }
+	::-webkit-slider-thumb { transition-duration: 0s !important; }
 }

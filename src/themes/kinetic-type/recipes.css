@@ -477,7 +477,12 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 	.grow { height: auto; }
 	.grow-pin { position: relative; }
 	.run-track { animation: none; }
-	*, *::before, *::after, ::backdrop, ::details-content { animation: none !important; transition: none !important; }
+	*, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+	/* A rule each: one unknown selector drops a whole list. */
+	::details-content { transition: none !important; }
+	::picker(select) { transition: none !important; }
+	::picker-icon { transition: none !important; }
+	::-webkit-slider-thumb { transition: none !important; }
 }
 
 /* The screens further down, standing: the letter under its words, two columns of figures. */

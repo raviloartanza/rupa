@@ -78,6 +78,32 @@ const declared = (text: string) =>
 
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
+/** A stylesheet's rules, nesting undone: each with its selectors, its own declarations, and whether it holds only under reduced motion. */
+function rulesOf(styles: string) {
+  type Rule = { selectors: string[]; own: string; reduced: boolean };
+  const found: Rule[] = [];
+  const open: Rule[] = [{ selectors: [""], own: "", reduced: false }];
+  let read = "";
+  for (const piece of styles.replace(/\/\*[\s\S]*?\*\//g, "").match(/"[^"]*"|[^{};"]+|[{};]/g) ?? []) {
+    const around = open.at(-1)!;
+    if (piece === "{") {
+      const head = read.trim();
+      const selectors = head.startsWith("@")
+        ? around.selectors
+        : head.split(/,(?![^(]*\))/).flatMap((child) => around.selectors.map((parent) => (child.includes("&") ? child.trim().replaceAll("&", parent) : `${parent} ${child.trim()}`.trim())));
+      open.push({ selectors, own: "", reduced: around.reduced || head.includes("prefers-reduced-motion: reduce") });
+    } else if (piece === "}" || piece === ";") {
+      around.own += `${read.trim()};`;
+      if (piece === "}") found.push(open.pop()!);
+    } else {
+      read += piece;
+      continue;
+    }
+    read = "";
+  }
+  return found;
+}
+
 /** Everything a visitor reads on the page: its text nodes, and what its attributes say. */
 function wordsOf(markup: string) {
   const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
@@ -392,6 +418,23 @@ describe.each(all)("$name", (theme) => {
     // Whole, and no name of its own taken twice.
     const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.motion)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toContain("move");
+  });
+
+  it("holds still under reduced motion every pseudo-element it moves, by a rule no browser drops", () => {
+    // `*` reaches no pseudo-element but the two it is written with.
+    const pseudo = (selector: string) => selector.match(/::[\w-]+(\([\w-]+\))?/g) ?? [];
+    const rules = rulesOf(recipes);
+    for (const kind of ["transition", "animation"]) {
+      const still = new RegExp(`\\b${kind}(-duration)?:\\s*(none|0s|0\\.01ms)`);
+      const moves = new RegExp(`\\b${kind}(-[\\w-]+)?:(?!\\s*none)`);
+      const where = (reduced: boolean, holds: RegExp) => new Set(rules.filter((rule) => rule.reduced === reduced && holds.test(rule.own)).flatMap((rule) => rule.selectors.flatMap(pseudo)));
+      const stilled = where(true, still);
+      expect([...where(false, moves)].filter((one) => !stilled.has(one)), kind).toEqual([]);
+    }
+    // A browser that does not know one selector of a list drops the list.
+    for (const { selectors } of rules.filter((rule) => rule.reduced && rule.selectors.length > 1)) {
+      expect(selectors.flatMap(pseudo).filter((one) => !/^::(before|after|backdrop)$/.test(one)), selectors.join(", ")).toEqual([]);
+    }
   });
 
   it("uses one library at most, three, and that only for the scene", () => {

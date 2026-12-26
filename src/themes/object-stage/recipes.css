@@ -725,7 +725,9 @@ textarea.input {
 	*, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
 	/* Apart: for old engines. */
 	.select::picker(select) { transition: none !important; }
-	.progress { --duration-scene: 0s; }
+	::picker-icon { transition: none !important; }
+	::-webkit-progress-value { transition: none !important; }
+	::-moz-progress-bar { transition: none !important; }
 }
 @media (forced-colors: active) {
 	.radio, .checkbox, .tick, .dim, .progress, .segments, .swatch, .mark, .place::before, [role="tab"]::after { forced-color-adjust: none; }
