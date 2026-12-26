@@ -169,6 +169,34 @@ for (const { name, width, height, rows } of SIZES) {
   });
 }
 
+// Five palettes and the visitor's own colour, as discs in the dock or behind one button.
+const CHOICE = [
+  { name: "a laptop at 125%", width: 1536, height: 695, discs: 6 },
+  { name: "a small laptop", width: 1280, height: 720, discs: 6 },
+  { name: "a tablet", width: 820, height: 1180, discs: 6 },
+  { name: "a large phone", width: 428, height: 926, discs: 0 },
+  { name: "a phone on its side", width: 844, height: 390, discs: 0 },
+];
+
+for (const { name, width, height, discs } of CHOICE) {
+  test(`offers the palettes once on ${name}`, async ({ page }) => {
+    test.skip(!laptop(page), "the window is set here");
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await still(page);
+    await expect(page.locator(".dock .palette-button")).toBeVisible({ visible: !discs });
+    await expect(page.locator(".dock-row .disc").filter({ visible: true })).toHaveCount(discs);
+    // Nor is what is not seen on the keyboard's way.
+    await dock(page).getByRole("link", { name: "Back to the gallery" }).focus();
+    const met: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      met.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""));
+    }
+    expect(met.some((label) => label.startsWith("Palette:"))).toBe(!discs);
+  });
+}
+
 test("closes into a capsule where it stands, one body all the way, and opens from it", async ({ page }) => {
   await open(page);
   await still(page);

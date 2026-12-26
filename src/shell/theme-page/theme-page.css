@@ -148,8 +148,7 @@
   background: var(--color-line);
 }
 .row-break,
-.divide-wide,
-.palette-button {
+.divide-wide {
   display: none;
 }
 .dock-name {
@@ -192,6 +191,11 @@
   color: var(--color-ink-soft);
   opacity: 0.45;
   cursor: default;
+}
+/* After .quiet, which gives a display of its own: where the palettes stand in the dock, the
+   button for them is not there. */
+.palette-button {
+  display: none;
 }
 
 /* A radio is worn by its label: the input lies over it, unseen. */
