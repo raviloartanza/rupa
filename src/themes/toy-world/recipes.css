@@ -172,8 +172,8 @@ textarea.input { padding-block: var(--space-md); min-height: calc(var(--control-
 		appearance: base-select; margin-top: var(--space-sm); padding: var(--space-sm); border: var(--line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-floating);
 		opacity: 0; scale: 0.9 0.7; transform-origin: top; transition: opacity var(--quick), scale var(--spring), display var(--duration-quick) allow-discrete, overlay var(--duration-quick) allow-discrete;
 	}
-	&::picker(select):popover-open { opacity: 1; scale: 1; }
-	@starting-style { &::picker(select):popover-open { opacity: 0; scale: 0.9 0.7; } }
+	&:open::picker(select) { opacity: 1; scale: 1; }
+	@starting-style { &:open::picker(select) { opacity: 0; scale: 0.9 0.7; } }
 	& option { min-height: var(--control-height); padding: 0 var(--space-md); border: var(--border-width) solid transparent; border-radius: var(--radius-control); color: var(--color-ink); }
 	& option:hover, & option:focus-visible { background: var(--color-accent-soft); border-color: var(--ink); }
 	& option:checked { font-weight: var(--weight-strong); background: var(--color-accent-soft); }

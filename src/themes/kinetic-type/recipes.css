@@ -325,8 +325,8 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 	.select::picker-icon { content: "+"; font-weight: var(--weight-display); font-size: var(--text-title); line-height: 1; transition: rotate var(--duration-quick) var(--ease-spring); }
 	.select:open::picker-icon { rotate: 45deg; }
 	.select::picker(select) { position-try-order: normal; margin: 0; padding: 0; border: 0; border-top: calc(var(--kinetic-type-rule) * 2) solid; border-bottom: var(--rule); background: var(--color-ground); color: var(--color-ink); clip-path: inset(0 0 100% 0); transition: clip-path var(--duration-quick) var(--ease-out), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete; }
-	.select::picker(select):popover-open { clip-path: inset(0 0 0 0); }
-	@starting-style { .select::picker(select):popover-open { clip-path: inset(0 0 100% 0); } }
+	.select:open::picker(select) { clip-path: inset(0 0 0 0); }
+	@starting-style { .select:open::picker(select) { clip-path: inset(0 0 100% 0); } }
 	.select option { min-height: var(--control-height); padding: 0 var(--space-md); border-bottom: 1px solid var(--color-line); font-stretch: 80%; text-transform: uppercase; }
 	.select option:is(:hover, :focus-visible) { background: var(--color-ink); color: var(--color-ground); font-stretch: 125%; }
 	.select option:checked { font-weight: var(--weight-display); }

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { transform } from "lightningcss";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { contrast, hexToOklch } from "../engine/colour";
 import { designDocument } from "../engine/document";
@@ -29,6 +30,9 @@ const list = (path: string) => (existsSync(at(path)) ? readdirSync(at(path)).sor
 const GOOGLE_FONTS = Object.keys(JSON.parse(read("node_modules/next/dist/compiled/@next/font/dist/google/font-data.json")) as object);
 
 const all: Theme[] = [...themes, fixture];
+
+/** The browsers Vite builds for unless told otherwise, as lightningcss counts them: a whole version is its number times 65536. */
+const VITE_TARGETS = { chrome: 111 << 16, edge: 111 << 16, firefox: 114 << 16, safari: (16 << 16) | (4 << 8), ios_saf: (16 << 16) | (4 << 8) };
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
@@ -340,6 +344,15 @@ describe.each(all)("$name", (theme) => {
     expect(pattern.start).not.toContain("/**");
     const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.start)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toEqual(expect.arrayContaining(["startScene", "readTokens", "thisDevice", "createJudge"]));
+  });
+
+  // An agent pastes the stylesheet into a project of its own, and most build it with Vite, whose
+  // minifier stops at a selector a browser would only pass over.
+  it("gives a prompt whose stylesheet Vite builds without an error or a warning", () => {
+    const text = prompt(pattern, resolve(theme, looks(theme)[0]));
+    const css = [...text.matchAll(/^```css\n([\s\S]*?)^```$/gm)].map(([, block]) => block).join("\n");
+    expect(css.length).toBeGreaterThan(1000);
+    expect(transform({ filename: "prompt.css", code: Buffer.from(css), minify: true, targets: VITE_TARGETS }).warnings).toEqual([]);
   });
 
   it("lays a scene's still over its place, as a picture or, where none can be taken, without one", () => {
