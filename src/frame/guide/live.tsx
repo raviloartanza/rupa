@@ -96,9 +96,10 @@ function live(guide: HTMLElement) {
     const frame = box.getBoundingClientRect(), at = link.getBoundingClientRect();
     /** How far off the link stands on one side or the other, with a little room to spare. */
     const off = (from: number, to: number, low: number, high: number) => (from < low ? from - low - 16 : to > high ? to - high + 16 : 0);
-    // In sight, at a laptop's side, is what stays so to the page's end.
-    const low = wide.matches ? Math.min(frame.bottom, innerHeight - under) : frame.bottom;
-    const left = off(at.left, at.right, frame.left, frame.right), down = off(at.top, at.bottom, frame.top, low);
+    // In sight, at a laptop's side, is what stays so to the page's end. Counted from the list's
+    // own head, as it stands once it holds: before the guide is reached it is far down the window.
+    const low = wide.matches ? Math.min(frame.height, innerHeight - under - top) : frame.height;
+    const left = off(at.left, at.right, frame.left, frame.right), down = off(at.top - frame.top, at.bottom - frame.top, 0, low);
     // To a place and not by a distance, which Safari on iOS may take twice (way.ts).
     if (left || down) box.scrollTo({ left: box.scrollLeft + left, top: box.scrollTop + down, behavior });
   };

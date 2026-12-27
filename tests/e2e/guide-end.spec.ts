@@ -66,6 +66,28 @@ for (const { slug } of themes) {
   });
 }
 
+// Come to from the page's top, where the list stands far below the window, it is at its head: its
+// first line is level with the heading of the place gone to.
+for (const { slug } of themes) {
+  test(`the contents of ${slug} stand at their head when the guide is come to`, async ({ page }) => {
+    test.skip(page.viewportSize()!.width < 1024, "a tablet and a phone have a bar at the top");
+    test.slow();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [[1536, 695], [1280, 640]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/frame/${slug}`);
+      await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+      await page.evaluate(() => document.querySelector<HTMLElement>('.guide-lists a[href="#guide-colours"]')!.click());
+      await expect.poll(async () => (await seen(page)).off).toBe(0);
+      const head = await page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>(".guide-contents")!;
+        return { scrolled: list.scrollTop, first: list.querySelector(".guide-contents-group p")!.getBoundingClientRect().top - list.getBoundingClientRect().top };
+      });
+      expect(head, `${width}x${height}`).toEqual({ scrolled: 0, first: 0 });
+    }
+  });
+}
+
 // On the narrow ones rooms change the page's height all the way down a long scroll.
 test("nothing is measured for the bar of a tablet or a phone", async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 1024, "a laptop's contents are cut at the end");
