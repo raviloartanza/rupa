@@ -5,7 +5,7 @@
 // theme and back, and the gallery's own sheet, menus, and pop-up. After `npm run build`, on macOS:
 //   node tests/ios/guide-way.mts
 //   RUPA_IOS_SHARD=2/3 node tests/ios/guide-way.mts   every third theme, from the second
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import ffmpeg from "ffmpeg-static";
 import sharp from "sharp";
@@ -75,6 +75,19 @@ const ARRIVED = `
     heading: room.querySelector("h3").getBoundingClientRect().top - edge,
     named: document.querySelector('.guide-lists a[aria-current="location"]')?.hash.slice(1),
   };
+`;
+
+/** A hand that never stops, on the top page and out of the way of what is read: it makes the
+    recording hold a frame for every change the screen draws, so that a long gap between two of
+    them is the simulator standing still, and no page. The compositor moves it by itself, whatever
+    the page's own thread is busy with. */
+const CLOCK = `
+  const face = document.body.appendChild(document.createElement("div"));
+  face.id = "walk-clock";
+  face.style.cssText = "position:fixed;right:0;top:70%;width:32px;height:8px;background:#000;z-index:2147483647;pointer-events:none";
+  const hand = face.appendChild(document.createElement("i"));
+  hand.style.cssText = "display:block;width:8px;height:8px;background:#fff";
+  hand.animate({ transform: ["translateX(0)", "translateX(24px)"] }, { duration: 300, iterations: Infinity, direction: "alternate" });
 `;
 
 /** In a page: presses what the selector names, and says what was in the way of it, if anything.
@@ -156,34 +169,62 @@ async function above() {
   throw new Error("the page's own top is not to be found on the screen");
 }
 
-/** How much the grey of each recorded frame varies, within the rows given: next to nothing where
-    they are blank. Sixty frames a second, whatever the recording's own pace. */
-function spreads(film: string, rows: { top: number; height: number; width: number }) {
-  const [width, height] = [Math.round(rows.width / 6) * 2, Math.round(rows.height / 6) * 2];
-  const pixels = execFileSync(
+/** As long as one frame of the film is taken to have stood on the screen at the most: the
+    clock's hand has the next one drawn far sooner, so what is longer is the screen standing
+    still, whatever it showed. */
+const STANDS = 100;
+
+/** A film's own frames: how long each stood on the drawn screen, how much longer the screen
+    stood still after it, and how much the grey varies within each band of rows given, next to
+    nothing where a band is blank. */
+function screened(film: string, bands: { top: number; height: number }[], width: number) {
+  const wide = Math.round(width / 6) * 2;
+  const scale = wide / width;
+  // No more of each frame than the bands reach down to: a film of many frames is large.
+  const tall = Math.ceil((Math.max(...bands.map(({ top, height }) => top + height)) * scale) / 2) * 2;
+  const run = spawnSync(
     ffmpeg as unknown as string,
-    ["-loglevel", "error", "-i", film, "-vf", `fps=60,crop=iw:${Math.round(rows.height)}:0:${Math.round(rows.top)},scale=${width}:${height},format=gray`, "-f", "rawvideo", "-"],
+    ["-hide_banner", "-nostats", "-i", film, "-vf", `scale=${wide}:-2,crop=${wide}:${tall}:0:0,format=gray,showinfo`, "-fps_mode", "passthrough", "-f", "rawvideo", "-"],
     { maxBuffer: 1 << 30, timeout: 300_000 },
   );
-  const all: number[] = [];
-  for (let from = 0; from + width * height <= pixels.length; from += width * height) {
+  if (run.status !== 0) throw new Error(`ffmpeg: ${run.error?.message ?? run.stderr.toString().slice(-300)}`);
+  const at = [...run.stderr.toString().matchAll(/pts_time:\s*([0-9.]+)/g)].map(([, time]) => Number(time) * 1000);
+  const size = run.stdout.length / at.length;
+  const spread = (grey: Uint8Array) => {
     let sum = 0, squares = 0;
-    for (let at = from; at < from + width * height; at++) {
-      sum += pixels[at];
-      squares += pixels[at] * pixels[at];
+    for (const one of grey) {
+      sum += one;
+      squares += one * one;
     }
-    const mean = sum / (width * height);
-    all.push(Math.sqrt(Math.max(0, squares / (width * height) - mean * mean)));
-  }
-  return all;
+    return Math.sqrt(Math.max(0, squares / grey.length - (sum / grey.length) ** 2));
+  };
+  return at.map((time, n) => {
+    const lasts = (at[n + 1] ?? time) - time;
+    return {
+      held: Math.min(STANDS, lasts),
+      still: Math.max(0, lasts - STANDS),
+      spreads: bands.map(({ top, height }) => spread(run.stdout.subarray(n * size + Math.round(top * scale) * wide, n * size + Math.round((top + height) * scale) * wide))),
+    };
+  });
 }
 
-/** The longest run of frames that are blank, in milliseconds. */
-const longest = (blank: boolean[]) => {
+/** The longest the screen drew blank in one run, in milliseconds. */
+const longest = (all: ReturnType<typeof screened>, blank: (spreads: number[]) => boolean) => {
   let run = 0, most = 0;
-  for (const one of blank) most = Math.max(most, (run = one ? run + 1 : 0));
-  return Math.round((most * 1000) / 60);
+  for (const one of all) most = Math.max(most, (run = blank(one.spreads) ? run + one.held : 0));
+  return Math.round(most);
 };
+
+/** The page's own account of a way: how long it kept the place unseen, over how many frames of
+    its own, and the longest it went without one meanwhile. */
+function own(seen: Seen[]) {
+  const gone = seen.findIndex((one) => one.strength === 0);
+  if (gone < 0) return "the page never had it unseen";
+  const found = seen.findIndex((one, turn) => turn > gone && one.strength > 0);
+  const back = found < 0 ? seen.length - 1 : found;
+  const longest = Math.max(...seen.slice(gone, back + 1).map((one, turn) => one.at - seen[Math.max(0, gone + turn - 1)].at));
+  return `the page had it unseen ${seen[back].at - seen[gone].at} ms, ${back - gone} frames of its own, at most ${longest} ms between two`;
+}
 
 /** One theme's walk. */
 async function theme(slug: string) {
@@ -215,6 +256,7 @@ async function theme(slug: string) {
       if (Math.abs(at.heading - 40) > 1) wrong.push(`its heading stands ${at.heading}px below the bar`);
       if (at.named !== id) wrong.push(`the contents name ${at.named}`);
     }
+    if (label === "recorded") console.log(`${slug} recorded ${id}: ${own(frames)}`);
     if (!moves.some((one) => / (click|message)$/.test(one))) wrong.unshift("the press was never heard");
     if (covered) wrong.unshift(`what was pressed was ${covered}`);
     console.log(`${slug} ${label} ${id}: ${wrong.join("; ") || "well"} (${frames.length} frames)`);
@@ -274,6 +316,7 @@ async function theme(slug: string) {
     const frame = document.querySelector("${FRAME}"), box = frame.contentDocument.querySelector(".guide-contents").getBoundingClientRect();
     return { top: frame.getBoundingClientRect().top + box.top, height: box.height };
   `);
+  await phone.run(CLOCK);
   const film = `${folder}/way.mov`;
   const video = await record(udid, film);
   try {
@@ -284,19 +327,23 @@ async function theme(slug: string) {
     // A recording left running would write for good, and the job's upload with it.
     await video.stop();
   }
+  await phone.leave();
+  await phone.run(`document.getElementById("walk-clock").remove()`);
+  await phone.enter(FRAME);
   try {
-    const rows = (top: number, height: number) => ({ top: screen.pixels + top * screen.ratio, height: height * screen.ratio, width: screen.width });
+    const rows = (top: number, height: number) => ({ top: screen.pixels + top * screen.ratio, height: height * screen.ratio });
     // The contents stand still through every way, so a frame without them is a layer that WebKit
     // has not drawn yet (WebKit 310087). Under them the page is faded out until the new place is
-    // drawn, which a runner that draws in software has taken a second over; a way that did not end
-    // by itself is landed by way.ts after two.
-    const bar = spreads(film, rows(nav.top, nav.height));
-    const usual = bar.toSorted((a, b) => a - b)[Math.floor(bar.length / 2)];
-    const under = spreads(film, rows(nav.top + nav.height + 8, 300));
-    const seen = { frames: bar.length, contents: longest(bar.map((one) => one < usual / 3)), under: longest(under.map((one) => one < 4)) };
-    console.log(`${slug}: ${seen.frames} frames recorded; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
+    // drawn, and a way that did not end by itself is landed by way.ts after two seconds. Only the
+    // time in which the screen drew counts: a simulator that draws in software has stood still
+    // for most of a second at a time, which is no fault of the page's.
+    const shot = screened(film, [rows(nav.top, nav.height), rows(nav.top + nav.height + 8, 300)], screen.width);
+    const usual = shot.map((one) => one.spreads[0]).toSorted((a, b) => a - b)[Math.floor(shot.length / 2)];
+    const seen = { contents: longest(shot, ([bar]) => bar < usual / 3), under: longest(shot, ([, below]) => below < 4) };
+    const still = Math.round(shot.reduce((sum, one) => sum + one.still, 0));
+    console.log(`${slug}: ${shot.length} frames recorded, the screen still for ${still} ms; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
     if (seen.contents) faults.push(`${slug}: the contents blank for ${seen.contents} ms in the recording`);
-    if (seen.under > 1500) faults.push(`${slug}: nothing under the contents for ${seen.under} ms in the recording`);
+    if (seen.under > 1500) faults.push(`${slug}: nothing under the contents for ${seen.under} ms of drawn screen in the recording`);
     // As small as a phone's own width: the whole screen's recording is too large to keep.
     execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", `${folder}/way.mp4`], { timeout: 300_000 });
   } catch (error) {
