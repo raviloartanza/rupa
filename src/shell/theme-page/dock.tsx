@@ -4,12 +4,12 @@
 // floating over the lower edge, in one row on a laptop and a phone lying on its side, in two
 // on a tablet and an upright phone, where palettes and pairs open as sheets. Closed, the body
 // draws together where it stands into a capsule.
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Component, Copy, FileDown, Pause, Play, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { paletteById } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
 import { Swap } from "../give";
+import { Arrow, CopySign, Icon, PlayPause } from "../icon";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
 import { Popover } from "./popover";
@@ -73,21 +73,19 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
   // Keyed: upright they change places, and each must stay itself as it moves.
   const close = (
     <div key="close" className="part part-last">
-      {control("Close the dock", <ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" />, () => on.onHide(true))}
+      {control("Close the dock", <Arrow />, () => on.onHide(true))}
     </div>
   );
   const actions = (
     <div key="actions" className="part part-actions">
       <button type="button" className="action copy" data-item="" data-state={copying.state} onClick={on.onCopy}>
-        <Swap value={copying.state === "copied"} className="copy-icon">
-          {(copied) => (copied ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <Copy size={16} strokeWidth={1.75} aria-hidden="true" />)}
-        </Swap>
+        <CopySign copied={copying.state === "copied"} size={18} />
         <Swap value={copying.state}>{(state) => COPYING[state]}</Swap>
         {/* The light of the theme runs once around the button; a new copy runs it again. */}
         {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
       </button>
       <button type="button" className="action file" aria-label="Download DESIGN.md" data-item="" onClick={on.onDownload}>
-        <FileDown size={16} strokeWidth={1.75} aria-hidden="true" />
+        <Icon name="download" size={18} />
         DESIGN.md
       </button>
     </div>
@@ -100,7 +98,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
         <div className="dock-row" inert={hidden}>
           <div className="part">
             <Link href="/" className="quiet" aria-label="Back to the gallery" data-tip="Back to the gallery" data-item="" onClick={on.onBack}>
-              <ArrowLeft size={18} strokeWidth={1.5} aria-hidden="true" />
+              <Icon name="back" />
             </Link>
             <span className="dock-name" data-item="">
               {theme.name}
@@ -121,11 +119,11 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
           <i className="row-break" aria-hidden="true" />
           <i className="divide divide-wide" data-item="" aria-hidden="true" />
           <div className="part part-tools">
-            {guide && control("Components", <Component size={18} strokeWidth={1.5} aria-hidden="true" />, on.onGuide, false, atGuide)}
-            {control("Default look", <RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" />, on.onDefault, isDefault)}
+            {guide && control("Components", <Icon name="components" />, on.onGuide, false, atGuide)}
+            {control("Default look", <Icon name="reset" />, on.onDefault, isDefault)}
             {control(
               paused ? "Play" : "Pause",
-              <Swap value={paused}>{(paused) => (paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />)}</Swap>,
+              <PlayPause paused={paused} />,
               on.onPause,
             )}
           </div>
@@ -135,7 +133,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
         </div>
         <button type="button" className="show" inert={!hidden} aria-label="Open the dock" data-tip="Open the dock (H)" onClick={() => on.onHide(false)}>
           <span className="disc-mark" style={discOf(theme, look.palette)} />
-          <ChevronUp size={18} strokeWidth={1.5} aria-hidden="true" />
+          <Arrow up />
         </button>
       </div>
       {compact && (

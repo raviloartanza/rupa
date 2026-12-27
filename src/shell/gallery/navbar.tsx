@@ -4,11 +4,11 @@
 // gallery, in four groups, small at rest so that the room is seen, open while something
 // holds it. On a laptop it is one row, and a filter, "How it works", and the mode open out of
 // its own body; on a tablet and a phone, open, it is a sheet that grows out of the capsule.
-import { CircleHelp, Dices, Monitor, Moon, Pause, Play, Search, Sun, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
+import { Icon, ModeSign, PlayPause } from "../icon";
 import { useMode } from "../use-mode";
 import { useSlide } from "../use-slide";
 import type { Breath } from "./breath";
@@ -40,8 +40,6 @@ type Props = {
   away: boolean;
 };
 
-const MODE_ICONS = { light: Sun, dark: Moon, system: Monitor };
-
 export function Navbar({
   open,
   sheet,
@@ -65,6 +63,8 @@ export function Navbar({
   const small = useRef<HTMLButtonElement>(null);
   const full = useRef<HTMLDivElement>(null);
   const mode = useMode();
+  /** How many times "Pick for me" has been pressed: the die turns by one face each time. */
+  const [turns, setTurns] = useState(0);
   const filtering = isOn(query);
   const [menu, setMenu] = useState<Menu>();
   // A menu belongs to the row of a laptop that is in sight.
@@ -122,7 +122,7 @@ export function Navbar({
       {/* The small form shows what is held: the keyboard goes to the controls themselves. */}
       <button ref={small} type="button" className="nav-small" tabIndex={-1} aria-hidden="true" onClick={() => breath.current?.open()}>
         <Mark />
-        {!empty && <Search size={18} strokeWidth={1.75} />}
+        {!empty && <Icon name="search" />}
         <Presence value={filtering ? found : undefined}>
           {(found, gone) => (
             <span className="type-label presence" {...gone}>
@@ -142,7 +142,7 @@ export function Navbar({
           <>
             <i className="nav-rule" data-item aria-hidden="true" />
             <div className="nav-search" role="search" data-item>
-              <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+              <Icon name="search" />
               <input
                 ref={search}
                 type="search"
@@ -176,7 +176,7 @@ export function Navbar({
                     }}
                     {...gone}
                   >
-                    <X size={16} aria-hidden="true" />
+                    <Icon name="close" size={18} />
                   </button>
                 )}
               </Presence>
@@ -224,8 +224,13 @@ export function Navbar({
         <i className="nav-rule" data-item aria-hidden="true" />
         <div className="nav-actions">
           {!empty && (
-            <button type="button" className="nav-icon nav-pick" data-item aria-label="Pick for me" data-tip="Pick for me" disabled={!found} onClick={onPick}>
-              <Dices size={18} strokeWidth={1.5} aria-hidden="true" />
+            <button type="button" className="nav-icon nav-pick" data-item aria-label="Pick for me" data-tip="Pick for me" disabled={!found}
+              onClick={() => {
+                setTurns(turns + 1);
+                onPick();
+              }}
+            >
+              <Icon name="pick" style={{ rotate: `${turns * 90}deg` }} />
               <span className="sheet-name" aria-hidden="true">
                 Pick for me
               </span>
@@ -246,7 +251,7 @@ export function Navbar({
                 }
               : opens("nav-how"))}
           >
-            <CircleHelp size={18} strokeWidth={1.5} aria-hidden="true" />
+            <Icon name="how" />
             <span className="sheet-name" aria-hidden="true">
               How it works
             </span>
@@ -268,7 +273,7 @@ export function Navbar({
           )}
           {!empty && (
             <button type="button" className="nav-icon" data-item aria-label={paused ? "Play previews" : "Pause previews"} data-tip={paused ? "Play previews" : "Pause previews"} onClick={onPause}>
-              <Swap value={paused}>{(paused) => (paused ? <Play size={18} strokeWidth={1.5} aria-hidden="true" /> : <Pause size={18} strokeWidth={1.5} aria-hidden="true" />)}</Swap>
+              <PlayPause paused={paused} />
               <span className="sheet-name" aria-hidden="true">
                 {paused ? "Play previews" : "Pause previews"}
               </span>
@@ -281,12 +286,7 @@ export function Navbar({
           ) : (
             <>
               <button type="button" className="nav-icon" data-item aria-label="Mode" data-tip="Mode" {...opens("mode-menu")}>
-                <Swap value={mode}>
-                  {(mode) => {
-                    const Icon = MODE_ICONS[mode];
-                    return <Icon size={18} strokeWidth={1.5} aria-hidden="true" />;
-                  }}
-                </Swap>
+                <ModeSign mode={mode} />
               </button>
               <div id="mode-menu" className="nav-panel" role="group" aria-label="Mode" inert={menu !== "mode-menu"}>
                 <div data-item>
