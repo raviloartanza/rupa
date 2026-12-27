@@ -4,7 +4,7 @@
 
 ## About
 
-Rupa is a gallery of 15 living application themes for people who build with a coding agent. Walk through an endless room of moving previews, open a theme and use it like a real application, choose a palette and a pair of typefaces or keep its own, then copy one prompt. Claude Code, Cursor, or Codex designs your application in that look, with your content. Rupa takes the guesswork out of describing how an application should look. It is free, with no account, no cookie, and no ads.
+Rupa is a gallery of living application themes for people who build with a coding agent. Walk through an endless room of moving previews, open a theme and use it like a real application, choose a palette and a pair of typefaces or keep its own, then copy one prompt. Claude Code, Cursor, or Codex designs your application in that look, with your content. Rupa takes the guesswork out of describing how an application should look. It is free, with no account, no cookie, and no ads.
 
 ## Install
 

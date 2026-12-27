@@ -2,7 +2,7 @@
 
 <!-- DESIGN owns the brand identity and the design system. It starts from the visual direction the PO picked among those the Tech Lead described in words, and what the PO approves in the application at staging is recorded here, so it always describes the application as it is. Machine-readable tokens may go in YAML frontmatter at the very top of this file, in the DESIGN.md format (https://github.com/google-labs-code/design.md). -->
 
-This file describes the shell: Rupa's own interface. The 15 themes in the gallery are its content; their directions are in [docs/research/theme-styles.md](docs/research/theme-styles.md) and in `content/themes/`. Terms follow [GLOSSARY.md](GLOSSARY.md).
+This file describes the shell: Rupa's own interface. The themes in the gallery are its content; their directions are in [docs/research/theme-styles.md](docs/research/theme-styles.md) and in `content/themes/`. Terms follow [GLOSSARY.md](GLOSSARY.md).
 
 ## Brand Identity
 
@@ -223,7 +223,7 @@ Short, concrete, friendly. Plain words for every control; no metaphor in a label
 | Right | Wrong | Why |
 | --- | --- | --- |
 | Pick a look. Your agent builds it. | Discover stunning themes for your next project | The opening sentence: it says what Rupa is for |
-| 15 living themes. Open one, make it yours, copy the prompt. | Unleash your creativity | The line under it: what to do |
+| 10 living themes. Open one, make it yours, copy the prompt. (The number is counted from the gallery.) | Unleash your creativity | The line under it: what to do |
 | The first themes are on their way. | Nothing here yet | The line under the sentence while the gallery holds no theme |
 | Copy prompt | Get started | The main action is named plainly |
 | Components | Explore the system | Names what is there |

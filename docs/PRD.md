@@ -14,7 +14,7 @@ Rupa does. A visitor explores the themes, finds the one that suits their applica
 
 ## Goals
 
-1. A visitor finds a theme that suits the application they want to build, among 15 that are clearly different from one another.
+1. A visitor finds a theme that suits the application they want to build, among ten that are clearly different from one another.
 2. Every theme feels like a real application with a personality of its own, which no other theme's look comes near, and not like a template: its hero works, moves from the moment it opens, and stays smooth.
 3. A visitor makes a theme their own with a palette and a pair of typefaces, and cannot break it.
 4. A visitor takes the look away in one press, without writing a word about visual direction.
@@ -73,7 +73,7 @@ A designer who codes. Wants a solid base for a known style, in a brand's colour.
 | FR-21 | "Copy prompt" and the download of `DESIGN.md` are the two main actions of the theme's page, equal in size and weight and reachable at any time. "Copy prompt" confirms what to do next. When the browser refuses the clipboard, the text is shown selected, for copying by hand | All | Must |
 | FR-22 | The button "DESIGN.md", with the sign of a download, gives the design document as a file | Mara, Kenji | Must |
 | FR-23 | Every prompt follows one standard (The prompt, below) | All | Must |
-| FR-24 | The gallery opens with the 15 themes of [research/theme-styles.md](research/theme-styles.md), each in the direction given there. A theme has 3D where its style carries it, and then in full; where it does not, something else carries the hero as far | All | Must |
+| FR-24 | The gallery opens with ten themes, those [research/theme-styles.md](research/theme-styles.md) names for `v1.0.0`, each in the direction given there. It shows no theme that cannot be opened yet: one that is still to come is seen only once it is done. A theme has 3D where its style carries it, and then in full; where it does not, something else carries the hero as far | All | Must |
 | FR-25 | A theme may bring files beside its code: a 3D model, a texture, a light. They are free of any claim (CC0) or our own, stand at a fixed address under Rupa, and the prompt has the agent download them into the user's project. The theme still works, plainer, when a file is missing | All | Must |
 | FR-26 | The shell has the modes Light, Dark, and System; System is the default, and the browser remembers a choice | All | Must |
 | FR-27 | "How it works" explains in three steps: explore; look it over and make it yours, which says that every theme has a guide to its components; hand it to your agent | Dimas | Must |
@@ -86,7 +86,7 @@ A theme is one page of one invented application of its own kind, made as if that
 
 1. **The hero** fills the first screen and is used, not only looked at: at least one task of the application can be done in it (choose a finish, open a place, move a window). It moves from the moment it opens and answers the pointer, the touch, and the scroll.
 2. **The story** follows where the hero's scene or type can carry it: a few screens on which the scroll moves the scene to another view, with one thought each.
-3. **The guide** shows what the theme is made of, as documentation that is a pleasure to look at, in the theme's own material. It has the same contents in the same order in all 15 themes, so that a visitor can compare them; its look, its materials, and its motion are each theme's own.
+3. **The guide** shows what the theme is made of, as documentation that is a pleasure to look at, in the theme's own material. It has the same contents in the same order in every theme, so that a visitor can compare them; its look, its materials, and its motion are each theme's own.
    - **Foundations:** colours, typography, spacing, corners, shadows, motion, and icons, as they are at the look now chosen. Each is an example, its name, and at most one short figure (16px, 280ms); the value of a colour in `oklch()` stands under Colours and nowhere else.
    - **The 25 core components,** in five groups. Actions: button, link, segmented control, dropdown menu. Forms: input, textarea, search, select, checkbox, radio, switch, slider. Navigation: navigation, tabs, accordion. Content: card, list, table, badge, avatar, tooltip. Feedback: dialog, message, progress and loading, empty state.
    - **Each component has a room of its own,** so that none stands in another's way: its name and one sentence; one large example that works; all its states; and, where the component moves, a button that plays its motion again. What it is made of, in figures, and its code are not shown: they are in the prompt. On a laptop and a tablet the states stand beside the example, and a room takes about half the window, so that two are seen at once, or what its example needs where that is taller (a menu, a table, a card); on a phone they stand under it. There is air between things, and no empty stretch.
@@ -117,11 +117,11 @@ One document, written in English, in this order. The parts from Overview to Do's
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the gallery and on all 15 theme pages |
+| NFR-01 | Performance | The Quality bar of the workspace's `STACK.md`, on the gallery and on every theme's page |
 | NFR-02 | A change feels immediate | A changed palette or pair is painted within 100 ms on a laptop and 200 ms on a phone |
-| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself, and the full one back once it can. It gives up first what is noticed least: what a theme is about, such as the lamp of Object Stage, stays as sharp as the screen shows it for as long as possible. The utmost is tried on every device, and a limit that remains is told to the PO with what was tried. The gallery is built for 100 themes: with 100 in it, it moves as smoothly and holds no more in memory than with 15 |
+| NFR-03 | Motion is smooth | Moving the canvas, and each theme's hero, hold 60 frames per second on the PO's laptop and phone. A device that cannot hold 45 gets a lighter form by itself, and the full one back once it can. It gives up first what is noticed least: what a theme is about, such as the lamp of Object Stage, stays as sharp as the screen shows it for as long as possible. The utmost is tried on every device, and a limit that remains is told to the PO with what was tried. The gallery is built for 100 themes: with 100 in it, it moves as smoothly and holds no more in memory than with ten |
 | NFR-04 | Accessibility | WCAG 2.2 level AA for the shell and for every theme at its default look; no serious or critical finding by axe in `test:e2e`; every action works by keyboard; the previews can be paused |
-| NFR-05 | The prompt carries the theme | For each of the 15 themes, a fresh agent that has never seen it builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO, shown pictures of the result beside the theme, finds it plainly of the same theme |
+| NFR-05 | The prompt carries the theme | For every theme, a fresh agent that has never seen it builds an application of another kind from the prompt; at least 90% of the prompt's checklist holds, and the PO, shown pictures of the result beside the theme, finds it plainly of the same theme |
 | NFR-06 | Prompt size | At most 120,000 characters, about 32,000 tokens, and no part an agent has no use for |
 | NFR-07 | Browsers | The latest two versions of Chrome, Edge, Firefox, and Safari. On a phone and a tablet, of any size from 320 px wide and held upright or lying, that means every browser people use there: Safari and Chrome on an iPhone and an iPad; Chrome, Samsung Internet, Edge, and Firefox on Android; and the browsers inside apps such as WhatsApp, Instagram, and TikTok. What is promised for the phone holds in all of them; where one cannot do something, such as a download inside an app, the feature still works in a plainer form. Without WebGL every feature works, with the flat page in place of the canvas and stills in place of live 3D |
 | NFR-08 | Weight | A preview at most 2.5 MB in its wide form and 1.5 MB in its upright form; the files of one theme at most 3 MB together, and 1 MB of them on a phone |
@@ -133,11 +133,13 @@ One document, written in English, in this order. The parts from Overview to Do's
 - Impression: the PO says "wah" to each of the three pilot themes at staging, and would show Rupa to a stranger unprompted.
 - The prompt: NFR-05 holds at the first release, and a result a user reports as unlike its preview is treated as a bug of its prompt.
 - Speed to value: someone who has never seen Rupa copies the prompt of a changed theme within two minutes, without help.
-- Difference: shown the 15 heroes without their names, a person tells every pair apart.
+- Difference: shown the heroes without their names, a person tells every pair apart.
 - Use: the visits Cloudflare counts.
 
 ## Release Scope
 
-`v1.0.0` holds every requirement above, FR-01 to FR-29, with all 15 themes. It is built in this order: the gallery and the theme's page; the three pilot themes, Object Stage, Toy World, and Kinetic Type, until the PO approves their standard at staging; then the other 12 to that standard.
+`v1.0.0` holds every requirement above, FR-01 to FR-29, with ten themes. It is built in this order: the gallery and the theme's page; the three pilot themes, Object Stage, Toy World, and Kinetic Type, whose standard the PO approved at staging; then, to that standard, Liquid Glass, Motorsport, Terminal, Quiet Luxury, Flowing Light, Living Painting, and Desktop OS. Each goes to staging as soon as it is done, where the PO looks at it while the next is built.
 
-Deferred, without a date: more themes in small sets, a link preview picture per theme, several saved looks per theme.
+After it, one at a time and each a release of its own: Precision Dark, Ink Comic, Color Playground, Hardware, Nature from Code.
+
+Deferred, without a date: a link preview picture per theme, several saved looks per theme.
