@@ -67,6 +67,9 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
 	padding-block: var(--space-xl); scroll-margin-top: 0;
 }
+/* The last entries come up as far as the others: the last room is as tall as the window, less
+   what a theme has under its guide (--guide-under, at its lowest). */
+.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px)); grid-template-rows: repeat(3, auto); align-content: start; }
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
@@ -147,6 +150,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	/* The one coming waits: two rows of words in one place cannot be read. */
 	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
 	.found, .room { scroll-margin-top: calc(88px + var(--space-sm)); }
+	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--space-sm) - var(--guide-under, 0px)); }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
 	.room-head { display: grid; }

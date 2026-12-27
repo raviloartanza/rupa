@@ -1,6 +1,7 @@
 // The line above a guide's heading: whichever entry of whichever guide is pressed, the page comes
-// to rest with the section's dividing line in sight, as far down as for every other: at the top of
-// the window on a laptop, and one small space under the contents' bar on a tablet and a phone.
+// to rest with the section's dividing line in sight, as far down as for every other, the last ones
+// too: at the top of the window on a laptop, and one small space under the contents' bar on a
+// tablet and a phone.
 import { expect, test, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { ready } from "./frame-page";
@@ -21,8 +22,6 @@ const stands = (page: Page, id: string, bar: boolean) =>
       return {
         at: room.getBoundingClientRect().top - under,
         line: parseFloat(look.borderTopWidth) > 0 || look.backgroundImage !== "none",
-        // Where the page ends, its last rooms cannot come up to the top.
-        ended: scrollY + innerHeight >= document.documentElement.scrollHeight - 2,
       };
     },
     [id, bar] as const,
@@ -47,8 +46,7 @@ for (const size of SIZES) {
           await expect(async () => {
             const seen = await stands(page, id, size.touch);
             expect(seen.line, `${id} has no line`).toBe(true);
-            if (seen.ended) expect(seen.at, `${id}, at the page's end`).toBeGreaterThanOrEqual(size.below - 1);
-            else expect(Math.abs(seen.at - size.below), `${id} rests ${seen.at} under the top, not ${size.below}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(seen.at - size.below), `${id} rests ${seen.at} under the top, not ${size.below}`).toBeLessThanOrEqual(1);
           }).toPass({ timeout: 8_000 });
         }
       });
