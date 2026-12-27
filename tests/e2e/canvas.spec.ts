@@ -175,8 +175,10 @@ test("gathers what matches, sends the rest into the dark, and comes back to the 
   await still(page);
   const left = (await report(page)).place;
   await openBar(page);
-  if (page.viewportSize()!.width >= 1024) await page.getByRole("button", { name: "Kind" }).click();
+  await page.getByRole("button", { name: "Kind" }).click();
   await page.getByRole("button", { name: /^Finance\s*2$/ }).click();
+  // The menu goes back into its button, and what stood under it is pressed.
+  await page.keyboard.press("Escape");
   await expect.poll(async () => (await report(page)).matches, SLOW).toEqual(["sample-aurora", "sample-toy"]);
   await still(page);
   await expect
@@ -380,7 +382,7 @@ test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
   // The previews wait here, so the same stills stand above the floor in every run.
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await openCanvas(page);
-  await page.addStyleTag({ content: ".navbar { visibility: hidden }" });
+  await page.addStyleTag({ content: ".navbar, .foot { visibility: hidden }" });
   await page.waitForTimeout(3000);
   const { width, height } = page.viewportSize()!;
   // The floor takes the lowest 14% of the window, 8% on a phone; its edge has a hairline.
