@@ -48,6 +48,39 @@ describe("layoutFor", () => {
   });
 });
 
+describe("the footer of a tablet and a phone", () => {
+  // A row of 48 px, 12 px above the lower edge (DESIGN.md, Footer).
+  const ROW = 60;
+  // The name and kinds under the front panel.
+  const CAPTION = 56;
+
+  it("lies under the front panel and its name, upright and lying", () => {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [820, 1180],
+      [568, 320],
+      [667, 375],
+      [844, 390],
+      [932, 430],
+      [1000, 600],
+    ]) {
+      const { slab, centre, view } = layoutFor(width, height);
+      const size = `${width}x${height}`;
+      expect(centre + slab.height / 2 + CAPTION, size).toBeLessThanOrEqual(height - ROW);
+      expect(centre - slab.height / 2, size).toBeGreaterThanOrEqual(8);
+      expect(slab.width / slab.height, size).toBeCloseTo(view === "mobile" ? 9 / 16 : 1.6, 1);
+    }
+  });
+
+  it("changes nothing where there is room for both", () => {
+    expect(layoutFor(390, 844).slab).toEqual({ width: 254, height: 452 });
+    expect(layoutFor(820, 1180).slab).toEqual({ width: 574, height: 359 });
+    expect(layoutFor(1024, 500).centre).toBe(Math.round(500 * 0.435));
+  });
+});
+
 describe("places", () => {
   const layout = layoutFor(1440, 900);
 

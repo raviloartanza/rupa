@@ -336,7 +336,7 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
   .themes {
     --between: 16px;
     gap: 24px 16px;
-    padding: 0 16px 72px;
+    padding: 0 16px calc(88px + env(safe-area-inset-bottom));
   }
   .picture-box {
     aspect-ratio: 9 / 16;
@@ -516,54 +516,106 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     visibility 0s var(--transition-duration-small);
 }
 /* --- The footer ----------------------------------------------------------------------- */
-/* The band along the lower edge: a ground of its own, so that no caption of a panel is read
-   through its words, soft where what lies behind goes under it. */
+/* A slim capsule with the navbar's corners and shadow, on a ground of its own, so that it is
+   read over any panel: one row in the middle of the lower edge of a tablet and a phone. */
 .foot {
   position: fixed;
-  inset: auto 0 0;
   z-index: 2;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 3vw, 28px);
-  height: calc(48px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--color-ground);
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-bar);
   color: var(--color-ink-soft);
   font-size: 0.875rem;
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  /* The words are drawn over the room, so they are pressed. */
+  pointer-events: auto;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
-.foot::before {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  height: 24px;
-  background: linear-gradient(transparent, var(--color-ground));
-  pointer-events: none;
+/* A hand that drags the room from here drags the room (use-room-drag.ts). */
+.gallery[data-view="canvas"] .foot {
+  touch-action: pinch-zoom;
 }
 .foot > * {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   height: 44px;
-  /* The words are drawn over the room, so they are pressed: where the canvas stands the page
-     lets presses through, and a hand on the band beside them still takes the room. */
-  pointer-events: auto;
+  padding: 0 8px;
+}
+/* The thin divider between each. */
+.foot > * + *::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 1px;
+  background: var(--color-line);
 }
 .foot a {
-  border-radius: 8px;
-  padding: 0 4px;
+  border-radius: var(--radius-panel);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    color var(--transition-duration-press),
+    background-color var(--transition-duration-press);
 }
 .foot a:hover {
   color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background-color: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.foot a:active {
+  background-color: color-mix(in oklab, var(--color-ink) 16%, transparent);
 }
 .foot-version {
   font-family: var(--face-geist-mono);
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: center;
+}
+/* A version with its commit stands on two lines where one would not fit. */
+@media (max-width: 479px), (min-width: 1024px) {
+  .foot-version {
+    max-width: 10ch;
+    white-space: normal;
+  }
+}
+/* On a laptop the four stand under each other at the right edge, half way up. */
+@media (min-width: 1024px) {
+  .foot {
+    top: 50%;
+    right: 20px;
+    bottom: auto;
+    left: auto;
+    translate: 0 -50%;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 6px;
+    border-radius: 28px;
+  }
+  .foot > .foot-version {
+    align-self: center;
+  }
+  .foot > * + *::before {
+    top: 0;
+    right: 10px;
+    bottom: auto;
+    left: 10px;
+    width: auto;
+    height: 1px;
+  }
 }
 /* The sentence leaves with them, where it still stands. */
 .gallery[data-flying] .opening {
@@ -939,7 +991,8 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 }
 @media (forced-colors: active) {
   /* A shadow says nothing there: the ground is told by its edge. */
-  .nav-capsule {
+  .nav-capsule,
+  .foot {
     box-sizing: border-box;
     border: 1px solid CanvasText;
   }

@@ -33,6 +33,10 @@ export const ASPECT: Record<View, number> = {
   mobile: PREVIEWS.mobile.width / PREVIEWS.mobile.height,
 };
 
+/** What stands under the front panel of a tablet and a phone: its name and kinds, and the
+    footer's row along the lower edge (DESIGN.md, Footer). */
+const UNDER = 56 + 60;
+
 export function layoutFor(width: number, height: number): Layout {
   const device: Device = width < 768 ? "phone" : width < 1024 ? "tablet" : "laptop";
   const view: View = device === "phone" ? "mobile" : "desktop";
@@ -44,6 +48,12 @@ export function layoutFor(width: number, height: number): Layout {
   else slabWidth = Math.min(width * 0.65, (floorTop - 72) * ASPECT.mobile);
   slabWidth = Math.round(slabWidth);
   const slab = { width: slabWidth, height: Math.round(slabWidth / ASPECT[view]) };
+  /** As low as the foot of the front panel may stand. */
+  const low = device === "laptop" ? height : height - UNDER;
+  // In a window too low for both, the panel is smaller, an even number of px high so that its
+  // middle falls on one.
+  const tallest = (low - 8) & ~1;
+  if (device !== "laptop" && slab.height > tallest) Object.assign(slab, { width: Math.round(tallest * ASPECT[view]), height: tallest });
 
   // Room under a slab for its name, and on a phone for a sliver of the row below.
   const gap =
@@ -59,7 +69,7 @@ export function layoutFor(width: number, height: number): Layout {
     slab,
     pitch: { x: slab.width + gap.x, y: slab.height + gap.y },
     shift: device === "phone" ? 0.38 : 0.27,
-    centre: Math.round(middle),
+    centre: Math.min(Math.round(middle), Math.floor(low - slab.height / 2)),
     floorTop,
   };
 }
