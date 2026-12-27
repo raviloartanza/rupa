@@ -537,6 +537,8 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   color: var(--color-ink-soft);
   font-size: 0.875rem;
   white-space: nowrap;
+  /* Drawn over the room, so it is pressed: where the canvas stands the page lets presses through. */
+  pointer-events: auto;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
 .foot::before {

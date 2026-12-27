@@ -75,3 +75,23 @@ test("hides nothing for good at the end of the flat page", async ({ page }) => {
   const [panel, footer] = await Promise.all([last.boundingBox(), band(page).boundingBox()]);
   expect(panel!.y + panel!.height).toBeLessThanOrEqual(footer!.y);
 });
+
+// Only what is drawn over the room takes a press where the canvas stands: the band has to say
+// that it is.
+test("lets each of its links be pressed where the canvas stands", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCanvas(page);
+  await still(page);
+  await expect(page.locator(".foot")).toHaveCSS("opacity", "1");
+  // What a press on the middle of each link would reach.
+  const taken = await band(page)
+    .getByRole("link")
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const box = link.getBoundingClientRect();
+        const under = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return link.contains(under) ? link.textContent : under?.tagName;
+      }),
+    );
+  expect(taken).toEqual(LINKS.map(([name]) => name));
+});
