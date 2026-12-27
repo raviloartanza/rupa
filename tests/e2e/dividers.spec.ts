@@ -133,7 +133,8 @@ for (const { slug, name } of [fixture, ...themes]) {
   test(`keeps both dividers of ${name} under forced colours`, async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
     await open(page, slug);
-    await page.addStyleTag({ content: ".found, .room { content-visibility: visible !important }" });
+    // Nothing skipped, above the guide either: a height learnt late would move the line off the window.
+    await page.addStyleTag({ content: "* { content-visibility: visible !important }" });
     for (const line of ["#guide-typography", "#guide-typography [data-parted]"]) {
       const divider = page.locator(line).first();
       await divider.evaluate((one) => scrollBy({ top: one.getBoundingClientRect().top - innerHeight / 2, behavior: "instant" }));
