@@ -73,7 +73,7 @@ b, strong { font-weight: var(--weight-strong); }
 		linear-gradient(currentColor, currentColor) right / 1px 100% no-repeat;
 }
 /* A word off a poster heads a screen of work: low, so its first rows show at once. */
-:where(.word:not([data-poster] *)) { height: max(7rem, 20svh); }
+:where(.word:not([data-poster] *, [data-proof] *)) { height: max(7rem, 20svh); }
 /* Before the letters are set, and without the script, the word stands stretched to its box. */
 .stand-in { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: currentColor; font-family: var(--font-display); font-weight: var(--weight-display); }
 [data-drawn] .stand-in { display: none; }
@@ -237,11 +237,22 @@ a.brand { color: inherit; text-decoration: none; }
 		.hung > li { margin-top: var(--space-md); }
 	}
 }
-/* Further down, three screens the scroll drives: --through runs from 0 to 1 as a screen comes up
-   the window. Without the script every one stands finished. */
+/* Further down. --through runs from 0 to 1 as a screen comes up the window; without the script
+   every one stands finished. */
 .story { --cols: 12; }
 .story > section:nth-child(n + 2) { content-visibility: auto; contain-intrinsic-block-size: auto var(--kinetic-type-hero); }
 [data-through] { --through: 1; position: relative; }
+
+/* A card clipped under the line its name is written on. Its views are sheets, so a press
+   (data-at) prints it on the next field. */
+.hang { display: grid; justify-items: center; align-content: center; min-height: var(--kinetic-type-hero); padding: var(--space-xl) var(--layout-side); border-top: var(--rule); }
+.hang .field { max-width: min(46rem, 100%); scroll-margin-top: var(--space-md); }
+.proof { position: relative; display: grid; width: min(46rem, 100%); height: min(30rem, 60svh); margin-block: var(--space-lg) var(--space-md); border: var(--rule) var(--color-ink); }
+.proof::before, .proof::after { content: ""; position: absolute; z-index: 1; top: calc(var(--space-lg) * -1); left: 12%; width: var(--space-md); height: calc(var(--space-lg) + var(--space-sm)); background: var(--color-ink); }
+.proof::after { left: auto; right: 12%; }
+.proof > .sheet { --cols: 4; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: var(--space-md); }
+.proof p { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--space-md); font-size: var(--text-small); font-weight: var(--weight-strong); text-transform: uppercase; }
+.proof-press { position: absolute; inset: 0; z-index: 1; width: 100%; }
 
 /* A title sets itself, one line after another, each line a living word of its own. */
 .setting { display: grid; gap: var(--space-md); padding: var(--space-2xl) var(--layout-side); }
@@ -520,6 +531,7 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 
 /* Further down, standing. */
 @media (max-width: 767px) {
+	.proof { height: min(22rem, 40svh); }
 	.setting .line { height: 17svh; }
 	.tally li { grid-template-columns: minmax(0, 1fr) auto; }
 	.tally li .tally-when { grid-column: 1; }

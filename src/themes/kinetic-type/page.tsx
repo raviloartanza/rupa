@@ -63,12 +63,55 @@ function Running() {
   );
 }
 
+/** The fields the badge is printed on, and what it carries until a name is typed (app.tsx). */
+const FACES = ["ground", "accent", "ink"] as const;
+const BADGE = "Make ready";
+
+/** The festival's badge: a card hung under the line its name is written on, and printed again at a press. */
+function Badge() {
+  return (
+    <section className="hang" aria-labelledby="story-badge">
+      <h2 className="sr" id="story-badge">
+        Your festival badge
+      </h2>
+      <label className="field">
+        Name on your badge
+        <input className="input" maxLength={14} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder={BADGE} data-badge-name="" />
+      </label>
+      <div className="proof" data-proof="" data-at="0">
+        {FACES.map((field, at) => (
+          <div className="sheet" data-view={field} data-field={field} data-off={at > 0 ? "" : undefined} inert={at > 0} key={field}>
+            <p>
+              <span>Makeready 2027</span>
+              <span>10 to 12 June</span>
+            </p>
+            <h3 className="word" data-word={BADGE} data-typed="" style={{ "--word-lines": 2 } as CSSProperties}>
+              <span className="sr">{BADGE}</span>
+              <StandIn word={BADGE.toUpperCase()} />
+            </h3>
+            <p>
+              <span>Drukhal, Antwerp</span>
+              <span>
+                Seats <b data-seats="">0</b>
+              </span>
+            </p>
+          </div>
+        ))}
+        <button type="button" className="proof-press" data-badge-next="" aria-label="Print the badge in the next colour" />
+      </div>
+      <p>Press the badge to print it in the next colour.</p>
+      <p className="sr" role="status" data-badge-said="" />
+    </section>
+  );
+}
+
 const TALKS = DAYS.flatMap((day) => day.talks.map((talk) => ({ ...talk, day: day.short })));
 
 /** A few screens where the type shows what the festival is. The scroll drives each of them. */
 function Story() {
   return (
     <div className="story">
+      <Badge />
       <section className="setting" data-through="" aria-labelledby="story-setting">
         <h2 className="sr" id="story-setting">
           Wood type, very large

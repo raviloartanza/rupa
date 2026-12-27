@@ -1,13 +1,12 @@
-// A poster made of one word. mount(root) fits each [data-word] into its box, a letter at a time,
-// so that the line is always full: a letter that widens takes its room from the others.
-// seek(seconds) draws the moment it is given; nothing here reads a clock or sets a timer.
+// A poster made of one word. mount(root) fits each [data-word] into its box letter by letter, so
+// the line is always full. seek(seconds) draws that moment; nothing here reads a clock.
 
 import { move } from "../../frame/move.js";
 
 const COLUMNS = 12; // the most columns a field runs in by; --cols of a sheet says how many
 const SIZE = 144; // px: a letter is measured and set at this size, then scaled to its place
-// The instances of the face each letter's ink is measured in: where they lie along the width
-// axis, closer together at its narrow end, where faces change fastest, and how many weights.
+// Where along the width axis each letter's ink is measured (closer at the narrow end), and at how
+// many weights.
 const WIDTHS = [0, 1 / 12, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1], WEIGHTS = 4;
 const EVERY = 2; // a letter is moved every frame and set anew, which costs a layout, every other one
 
@@ -18,12 +17,12 @@ const ROUND = "OQ0"; // pressed narrow these read as a figure, so they breathe h
 const SWELL = 0.55; // how far the wave widens and narrows a letter
 const PUSH = 2.6; // how much more of the line the letter under the pointer takes
 
-// The way to another word, the same for every letter, one LAG of it after the one before. In
-// shares of its own time a letter is a hairline by CLOSE, travels from SET_OUT to ARRIVE, is the
-// new letter from CHANGE, unseen, and opens from OPEN. Past MELT closed, its line stands for it.
+// The way to another word: each letter in turn (LAG apart) is a hairline by CLOSE, travels from
+// SET_OUT to ARRIVE, is the new one from CHANGE, unseen, and opens from OPEN. Past MELT closed,
+// its line stands for it.
 const LAG = 0.045, CLOSE = 0.4, CHANGE = 0.5, OPEN = 0.58, SET_OUT = 0.2, ARRIVE = 0.82, MELT = 0.72;
 const TYPED = 0.5; // a word typed (data-typed) is set this fast, without the hairline
-// A line of text sets over SETTING seconds, not before LINES of the turn; the old ones leave by OUT.
+// A line of text sets over SETTING seconds, after LINES of the turn; old ones leave by OUT.
 const OUT = 0.18, LINES = 0.5, SETTING = 0.5;
 
 const POSTERS = "[data-poster], [data-proof]"; // views over one another: a poster, or a card
@@ -40,9 +39,9 @@ const smooth = (u) => u * u * (3 - 2 * u);
 /** Slow at both ends. */
 export const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
 
-/** A point on the way from `from` to `to`, setting out at `velocity` (in units of the whole way) and arriving at rest. */
+/** From `from` to `to`, setting out at `velocity` (in units of the whole way), arriving at rest. */
 export const travel = (from, to, velocity, u) => from * (2 * u ** 3 - 3 * u ** 2 + 1) + velocity * (u ** 3 - 2 * u ** 2 + u) + to * (3 * u ** 2 - 2 * u ** 3);
-/** Each letter's place and width: the gaps come first and the rest of the line is shared out, so it is full whatever the shares are. */
+/** Each letter's place and width: gaps first, the rest shared out, so the line is always full. */
 export function fill(shares, gaps, length) {
   const free = length - gaps.reduce((sum, gap) => sum + gap, 0), all = shares.reduce((sum, share) => sum + share, 0);
   let at = 0;
@@ -54,10 +53,8 @@ export function fill(shares, gaps, length) {
 }
 
 /**
- * The wave at `turn` (counted in waves) for letter `index` of `count`: its share of the line,
- * against its natural one, and its weight, 0 the lightest and 1 the boldest. The letters are
- * spread over one wave, so that at any moment a light letter stands beside a heavy one; the
- * widths go half as fast, so the light one is now narrow and now wide.
+ * The wave at `turn` for letter `index` of `count`: its share of the line and its weight (0
+ * lightest, 1 boldest), spread so that a light letter always stands beside a heavy one.
  */
 export function breath(turn, index, count) {
   return {
@@ -68,12 +65,12 @@ export function breath(turn, index, count) {
 
 const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-/** The share of a way from which no letter lies on `area` any more; 0 where none ever does. `samples`: `{ u, boxes }` along it. */
+/** The share of a way after which no letter lies on `area`. `samples`: `{ u, boxes }` along it. */
 export function clearedAt(samples, area) {
   return samples.reduce((cleared, { boxes }, k) => (boxes.some((box) => meet(box, area)) ? (samples[k + 1]?.u ?? 1) : cleared), 0);
 }
 
-/** Whether any of `box` shows of a sheet that has run down its columns as far as `reached` (shares of its height), under sheets that have run `covered`. */
+/** Whether `box` shows of a sheet run down its columns to `reached`, under `covered` (shares). */
 export function shows(box, reached, covered, size) {
   const wide = size.width / reached.length, column = (x) => clamp(Math.floor(x / wide), 0, reached.length - 1);
   for (let k = column(box.x); k <= column(box.x + box.w); k++) {
@@ -99,9 +96,8 @@ function flat(place) {
 }
 
 /**
- * Where a letter on its way is at the share `u` of its time: it left `from`, going at `velocity`
- * (for the whole way), for `to`. `via` the line it closes, is the other letter from CHANGE (`old`
- * until then), travels from `lead` on, and opens; else it goes straight there.
+ * A letter at the share `u` of its way from `from`, at `velocity`, to `to`. `via` the line it
+ * closes, changes at CHANGE (`old` before), travels from `lead`, and opens.
  */
 export function wayAt({ from, velocity, via, lead }, to, u) {
   const place = { cx: 0, cy: 0, w: 0, h: 0, g: 0, turn: 0, c: 0, p: 0, old: false };
@@ -144,11 +140,9 @@ function filesOf(family, letters) {
 }
 
 /**
- * The display face of the look. --kinetic-type-widths and --kinetic-type-weights say the ends of
- * its two axes, --kinetic-type-fixed the axes that stay put. A canvas draws each letter at a few
- * instances of them and reads where its ink begins and ends; in between it is worked out. That
- * takes a few milliseconds a letter, so it is done half a letter a task. Until the face has arrived
- * its stand-in is measured as it is, so the line is full from the first frame.
+ * The display face: --kinetic-type-widths and -weights end its axes, -fixed holds the others. A
+ * canvas reads each letter's ink at a few instances, half a letter a task. Until the face arrives
+ * its stand-in is measured, so the line is full at once.
  */
 function typeface(changed) {
   const canvas = Object.assign(document.createElement("canvas"), { width: SIZE * 2.6, height: SIZE * 1.4 });
@@ -168,12 +162,11 @@ function typeface(changed) {
     };
   };
   const step = (ends, share) => Math.round(mix(ends[0], ends[1], share));
-  // Until the face is here, its letters are drawn with the last family of the stack, the generic
-  // one: a canvas and the page draw that alike, which they do not an adjusted stand-in.
+  // Until the face is here, the stack's generic family: canvas and page draw that alike.
   const familyOf = (of) => (of.names || of.whole ? of.stack : of.stack.split(",").at(-1).trim());
   const fontOf = (on, w, g) => (on.names ? `${step(on.weights, g / (WEIGHTS - 1))} ${SIZE}px "${on.names[w][g]}"` : `400 ${SIZE}px ${familyOf(on)}`);
 
-  /** Where ink ends near the column `x`, to a part of a pixel: a strip about it is read from outside in. */
+  /** Where ink ends near column `x`, to part of a pixel: a strip about it, read from outside in. */
   const edge = (x, right) => {
     const from = x - GUARD, { data } = pen.getImageData(from, 0, 2 * GUARD, canvas.height);
     for (let i = 0; i < 2 * GUARD; i++) {
@@ -240,8 +233,8 @@ function typeface(changed) {
     take(next, measured);
     done();
   }
-  // A step is a task of its own, so that the page answers between two; a message to itself
-  // brings the next one without waiting for a frame or a timer.
+  // A step is a task of its own, so the page answers between two; a message to itself brings the
+  // next without waiting for a frame or timer.
   const { port1, port2 } = new MessageChannel();
   port1.onmessage = () => {
     if (waiting && !waiting.next().done) port2.postMessage(null);
@@ -431,7 +424,8 @@ export function mount(root) {
       }
     }
 
-    /** Where the word stands in a sheet, and how its letters are laid: its box, --word-lines, --word-turn (1: it runs up), --word-climb (its height at the left end, and what it gains to the right). Read once and kept: a frame that reads the page lays it out twice. */
+    /** A sheet's word box and how it is laid: --word-lines, --word-turn (1: runs up), --word-climb
+        (height at the left, and gain to the right). Read once: reading in a frame lays out twice. */
     const read = (sheet) => {
       const word = wordOf(sheet), style = getComputedStyle(word);
       const outer = sheet.getBoundingClientRect(), inner = word.getBoundingClientRect(), whole = element.getBoundingClientRect();
@@ -535,7 +529,7 @@ export function mount(root) {
       }
     };
 
-    /** Runs each sheet down the columns as far as this moment has it, and puts away what is covered whole. */
+    /** Runs each sheet down the columns to this moment, and puts away what is covered whole. */
     const run = () => {
       for (const entry of stack) {
         const stagger = (entry.length * 0.36) / Math.max(1, box.columns - 1), each = entry.length - stagger * (box.columns - 1);
@@ -610,9 +604,8 @@ export function mount(root) {
       const u = particle.from ? clamp((time - particle.t0) / particle.span) : 1;
       return u < 1 ? wayAt(particle, particle.target, u) : particle.target;
     };
-    /** Sends a letter on its way to `to`, `after` seconds from now, over `length`. What it was
-        doing goes on. On a `turn` it goes through the line, unless it is turned back on its way
-        to the letter it still shows. */
+    /** Sends a letter to `to`, `after` seconds from now, over `length`, keeping its speed. A `turn`
+        goes through the line, unless it turns back to the letter still shown. */
     const setOut = (particle, to, after, length, turn) => {
       const u = particle.from ? (moment - particle.t0) / particle.span : 1;
       const flying = u > 0 && u < 0.999;
@@ -627,10 +620,9 @@ export function mount(root) {
     };
 
     /**
-     * Sets the shown sheet's word, `length` seconds on the way (0: there at once). On a turn every
-     * letter does the same, by its place in the word: it closes to a hairline, travels, and opens
-     * as the letter of that place; those too many stay lines and go, new ones open out of one. A
-     * word typed goes straight. In the opening each letter rises in turn, by its column.
+     * Sets the shown sheet's word over `length` seconds (0: at once). A turn treats every letter
+     * alike, by its place: those too many close into their line, new ones open out of one. A typed
+     * word goes straight; in the opening each letter rises by its column.
      */
     const arrange = (length, opening, typed) => {
       element.dataset.drawn = ""; // from here the letters are the word: its stand-in goes
@@ -704,7 +696,7 @@ export function mount(root) {
       if (focused?.dataset.to !== undefined) sheet.querySelector(`[data-to="${focused.dataset.to}"]`)?.focus({ preventScroll: true });
     };
 
-    /** Reads the page again and stands the word as it is now: at the start, and when a size or a face changes. */
+    /** Reads the page again and stands the word as it is: at the start, on a new size or face. */
     const measure = () => {
       if (unset || !face.ready) return;
       if (!seen) return void (box = null);
@@ -744,9 +736,8 @@ export function mount(root) {
       ask();
     });
 
-    // The pointer pushes while over the word's box (40px past its sides) and lets go on leave,
-    // cancel, or a finger lifted; the word has touch-action: pan-y, so the page still scrolls. A
-    // stage is measured again when a size changes, and rests out of view.
+    // The pointer pushes over the word's box (40px past its sides) until it leaves or a finger lifts;
+    // the page still scrolls (touch-action: pan-y). Stages are measured on resize and rest unseen.
     watched.push(new MutationObserver((changes) => {
       if (changes.some((change) => change.attributeName === "data-at")) turnTo(Number(element.dataset.at));
       if (changes.some((change) => change.attributeName === "data-word")) reword();
@@ -829,10 +820,9 @@ export function mount(root) {
     };
   }
 
-  // --- Time: a frame is asked for while something moves; held, seek() draws alone.
-  // judge(dt), called each running frame, keeps a slow device up: under 45 frames a second over one
-  // second, lean is 1 (a letter is set anew every third frame) and the root gets data-lean (the
-  // running lines rest); after ten seconds above 55, both are as before.
+  // --- Time: frames while something moves; held, seek() alone draws. judge(dt): under 45 frames a
+  // second, lean is 1 (a letter is set anew every third frame, and data-lean rests the running
+  // lines); above 55 for ten seconds, both end.
   let spent = 0, drawn = 0, good = 0;
   function judge(dt) {
     spent += dt;
@@ -875,13 +865,12 @@ export function mount(root) {
   }
 
   // The hooks. .segments, .places, and a tablist get a bar (i.mark) under the chosen key. A press
-  // chooses among siblings: aria-pressed (.segment), aria-current (.place "page", .card, .entry),
-  // aria-selected (tabs, a .table row); tabs show their panel inside move(), by arrow keys too.
-  // details.menu shuts on a press outside, Escape, or its .menu-item, and takes data-end where its
-  // list would pass the window's edge. [data-open=name] shows dialog[data-name=name], [data-close]
-  // shuts it; .clear empties its input; [data-dismiss] hides its .message; a range sets --value and
-  // its output; a .progress takes its figure and --value from aria-valuenow; a .tip gets --shift to
-  // stay in the window.
+  // chooses among siblings: aria-pressed (.segment), aria-current (.place, .card, .entry),
+  // aria-selected (tabs, rows); tabs show their panel in move(), by arrows too. details.menu shuts
+  // on an outside press, Escape, or an item, and takes data-end at the window's edge. [data-open=x]
+  // shows dialog[data-name=x], [data-close] shuts it; .clear empties its input; [data-dismiss]
+  // hides its .message; a range sets --value and its output; .progress reads aria-valuenow; .tip
+  // gets --shift to stay in view.
   const mine = (event) => !event.target.closest("[data-own]");
   let typed = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
   watching.push(new MutationObserver(() => {
@@ -902,8 +891,8 @@ export function mount(root) {
   on(window, "resize", ask);
   on(document, "visibilitychange", ask);
   on(calm, "change", ask);
-  // A mark is laid once its group is drawn (the observer above says when), so that the start
-  // lays out nothing that is not in sight yet. Faces that arrive later move the keys.
+  // A mark is laid once its group is drawn, so the start lays out nothing out of sight. Faces that
+  // arrive later move the keys.
   document.fonts.ready.then(() => groups.forEach((group) => group.dataset.marked !== undefined && lay(group)));
 
   const only = (element, name, value = "true") => {
