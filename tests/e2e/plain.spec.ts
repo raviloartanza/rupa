@@ -30,11 +30,12 @@ test("leaves no scroll bar and no tap flash to the browser, in the gallery and o
 
 test("draws its text fields itself", async ({ page }) => {
   await page.goto("/");
-  expect(await style(page, ".navbar input[type='search']", "appearance")).toBe("none");
+  await expect(page.locator(".navbar input[type='search']")).toHaveCSS("appearance", "none");
   await page.goto("/themes/sample-aurora");
-  for (const field of [".own-hex > input", ".by-hand textarea"])
-    if (await page.locator(field).count()) expect(await style(page, field, "appearance"), field).toBe("none");
-  expect(await page.locator(".by-hand textarea").count()).toBe(1);
+  // Waited for, not counted and then read: on a phone the field of the own colour leaves the dock
+  // for the palettes' sheet as the page wakes, and what was counted is by then out of the document.
+  await expect(page.locator(".own-hex > input")).toHaveCSS("appearance", "none");
+  await expect(page.locator(".by-hand textarea")).toHaveCSS("appearance", "none");
 });
 
 test("answers a press by itself: a mode, and a typeface pair", async ({ page }) => {
