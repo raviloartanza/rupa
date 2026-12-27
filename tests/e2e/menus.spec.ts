@@ -96,6 +96,18 @@ test.describe("each menu", () => {
     expect(Math.abs(second.x - centred)).toBeLessThan(2);
   });
 
+  test("leaves nothing of the one before it round the new one", async ({ page }) => {
+    await open(page);
+    await press(page, button(page, "Kind"));
+    await restingBox(menu(page, "filter-kind"));
+    await slow(page);
+    await press(page, button(page, "Tone"));
+    await moving(menu(page, "filter-tone"));
+    // The longer of the two: whole until the new one covers it, and gone before that one rests.
+    expect((await shapeAt(menu(page, "filter-tone"), 220)).opacity).toBeGreaterThan(0.99);
+    expect((await shapeAt(menu(page, "filter-kind"), 300)).opacity).toBeLessThan(0.1);
+  });
+
   test("comes at once for a visitor who asks for less motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);

@@ -94,11 +94,14 @@ function run() {
   for (const { element, was, opacity } of closing) {
     element.inert = true;
     const taken = element === left?.element;
-    // Under the one that takes its place it stays whole nearly to the end, or both would be
-    // seen through.
-    const away = [{ opacity }, { opacity, offset: taken ? 0.8 : 0.3 }, { opacity: 0 }];
-    // Under the one that takes its place it goes as that one comes.
-    shift(element, was, (taken ? own : sourceOf(element)) ?? was, away, isLarge(was), !taken);
+    // Under the one that takes its place it stays whole until that one covers it, or both
+    // would be seen through, and it is gone before the end: what of it is larger shows round
+    // the new one.
+    const away = taken
+      ? [{ opacity }, { opacity, offset: 0.55 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }]
+      : [{ opacity }, { opacity, offset: 0.3 }, { opacity: 0 }];
+    // Under the one that takes its place it goes as that one comes, and in that one's time.
+    shift(element, was, (taken ? own : sourceOf(element)) ?? was, away, isLarge(taken ? own! : was), !taken);
   }
 }
 
