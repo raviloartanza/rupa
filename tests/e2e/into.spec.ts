@@ -125,18 +125,21 @@ test("grows on while the thread is held for half a second", async ({ page }) => 
   // The carrier painted one colour of its own, and nothing over it, so that its edge is found.
   await page.addStyleTag({ content: ".carrier-body { background: #f0f !important } .carrier-page, .carrier-film { visibility: hidden }" });
   const frames = await screencast(page);
-  // Held from a little after it sets out, for as long as a phone takes to read a large script.
+  // Held for as long as a phone takes to read a large script.
   await page.evaluate(() => {
     const held: number[] = ((window as unknown as { held: number[] }).held = []);
-    // From as soon as it grows: a frame here is long, so the hold begins somewhere in the
-    // first part of the way, and the edge has far to go from any of it.
-    const look = () => {
-      const moving = document.querySelector(".carrier-tl")?.getAnimations()[0];
-      if (!moving || Number(moving.currentTime) < 200) return requestAnimationFrame(look);
+    const hold = () => {
       held.push(Date.now());
       const from = performance.now();
       while (performance.now() - from < 500);
       held.push(Date.now());
+    };
+    const look = () => {
+      if (!document.querySelector(".carrier-tl")?.getAnimations().length) return requestAnimationFrame(look);
+      // Set back to near its start, however long a frame is here, so that the edge has far to
+      // go; drawn so once, and then held.
+      for (const one of document.querySelector(".carrier")!.getAnimations({ subtree: true })) one.currentTime = 200;
+      requestAnimationFrame(hold);
     };
     look();
   });
@@ -401,6 +404,20 @@ async function beside(page: Page) {
   return found;
 }
 
+/** Until no panel moves any more. The canvas counts as still while panels are on their way to
+    where a filter gathers them. */
+async function stood(page: Page) {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify((await report(page)).slabs.map((slab) => slab.quad.map((point) => [Math.round(point.x), Math.round(point.y)])));
+      const same = now === last;
+      last = now;
+      return same;
+    }, { ...SLOW, intervals: [300] })
+    .toBe(true);
+}
+
 // The gallery goes along (the owner's words): from whatever place a panel is pressed, what is
 // beside it on the way is the ground of the theme that is entered, never the gallery's own. The
 // canvas is held at each tenth of the way by a clock of the test's own, in a window small
@@ -423,7 +440,7 @@ test.describe("the room goes along", () => {
         const slug = (await report(page)).front!;
         if (gathered) {
           await page.evaluate((all) => window.__rupaCanvas!.setMatches(all), [slug, "sample-comic"]);
-          await still(page);
+          await stood(page);
         }
         const home = (await report(page)).place;
         const places = gathered ? [[0, 0], [0, 0.3]] : [[0, 0], [-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]];

@@ -286,6 +286,8 @@ test.describe("into a theme and out of it", () => {
     await fly(page);
     await page.goBack();
     await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+    // Gone, and not only on its way: sooner, the way forward turns the same flight again.
+    await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
     // The flight is short: what the carrier is told is noted as it is told.
     await page.evaluate(() => {
       const seen: string[] = ((window as unknown as { states: string[] }).states = []);

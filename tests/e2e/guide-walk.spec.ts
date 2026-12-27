@@ -205,6 +205,15 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
     await frame.evaluate(settle);
   };
 
+  // A guide learns the true heights of its rooms once the page rests after starting
+  // (guide/heights.ts): a press before that would be the one to learn them.
+  await frame.waitForFunction(() => {
+    const learnt = (element: Element): boolean =>
+      [...(element.children as HTMLCollectionOf<HTMLElement>)].every((one) =>
+        getComputedStyle(one).contentVisibility === "auto" ? one.getBoundingClientRect().bottom <= 0 || !!one.style.getPropertyValue("contain-intrinsic-block-size") : learnt(one),
+      );
+    return learnt(document.body);
+  });
   await way(page, frame, "guide", dock, { later: true, contents: false });
 
   const groups = await frame.evaluate(() =>
