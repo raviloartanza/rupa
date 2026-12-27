@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type MouseEvent, type RefObject } from "react";
 import { toHold } from "../../canvas/hold";
 import type { Entry } from "./entries";
+import { Icon } from "../icon";
 import { LABELS } from "./find";
 
 type Props = {
@@ -74,7 +75,12 @@ export function Grid({ list, entries, found, picked, seen, hidden, mine, playing
             </span>
             <span className="panel-name">
               {entry.name}
-              {mine.has(entry.slug) && <span className="type-label mark">Yours</span>}
+              {mine.has(entry.slug) && (
+                <>
+                  <Icon name="pencil" size={14} />
+                  <span className="sr-only">Changed by you</span>
+                </>
+              )}
             </span>
             <span className="panel-kinds type-label">{entry.kinds.map((kind) => LABELS.kind[kind]).join(" · ")}</span>
           </Link>

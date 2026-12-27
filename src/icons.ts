@@ -82,3 +82,14 @@ export const FRAME = {
 /** The paths of an icon, each with what it wears. */
 export const pathsOf = (name: IconName): Record<string, string>[] =>
   ICONS[name].map(({ d, solid, part }) => ({ d, ...(solid && { fill: "currentColor", stroke: "none", "fill-rule": "evenodd" }), ...(part && { "data-part": part }) }));
+
+const worn = (wears: Record<string, string>) =>
+  Object.entries(wears)
+    .map(([name, value]) => `${name}="${value}"`)
+    .join(" ");
+
+/** An icon as a string, for what is not a component: the canvas's labels. */
+export const svgOf = (name: IconName, size: number) =>
+  `<svg width="${size}" height="${size}" ${worn(FRAME)} data-icon="${name}">${pathsOf(name)
+    .map((path) => `<path ${worn(path)}/>`)
+    .join("")}</svg>`;

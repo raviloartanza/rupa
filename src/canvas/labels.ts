@@ -1,6 +1,7 @@
 // The name and kinds under a panel, as text of the page over the drawing. The canvas is
 // hidden from assistive technology, which reads the owner's list of links instead.
 
+import { svgOf } from "../icons";
 import styles from "./canvas.module.css";
 import { underneath, type Quad } from "./projection";
 import type { CanvasPanel } from "./types";
@@ -14,6 +15,7 @@ export function createLabel(parent: HTMLElement) {
   name.className = styles.name;
   const mark = document.createElement("span");
   mark.className = styles.mark;
+  mark.innerHTML = svgOf("pencil", 14);
   const kinds = document.createElement("span");
   kinds.className = styles.kinds;
   title.append(name, mark);
@@ -32,8 +34,7 @@ export function createLabel(parent: HTMLElement) {
       if (shown !== panel) {
         shown = panel;
         name.textContent = panel.name;
-        mark.textContent = panel.mark ?? "";
-        mark.hidden = !panel.mark;
+        mark.hidden = !panel.changed;
         kinds.textContent = panel.kinds.join(" · ");
         element.dataset.slug = panel.slug;
       }

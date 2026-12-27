@@ -31,7 +31,6 @@ import "./gallery.css";
 
 /** What stands for "not read yet": the server knows neither address, device, nor storage. */
 const SERVER = "server";
-const MARK = "Yours";
 /** A tablet and a phone, where the open navbar is a sheet. */
 const SHEET = "(max-width: 1023px)";
 const DIRECTIONS: Partial<Record<string, Direction>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
@@ -318,7 +317,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
           name: entry.name,
           kinds: entry.kinds.map((kind) => LABELS.kind[kind]),
           accent: entry.accent,
-          mark: mine.has(entry.slug) ? MARK : undefined,
+          changed: mine.has(entry.slug),
           desktop: entry.desktop,
           mobile: entry.mobile,
         })),
@@ -380,7 +379,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   useEffect(() => room.canvas?.setMode(light, lightAtOnce()), [light, room.canvas]);
   useEffect(() => room.canvas?.setPaused(paused), [paused, room.canvas]);
   useEffect(() => room.canvas?.setReducedMotion(reduced), [reduced, room.canvas]);
-  useEffect(() => room.canvas?.setMarks([...mine], MARK), [mine, room.canvas]);
+  useEffect(() => room.canvas?.setChanged([...mine]), [mine, room.canvas]);
 
   // --- The navbar's actions.
   const show = (entry: Entry) => {

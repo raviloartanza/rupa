@@ -141,8 +141,8 @@ test("marks the themes the visitor has made a look of", async ({ page }) => {
   once(page);
   await page.addInitScript(() => localStorage.setItem("rupa.look.sample-paper", "palette=chalk"));
   await page.goto("/");
-  await expect(page.locator('a[data-slug="sample-paper"]')).toContainText("Yours");
-  await expect(page.locator(".themes .mark")).toHaveCount(1);
+  await expect(page.locator('a[data-slug="sample-paper"]')).toContainText("Changed by you");
+  await expect(page.locator(".themes svg[data-icon='pencil']")).toHaveCount(1);
 });
 
 test("explains itself in three steps", async ({ page }) => {

@@ -1,6 +1,6 @@
 // The family of DESIGN.md (Icons): what every one of them holds to.
 import { describe, expect, it } from "vitest";
-import { FRAME, ICONS, pathsOf, type IconName } from "./icons";
+import { FRAME, ICONS, pathsOf, svgOf, type IconName } from "./icons";
 
 const FAMILY: IconName[] = ["search", "close", "pick", "how", "play", "pause", "sun", "moon", "screen", "back", "arrow", "components", "reset", "copy", "copied", "download", "plus", "pencil"];
 
@@ -72,5 +72,12 @@ describe("the icons", () => {
     const [solid] = pathsOf("pencil");
     expect(solid).toMatchObject({ fill: "currentColor", stroke: "none" });
     expect(pathsOf("plus")[0]).not.toHaveProperty("fill");
+  });
+
+  it("are the same drawing as a string, for what is not a component", () => {
+    const svg = svgOf("pencil", 14);
+    expect(svg).toMatch(/^<svg width="14" height="14" viewBox="0 0 24 24" [^>]*data-icon="pencil">/);
+    expect(svg).toContain(`d="${ICONS.pencil[0].d}" fill="currentColor"`);
+    expect(svg.endsWith("</svg>")).toBe(true);
   });
 });

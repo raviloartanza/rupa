@@ -88,19 +88,20 @@
   text-overflow: ellipsis;
 }
 
-.mark,
 .kinds {
   font-family: var(--canvas-mono, var(--face-geist-mono, ui-monospace, monospace));
   font-size: 0.75rem;
   line-height: 1.35;
 }
 
-/* "Yours" is neither a figure nor a kind: it is read at the size of a sentence. */
+/* The pencil of a changed theme, in the caption's own colour. */
 .mark {
-  font-size: 0.875rem;
-  padding: 0 6px;
-  border: 1px solid var(--canvas-ink-soft);
-  border-radius: 999px;
+  display: flex;
+  flex: none;
+  align-self: center;
+}
+.mark[hidden] {
+  display: none;
 }
 
 .kinds {

@@ -57,7 +57,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   if (!options.panels.length || canvasRefusal()) return null;
   registerEases();
 
-  /** The panels as they were given, and as they are now named (setMarks). */
+  /** The panels as they were given, and with what the visitor has changed (setChanged). */
   const panels = options.panels;
   let named = panels;
   const accents = panels.map((panel) => rgbOf(panel.accent));
@@ -1480,9 +1480,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     },
     reveal,
     resurface,
-    setMarks(slugs, word) {
-      const marked = new Set(slugs);
-      named = panels.map((panel) => (marked.has(panel.slug) ? { ...panel, mark: word } : panel));
+    setChanged(slugs) {
+      const changed = new Set(slugs);
+      named = panels.map((panel) => ({ ...panel, changed: changed.has(panel.slug) }));
       invalidate();
     },
     setRing(shown) {

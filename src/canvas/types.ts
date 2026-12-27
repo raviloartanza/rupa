@@ -17,8 +17,8 @@ export type CanvasPanel = {
   kinds: readonly string[];
   /** Any CSS colour: the tint of mist and floor while this panel is in front. */
   accent: string;
-  /** A short word beside the name, such as "Yours". */
-  mark?: string;
+  /** The visitor has changed its look: a pencil stands beside the name. */
+  changed?: boolean;
   desktop: Preview;
   mobile: Preview;
 };
@@ -171,8 +171,8 @@ export type CanvasHandle = {
   setReducedMotion(reduced: boolean): void;
   setPlace(place: Place): void;
   getPlace(): Place;
-  /** The panels that carry this word beside their names, such as "Yours". */
-  setMarks(slugs: readonly string[], word: string): void;
+  /** The panels whose look the visitor has changed, and no others. */
+  setChanged(slugs: readonly string[]): void;
   /** A ring around the panel in front, for a keyboard's focus that is on the owner's list. */
   setRing(shown: boolean): void;
   front(): string | null;
