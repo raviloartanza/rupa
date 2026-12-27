@@ -490,3 +490,31 @@ test("turned back from a page that shows, hands its place to the preview before 
   expect(film[0]).toBe(0);
   expect(film.at(-1)).toBeGreaterThan(0.9);
 });
+
+// The picture of the grid that flies with its panel is styled as the gallery it was made from,
+// whose own styles must not set it back into the flow of the page that comes.
+test("keeps the grid about the panel while the theme's page comes under it", async ({ page }) => {
+  await page.goto("/?q=northlight");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
+  await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
+  // At every frame of the flight: where the picture of the page stands, and how.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { around: string[] }).around = []);
+    const look = () => {
+      const copy = document.querySelector<HTMLElement>(".around");
+      if (copy) {
+        const { left, top, right, bottom } = copy.getBoundingClientRect();
+        const covers = left <= 1 && top <= 1 && right >= innerWidth - 1 && bottom >= innerHeight - 1;
+        seen.push(`${getComputedStyle(copy).position} ${covers}${document.querySelector(".theme-page") ? " with the page" : ""}`);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.locator(`a[data-slug="${THEME}"]`).click();
+  await expect(page).toHaveURL(address, SLOW);
+  await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+  const seen = await page.evaluate(() => (window as unknown as { around: string[] }).around);
+  expect(seen).toContain("fixed true with the page");
+  expect(seen.filter((one) => !one.startsWith("fixed true"))).toEqual([]);
+});

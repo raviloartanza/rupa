@@ -99,17 +99,18 @@
 }
 
 /* What flies about a panel of the flat page (way.ts): the theme's ground, which turns under the
-   page, and the picture of the page as it was left. */
-.around-ground,
-.around {
+   page, and the picture of the page as it was left. The picture carries the gallery's own class,
+   whose styles may come after these: said from the body, these hold. */
+body > .around-ground,
+body > .around {
   position: fixed;
   pointer-events: none;
 }
-.around-ground {
+body > .around-ground {
   inset: 0;
   z-index: 0;
 }
-.around {
+body > .around {
   z-index: 1;
   margin: 0;
 }
