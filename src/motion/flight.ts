@@ -43,16 +43,15 @@ const past = (radius: number) => Math.ceil(radius * (1 - Math.SQRT1_2)) + 1;
  */
 export function shapeOf(panel: Box, win: Size, radius: number) {
   const out = past(radius);
-  // The window and a little more, and the panel: what it has covered it covers to the end.
-  const x = Math.min(panel.x, -out);
-  const y = Math.min(panel.y, -out);
-  const end = { x, y, width: Math.max(panel.x + panel.width, win.width + out) - x, height: Math.max(panel.y + panel.height, win.height + out) - y };
+  // The window and a little more, wherever the panel stands: what of it was past an edge comes
+  // to the middle with the rest, and nothing seen is uncovered on the way.
+  const end = { x: -out, y: -out, width: win.width + out * 2, height: win.height + out * 2 };
   // The page in the panel: at its own shape, large enough to fill it, from its top.
   const small = Math.max(panel.width / win.width, panel.height / win.height);
   const start = { x: panel.x + (panel.width - win.width * small) / 2, y: panel.y, width: win.width * small, height: win.height * small };
   const whole = { x: 0, y: 0, ...win };
   /** Each of the four is large enough for the shape at either end, and its corners. */
-  const size = { width: end.width + radius * 2, height: end.height + radius * 2 };
+  const size = { width: Math.max(end.width, panel.width) + radius * 2, height: Math.max(end.height, panel.height) + radius * 2 };
 
   return (p: number) => {
     const clip = boxAt(panel, end, p);

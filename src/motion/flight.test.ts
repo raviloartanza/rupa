@@ -44,8 +44,27 @@ describe.each(panels)("the shape that grows from a panel: %s", (_, win, panel) =
     expect(page).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
-  it("only ever grows: nothing it has covered is uncovered again", () => {
-    for (let i = 1; i < steps.length; i++) expect(inside(shape(steps[i]).clip, shape(steps[i - 1]).clip)).toBe(true);
+  it("only ever grows in the window: nothing seen that it has covered is uncovered again", () => {
+    const seen = (p: number) => {
+      const { clip } = shape(p);
+      const x = Math.max(clip.x, 0);
+      const y = Math.max(clip.y, 0);
+      return { x, y, width: Math.max(0, Math.min(right(clip), win.width) - x), height: Math.max(0, Math.min(bottom(clip), win.height) - y) };
+    };
+    for (let i = 1; i < steps.length; i++) {
+      const before = seen(steps[i - 1]);
+      if (before.width > 0 && before.height > 0) expect(inside(seen(steps[i]), before)).toBe(true);
+    }
+  });
+
+  // A panel that stands past an edge comes to the middle like any other: an end that kept what
+  // it had covered outside the window left the film and the canvas's slab beside the middle.
+  it("ends with the film in the middle of the window, and all of the window covered by it", () => {
+    const { film } = shape(1);
+    const box = { x: film.x, y: film.y, width: panel.width * film.scale, height: panel.height * film.scale };
+    expect(box.x + box.width / 2).toBeCloseTo(win.width / 2);
+    expect(box.y + box.height / 2).toBeCloseTo(win.height / 2);
+    expect(inside(box, { x: 0, y: 0, ...win })).toBe(true);
   });
 
   it("is covered by the film at every moment, which is never stretched", () => {
