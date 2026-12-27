@@ -1,4 +1,9 @@
-/* The plain guide needs one thing of its own: a dialog shown standing in its room. */
+/* The plain guide needs few things of its own: its two dividers, and a dialog shown standing in
+   its room. */
+.guide { --guide-thick: 4px; --guide-thin: 1px; }
+.found::before, .room::before { background: var(--color-ink); }
+.guide [data-parted]::before { background: var(--color-line); }
+
 .room .dialog {
   position: static;
 }

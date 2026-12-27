@@ -69,15 +69,32 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-body { display: grid; grid-column: 2; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
 
+/* The two dividers. Where they stand is here: the thick one at the head of every entry, the thin
+   one across the head of each row or group after an entry's first (data-parted). A dress gives
+   their heights, --guide-thick and --guide-thin, and paints them; one that gives none shows none. */
+.guide { --guide-thick: 0px; --guide-thin: 0px; }
+:is(.found, .room)::before, .guide [data-parted]::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--guide-thin); pointer-events: none; }
+:is(.found, .room)::before { height: var(--guide-thick); }
+.guide [data-parted] { position: relative; }
+/* Forced colours drop a painted background and keep a border: both dividers are still seen. */
+@media (forced-colors: active) {
+	:is(.found, .room)::before { box-sizing: border-box; border-top: 3px solid; }
+	.guide [data-parted]::before { box-sizing: border-box; border-top: 1px solid; }
+}
+
 /* One column of rooms, one rhythm. What is out of sight costs nothing; until its true height is
-   learnt (heights.ts) it is taken to be as tall as such a room is at that width. */
+   learnt (heights.ts) it is taken to be as tall as such a room is at that width. An entry begins
+   with a band, the thick divider and one clear row, then --space-xl, then its heading. A place
+   that is gone to comes to rest with its band just past the window's upper edge: nothing of the
+   divider is seen, at any pixel ratio or rounding of a scroll, and the heading stands --space-xl
+   below that edge. */
 .found, .room {
-	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
-	padding-block: var(--space-xl); scroll-margin-top: 0;
+	position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
+	padding-block: calc(var(--guide-thick) + 1px + var(--space-xl)) var(--space-xl); scroll-margin-top: calc(-1px - var(--guide-thick));
 }
 /* The last entries come up as far as the others: the last room is as tall as the window, less
-   what a theme has under its guide (--guide-under, at its lowest). */
-.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px)); grid-template-rows: repeat(3, auto); align-content: start; }
+   what a theme has under its guide (--guide-under, at its lowest), and more by its band. */
+.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px) + var(--guide-thick) + 2px); grid-template-rows: repeat(3, auto); align-content: start; }
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
@@ -106,8 +123,11 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 [data-token] { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* The foundations. */
-.colour-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-xl) var(--space-lg); align-items: start; }
+/* The line between one row of groups and the next is laid by the group that begins the row
+   (live.tsx), over the whole width, half way between the two. */
+.colour-groups { --between: var(--space-xl); container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--between) var(--space-lg); align-items: start; }
 .colour-group, .colour-group ul { display: grid; gap: var(--space-md); }
+.colour-group[data-parted]::before, .movement > [data-parted]::before { top: calc(var(--between) / -2); width: 100cqw; }
 .swatch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--space-md); align-items: center; }
 .swatch-disc { grid-row: span 2; }
 .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); }
@@ -116,15 +136,16 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 /* A sample larger than its room is set smaller, so that its word stays whole. */
 .level-sample { overflow-x: clip; white-space: nowrap; padding-bottom: 0.12em; font-size: min(var(--size), 19cqi); }
 .level-figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
-.spaces { display: grid; gap: var(--space-md); }
-.spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 13rem) minmax(8rem, 1fr); gap: var(--space-md); align-items: center; }
+.levels-of-type, .spaces, .rails { margin: 0; padding: 0; list-style: none; }
+.spaces { display: grid; }
+.spaces li { display: grid; grid-template-columns: 4.5rem minmax(0, 13rem) minmax(8rem, 1fr); gap: var(--space-md); align-items: center; padding-block: var(--space-sm); }
 .space-bar { width: var(--s); max-width: 100%; }
 .corners, .shadows, .curves, .icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-xl) var(--space-lg); }
 .corners li, .shadows li, .curves li, .icons li { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); text-align: center; min-width: 0; }
-.movement { display: grid; gap: var(--space-xl); }
+.movement { --between: var(--space-xl); container-type: inline-size; display: grid; gap: var(--between); }
 .movement > .room-replay { justify-self: start; }
-.rails { display: grid; gap: var(--space-md); }
-.rails li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; gap: var(--space-md); align-items: center; }
+.rails { display: grid; }
+.rails li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; gap: var(--space-md); align-items: center; padding-block: var(--space-sm); }
 .rail { container-type: inline-size; position: relative; display: block; height: 20px; }
 .bead { position: absolute; inset: 2px auto 2px 2px; width: 16px; transition: translate var(--d) var(--ease-out); }
 .movement[data-state~="run"] .bead { translate: calc(100cqw - 20px) 0; }
@@ -155,8 +176,9 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	}
 	/* The one coming waits: two rows of words in one place cannot be read. */
 	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
-	.found, .room { scroll-margin-top: calc(88px + var(--space-sm)); }
-	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--space-sm) - var(--guide-under, 0px)); }
+	/* Behind the bar, which is 88 px high. */
+	.found, .room { scroll-margin-top: calc(87px - var(--guide-thick)); }
+	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--guide-under, 0px) + var(--guide-thick) + 2px); }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
 	.room-head { display: grid; }
@@ -177,7 +199,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	.level-figures { justify-content: start; }
 	.level-sample { font-size: min(var(--size), 27cqi); }
 	/* A colour on one line: its disc, its name, and at the far side its value. */
-	.colour-groups { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+	.colour-groups { --between: var(--space-lg); grid-template-columns: minmax(0, 1fr); }
 	.colour-group, .colour-group ul { gap: var(--space-sm); }
 	.swatch-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; }
 	.swatch-disc { grid-row: auto; }

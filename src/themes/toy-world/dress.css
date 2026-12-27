@@ -19,11 +19,13 @@
 	.guide-names a { font: var(--text-heading) var(--font-display); }
 }
 
-/* Between the rooms, the track. */
-.found, .room {
+/* Between the entries the track, two rails over their sleepers; within one, a dashed line. */
+.guide { --guide-thick: 16px; --guide-thin: 2px; }
+.found::before, .room::before {
 	background: linear-gradient(var(--ink), var(--ink)) 0 3px / 100% 2px no-repeat, linear-gradient(var(--ink), var(--ink)) 0 11px / 100% 2px no-repeat,
-		repeating-linear-gradient(90deg, var(--toy-world-wood) 0 6px, transparent 6px 22px) 0 0 / 100% 16px no-repeat;
+		repeating-linear-gradient(90deg, var(--toy-world-wood) 0 6px, transparent 6px 22px);
 }
+.guide [data-parted]::before { background: repeating-linear-gradient(90deg, var(--color-line) 0 6px, transparent 6px 11px); }
 .found > h3, .room-head h3 { font-size: max(var(--text-heading), calc(var(--text-title) * 0.7)); }
 .guide-group-name { padding-top: var(--space-2xl); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-title) var(--font-display); }
 
@@ -153,7 +155,6 @@
 .face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
 .face p { display: grid; font: var(--text-heading) var(--font-display); }
 .face p span + span { color: var(--color-ink-soft); font: var(--text-small) var(--font-body); }
-.levels-of-type li { border-top: 2px dashed var(--color-line); }
 .level-figures { color: var(--color-ink-soft); font-size: var(--text-small); }
 .level-figures > span:first-child { color: var(--color-ink); }
 

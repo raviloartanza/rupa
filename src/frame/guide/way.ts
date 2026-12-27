@@ -66,7 +66,8 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
       page between two places (tests/ios, 27 December). */
   const move = () => {
     const off = left();
-    if (Math.abs(off) >= 1) scrollTo({ top: scrollY + off, behavior: "instant" });
+    // Within half a pixel there is nothing to mend: more would show a row of a place's divider.
+    if (Math.abs(off) > 0.5) scrollTo({ top: scrollY + off, behavior: "instant" });
   };
   /** For `?trace`: how far the page is, and how far it still has to go. */
   const tell = (word: string) => trace(`${word} ${target.id}: at ${Math.round(scrollY)}, ${Math.round(left())} to go`);

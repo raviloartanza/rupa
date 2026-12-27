@@ -1,6 +1,7 @@
 // The way through a theme's guide in Safari on iOS itself, on Apple's Simulator: every theme,
 // the dock's button from the first screen and from the middle of the page, every entry of the
-// contents in turn, and some pressed quickly after one another; then from the gallery into a
+// contents in turn, and some pressed quickly after one another, each coming to rest with its
+// divider behind the contents bar and its heading 40 px below it; then from the gallery into a
 // theme and back, and the gallery's own sheet, menus, and pop-up. After `npm run build`, on macOS:
 //   node tests/ios/guide-way.mts
 //   RUPA_IOS_SHARD=2/3 node tests/ios/guide-way.mts   every third theme, from the second
@@ -14,8 +15,6 @@ const OUT = "test-results/ios";
 const SITE = "http://127.0.0.1:3100";
 const FRAME = ".theme-page iframe";
 const DOCK = `.dock button[aria-label="Components"]`;
-/** How far under the contents a way leaves its place's line: --space-sm. */
-const LINE = 8;
 
 /** One frame of the page: how far the place stands from where it is meant to, where the contents
     are, and how strongly the place is drawn. */
@@ -25,8 +24,11 @@ type Seen = { at: number; off: number; bar: string; strength: number };
     press until two seconds after the way it starts has ended. A press is heard as a click, or as
     the dock's word from the page that holds the frame: a runner may be slow to hand it over. */
 const FOLLOW = `
-  const [id, line] = arguments;
+  const [id] = arguments;
   const target = document.getElementById(id), bar = document.querySelector(".guide-contents");
+  // An entry rests with its band, the divider and one clear row, behind the bar's lower edge. Its
+  // heading follows 40 px on: what stands over it in the entry is the band and that much.
+  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(target).paddingTop) - 40;
   const walk = window.__walk = { frames: [], moves: [], done: false };
   const from = performance.now();
   let heard = 0, going = 0;
@@ -55,13 +57,24 @@ const FOLLOW = `
     for (let one = target; one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
     heard ||= walk.heard ? now : 0;
     if ("going" in document.documentElement.dataset) going = now;
-    const off = box.top - (id === "guide" ? 0 : nav.bottom + line);
+    const off = box.top - (id === "guide" ? 0 : nav.bottom - band);
     walk.frames.push({ at: Math.round(now - from), off: Math.round(off * 10) / 10, bar: Math.round(nav.top) + " " + Math.round(nav.bottom), strength: Math.round(strength * 100) / 100 });
     if (window.__walk !== walk) return;
     if (heard ? now - heard < 2500 || now - going < 2000 : now - from < 30000) requestAnimationFrame(look);
     else walk.done = true;
   };
   look();
+`;
+
+/** At an entry, once the way is over: how far the lower edge of its divider stands below the
+    contents bar, how far its heading does, and which entry the contents name. */
+const ARRIVED = `
+  const room = document.getElementById(arguments[0]), edge = document.querySelector(".guide-contents").getBoundingClientRect().bottom;
+  return {
+    divider: room.getBoundingClientRect().top + parseFloat(getComputedStyle(room, "::before").height) - edge,
+    heading: room.querySelector("h3").getBoundingClientRect().top - edge,
+    named: document.querySelector('.guide-lists a[aria-current="location"]')?.hash.slice(1),
+  };
 `;
 
 /** In a page: presses what the selector names, and says what was in the way of it, if anything.
@@ -187,7 +200,7 @@ async function theme(slug: string) {
 
   /** Presses, follows the place until it has rested two seconds, and judges what was seen. */
   async function press(label: string, id: string, from: "dock" | "frame", css: string, how = { contents: true, once: true }) {
-    await phone.run(FOLLOW, id, LINE);
+    await phone.run(FOLLOW, id);
     if (from === "dock") await phone.leave();
     const covered = await phone.run<string>(PRESS, css);
     if (from === "dock") await phone.enter(FRAME);
@@ -196,6 +209,12 @@ async function theme(slug: string) {
     const frames = await phone.run<Seen[]>(`return window.__walk.frames`);
     const moves = await phone.run<string[]>(`return window.__walk.moves`);
     const wrong = judge(frames, how);
+    if (id !== "guide") {
+      const at = await phone.run<{ divider: number; heading: number; named?: string }>(ARRIVED, id);
+      if (at.divider > -0.3) wrong.push(`its divider is seen ${at.divider}px below the bar`);
+      if (Math.abs(at.heading - 40) > 1) wrong.push(`its heading stands ${at.heading}px below the bar`);
+      if (at.named !== id) wrong.push(`the contents name ${at.named}`);
+    }
     if (!moves.some((one) => / (click|message)$/.test(one))) wrong.unshift("the press was never heard");
     if (covered) wrong.unshift(`what was pressed was ${covered}`);
     console.log(`${slug} ${label} ${id}: ${wrong.join("; ") || "well"} (${frames.length} frames)`);

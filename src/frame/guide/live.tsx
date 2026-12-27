@@ -42,9 +42,20 @@ function live(guide: HTMLElement) {
   addEventListener("resize", ask, { signal });
   read();
 
+  // --- The thin divider between one row of the colours' groups and the next: only the window
+  // knows which group begins a row, and it lays the line (guide.css).
+  const colours = guide.querySelector<HTMLElement>(".colour-groups")!;
+  const rows = new ResizeObserver(() => {
+    const groups = [...colours.children] as HTMLElement[];
+    const tops = groups.map((group) => group.offsetTop);
+    groups.forEach((group, at) => group.toggleAttribute("data-parted", at > 0 && tops[at] > tops[at - 1]));
+  });
+  rows.observe(colours);
+
   // --- The place: the first room or foundation in a band across the window, a fifth of the way
   // down. The contents mark it, and the mark travels there. On a narrow screen the contents are
-  // two rows, and the lower one holds the entries of the group in force.
+  // two rows, and the lower one holds the entries of the group in force; the band lies no higher
+  // than below them, where the end of the entry before a place that was gone to is hidden.
   const nav = guide.querySelector<HTMLElement>(".guide-contents")!;
   const groups = [...nav.querySelectorAll<HTMLElement>(".guide-contents-group")];
   const names = [...nav.querySelectorAll<HTMLAnchorElement>(".guide-names a")];
@@ -138,15 +149,24 @@ function live(guide: HTMLElement) {
   // While the page is on its own way, the mark waits at where it is going.
   let held = false;
   const seen = new Set<Element>();
-  const watch = new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) if (isIntersecting) seen.add(target);
-      else seen.delete(target);
-      if (!held) place(places.find((one) => seen.has(one))?.id ?? "");
-    },
-    { rootMargin: "-20% 0px -75% 0px" },
-  );
-  for (const one of places) watch.observe(one);
+  let watch: IntersectionObserver | undefined;
+  /** Lays the band where this window has it. */
+  const across = () => {
+    watch?.disconnect();
+    seen.clear();
+    const from = Math.round(Math.max(innerHeight * 0.2, wide.matches ? 0 : 96));
+    watch = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) if (isIntersecting) seen.add(target);
+        else seen.delete(target);
+        if (!held) place(places.find((one) => seen.has(one))?.id ?? "");
+      },
+      { rootMargin: `-${from}px 0px -${Math.round(innerHeight * 0.95) - from}px 0px` },
+    );
+    for (const one of places) watch.observe(one);
+  };
+  across();
+  addEventListener("resize", across, { signal });
   const sized = new ResizeObserver(() => arrange(false));
   sized.observe(nav);
   // The contents are shown where they stay: with the guide at the top of the window, or above it.
@@ -245,7 +265,8 @@ function live(guide: HTMLElement) {
     gone.abort();
     stop?.();
     looks.disconnect();
-    watch.disconnect();
+    rows.disconnect();
+    watch?.disconnect();
     reached.disconnect();
     sized.disconnect();
     stands.disconnect();

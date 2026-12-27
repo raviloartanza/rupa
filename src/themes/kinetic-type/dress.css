@@ -1,7 +1,5 @@
 /* What Kinetic Type's guide is made of: a specimen book. Sheets ruled off with thick and hair
    lines, the names of its groups set as wide as the column, and no surface anywhere. */
-/* Thick over thick: the head's rule, and apart from it the one every part has over it. */
-.guide-head { margin-bottom: var(--space-sm); border-bottom: calc(var(--kinetic-type-rule) * 4) solid; }
 .guide-head h2 { font-size: var(--text-display); font-weight: var(--weight-display); font-stretch: 50%; line-height: 0.85; text-transform: uppercase; }
 .guide-head p { font-size: var(--text-lead); }
 
@@ -17,8 +15,11 @@
 	.guide-names a { font-family: var(--font-display); font-size: var(--text-lead); font-weight: var(--weight-heading); text-transform: uppercase; }
 }
 
-/* Between the rooms, a thick rule; a group opens with its name as wide as the column. */
-.found, .room { border-top: calc(var(--kinetic-type-rule) * 2) solid; }
+/* Between the entries a thick black rule, and within one a hairline; no other rule parts
+   anything. A group opens with its name as wide as the column. */
+.guide { --guide-thick: calc(var(--kinetic-type-rule) * 2); --guide-thin: 1px; }
+.found::before, .room::before { background: var(--color-ink); }
+.guide [data-parted]::before { background: var(--color-line); }
 .found > h3, .room-head h3 { font-size: var(--text-title); font-stretch: 62.5%; text-transform: uppercase; }
 .guide-group-name { min-width: 0; padding-top: var(--space-2xl); padding-bottom: var(--space-md); overflow: clip; font-family: var(--font-display); font-weight: var(--weight-display); font-size: min(var(--text-display), 13.5vw); font-stretch: 75%; line-height: 0.85; text-transform: uppercase; white-space: nowrap; }
 
@@ -34,8 +35,6 @@
 .room-states .menu::details-content { left: auto; right: 0; }
 .room-states .menu-list { min-width: 10rem; }
 
-/* A stage is the space between two hair rules. */
-.room-stage { border-block: 1px solid var(--color-line); }
 .room-state-name { font-size: var(--text-small); text-transform: uppercase; }
 .room-replay { padding: 0 var(--space-xs); border: 0; background: none; color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-body); font-weight: var(--weight-strong); font-stretch: 80%; text-transform: uppercase; text-decoration: underline; text-decoration-thickness: var(--kinetic-type-rule); text-underline-offset: var(--space-sm); cursor: pointer; transition: font-stretch var(--duration-quick) var(--ease-out); }
 .room-replay:hover { font-stretch: 125%; }
@@ -46,10 +45,8 @@
 .swatch-disc { width: var(--space-2xl); height: var(--space-xl); border: 1px solid var(--color-line); background: var(--c); }
 .swatch-name { font-weight: var(--weight-strong); }
 
-.face { border-top: var(--kinetic-type-rule) solid; padding-top: var(--space-sm); }
 .face-glyphs { display: block; font-family: var(--font-display); font-size: calc(var(--text-display) * 1.4); font-weight: var(--weight-display); line-height: 1; font-stretch: 50%; }
 .face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); font-stretch: 100%; }
-.levels-of-type li { border-top: 1px solid var(--color-line); }
 .level-figures { font-size: var(--text-small); text-transform: uppercase; }
 
 .space-bar { height: var(--space-md); background: var(--color-ink); }
@@ -62,7 +59,9 @@
 .shadow-piece[data-shadow="sunken"] { box-shadow: var(--shadow-sunken); }
 .shadow-piece[data-shadow="pressed"] { box-shadow: var(--shadow-pressed); }
 
-.rail { border-bottom: 1px solid var(--color-line); }
+/* A bead's way is a flat bar of tint: a hairline there would read as a second thin divider
+   beside the row's own. */
+.rail { background: var(--color-sunken); }
 .bead { background: var(--color-ink); }
 .curve-frame { fill: none; stroke: var(--color-line); }
 .curve { fill: none; stroke: var(--color-ink); stroke-width: 6; }

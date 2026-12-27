@@ -19,21 +19,39 @@
 	.guide-names a { padding-inline: var(--space-sm); font: var(--text-heading) var(--font-display); }
 }
 
-/* Each room begins at a hairline that catches the light towards the lamp's side. */
-.found, .room {
-	background: linear-gradient(90deg, var(--color-line) 30%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 55%), var(--color-line)) 72%, var(--color-line)) top / 100% 1px no-repeat;
+/* Within an entry, a hairline that catches the light towards the lamp's side. */
+.guide { --guide-thick: 10px; --guide-thin: 1px; }
+.guide [data-parted]::before { background: linear-gradient(90deg, var(--color-line) 30%, color-mix(in oklab, var(--color-accent) calc(var(--level) * 55%), var(--color-line)) 72%, var(--color-line)); }
+/* Between the entries a round rod of the lamp's own metal, turned at its ends to a collar and a
+   ball. It is lit from the lamp's side: a bright line along its crown and a warm glint where the
+   lamp stands. With the lamp turned down the glint is gone, the crown dims but keeps a little of
+   the room's pale light, and the metal is still there, black steel too. */
+.found::before, .room::before {
+	--body: color-mix(in oklab, var(--metal) calc(68% + var(--level) * 32%), var(--color-ground));
+	--shade: color-mix(in oklab, var(--metal) calc(24% + var(--level) * 18%), var(--color-ground));
+	--gleam: color-mix(in oklab, var(--color-ink) calc(14% + var(--level) * 66%), color-mix(in oklab, var(--metal), var(--color-edge)));
+	--glint: color-mix(in oklab, var(--color-accent) calc(var(--level) * 90%), transparent);
+	--dusk: color-mix(in oklab, var(--color-ground) 58%, transparent);
+	/* The balls, the collars inside them, then the rod between: its light, and its roundness. */
+	background:
+		radial-gradient(circle at 4px 3.5px, var(--gleam) 0 0.8px, transparent 2.6px) left center / 10px 10px,
+		radial-gradient(circle at 6px 3.5px, var(--gleam) 0 0.8px, transparent 2.6px) right center / 10px 10px,
+		radial-gradient(circle closest-side, var(--body) 30%, var(--shade) 92%, transparent) left center / 10px 10px,
+		radial-gradient(circle closest-side, var(--body) 30%, var(--shade) 92%, transparent) right center / 10px 10px,
+		linear-gradient(var(--shade), var(--gleam) 26%, var(--body) 52%, var(--shade)) left 11px center / 3px 9px,
+		linear-gradient(var(--shade), var(--gleam) 26%, var(--body) 52%, var(--shade)) right 11px center / 3px 9px,
+		radial-gradient(16% 100% at 72% 30%, var(--glint), transparent) center / calc(100% - 18px) 6px,
+		linear-gradient(90deg, var(--dusk), transparent 72%, var(--dusk) 115%) center / calc(100% - 18px) 6px,
+		linear-gradient(var(--shade), var(--gleam) 1.4px 2px, var(--body) 3.4px, var(--shade) 5px, var(--body)) center / calc(100% - 18px) 6px;
+	background-repeat: no-repeat;
 }
 .found > h3, .room-head h3 { font-size: max(var(--text-heading), calc(var(--text-title) * 0.66)); }
 .guide-group-name { padding-top: var(--space-2xl); padding-bottom: var(--space-md); color: var(--color-ink-soft); font: var(--text-heading) var(--font-display); }
 
-/* The bench: the example under a pool of the lamp's light, standing on a ledge of stone. */
+/* The bench: the example under a pool of the lamp's light, and the light it throws below. */
 .room-stage {
 	position: relative; border-radius: var(--radius-large);
 	background: radial-gradient(44% 64% at 66% 46%, var(--pool), transparent 70%), radial-gradient(70% 26% at 58% 100%, var(--pool), transparent 72%);
-	&::after {
-		content: ""; position: absolute; inset: auto 0 0; height: 1px;
-		background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--object-stage-stone) calc(20% + var(--level) * 50%), transparent) 62%, transparent);
-	}
 }
 .room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
 .room-pose .stack { display: grid; justify-items: center; gap: var(--space-md); }
@@ -136,7 +154,6 @@
 .face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
 .face p { display: grid; font: var(--text-heading) var(--font-display); }
 .face p span + span { color: var(--color-ink-soft); font: var(--text-small) var(--font-body); }
-.levels-of-type li { border-top: 1px solid var(--color-line); }
 .level-figures { color: var(--color-ink-soft); font-size: var(--text-small); }
 .level-figures > span:first-child { color: var(--color-ink); }
 

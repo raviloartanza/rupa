@@ -1,9 +1,10 @@
 // The way through every theme's guide (docs/ARCHITECTURE.md, The way to a room), inside the theme's
 // page, frame by frame: by the dock's button and by every entry of the contents, each way moves the
-// page once, what is seen stands where it was or where it is going, the heading comes to rest right
-// under the contents with its dividing line in sight, the last ones too, and the contents do not
-// move. In Chromium at every size; in the other engines at their laptop, tablet, and phone. Safari
-// on iOS itself walks the same way in tests/ios.
+// page once, what is seen stands where it was or where it is going, the contents do not move and
+// name the entry pressed, and the heading comes to rest 40 px below the window's upper edge, or
+// below the contents bar, with the entry's divider just past that edge, the last ones too. In
+// Chromium at every size; in the other engines at their laptop, tablet, and phone. Safari on iOS
+// itself walks the same way in tests/ios.
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
 
@@ -21,8 +22,9 @@ const SIZES = [
 const BARS = [0, 90, 0, 60, 110];
 
 /** `bar`: how far the contents stand from where they are held, or nothing where the guide's own
-    end pushes them up, as a column at the side is by the last room of a short guide. */
-type Seen = { at: number; under: number; bar: number; shown: number; y: number; tall: number; heard?: boolean };
+    end pushes them up, as a column at the side is by the last room of a short guide. `band`: how
+    high the divider is that the place begins with. */
+type Seen = { at: number; under: number; bar: number; band: number; shown: number; y: number; tall: number; heard?: boolean };
 
 /** In the frame: keeps, frame by frame, where the place and the contents stand and how strongly the
     place is seen, from before a press until the way it starts has been over for half a second, or
@@ -32,6 +34,7 @@ type Seen = { at: number; under: number; bar: number; shown: number; y: number; 
 function follow({ id, presses }: { id: string; presses: number }) {
   const room = document.getElementById(id)!;
   const bar = document.querySelector(".guide-contents")!;
+  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(room, "::before").height) + 1;
   const kept = window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }>; moves: string[]; from: number; heard: number; presses: number; counted?: boolean };
   if (!kept.counted) {
     kept.counted = true;
@@ -59,7 +62,7 @@ function follow({ id, presses }: { id: string; presses: number }) {
     for (let one: Element | null = room; one; one = one.parentElement) shown *= Number(getComputedStyle(one).opacity);
     const pushed = Math.abs(nav.bottom - document.getElementById("guide")!.getBoundingClientRect().bottom) < 2;
     const off = pushed ? 0 : nav.top - parseFloat(getComputedStyle(bar).top);
-    return { at: box.top, under: box.top - nav.bottom, bar: off, shown, y: scrollY, tall: document.documentElement.scrollHeight, heard: kept.presses > 0 };
+    return { at: box.top, under: box.top - nav.bottom, bar: off, band, shown, y: scrollY, tall: document.documentElement.scrollHeight, heard: kept.presses > 0 };
   };
   kept.seen = new Promise((done) => {
     const frames = [look()];
@@ -96,9 +99,10 @@ function settle() {
   });
 }
 
-/** How far a place is from where it rests: at the window's top on a laptop, and so is the guide
-    itself, whose head holds the contents; a room on a tablet and a phone one small space under them. */
-const rest = (id: string, seen: Seen, narrow: boolean) => (narrow && id !== "guide" ? seen.under - 8 : seen.at);
+/** How far a place is from where it rests: the lower edge of its band, the divider and one clear
+    row, from the window's upper edge on a laptop, or from the lower edge of the contents bar on
+    a tablet and a phone; the guide itself, which has no band, rests at the window's top. */
+const rest = (id: string, seen: Seen, narrow: boolean) => (narrow && id !== "guide" ? seen.under : seen.at) + seen.band;
 
 /** Presses, and holds what is seen of the way to its words. One press is one way; `presses` quickly
     after one another are on their way through each other's places. */
@@ -116,6 +120,7 @@ async function way(page: Page, frame: Frame, id: string, press: () => Promise<un
   const words = `${id}: ${told.filter((one, turn) => one !== told[turn - 1]).join(" ")} moves ${moves.join("; ")}`;
   expect(Math.abs(rest(id, last, narrow)), `rests elsewhere, ${words}`).toBeLessThanOrEqual(1);
   expect(last.shown, words).toBe(1);
+  if (id !== "guide") await arrived(frame, id, narrow);
   if (once) {
     // What can be seen of it stands where it was, or where it goes: never between, nothing settles.
     expect(
@@ -128,14 +133,36 @@ async function way(page: Page, frame: Frame, id: string, press: () => Promise<un
   if (later) await stands(frame, id, narrow);
 }
 
-/** Two seconds on it stands there still, with its dividing line. */
+/** At an entry: nothing of its divider is below the edge it rests past, its heading stands 40 px
+    below that edge, and the contents name it. */
+async function arrived(frame: Frame, id: string, narrow: boolean) {
+  const seen = await frame.evaluate(
+    ({ id, narrow }) => {
+      const room = document.getElementById(id)!;
+      const edge = narrow ? document.querySelector(".guide-contents")!.getBoundingClientRect().bottom : 0;
+      return {
+        divider: room.getBoundingClientRect().top + parseFloat(getComputedStyle(room, "::before").height) - edge,
+        heading: room.querySelector("h3")!.getBoundingClientRect().top - edge,
+        named: document.querySelector('.guide-lists a[aria-current="location"]')?.getAttribute("href"),
+      };
+    },
+    { id, narrow },
+  );
+  expect(seen.divider, `${id}: its divider is seen`).toBeLessThanOrEqual(-0.4);
+  expect(Math.abs(seen.heading - 40), `${id}: its heading, ${seen.heading} px below the edge`).toBeLessThanOrEqual(1);
+  expect(seen.named, `the contents name another than ${id}`).toBe(`#${id}`);
+}
+
+/** Two seconds on it stands there still. */
 async function stands(frame: Frame, id: string, narrow: boolean) {
   await frame.page().waitForTimeout(2000);
   const seen = await frame.evaluate((id) => {
     const room = document.getElementById(id)!;
-    return { at: room.getBoundingClientRect().top, under: room.getBoundingClientRect().top - document.querySelector(".guide-contents")!.getBoundingClientRect().bottom };
+    const under = room.getBoundingClientRect().top - document.querySelector(".guide-contents")!.getBoundingClientRect().bottom;
+    return { at: room.getBoundingClientRect().top, under, band: id === "guide" ? 0 : parseFloat(getComputedStyle(room, "::before").height) + 1 };
   }, id);
   expect(Math.abs(rest(id, { ...seen, bar: 0, shown: 1, y: 0, tall: 0 }, narrow)), `${id}, two seconds on`).toBeLessThanOrEqual(1);
+  if (id !== "guide") await arrived(frame, id, narrow);
 }
 
 /** In the frame: slides the contents' row, or their list at the side, until the entry is in sight. */
@@ -182,12 +209,6 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
     [...document.querySelectorAll(".guide-contents-group")].map((group) => [...group.querySelectorAll("a")].map((link) => (link as HTMLAnchorElement).hash.slice(1))),
   );
   expect(groups.flat().length).toBeGreaterThan(30);
-  const lined = await frame.evaluate((ids) => ids.filter((id) => {
-    const look = getComputedStyle(document.getElementById(id)!);
-    return !(parseFloat(look.borderTopWidth) > 0 || look.backgroundImage !== "none");
-  }), groups.flat());
-  expect(lined, "rooms with no line").toEqual([]);
-
   for (const entries of groups) {
     // A tablet and a phone show one group's entries: its name brings them.
     if (width < 1024) {

@@ -74,8 +74,9 @@ function Colours({ theme, tokens }: { theme: Theme; tokens: Tokens }) {
   ];
   return (
     <div className="colour-groups">
-      {groups.map(([name, list]) => (
-        <div className="colour-group" data-group={name.toLowerCase()} key={name}>
+      {/* Each begins a row on a phone; wider, live.tsx says which do. */}
+      {groups.map(([name, list], at) => (
+        <div className="colour-group" data-group={name.toLowerCase()} data-parted={at > 0 || undefined} key={name}>
           <h4>{name}</h4>
           <ul>
             {list.map((token) => (
@@ -106,7 +107,7 @@ function Typography({ tokens, sample }: { tokens: Tokens; sample: string }) {
       </div>
       <ul className="levels-of-type">
         {LEVELS.map(([name, face, weight, leading]) => (
-          <li data-level={name} key={name}>
+          <li data-level={name} data-parted key={name}>
             <span
               className="level-sample"
               style={{ "--size": `var(--text-${name})`, fontFamily: `var(--font-${face})`, fontWeight: `var(--${weight})`, lineHeight: `var(--${leading})` } as CSSProperties}
@@ -127,8 +128,8 @@ function Typography({ tokens, sample }: { tokens: Tokens; sample: string }) {
 function Spacing({ tokens }: { tokens: Tokens }) {
   return (
     <ul className="spaces">
-      {SPACES.map((name) => (
-        <li style={as("--s", `space-${name}`)} key={name}>
+      {SPACES.map((name, at) => (
+        <li style={as("--s", `space-${name}`)} data-parted={at > 0 || undefined} key={name}>
           <span className="space-name">{name}</span>
           <i className="space-bar" aria-hidden="true" />
           <Figure token={`space-${name}`} tokens={tokens} />
@@ -177,8 +178,8 @@ function Movement({ tokens }: { tokens: Tokens }) {
   return (
     <div className="movement" data-stage="">
       <ul className="rails">
-        {DURATIONS.map((name) => (
-          <li style={as("--d", `duration-${name}`)} key={name}>
+        {DURATIONS.map((name, at) => (
+          <li style={as("--d", `duration-${name}`)} data-parted={at > 0 || undefined} key={name}>
             <span>{name}</span>
             <span className="rail" aria-hidden="true">
               <i className="bead" />
@@ -187,7 +188,7 @@ function Movement({ tokens }: { tokens: Tokens }) {
           </li>
         ))}
       </ul>
-      <ul className="curves">
+      <ul className="curves" data-parted>
         {EASES.map((name) => (
           <li key={name}>
             <svg viewBox="-4 -24 108 128" aria-hidden="true">
