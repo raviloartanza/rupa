@@ -18,6 +18,11 @@ textarea {
   outline-offset: 0;
   box-shadow: 0 0 0 4px var(--color-ground);
 }
+/* On what is filled with ink the ring would be taken for the fill: the ground line stands
+   between the two. */
+:is(.pill-main, .action, .lost ~ a):focus-visible {
+  outline-offset: 2px;
+}
 
 ::selection {
   background: var(--color-ink);

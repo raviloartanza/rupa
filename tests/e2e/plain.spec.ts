@@ -45,3 +45,15 @@ test("answers a press by itself: a mode, and a typeface pair", async ({ page }) 
   await page.waitForTimeout(600);
   expect(await pressed(page, ".pair:not(:has(:checked))")).toBe(true);
 });
+
+// An ink ring against an ink fill is only a button grown by a hair.
+test("rings a filled button clear of its fill", async ({ page }) => {
+  const clear = async (path: string, name: string) => {
+    await page.goto(path);
+    const button = page.getByRole(path === "/nothing-here" ? "link" : "button", { name });
+    await button.focus();
+    expect(await button.evaluate((element) => getComputedStyle(element).outlineOffset), name).toBe("2px");
+  };
+  await clear("/nothing-here", "Back to the gallery");
+  await clear("/themes/sample-aurora", "Copy prompt");
+});
