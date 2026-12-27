@@ -23,7 +23,8 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-contents {
 	grid-column: 1; grid-row: 1 / span 2; position: sticky; top: var(--space-xl); margin-top: var(--space-xl);
 	transition: opacity var(--duration-quick) var(--ease-out);
-	max-height: calc(100svh - var(--space-xl) - 96px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
+	/* Cut from below where the guide ends, so as not to be pushed up (live.tsx). */
+	max-height: min(calc(100svh - var(--space-xl) - 96px), var(--guide-left, 100svh)); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain;
 }
 .guide-names { display: none; }
 .guide-lists { position: relative; display: grid; gap: var(--space-lg); }
@@ -45,6 +46,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-mark::after { content: ""; position: absolute; left: 0; top: calc(50% - 0.5rem); width: 2px; height: 1rem; background: var(--color-accent); }
 @media (min-width: 1024px) {
 	.guide .guide-contents a { padding-left: var(--space-md); }
+	.guide-lists { padding-bottom: var(--guide-past, 0px); }
 }
 
 /* The way to a room (way.ts) on a laptop: the page is there at once, and the picture of where it

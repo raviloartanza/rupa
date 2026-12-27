@@ -1,0 +1,67 @@
+// On a laptop the contents at the side of a guide stand still to the end of the page, as the
+// bar at the top does on a tablet and a phone (DESIGN.md, Theme page): what a theme has under
+// its guide does not push them up. They are cut from below as it comes, and the entry in force
+// stays in sight above it, where it was.
+import { expect, test, type Page } from "@playwright/test";
+import { themes } from "../../src/themes";
+
+/** Where the contents stand from where they are held, how tall they are, and where the last
+    entry stands in them. */
+const seen = (page: Page) =>
+  page.evaluate(() => {
+    const contents = document.querySelector<HTMLElement>(".guide-contents")!;
+    const last = [...contents.querySelectorAll<HTMLElement>(".guide-lists a")].at(-1)!;
+    const box = contents.getBoundingClientRect(), link = last.getBoundingClientRect();
+    return {
+      off: Math.round(box.top - parseFloat(getComputedStyle(contents).top)) || 0,
+      tall: Math.round(box.height),
+      link: Math.round(link.top),
+      inside: link.top >= box.top - 1 && link.bottom <= box.bottom + 1,
+      marked: last.getAttribute("aria-current") === "location",
+    };
+  });
+
+/** To the page's very end, once it holds still: rooms take their true heights as they come. */
+const toTheEnd = (page: Page) =>
+  page.evaluate(async () => {
+    for (let same = 0, was = -1; same < 5; ) {
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      await new Promise(requestAnimationFrame);
+      same = scrollY === was ? same + 1 : 0;
+      was = scrollY;
+    }
+  });
+
+for (const { slug } of themes) {
+  test(`the contents of ${slug} stand still to the end of the page`, async ({ page }) => {
+    test.skip(page.viewportSize()!.width < 1024, "a tablet and a phone have a bar at the top");
+    test.slow();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [[1440, 900], [1280, 640], [1920, 1080]]) {
+      const size = `${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      await page.goto(`/frame/${slug}`);
+      await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+      await page.evaluate(() => document.getElementById("guide")!.scrollIntoView({ behavior: "instant" }));
+      // Short of the end they are as tall as the window lets them be.
+      await expect.poll(async () => (await seen(page)).tall, size).toBeGreaterThanOrEqual(height - 137);
+
+      // By hand: the list is moved to its end, and the last entry there is pressed.
+      await page.evaluate(() => {
+        const contents = document.querySelector(".guide-contents")!;
+        contents.scrollTop = contents.scrollHeight;
+        [...contents.querySelectorAll<HTMLElement>(".guide-lists a")].at(-1)!.click();
+      });
+      await expect.poll(async () => (await seen(page)).marked, size).toBe(true);
+      await page.waitForTimeout(800);
+      const pressed = await seen(page);
+      expect([pressed.off, pressed.inside], `the last entry, ${size}`).toEqual([0, true]);
+
+      await toTheEnd(page);
+      await page.waitForTimeout(300);
+      const end = await seen(page);
+      expect([end.off, end.inside], `the page's end, ${size}`).toEqual([0, true]);
+      expect(Math.abs(end.link - pressed.link), `the last entry moved, ${size}`).toBeLessThanOrEqual(1);
+    }
+  });
+}

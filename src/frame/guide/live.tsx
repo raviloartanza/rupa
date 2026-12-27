@@ -52,6 +52,28 @@ function live(guide: HTMLElement) {
   const places = [...guide.querySelectorAll<HTMLElement>(".found, .room")];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  // --- The end. What a theme has under its guide would push the contents up at a laptop's side.
+  // They are cut from below as it comes instead (guide.css), and the entry in force is kept
+  // high enough to stay above the cut, so that nothing in them moves.
+  const wide = window.matchMedia("(min-width: 1024px)");
+  let top = 0, under = 0;
+  const cut = () => {
+    // A tablet's and a phone's bar is short, and nothing pushes it.
+    if (wide.matches) nav.style.setProperty("--guide-left", `${Math.floor(Math.min(innerHeight, guide.getBoundingClientRect().bottom - top))}px`);
+  };
+  const measure = () => {
+    top = parseFloat(getComputedStyle(nav).top) || 0;
+    under = Math.max(0, root.scrollHeight - (guide.getBoundingClientRect().bottom + scrollY));
+    // Room past the last entry, so that it can stand above the cut.
+    nav.style.setProperty("--guide-past", `${Math.round(Math.max(0, under - 80))}px`);
+    cut();
+  };
+  const stands = new ResizeObserver(measure);
+  stands.observe(document.body);
+  addEventListener("scroll", cut, { passive: true, signal });
+  addEventListener("resize", measure, { signal });
+  measure();
+
   /** Lays its row's mark behind a link; from where it stands, by the mark's own transition. */
   const lay = (link: HTMLAnchorElement, travel: boolean) => {
     // Each row's mark is a child of what the link is placed by, which is where the plan says.
@@ -72,9 +94,11 @@ function live(guide: HTMLElement) {
     const frame = box.getBoundingClientRect(), at = link.getBoundingClientRect();
     /** How far off the link stands on one side or the other, with a little room to spare. */
     const off = (from: number, to: number, low: number, high: number) => (from < low ? from - low - 16 : to > high ? to - high + 16 : 0);
-    const left = off(at.left, at.right, frame.left, frame.right), top = off(at.top, at.bottom, frame.top, frame.bottom);
+    // In sight, at a laptop's side, is what stays so to the page's end.
+    const low = wide.matches ? Math.min(frame.bottom, innerHeight - under) : frame.bottom;
+    const left = off(at.left, at.right, frame.left, frame.right), down = off(at.top, at.bottom, frame.top, low);
     // To a place and not by a distance, which Safari on iOS may take twice (way.ts).
-    if (left || top) box.scrollTo({ left: box.scrollLeft + left, top: box.scrollTop + top, behavior });
+    if (left || down) box.scrollTo({ left: box.scrollLeft + left, top: box.scrollTop + down, behavior });
   };
 
   let current: HTMLAnchorElement | undefined, name: HTMLAnchorElement | undefined;
@@ -221,6 +245,7 @@ function live(guide: HTMLElement) {
     watch.disconnect();
     reached.disconnect();
     sized.disconnect();
+    stands.disconnect();
     ruler.remove();
     cancelAnimationFrame(asked);
     for (const timers of playing.values()) timers.forEach(clearTimeout);
