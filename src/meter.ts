@@ -8,6 +8,9 @@ export const onStaging = (host: string) => host.startsWith("staging-");
 /** Whether this address asks for the measuring page of a frame (src/measure/): on a staging address only. */
 export const measuring = (host: string, search: string) => onStaging(host) && new URLSearchParams(search).has("measure");
 
+/** Whether this address asks for the trace: `?trace` on a staging address only. */
+export const tracing = (host: string, search: string) => onStaging(host) && new URLSearchParams(search).has("trace");
+
 // The top left corner is under no dock, navbar, or name of the floor. It is read on any ground.
 const CORNER = "position:fixed;left:4px;top:2px;z-index:2147483647;padding:0 4px;border-radius:3px;background:#000b;color:#fff;font:11px/14px ui-monospace,monospace;pointer-events:none";
 
@@ -31,4 +34,19 @@ export function meter(host: string, page: Document = document) {
       corner.remove();
     },
   };
+}
+
+/** A line of what happened, written over the page it happened in, for the owner to photograph on a
+    device nobody else holds. */
+export function trace(line: string) {
+  if (!tracing(window.location.hostname, window.location.search)) return;
+  let box = document.getElementById("rupa-trace");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "rupa-trace";
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = `${CORNER};top:18px;white-space:pre`;
+    document.body.append(box);
+  }
+  box.textContent = [...box.textContent!.split("\n").filter(Boolean), line].slice(-10).join("\n");
 }

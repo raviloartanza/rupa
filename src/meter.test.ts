@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measuring, meter } from "./meter";
+import { measuring, meter, tracing } from "./meter";
 
 /** As much of a page as the meter touches. */
 function page() {
@@ -40,5 +40,13 @@ describe("the measuring page of a frame", () => {
   it("is not there without the parameter, or on any other address", () => {
     for (const search of ["", "?palette=night", "?measured", "?own=measure"]) expect(measuring("staging-rupa.example.com", search), search).toBe(false);
     for (const host of ["rupa.example.com", "localhost", "127.0.0.1", "mystaging-rupa.example.com"]) expect(measuring(host, "?measure"), host).toBe(false);
+  });
+});
+
+describe("the trace of a staging build", () => {
+  it("is asked for by ?trace on a staging address alone", () => {
+    for (const search of ["?trace", "?palette=night&trace"]) expect(tracing("staging-rupa.example.com", search), search).toBe(true);
+    for (const search of ["", "?traced", "?measure", "?own=trace"]) expect(tracing("staging-rupa.example.com", search), search).toBe(false);
+    for (const host of ["rupa.example.com", "localhost", "127.0.0.1", "mystaging-rupa.example.com"]) expect(tracing(host, "?trace"), host).toBe(false);
   });
 });

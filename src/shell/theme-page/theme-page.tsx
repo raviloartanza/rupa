@@ -15,6 +15,7 @@ import { fillOf, pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
+import { trace, tracing } from "../../meter";
 import { growDialog, shrinkDialog } from "../../motion/morph";
 import { DURATION } from "../../motion/names";
 import { runWidth } from "../../motion/slide";
@@ -100,8 +101,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
 
   // The frame is given the look of the first reading; later ones reach it by message.
   if (look && source === undefined) {
-    const params = stored(theme, look);
-    setSource(`/frame/${theme.slug}${params ? `?${params}` : ""}`);
+    // The trace is asked of this page's address, and the frame has to hear of it too.
+    const query = [stored(theme, look), tracing(window.location.hostname, window.location.search) && "trace"].filter(Boolean).join("&");
+    setSource(`/frame/${theme.slug}${query ? `?${query}` : ""}`);
   }
 
   const tell = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, window.location.origin), []);
@@ -379,6 +381,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           onGuide={() => {
             // The frame takes the focus, and hands it to the guide.
             frame.current?.focus();
+            trace("dock: the guide is asked for");
             tell({ type: "rupa:guide" });
           }}
           hidden={hidden}

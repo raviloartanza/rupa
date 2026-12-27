@@ -4,10 +4,19 @@
 // and a page that moves through them trembles, a phone's above all. It goes there at once,
 // under the picture it had, settles its heights unseen, and melts the new place in over that
 // picture, which stays still under it: nothing is seen to move (guide.css). Where a browser has
-// no view transitions, the place is there at once.
+// no view transitions, and on iOS, the place is there at once. The landing waits for no browser:
+// one that does not carry its transition through is landed without it.
+import { trace } from "../../meter";
 
 /** The transition under way, so that only the latest one takes its marks away again. */
 let latest = 0;
+
+/** As long as a way is given to end by itself, before it is landed without its browser. */
+const WAITS = 2000;
+/** As many frames as a place reached at once is held: what a browser draws late above it moves it. */
+const HELD = 30;
+/** What tells that the visitor has taken the page. */
+const TAKES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /** Takes the page to `target`, until the visitor takes it back; at once where asked to. */
 export function go(target: Element, arrived?: () => void, atOnce = false): () => void {
@@ -39,28 +48,62 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   const rest = () =>
     requestAnimationFrame(() => requestAnimationFrame(() => rooms.filter((room) => !within(room, 0)).forEach((room) => room.removeAttribute("data-drawn"))));
 
-  const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches || !document.startViewTransition;
+  /** For `?trace`: how far the page is, and how far it still has to go. */
+  const tell = (word: string) => trace(`${word} ${target.id}: at ${Math.round(scrollY)}, ${Math.round(left())} to go`);
+  // iOS, where every browser is WebKit, is asked for no transition: on an iPhone the way inside a
+  // theme's page did not move the page. Only iOS knows the property asked about.
+  const calm = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches || !document.startViewTransition || CSS.supports("-webkit-touch-callout", "none");
+  tell(calm ? "at once to" : "melt to");
+  setTimeout(tell, 1500, "later");
   if (calm || Math.abs(left()) < 1) {
     // A scroll the browser had set off, by an address for one, may give one more step after it
-    // was overruled: the place is taken up again on the next few frames.
+    // was overruled, and what is drawn late above the place pushes it on: the place is taken up
+    // again on the next frames, until the visitor takes the page.
+    const held = new AbortController();
     let frames = 0, again = 0;
-    const settle = () => {
-      land();
-      if (++frames < 4) again = requestAnimationFrame(settle);
-      else rest();
+    const leave = () => {
+      cancelAnimationFrame(again);
+      held.abort();
     };
+    const settle = () => {
+      if (mine !== latest) return held.abort();
+      land();
+      if (++frames < HELD) again = requestAnimationFrame(settle);
+      else {
+        held.abort();
+        rest();
+      }
+    };
+    for (const type of TAKES) {
+      addEventListener(
+        type,
+        () => {
+          leave();
+          rest();
+        },
+        { capture: true, passive: true, signal: held.signal },
+      );
+    }
     settle();
+    tell("landed");
     arrived?.();
-    return () => cancelAnimationFrame(again);
+    return leave;
   }
 
   const listening = new AbortController();
+  let over = false, late = 0;
   const done = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(late);
     listening.abort();
     if (mine !== latest) return; // a later way is under way, and the marks are its own
     delete root.dataset.going;
     nav?.style.removeProperty("view-transition-name");
+    // What was drawn above the place on the way has pushed it on, where a browser does not hold it.
+    if (!skipped) land();
     rest();
+    tell("landed");
     arrived?.();
   };
 
@@ -70,7 +113,10 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   if (nav && nav.getBoundingClientRect().bottom > 0 && nav.getBoundingClientRect().top < innerHeight) nav.style.viewTransitionName = "guide-contents";
   root.dataset.going = "";
   let skipped = false;
-  const way = document.startViewTransition(land);
+  // A browser that calls back only once the way has been given up has nothing left to move.
+  const way = document.startViewTransition(() => {
+    if (!over) land();
+  });
   // What a browser draws late moves the page: taken up while the new picture is still unseen. A
   // way skipped before it began has nothing to take up.
   way.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === latest && !skipped && "going" in root.dataset && land())), () => {});
@@ -81,6 +127,13 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     skipped = true;
     way.skipTransition();
   };
+  // No callback, or no end: the page is taken there without them.
+  late = window.setTimeout(() => {
+    tell("given up on the way to");
+    skip();
+    if (mine === latest) land();
+    done();
+  }, WAITS);
   // While it runs, a press lands on the page as a whole. A finger's tap finds its control
   // once the way has ended; a mouse's click does not, and is handed on to it.
   addEventListener(
@@ -97,7 +150,7 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   );
 
   // A press, a wheel, or a touch in the middle of it is obeyed at once.
-  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
+  for (const type of TAKES) {
     addEventListener(type, () => skip(), { capture: true, passive: true, signal: listening.signal });
   }
   return () => skip();

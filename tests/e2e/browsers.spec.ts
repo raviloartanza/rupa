@@ -1,7 +1,7 @@
 // The journey that matters, in the engines Rupa is not built in (PRD, NFR-07). CI runs this
 // file in Firefox and in WebKit, laptop and phone, beside the three Chromium sizes, which
 // run it with the rest.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 
@@ -171,51 +171,23 @@ test("goes from room to room of Object Stage without the page trembling", async 
   }
 });
 
-// A probe, to be read from the log: on the PO's iPhone the guide cannot be moved through, inside
-// the theme's page (26 December). It tells what a press does there in each engine that has touch.
-test("tells what the way of the guide does in the frame", async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, "a finger's press");
+// The guide is moved through inside the theme's page, by the dock's button and by its contents, by
+// a finger where the engine has one: on an iPhone, for one, it was not (26 December).
+test("goes through the guide inside the theme's page", async ({ page, hasTouch }) => {
   test.slow();
-  await page.setViewportSize({ width: 428, height: 926 });
-  for (const slug of ["kinetic-type", "object-stage"]) {
-    await page.goto(`/themes/${slug}`);
-    const inside = page.frameLocator("iframe");
-    await expect(inside.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-    const frame = page.frames().find((one) => one.url().includes("/frame/"))!;
-    await frame.evaluate(() => {
-      const log: string[] = ((window as unknown as { probe: string[] }).probe = []);
-      const own = document.startViewTransition?.bind(document);
-      if (own) {
-        document.startViewTransition = ((change: () => void) => {
-          log.push("start");
-          const way = own(() => {
-            log.push(`callback at ${Math.round(scrollY)}`);
-            change();
-            log.push(`callback done at ${Math.round(scrollY)}`);
-          });
-          way.ready.then(() => log.push("ready"), (error: Error) => log.push(`ready refused: ${error.name}`));
-          void way.finished.then(() => log.push("finished"));
-          return way;
-        }) as typeof document.startViewTransition;
-      }
-      for (const type of ["touchstart", "pointerdown", "click", "keydown", "wheel", "resize"]) addEventListener(type, () => log.push(type), true);
-    });
-    const seen = () =>
-      frame.evaluate(() => ({
-        transitions: "startViewTransition" in document,
-        scroll: Math.round(scrollY),
-        guide: Math.round(document.getElementById("guide")!.getBoundingClientRect().top),
-        named: location.hash && Math.round(document.getElementById(location.hash.slice(1))!.getBoundingClientRect().top),
-        log: (window as unknown as { probe: string[] }).probe.splice(0).join(", "),
-      }));
-    await page.getByRole("button", { name: "Components" }).tap();
-    await page.waitForTimeout(3000);
-    console.log(`${slug}, the dock's button:`, JSON.stringify(await seen()));
-    await frame.evaluate(() => scrollTo({ top: scrollY + document.getElementById("guide")!.getBoundingClientRect().top, behavior: "instant" }));
-    await page.waitForTimeout(1000);
-    await seen();
-    await inside.locator(".guide-contents-group[data-current] a").nth(2).tap();
-    await page.waitForTimeout(3000);
-    console.log(`${slug}, an entry of the contents:`, JSON.stringify(await seen()));
-  }
+  if (hasTouch) await page.setViewportSize({ width: 428, height: 926 });
+  await page.goto("/themes/kinetic-type");
+  const inside = page.frameLocator("iframe");
+  await expect(inside.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  const press = (one: Locator) => (hasTouch ? one.tap() : one.click());
+  /** How far a room stands from where the way leaves it. */
+  const off = (id: string) =>
+    inside.locator(`#${id}`).evaluate((room) => Math.abs(room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop)));
+
+  await press(page.getByRole("button", { name: "Components" }));
+  await expect.poll(() => off("guide")).toBeLessThan(4);
+  const entry = inside.locator(".guide-contents-group[data-current] a").nth(2);
+  const id = (await entry.getAttribute("href"))!.slice(1);
+  await press(entry);
+  await expect.poll(() => off(id)).toBeLessThan(4);
 });
