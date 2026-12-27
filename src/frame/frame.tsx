@@ -14,6 +14,7 @@ import { modules, type Moving, type Scene } from "../themes/modules";
 import { measuring, meter } from "../meter";
 import { pressThrough } from "../press";
 import { heldClock, type Clock } from "./clock";
+import { holding } from "./holding";
 import { startScene } from "./start-scene";
 import { keepLearnt } from "./guide/heights";
 import { go } from "./guide/way";
@@ -47,35 +48,6 @@ function fetched(tokens: Tokens) {
     ["body", "weight-strong"],
   ].map(([role, weight]) => document.fonts.load(`${tokens[weight]} 16px ${tokens[`font-${role}`].split(",")[0]}`, text));
   return Promise.race([Promise.all(faces).catch(() => {}), new Promise((done) => setTimeout(done, FACES_WAIT))]);
-}
-
-/** The first thing that begins within the window, or else what its top edge cuts: found by
-    the boxes, since a press finds nothing while a look is spreading. */
-function readAtTop() {
-  let element: Element = document.body;
-  for (;;) {
-    const next = [...element.children].find((child) => {
-      const box = child.getBoundingClientRect();
-      return box.height > 0 && box.bottom > 0 && !/fixed|sticky|absolute/.test(getComputedStyle(child).position);
-    });
-    if (!next) return element;
-    if (next.getBoundingClientRect().top >= 0) return next;
-    element = next;
-  }
-}
-
-/** Changes what stands above the window's place without moving what is read: not every
-    browser holds it by itself, so it is held here alone. */
-function holding(change: () => void) {
-  if (window.scrollY <= 0) return change();
-  const root = document.documentElement;
-  const read = readAtTop();
-  const own = root.style.overflowAnchor;
-  root.style.overflowAnchor = "none";
-  const was = read.getBoundingClientRect().top;
-  change();
-  window.scrollBy({ top: read.getBoundingClientRect().top - was, behavior: "instant" });
-  root.style.overflowAnchor = own;
 }
 
 /** Two frames on, what was drawn is on the screen. */
