@@ -210,7 +210,8 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   useEffect(() => {
     latest.current = { look, paused };
   });
-  useEffect(() => {
+  // From the moment the page is in the document: a key may be pressed right then.
+  useLayoutEffect(() => {
     if (!carrier) return;
     let gone = false;
     const press = (key: string) => {

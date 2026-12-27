@@ -4,7 +4,7 @@
 // flat page; where the device can draw it, the canvas takes over in the room behind the page
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Direction } from "../../canvas/types";
 import { measuring, onStaging, tracing } from "../../meter";
@@ -256,7 +256,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     };
   });
   const { onStep } = room;
-  useEffect(() => onStep((event) => popped.current?.(event)), [onStep]);
+  useLayoutEffect(() => onStep((event) => popped.current?.(event)), [onStep]);
 
   // --- What the canvas says.
   const hear = useRef<Listener>({});
@@ -487,7 +487,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       }
     };
   });
-  useEffect(() => {
+  // Heard only while this page is in the document: gone from it, it would still answer a key
+  // that is the theme's page's by then (the same there).
+  useLayoutEffect(() => {
     const press = (event: KeyboardEvent) => keys.current?.(event);
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);

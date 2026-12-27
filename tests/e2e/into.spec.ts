@@ -190,6 +190,24 @@ test("turned back half way in, goes back from where it is, and leaves no theme's
   await landed(page);
 });
 
+// The theme's page stands in the document a moment before it listens for keys, and the
+// gallery's page, gone from it, a moment longer than that. A busy device makes it long.
+test("turns back at a key pressed the moment the theme's page comes", async ({ page }) => {
+  await openCanvas(page);
+  await page.evaluate(() => {
+    const watch = new MutationObserver(() => {
+      if (!document.querySelector(".theme-page")) return;
+      watch.disconnect();
+      (window as unknown as { keyed: boolean }).keyed = true;
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    watch.observe(document.body, { subtree: true, childList: true });
+  });
+  await press(page);
+  await page.waitForFunction(() => (window as unknown as { keyed?: boolean }).keyed);
+  await gallery(page);
+});
+
 test("goes back the same way by the browser's own button", async ({ page }) => {
   await openCanvas(page);
   await press(page);
