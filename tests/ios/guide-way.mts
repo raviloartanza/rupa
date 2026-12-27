@@ -1,7 +1,7 @@
 // The way through a theme's guide in Safari on iOS itself, on Apple's Simulator: every theme,
 // the dock's button from the first screen and from the middle of the page, every entry of the
 // contents in turn, and some pressed quickly after one another; then from the gallery into a
-// theme and back. After `npm run build`, on macOS:
+// theme and back, and the gallery's own sheet, menus, and pop-up. After `npm run build`, on macOS:
 //   node tests/ios/guide-way.mts
 //   RUPA_IOS_SHARD=2/3 node tests/ios/guide-way.mts   every third theme, from the second
 import { execFileSync, spawn } from "node:child_process";
@@ -306,6 +306,38 @@ async function thereAndBack(slug: string) {
   console.log(`into ${slug} and back: well`);
 }
 
+/** The gallery's small sheet, its menus, and "How it works", each opened and closed, with a
+    picture of each. */
+async function menus() {
+  const folder = `${OUT}/menus`;
+  mkdirSync(folder, { recursive: true });
+  await phone.open(SITE);
+  await until("the gallery", `return document.readyState === "complete" && !!document.querySelector(".nav-small")`);
+  await pause(2000);
+  /** Presses, says what did not come of it, and takes a picture. */
+  async function step(label: string, css: string, well: string) {
+    const covered = await phone.run<string>(PRESS, css);
+    await pause(1200);
+    const wrong = [covered && `what was pressed was ${covered}`, !(await phone.run<boolean>(well)) && "it did not come"].filter(Boolean).join("; ");
+    console.log(`menus ${label}: ${wrong || "well"}`);
+    if (wrong) faults.push(`menus ${label}: ${wrong}`);
+    await picture(`${folder}/${label}`);
+  }
+  const open = (menu: string) => `
+    const menu = document.querySelector("${menu}:popover-open");
+    if (!menu) return false;
+    const box = menu.getBoundingClientRect();
+    return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight + 1;`;
+  const shut = `return !document.querySelector(".navbar :popover-open")`;
+  await step("sheet-open", ".nav-small", `return document.querySelector(".navbar").dataset.open === "true"`);
+  for (const menu of ["filter-kind", "filter-mood", "filter-tone", "mode-menu"]) {
+    await step(`${menu}-open`, `[popovertarget="${menu}"]`, open(`#${menu}`));
+    await step(`${menu}-closed`, `[popovertarget="${menu}"]`, shut);
+  }
+  await step("how-open", ".nav-how", `return !!document.querySelector("dialog.how[open]")`);
+  await step("how-closed", "dialog.how form button", `return !document.querySelector("dialog.how[open]") && document.querySelector(".navbar").dataset.open === "false"`);
+}
+
 /** Whatever goes wrong in one walk is told, and the next one is walked all the same. */
 async function walk(name: string, way: () => Promise<void>) {
   await way().catch(async (error) => {
@@ -316,7 +348,8 @@ async function walk(name: string, way: () => Promise<void>) {
   });
 }
 
-// Each runner takes its share of the themes; the way in and back is the first one's.
+// Each runner takes its share of the themes; the way in and back, and the gallery's menus, are
+// the first one's.
 const [shard, shards] = (process.env.RUPA_IOS_SHARD ?? "1/1").split("/").map(Number);
 const slugs = readdirSync("src/themes", { withFileTypes: true })
   .filter((one) => one.isDirectory())
@@ -325,7 +358,10 @@ const slugs = readdirSync("src/themes", { withFileTypes: true })
   .filter((_, at) => at % shards === shard - 1);
 try {
   for (const slug of slugs) await walk(slug, () => theme(slug));
-  if (shard === 1) await walk("there-and-back", () => thereAndBack(slugs[0]));
+  if (shard === 1) {
+    await walk("there-and-back", () => thereAndBack(slugs[0]));
+    await walk("menus", menus);
+  }
 } finally {
   await phone.quit();
   server.kill();

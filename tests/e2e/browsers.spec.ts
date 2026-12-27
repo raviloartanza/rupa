@@ -191,3 +191,57 @@ test("goes through the guide inside the theme's page", async ({ page, hasTouch }
   await press(entry);
   await expect.poll(() => off(id)).toBeLessThan(4);
 });
+
+// The gallery's menus, its small sheet, and "How it works", by a finger at a phone's size, in
+// every engine: each opens inside the window and closes again. A picture of each stands with
+// the test's results.
+test("opens and closes the gallery's sheet, menus, and pop-up by a finger", async ({ page, hasTouch }, info) => {
+  test.skip(!hasTouch || page.viewportSize()!.width > 600, "a phone's own layout");
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  const bar = page.locator(".navbar");
+  const picture = async (label: string) => {
+    await page.waitForTimeout(700);
+    await info.attach(label, { body: await page.screenshot({ path: info.outputPath(`${label}.png`) }), contentType: "image/png" });
+  };
+  /** Open, and all of it within the window. */
+  const inside = async (selector: string) => {
+    await expect(page.locator(selector)).toBeVisible();
+    await expect
+      .poll(() =>
+        page.locator(selector).evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight + 1;
+        }),
+      )
+      .toBe(true);
+  };
+
+  await expect(bar).toHaveAttribute("data-open", "false");
+  await page.locator(".nav-small").tap();
+  await expect(bar).toHaveAttribute("data-open", "true");
+  await picture("sheet-open");
+
+  for (const [name, menu] of [["Kind", "#filter-kind"], ["Mood", "#filter-mood"], ["Tone", "#filter-tone"], ["Mode", "#mode-menu"]]) {
+    const button = bar.getByRole("button", { name, exact: true });
+    await button.tap();
+    await inside(menu);
+    await picture(`${name}-open`);
+    await button.tap();
+    await expect(page.locator(menu)).toBeHidden();
+    await picture(`${name}-closed`);
+    await expect(bar).toHaveAttribute("data-open", "true");
+  }
+
+  await bar.getByRole("button", { name: "How it works" }).tap();
+  const popup = page.getByRole("dialog", { name: "How it works" });
+  await inside("dialog.how > div");
+  await picture("how-open");
+  await popup.getByRole("button", { name: "Close" }).tap();
+  await expect(popup).toBeHidden();
+  await expect(bar).toHaveAttribute("data-open", "false");
+  await picture("how-closed");
+  expect(errors).toEqual([]);
+});
