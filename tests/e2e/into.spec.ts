@@ -493,6 +493,22 @@ test("carries the page even where the route comes before the frame is asked for"
   await expect(page.locator(".carrier iframe")).toHaveCount(1);
 });
 
+// Early on the way, its picture gives way to the living page (DESIGN.md, Into the theme), and
+// by a melt where the page was there before the press: the two are not composed alike.
+test("gives way from the preview to a page loaded ahead by a melt, early on the way", async ({ page }) => {
+  await openCanvas(page, { address: "http://staging-rupa.localhost:3100/?ahead" });
+  await expect(page.frameLocator('.carrier[data-state="ahead"] iframe').locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await page.evaluate(() => {
+    const host = document.querySelector<HTMLElement>(".carrier")!;
+    const seen: string[] = ((window as unknown as { films: string[] }).films = []);
+    new MutationObserver(() => seen.push(host.dataset.film ?? "whole")).observe(host, { attributes: true, attributeFilter: ["data-film"] });
+  });
+  await press(page);
+  await landed(page);
+  // Whole as the carrier takes the panel's place, and then gone over its 240 ms.
+  expect(await page.evaluate(() => (window as unknown as { films: string[] }).films)).toEqual(["whole", "gone"]);
+});
+
 // The page shows already on the way in where it came early, as one loaded ahead does. Turned
 // back, it gives way to the panel's preview in the last of the way, as from the theme's page.
 test("turned back from a page that shows, hands its place to the preview before it is gone", async ({ page }) => {
@@ -520,9 +536,8 @@ test("turned back from a page that shows, hands its place to the preview before 
   await expect(page.locator(".carrier")).not.toHaveAttribute("data-state", "flying", SLOW);
   await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
   const film = await page.evaluate(() => (window as unknown as { film: number[] }).film);
-  // Hidden while the page shows, whole again at the end, and never there at one stroke while
-  // the shape is large.
-  expect(film[0]).toBe(0);
+  // Gone while the page shows, and whole again at the end.
+  expect(Math.min(...film)).toBe(0);
   expect(film.at(-1)).toBeGreaterThan(0.9);
 });
 

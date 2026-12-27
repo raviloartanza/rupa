@@ -43,6 +43,8 @@ export function createCarrier(host: HTMLElement) {
   let flight: { clock: FlightClock; animations: Animation[]; done?: (towards: 1 | -1) => void; takeOver?: () => Animation } | null = null;
   let timer = 0;
   let patience = 0;
+  /** A page that was there before the press takes the film's place once the panel is lifted. */
+  let melting = 0;
   const heard = new Set<(message: FromFrame) => void>();
 
   /** Nothing covers the frame any more: its page is what is seen. */
@@ -125,6 +127,7 @@ export function createCarrier(host: HTMLElement) {
 
   function halt() {
     window.clearTimeout(timer);
+    window.clearTimeout(melting);
     for (const animation of [...(flight?.animations ?? []), ...host.getAnimations()]) animation.cancel();
     flight = null;
   }
@@ -269,13 +272,13 @@ export function createCarrier(host: HTMLElement) {
       seen("flying");
       host.dataset.radius = "";
       delete host.dataset.bare;
-      // Back, the film is whole again, and comes in by its own movement; a page loaded ahead
-      // comes in with no film at all.
-      if (!out || !held?.ready) {
-        delete host.dataset.film;
-        delete host.dataset.up;
-      } else host.dataset.film = "cut";
+      // The film is whole again: back, it comes in by its own movement; on the way in it gives
+      // way once the page is whole.
+      delete host.dataset.film;
+      delete host.dataset.up;
       show(face);
+      // Whole already, as loaded ahead: from the moment the carrier stands in the panel's place.
+      if (out && held?.ready) melting = window.setTimeout(() => dismiss(), clock.lift);
 
       const shape = shapeOf(face.box, win, face.radius);
       const { lift, grow, curve } = clock;
