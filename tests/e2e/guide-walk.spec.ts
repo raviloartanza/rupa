@@ -23,7 +23,7 @@ const BARS = [0, 90, 0, 60, 110];
 
 /** `bar`: how far the contents stand from where they are held, or nothing where the guide's own
     end pushes them up, as a column at the side is by the last room of a short guide. `band`: how
-    high the divider is that the place begins with. */
+    high the band is that an entry begins with, its divider and the clear rows. */
 type Seen = { at: number; under: number; bar: number; band: number; shown: number; y: number; tall: number; heard?: boolean };
 
 /** In the frame: keeps, frame by frame, where the place and the contents stand and how strongly the
@@ -34,7 +34,8 @@ type Seen = { at: number; under: number; bar: number; band: number; shown: numbe
 function follow({ id, presses }: { id: string; presses: number }) {
   const room = document.getElementById(id)!;
   const bar = document.querySelector(".guide-contents")!;
-  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(room, "::before").height) + 1;
+  // From the entry's own padding, the band and then 40 px: a skipped entry's divider has no size.
+  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(room).paddingTop) - 40;
   const kept = window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }>; moves: string[]; from: number; heard: number; presses: number; counted?: boolean };
   if (!kept.counted) {
     kept.counted = true;
@@ -99,8 +100,8 @@ function settle() {
   });
 }
 
-/** How far a place is from where it rests: the lower edge of its band, the divider and one clear
-    row, from the window's upper edge on a laptop, or from the lower edge of the contents bar on
+/** How far a place is from where it rests: the lower edge of its band, the divider and two clear
+    rows, from the window's upper edge on a laptop, or from the lower edge of the contents bar on
     a tablet and a phone; the guide itself, which has no band, rests at the window's top. */
 const rest = (id: string, seen: Seen, narrow: boolean) => (narrow && id !== "guide" ? seen.under : seen.at) + seen.band;
 
@@ -159,7 +160,7 @@ async function stands(frame: Frame, id: string, narrow: boolean) {
   const seen = await frame.evaluate((id) => {
     const room = document.getElementById(id)!;
     const under = room.getBoundingClientRect().top - document.querySelector(".guide-contents")!.getBoundingClientRect().bottom;
-    return { at: room.getBoundingClientRect().top, under, band: id === "guide" ? 0 : parseFloat(getComputedStyle(room, "::before").height) + 1 };
+    return { at: room.getBoundingClientRect().top, under, band: id === "guide" ? 0 : parseFloat(getComputedStyle(room).paddingTop) - 40 };
   }, id);
   expect(Math.abs(rest(id, { ...seen, bar: 0, shown: 1, y: 0, tall: 0 }, narrow)), `${id}, two seconds on`).toBeLessThanOrEqual(1);
   if (id !== "guide") await arrived(frame, id, narrow);

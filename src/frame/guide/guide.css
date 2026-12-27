@@ -84,17 +84,18 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 
 /* One column of rooms, one rhythm. What is out of sight costs nothing; until its true height is
    learnt (heights.ts) it is taken to be as tall as such a room is at that width. An entry begins
-   with a band, the thick divider and one clear row, then --space-xl, then its heading. A place
-   that is gone to comes to rest with its band just past the window's upper edge: nothing of the
-   divider is seen, at any pixel ratio or rounding of a scroll, and the heading stands --space-xl
-   below that edge. */
+   with a band, the thick divider and two clear rows, then --space-xl, then its heading. A place
+   that is gone to comes to rest with its band just past the window's upper edge, and the heading
+   --space-xl below that edge. The clear rows are what an engine may be out by: WebKit cuts a
+   scroll to a whole pixel, and a pixel's own edge is painted over two. So nothing of the divider
+   is seen, in any engine, at any pixel ratio. */
 .found, .room {
 	position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
-	padding-block: calc(var(--guide-thick) + 1px + var(--space-xl)) var(--space-xl); scroll-margin-top: calc(-1px - var(--guide-thick));
+	padding-block: calc(var(--guide-thick) + 2px + var(--space-xl)) var(--space-xl); scroll-margin-top: calc(-2px - var(--guide-thick));
 }
 /* The last entries come up as far as the others: the last room is as tall as the window, less
    what a theme has under its guide (--guide-under, at its lowest), and more by its band. */
-.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px) + var(--guide-thick) + 2px); grid-template-rows: repeat(3, auto); align-content: start; }
+.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px) + var(--guide-thick) + 3px); grid-template-rows: repeat(3, auto); align-content: start; }
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
@@ -177,8 +178,8 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	/* The one coming waits: two rows of words in one place cannot be read. */
 	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
 	/* Behind the bar, which is 88 px high. */
-	.found, .room { scroll-margin-top: calc(87px - var(--guide-thick)); }
-	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--guide-under, 0px) + var(--guide-thick) + 2px); }
+	.found, .room { scroll-margin-top: calc(86px - var(--guide-thick)); }
+	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--guide-under, 0px) + var(--guide-thick) + 3px); }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
 	.room-head { display: grid; }

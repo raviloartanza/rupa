@@ -26,7 +26,7 @@ type Seen = { at: number; off: number; bar: string; strength: number };
 const FOLLOW = `
   const [id] = arguments;
   const target = document.getElementById(id), bar = document.querySelector(".guide-contents");
-  // An entry rests with its band, the divider and one clear row, behind the bar's lower edge. Its
+  // An entry rests with its band, the divider and two clear rows, behind the bar's lower edge. Its
   // heading follows 40 px on: what stands over it in the entry is the band and that much.
   const band = id === "guide" ? 0 : parseFloat(getComputedStyle(target).paddingTop) - 40;
   const walk = window.__walk = { frames: [], moves: [], done: false };

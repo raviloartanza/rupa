@@ -104,8 +104,8 @@ for (const { slug, name } of [fixture, ...themes]) {
     for (const { id, height, width, top, painted, across, heading } of thick) {
       expect({ id, height, top, painted }, `the band of ${id}`).toEqual({ id, height: tall, top: 0, painted: true });
       expect(Math.abs(width - across), `the band of ${id} is as wide as its entry`).toBeLessThanOrEqual(1);
-      // The band is the divider and one clear row; 40 px on, the heading.
-      expect(Math.abs(heading - height - 1 - 40), `${id}: 40 px from the band to its heading`).toBeLessThanOrEqual(0.5);
+      // The band is the divider and two clear rows; 40 px on, the heading.
+      expect(Math.abs(heading - height - 2 - 40), `${id}: 40 px from the band to its heading`).toBeLessThanOrEqual(0.5);
     }
 
     expect(thin.length).toBeGreaterThan(10);
