@@ -1,5 +1,17 @@
 /* What every page of the shell shares: focus, the logo, and the change of mode. */
 
+/* Nothing shows the browser's plain look (STACK.md, Components): its scroll bars take the
+   shell's colour, and its text fields lose its dress. A tap makes no flash of its own (the
+   reset takes it), so each control answers a press by itself. */
+:root {
+  scrollbar-color: var(--color-edge) transparent;
+}
+input[type="search"],
+input[type="text"],
+textarea {
+  appearance: none;
+}
+
 /* A solid ink outline with a ground line around it, so that it is seen on any theme. */
 :focus-visible {
   outline: 2px solid var(--color-ink);
