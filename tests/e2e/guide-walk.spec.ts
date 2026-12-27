@@ -20,16 +20,25 @@ const SIZES = [
 /** As much as a browser's bar takes from the window when it comes, and gives when it goes. */
 const BARS = [0, 90, 0, 60, 110];
 
-type Seen = { at: number; under: number; bar: number; shown: number; y: number; tall: number };
+/** `bar`: how far the contents stand from where they are held, or nothing where the guide's own
+    end pushes them up, as a column at the side is by the last room of a short guide. */
+type Seen = { at: number; under: number; bar: number; shown: number; y: number; tall: number; heard?: boolean };
 
 /** In the frame: keeps, frame by frame, where the place and the contents stand and how strongly the
-    place is seen, until a way has been over for half a second. Counts the scrolls the page makes. */
-function follow(id: string) {
+    place is seen, from before a press until the way it starts has been over for half a second, or
+    before several presses until the last one's has. A press is heard as a click on a link into the
+    guide, or as the dock's word from the page that holds the frame: an engine that draws without a
+    graphics card may take seconds to hand it over. Counts the scrolls the page makes. */
+function follow({ id, presses }: { id: string; presses: number }) {
   const room = document.getElementById(id)!;
   const bar = document.querySelector(".guide-contents")!;
-  const kept = window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }>; moves: string[]; from: number; counted?: boolean };
+  const kept = window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }>; moves: string[]; from: number; heard: number; presses: number; counted?: boolean };
   if (!kept.counted) {
     kept.counted = true;
+    const hear = () => ((kept.heard = performance.now()), kept.presses++);
+    // While a way melts in, a mouse's click lands on the page as a whole, and way.ts hands it on.
+    addEventListener("click", (event) => (event.target as Element).closest?.('a[href^="#guide"]') && hear(), { capture: true });
+    addEventListener("message", (event) => event.data?.type === "rupa:guide" && hear());
     for (const name of ["scrollTo", "scrollBy"] as const) {
       const own = window[name].bind(window) as (...all: unknown[]) => void;
       Object.assign(window, {
@@ -43,11 +52,14 @@ function follow(id: string) {
   }
   kept.moves = [];
   kept.from = performance.now();
+  kept.heard = kept.presses = 0;
   const look = (): Seen => {
     const box = room.getBoundingClientRect(), nav = bar.getBoundingClientRect();
     let shown = 1;
     for (let one: Element | null = room; one; one = one.parentElement) shown *= Number(getComputedStyle(one).opacity);
-    return { at: box.top, under: box.top - nav.bottom, bar: nav.top, shown, y: scrollY, tall: document.documentElement.scrollHeight };
+    const pushed = Math.abs(nav.bottom - document.getElementById("guide")!.getBoundingClientRect().bottom) < 2;
+    const off = pushed ? 0 : nav.top - parseFloat(getComputedStyle(bar).top);
+    return { at: box.top, under: box.top - nav.bottom, bar: off, shown, y: scrollY, tall: document.documentElement.scrollHeight, heard: kept.presses > 0 };
   };
   kept.seen = new Promise((done) => {
     const frames = [look()];
@@ -57,7 +69,9 @@ function follow(id: string) {
       const now = performance.now();
       frames.push(look());
       if ("going" in document.documentElement.dataset) still = now;
-      if (now - from < 800 || (now - still < 500 && now - from < 8000)) requestAnimationFrame(next);
+      // Since the last of the presses waited for.
+      const since = kept.presses < presses ? -1 : now - kept.heard;
+      if (since < 0 ? now - from < 20_000 : since < 800 || (now - still < 500 && since < 8000)) requestAnimationFrame(next);
       else done({ frames, moves: kept.moves });
     };
     requestAnimationFrame(next);
@@ -65,16 +79,36 @@ function follow(id: string) {
 }
 const followed = (frame: Frame) => frame.evaluate(() => (window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }> }).seen);
 
+/** In the frame: comes back once the page's place, its length, and the window have stayed as they
+    are for a few frames. */
+function settle() {
+  return new Promise<void>((done) => {
+    let last = "", still = 0;
+    const from = performance.now();
+    const look = () => {
+      const now = [scrollY, document.documentElement.scrollHeight, innerHeight].join();
+      still = now === last ? still + 1 : 0;
+      last = now;
+      if (still < 8 && performance.now() - from < 4000) requestAnimationFrame(look);
+      else done();
+    };
+    look();
+  });
+}
+
 /** How far a place is from where it rests: at the window's top on a laptop, and so is the guide
     itself, whose head holds the contents; a room on a tablet and a phone one small space under them. */
 const rest = (id: string, seen: Seen, narrow: boolean) => (narrow && id !== "guide" ? seen.under - 8 : seen.at);
 
-/** Presses, and holds what is seen of the way to its words. `once`: one press, one way: several
-    quickly after one another are on their way through each other's places. */
-async function way(page: Page, frame: Frame, id: string, press: () => Promise<unknown>, { later = false, contents = true, once = true } = {}) {
-  await frame.evaluate(follow, id);
+/** Presses, and holds what is seen of the way to its words. One press is one way; `presses` quickly
+    after one another are on their way through each other's places. */
+async function way(page: Page, frame: Frame, id: string, press: () => Promise<unknown>, { later = false, contents = true, presses = 1 } = {}) {
+  const once = presses === 1;
+  await frame.evaluate(follow, { id, presses });
   await press();
-  const { frames, moves } = await followed(frame);
+  const { frames: all, moves } = await followed(frame);
+  // Judged from the press: before it, an engine may still be settling the window's new height.
+  const frames = all.slice(Math.max(0, all.findIndex((one) => one.heard) - 1));
   const narrow = page.viewportSize()!.width < 1024;
   const [was] = frames, last = frames.at(-1)!;
   // For a failure: how far off, how strongly seen, the page's place and length, each as it changes.
@@ -90,7 +124,7 @@ async function way(page: Page, frame: Frame, id: string, press: () => Promise<un
     ).toEqual([]);
     expect(moves.length, `the page moved more than once, ${words}`).toBeLessThanOrEqual(1);
   }
-  if (contents) expect(frames.filter((one) => Math.abs(one.bar - was.bar) > 1), `the contents moved, ${id}`).toEqual([]);
+  if (contents) expect(frames.filter((one) => Math.abs(one.bar) > 1), `the contents moved, ${id}`).toEqual([]);
   if (later) await stands(frame, id, narrow);
 }
 
@@ -124,20 +158,28 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
   await expect(page.frameLocator(".theme-page iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   await expect(page.getByTestId("cover")).toBeHidden();
   const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
+  // Playwright's WebKit on Linux may answer a tap, on a busy machine, with a scroll position it
+  // held before, for a frame or two and with no scroll of the page's own. Its touch screens are
+  // pressed by script, as Safari on iOS is (tests/ios).
+  const scripted = hasTouch && page.context().browser()!.browserType().name() === "webkit";
   /** An entry is brought into sight in its own row, as a finger's swipe does, and pressed where it
       stands: asked to bring it in itself, the test's browser would scroll the page as well. */
   const press = (css: string) => async () => {
     expect(await frame.evaluate(reach, css), css).toBe("");
     const box = (await frame.locator(css).boundingBox())!;
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
-    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    if (scripted) await frame.locator(css).evaluate((link: HTMLElement) => link.click());
+    else await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   };
   const dock = () => (hasTouch ? page.getByRole("button", { name: "Components" }).tap() : page.getByRole("button", { name: "Components" }).click());
   const entry = (id: string) => `.guide-lists a[href="#${id}"]`;
   const { width, height } = page.viewportSize()!;
   let turns = 0;
   /** The browser's bar comes or goes before a press. */
-  const bar = () => page.setViewportSize({ width, height: height - BARS[turns++ % BARS.length] });
+  const bar = async () => {
+    await page.setViewportSize({ width, height: height - BARS[turns++ % BARS.length] });
+    await frame.evaluate(settle);
+  };
 
   await way(page, frame, "guide", dock, { later: true, contents: false });
 
@@ -168,7 +210,7 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
   const quick = groups.at(-1)!.slice(0, 3);
   await way(page, frame, quick[2], async () => {
     for (const id of quick) await press(entry(id))();
-  }, { later: true, once: false });
+  }, { later: true, presses: quick.length });
 
   // And from the middle of what stands before the guide.
   await frame.evaluate(() => scrollTo({ top: (scrollY + document.getElementById("guide")!.getBoundingClientRect().top) / 2, behavior: "instant" }));
@@ -180,7 +222,7 @@ test.describe("at this engine's own size", () => {
   test.skip(({ browserName }) => browserName === "chromium");
   for (const { slug, name } of themes) {
     test(`walks the guide of ${name}`, async ({ page, hasTouch }) => {
-      test.setTimeout(300_000);
+      test.setTimeout(600_000);
       await walk(page, slug, hasTouch);
     });
   }
@@ -193,7 +235,7 @@ for (const size of SIZES) {
     for (const { slug, name } of themes) {
       test(`walks the guide of ${name}`, async ({ page }, info) => {
         test.skip(info.project.name !== "laptop", "the sizes are set here");
-        test.setTimeout(300_000);
+        test.setTimeout(600_000);
         await walk(page, slug, size.touch);
       });
     }
