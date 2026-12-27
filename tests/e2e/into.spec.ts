@@ -437,3 +437,23 @@ test.describe("the room goes along", () => {
       });
     }
 });
+
+// A slow device draws so seldom that the theme's page can come before the frame has been asked
+// for: the page is carried all the same, and makes no stage and no frame of its own.
+test("carries the page even where the route comes before the frame is asked for", async ({ page }) => {
+  await openCanvas(page);
+  await still(page);
+  // Every picture the shell waits for comes late, as on a busy device.
+  await page.evaluate(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) => window.setTimeout(() => real(run), 400);
+  });
+  await watch(page);
+  await press(page);
+  await expect(page).toHaveURL(address, SLOW);
+  await expect(page.locator(".theme-page")).toBeAttached(SLOW);
+  await expect(page.locator(".theme-page .stage")).toHaveCount(0);
+  await expect(page.locator(".carrier iframe")).toHaveAttribute("src", /[?&]settled\b/, SLOW);
+  await landed(page);
+  await expect(page.locator(".carrier iframe")).toHaveCount(1);
+});

@@ -326,8 +326,9 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     get slug() {
       return held()?.slug ?? null;
     },
-    /** Whether the frame of this theme is held, as when its page is come to from the gallery. */
-    holds: (slug: string) => held()?.slug === slug,
+    /** Whether the frame of this theme is carried here: held, or on a way that is still to ask
+        for it, which a slow device may do after the theme's page has come. */
+    holds: (slug: string) => trip?.theme.slug === slug || held()?.slug === slug,
     /** The ground of the theme's page now, which the way back goes out of. */
     ground(colour: string) {
       ground = colour;

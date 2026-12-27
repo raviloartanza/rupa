@@ -152,11 +152,11 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   // later ones reach it by message.
   const first = useRef<string>(undefined);
   useLayoutEffect(() => {
-    if (!look || !carrier) return;
+    if (!look || !carrier || carried) return;
     // The trace is asked of this page's address, and the frame has to hear of it too.
     first.current ??= frameAddress(theme.slug, stored(theme, look), { trace: tracing(window.location.hostname, window.location.search) });
     carrier().load(theme.slug, first.current, theme.name);
-    if (!carried) carrier().stand(picture);
+    carrier().stand(picture);
   }, [look, carrier, theme, carried, picture]);
 
   // The canvas sleeps under this page, ready for the way back, once the page covers it.
