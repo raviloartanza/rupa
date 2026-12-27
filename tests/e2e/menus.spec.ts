@@ -338,6 +338,11 @@ test.describe("how it works", () => {
     }
     await dialog(page).evaluate((element) => element.getAnimations().forEach((one) => one.finish()));
     await expect(dialog(page)).toBeHidden();
+    // A finger's way back leaves no focus in a sheet that is gone: WebKit would open it again.
+    if (!laptop(page)) {
+      expect(await page.evaluate(() => !!document.activeElement?.closest(".navbar"))).toBe(false);
+      await expect(bar(page)).toHaveAttribute("data-open", "false");
+    }
   });
 
   test("holds the laptop's bar while it is read", async ({ page }) => {

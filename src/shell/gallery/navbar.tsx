@@ -245,7 +245,11 @@ export function Navbar({
             aria-haspopup="dialog"
             data-tip="How it works"
             onClick={(event) => {
-              // On a tablet and a phone the sheet is gone by the time the pop-up closes.
+              // On a tablet and a phone the sheet is gone by the time the pop-up closes. A
+              // finger's focus is let go first: given back into the sheet, WebKit takes it for a
+              // keyboard's and opens the sheet again. A keyboard's goes back where it was.
+              const at = document.activeElement as HTMLElement | null;
+              if (sheet && bar.current!.contains(at) && !at!.matches(":focus-visible")) at!.blur();
               onHow(event.currentTarget, sheet ? small.current! : event.currentTarget);
               if (sheet) breath.current?.close();
             }}
