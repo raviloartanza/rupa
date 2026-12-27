@@ -146,7 +146,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	}
 	/* The one coming waits: two rows of words in one place cannot be read. */
 	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
-	.found, .room { scroll-margin-top: 88px; }
+	.found, .room { scroll-margin-top: calc(88px + var(--space-sm)); }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
 	.room-head { display: grid; }

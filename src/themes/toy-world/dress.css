@@ -12,7 +12,8 @@
 	.guide-contents a { white-space: normal; padding-inline: var(--space-sm); }
 }
 @media (max-width: 1023px) {
-	.guide-contents { border-bottom: var(--line); }
+	/* Drawn inside the bar, which stays as tall as the room a jump leaves above a part. */
+	.guide-contents { box-shadow: inset 0 calc(var(--border-width) * -1) var(--ink); }
 	.guide-names a { font: var(--text-heading) var(--font-display); }
 }
 
