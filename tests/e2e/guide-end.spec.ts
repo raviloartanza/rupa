@@ -65,3 +65,12 @@ for (const { slug } of themes) {
     }
   });
 }
+
+// On the narrow ones rooms change the page's height all the way down a long scroll.
+test("nothing is measured for the bar of a tablet or a phone", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, "a laptop's contents are cut at the end");
+  await page.goto(`/frame/${themes[0].slug}`);
+  await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await toTheEnd(page);
+  expect(await page.locator(".guide-contents").evaluate((element) => element.style.cssText)).not.toContain("--guide-");
+});

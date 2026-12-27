@@ -54,14 +54,16 @@ function live(guide: HTMLElement) {
 
   // --- The end. What a theme has under its guide would push the contents up at a laptop's side.
   // They are cut from below as it comes instead (guide.css), and the entry in force is kept
-  // high enough to stay above the cut, so that nothing in them moves.
+  // high enough to stay above the cut, so that nothing in them moves. A tablet's and a phone's
+  // bar is short and nothing pushes it, so nothing is measured for it: their rooms change the
+  // page's height all the way down a long scroll.
   const wide = window.matchMedia("(min-width: 1024px)");
   let top = 0, under = 0;
   const cut = () => {
-    // A tablet's and a phone's bar is short, and nothing pushes it.
     if (wide.matches) nav.style.setProperty("--guide-left", `${Math.floor(Math.min(innerHeight, guide.getBoundingClientRect().bottom - top))}px`);
   };
   const measure = () => {
+    if (!wide.matches) return;
     top = parseFloat(getComputedStyle(nav).top) || 0;
     under = Math.max(0, root.scrollHeight - (guide.getBoundingClientRect().bottom + scrollY));
     // Room past the last entry, so that it can stand above the cut.
