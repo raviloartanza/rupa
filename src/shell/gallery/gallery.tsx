@@ -186,8 +186,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     },
     [router],
   );
-  /** The theme being flown into, until its page comes. */
-  const going = useRef<{ slug: string; timer: number }>(undefined);
+  /** The theme being flown into, until its page comes. `asked`: the router has been told. */
+  const going = useRef<{ slug: string; timer: number; asked?: boolean }>(undefined);
   useEffect(() => () => window.clearTimeout(going.current?.timer), []);
   const enter = (slug: string) => {
     if (!room.canvas || going.current) return;
@@ -203,18 +203,35 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         leave();
         markInside();
         room.over();
+        going.current!.asked = true;
         router.push(`/themes/${slug}`, { scroll: false });
       },
       (reduced ? DURATION.press : DURATION.small) * 1000,
     );
     going.current = { slug, timer };
   };
-  /** Turned back before the theme's page came: the camera goes out again. */
+  /** Turned back before the theme's page came: the camera goes out again, and a page already
+      asked for is not taken. Nothing of the way in is left to hold the next press. */
   const stay = () => {
-    window.clearTimeout(going.current?.timer);
+    const turned = going.current;
+    if (!turned) return;
+    window.clearTimeout(turned.timer);
     going.current = undefined;
-    void room.canvas?.back();
+    // Asking for where we are takes the router off the page it was asked for.
+    if (turned.asked) router.replace(`${window.location.pathname}${window.location.search}`, { scroll: false });
+    room.uncover();
+    void room.canvas?.back().then((flown) => flown || going.current || setFlying(false));
   };
+  // The browser's own way back, before the theme's page came: it leads to no other page.
+  const turnBack = useRef(stay);
+  useEffect(() => {
+    turnBack.current = stay;
+  });
+  useEffect(() => {
+    const popped = () => turnBack.current();
+    window.addEventListener("popstate", popped);
+    return () => window.removeEventListener("popstate", popped);
+  }, []);
   const openLink = (entry: Entry, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
     if (view === "canvas") {

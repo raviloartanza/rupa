@@ -230,6 +230,21 @@ function live(theme: Theme) {
     },
     { signal },
   );
+  // The history is one for this frame and the page that holds it, whose way back to the gallery
+  // is one step of it: so a link within the theme takes its place without adding an entry. Heard
+  // last, after whatever of the theme takes such a press for itself.
+  if (shell)
+    window.addEventListener(
+      "click",
+      (event) => {
+        if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+        if (!link) return;
+        event.preventDefault();
+        window.location.replace(link.getAttribute("href")!);
+      },
+      { signal },
+    );
   // Keys the theme's page answers are passed on, unless the theme is using them.
   window.addEventListener(
     "keydown",

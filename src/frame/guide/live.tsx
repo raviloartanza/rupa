@@ -136,7 +136,9 @@ function live(guide: HTMLElement) {
   reached.observe(guide);
 
   // --- The way there. A press on a link into the guide moves the page by the frame's own hand;
-  // the address and the keyboard go with it, as they do with any link within a page.
+  // the address and the keyboard go with it, as they do with any link within a page. The history
+  // does not: a frame shares it with the page that holds it, whose way back must find its own
+  // entry on top (frame.tsx).
   let stop: (() => void) | undefined, journeys = 0;
   const travel = (target: HTMLElement, pressed = false) => {
     stop?.();
@@ -162,7 +164,7 @@ function live(guide: HTMLElement) {
       event.preventDefault();
       // An example's link to its own room is there to be seen, not to go anywhere.
       if (target.contains(link)) return;
-      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      if (location.hash !== link.hash) history.replaceState(null, "", link.hash);
       travel(target, nav.contains(link));
     },
     { signal },

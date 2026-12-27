@@ -40,6 +40,8 @@ const LYING = "(orientation: landscape) and (max-height: 500px) and (min-width: 
 const PATIENCE = 30_000;
 /** How long the cover takes to give way, and how long a message stays. */
 const [GIVES_WAY, STAYS] = [DURATION.small * 1000, 4000];
+/** As long as a step back in the history is given to leave this page. */
+const STEPS_BACK = 600;
 
 const kept = (slug: string) => {
   try {
@@ -175,9 +177,21 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const retrace = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
+    const here = window.location.pathname;
+    const step = () => {
+      window.history.back();
+      // The canvas now stands over this page, with nobody to hear a press: should the step have
+      // been one of the frame's own, or nobody's, the gallery is asked for by its address.
+      window.setTimeout(() => window.location.pathname === here && router.push("/"), STEPS_BACK);
+    };
     // The canvas fades in over the theme; where the grid stands instead, the two cross.
-    void (cover?.() ?? Promise.resolve()).then(() => (document.querySelector(".room[data-on]") ? window.history.back() : cross(() => window.history.back())));
-  }, [cover]);
+    void (cover?.() ?? Promise.resolve()).then(() => {
+      // The browser may have gone back by itself meanwhile: one step is enough.
+      if (window.location.pathname !== here) return;
+      if (document.querySelector(".room[data-on]")) step();
+      else cross(step);
+    });
+  }, [cover, router]);
   const back = useCallback(() => (reachedFromInside() ? retrace() : router.push("/")), [router, retrace]);
   const onBack = (event: MouseEvent) => {
     if (!reachedFromInside() || event.metaKey || event.ctrlKey || event.shiftKey) return;
