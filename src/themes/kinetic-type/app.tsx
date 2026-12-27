@@ -21,12 +21,13 @@ function wire() {
       const input = (event.target as Element).closest<HTMLInputElement>("[data-badge-name]");
       if (!input) return;
       const name = input.value.normalize("NFC").replace(UNDRAWN, "").replace(/ +/g, " ").trim() || BADGE;
-      const words = name.split(" ").length;
-      for (const word of all("[data-proof] [data-word]")) {
-        // Each word of a name takes its own line, and a long one is split over two where one line
-        // would leave its letters more than five times as tall as they are wide.
-        const { width, height } = word.getBoundingClientRect();
-        word.style.setProperty("--word-lines", words < 4 && (words > 1 || height * name.length > width * 5) ? "2" : "1");
+      // Each word of a name takes its own line, and a long one is split over two where one line
+      // would leave its letters more than five times as tall as they are wide. The faces are of one size.
+      const faces = all("[data-proof] [data-word]"), words = name.split(" ").length;
+      const { width, height } = faces[0].getBoundingClientRect();
+      const lines = words < 4 && (words > 1 || height * name.length > width * 5) ? "2" : "1";
+      for (const word of faces) {
+        word.style.setProperty("--word-lines", lines);
         word.dataset.word = name.toUpperCase();
         word.querySelector(".sr")!.textContent = name;
       }
