@@ -158,18 +158,13 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
   await expect(page.frameLocator(".theme-page iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   await expect(page.getByTestId("cover")).toBeHidden();
   const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
-  // Playwright's WebKit on Linux may answer a tap, on a busy machine, with a scroll position it
-  // held before, for a frame or two and with no scroll of the page's own. Its touch screens are
-  // pressed by script, as Safari on iOS is (tests/ios).
-  const scripted = hasTouch && page.context().browser()!.browserType().name() === "webkit";
   /** An entry is brought into sight in its own row, as a finger's swipe does, and pressed where it
       stands: asked to bring it in itself, the test's browser would scroll the page as well. */
   const press = (css: string) => async () => {
     expect(await frame.evaluate(reach, css), css).toBe("");
     const box = (await frame.locator(css).boundingBox())!;
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
-    if (scripted) await frame.locator(css).evaluate((link: HTMLElement) => link.click());
-    else await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   };
   const dock = () => (hasTouch ? page.getByRole("button", { name: "Components" }).tap() : page.getByRole("button", { name: "Components" }).click());
   const entry = (id: string) => `.guide-lists a[href="#${id}"]`;
