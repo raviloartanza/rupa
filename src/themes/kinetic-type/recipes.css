@@ -84,6 +84,8 @@ b, strong { font-weight: var(--weight-strong); }
 	position: absolute; left: 0; top: 0; display: block; width: 2.6em; height: 1em; contain: size layout style; transform-origin: 0 0;
 	color: inherit; font-family: var(--font-display); line-height: 1; white-space: pre; font-kerning: none; font-optical-sizing: none;
 }
+/* The hairline a letter turns through: a pixel, scaled to its place. */
+.letters > i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: currentColor; transform-origin: 0 0; }
 
 /* The mast: the name, the views, the count. */
 .masthead { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: last baseline; align-content: end; min-height: calc(var(--control-height) + var(--space-xl)); border-bottom: var(--rule) var(--on); }
@@ -240,17 +242,6 @@ a.brand { color: inherit; text-decoration: none; }
 .story { --cols: 12; }
 .story > section:nth-child(n + 2) { content-visibility: auto; contain-intrinsic-block-size: auto var(--kinetic-type-hero); }
 [data-through] { --through: 1; position: relative; }
-
-/* A letter as large as the window goes from a hair to a slab while the screen is held. */
-.grow { height: 220svh; }
-.grow-pin { --grown: clamp(0, calc((var(--through) - 0.35) * 1.7), 1); position: sticky; top: 0; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; column-gap: var(--gutter); height: 100svh; padding: 0 var(--layout-side) var(--space-xl); overflow: clip; border-top: var(--rule); }
-/* The words stand above the letter's right shoulder, where an A leaves the window empty. */
-.grow-letter { grid-area: 1 / 1 / 2 / -1; align-self: end; font-family: var(--font-display); font-size: min(120svh, 72cqi); line-height: 0.75; font-stretch: calc(40% + var(--grown) * 111%); font-weight: calc(200 + var(--grown) * 800); }
-.grow-says { grid-area: 1 / 2; align-self: start; display: grid; gap: var(--space-md); padding-top: var(--space-xl); }
-.grow-figure { counter-reset: weight calc(200 + var(--grown) * 800); font-family: var(--font-display); font-size: calc(var(--text-display) * 1.2); line-height: 0.85; font-stretch: 68%; font-weight: calc(200 + var(--grown) * 800); font-variant-numeric: tabular-nums; }
-.grow-figure::before { content: counter(weight); }
-.grow-says h2 { font-size: var(--text-title); text-wrap: balance; }
-.grow-says p:not(.grow-figure) { font-size: var(--text-lead); }
 
 /* A title sets itself, one line after another, each line a living word of its own. */
 .setting { display: grid; gap: var(--space-md); padding: var(--space-2xl) var(--layout-side); }
@@ -518,8 +509,6 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 
 @media (prefers-reduced-motion: reduce) {
 	[data-through] { --through: 1 !important; }
-	.grow { height: auto; }
-	.grow-pin { position: relative; }
 	.run-track { animation: none; }
 	*, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 	/* A rule each: one unknown selector drops a whole list. */
@@ -529,21 +518,10 @@ textarea.input { display: block; line-height: 2rem; resize: vertical; font-size:
 	::-webkit-slider-thumb { transition: none !important; }
 }
 
-/* The screens further down, standing: the letter under its words, two columns of figures. */
-@media (max-width: 1023px) {
-	.grow-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: var(--space-md); }
-	/* Standing, the letter is drawn taller, as the word's letters are. */
-	.grow-letter { grid-area: 2 / 1; font-size: min(60svh, 94cqi); line-height: 0.74; transform: scaleY(1.5); transform-origin: 50% 100%; }
-	.grow-says { grid-area: 1 / 1; padding-top: var(--space-md); }
-}
+/* Further down, standing. */
 @media (max-width: 767px) {
-	.grow-letter { transform: scaleY(2.1); }
-	.grow-figure { font-size: var(--text-display); }
 	.setting .line { height: 17svh; }
 	.tally li { grid-template-columns: minmax(0, 1fr) auto; }
 	.tally li .tally-when { grid-column: 1; }
 	.tally li b { grid-column: 2; grid-row: 1 / span 2; }
-}
-@media (max-width: 767px) and (max-height: 739px) {
-	.grow-letter { transform: scaleY(1.45); }
 }

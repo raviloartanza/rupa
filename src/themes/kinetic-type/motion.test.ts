@@ -1,7 +1,7 @@
 // The look's movement, as numbers: the line that stays full, the letters two words share, the way
 // a letter takes, and DESIGN.md's "Soft, not hurried" for the curves.
 import { describe, expect, it } from "vitest";
-import { breath, clearedAt, ease, fill, matching, passed, shows, speed, travel } from "./motion.js";
+import { breath, clearedAt, ease, fill, passed, shows, travel, wayAt } from "./motion.js";
 import { theme } from "./theme";
 
 /** How far a way has come at each thousandth of its time. */
@@ -60,17 +60,54 @@ describe("Kinetic Type's wave", () => {
   });
 });
 
+/** A letter's place, and what it is on its way: c 0 open, 1 a hairline. */
+const place = (over: Record<string, number> = {}) => ({ cx: 0, cy: 100, w: 100, h: 200, g: 1, turn: 0, c: 0, p: 1, ...over });
+const STILL = { cx: 0, cy: 0, w: 0, h: 0, g: 0, turn: 0, c: 0, p: 0 };
+/** A letter at rest that is told to be another one, or the same one again. */
+const setOut = { from: place(), velocity: STILL, via: true, lead: 0.2 };
+const goal = place({ cx: 500, w: 60, g: 0.5 });
+const times = Array.from({ length: 101 }, (_, step) => step / 100);
+
 describe("Kinetic Type's way to another word", () => {
-  it("takes across only letters that keep their order, so that no two pass each other", () => {
-    for (const [from, to] of [["LETTER", "PRESS"], ["PRESS", "POSTER"], ["POSTER", "LETTER"], ["ARCHIVE", "REVIEWS"]]) {
-      const found = matching(from, to);
-      const kept = found.filter((old) => old >= 0);
-      expect(kept).toEqual([...kept].sort((a, b) => a - b));
-      found.forEach((old, i) => old >= 0 && expect(from[old]).toBe(to[i]));
-    }
-    expect(matching("LETTER", "PRESS")).toEqual([-1, -1, 1, -1, -1]);
-    expect(matching("PRESS", "POSTER").filter((old) => old >= 0)).toHaveLength(2);
-    expect(matching("", "AB")).toEqual([-1, -1]);
+  it("thins every letter to a hairline, and opens it out of that line as the new one", () => {
+    expect(wayAt(setOut, goal, 0)).toMatchObject({ c: 0, cx: 0, w: 100, old: true });
+    expect(wayAt(setOut, goal, 1)).toMatchObject({ c: 0, cx: 500, w: 60, g: 0.5, old: false });
+  });
+
+  it("changes the glyph only while the letter is a line", () => {
+    const changes = times.filter((u, i) => i > 0 && wayAt(setOut, goal, u).old !== wayAt(setOut, goal, times[i - 1]).old);
+    expect(changes).toHaveLength(1);
+    for (const u of [changes[0] - 0.05, changes[0], changes[0] + 0.05]) expect(wayAt(setOut, goal, u).c).toBe(1);
+  });
+
+  it("thins where it stands, and has arrived before it has opened", () => {
+    expect(wayAt(setOut, goal, 0.2).cx).toBe(0);
+    expect(wayAt(setOut, goal, 0.85).cx).toBe(500);
+    expect(wayAt(setOut, goal, 0.85).c).toBeGreaterThan(0);
+  });
+
+  it("never sinks: its height goes straight from the old one to the new one", () => {
+    const taller = place({ h: 300 });
+    for (const u of times) expect(wayAt(setOut, taller, u).h).toBeGreaterThanOrEqual(200);
+  });
+
+  it("closes into a line that stays, and goes, where the new word is shorter", () => {
+    const gone = place({ cx: 500, c: 1, p: 0 });
+    expect(wayAt(setOut, gone, 1)).toMatchObject({ c: 1, p: 0, cx: 500 });
+    expect(times.filter((u) => u >= 0.4).map((u) => wayAt(setOut, gone, u).c)).toEqual(times.filter((u) => u >= 0.4).map(() => 1));
+  });
+
+  it("goes on from where it is, without a line, when it is turned back to what it still shows", () => {
+    const half = { from: place({ c: 0.5 }), velocity: { ...STILL, c: 1 }, via: false, lead: 0 };
+    expect(wayAt(half, place(), 0).c).toBeCloseTo(0.5, 6);
+    expect(wayAt(half, place(), 0.05).c).toBeGreaterThan(0.5);
+    expect(wayAt(half, place(), 1).c).toBe(0);
+    for (const u of times) expect(wayAt(half, place(), u).c).toBeLessThanOrEqual(1);
+  });
+
+  it("sets out at once when it is turned on its way", () => {
+    const flying = { from: place({ c: 0.3, cx: 200 }), velocity: { ...STILL, cx: 400 }, via: true, lead: 0 };
+    expect(wayAt(flying, goal, 0.05).cx).toBeGreaterThan(215);
   });
 
   it("lets a line set itself once the last letter has left its place", () => {
@@ -93,18 +130,11 @@ describe("Kinetic Type's way to another word", () => {
     expect(shows(letter, all, [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], size)).toBe(false);
   });
 
-  it("sets a letter out as fast as it was going, and brings it to rest", () => {
+  it("goes between two places, setting out as it was going and arriving at rest", () => {
     expect(travel(10, 50, 0, 0)).toBe(10);
     expect(travel(10, 50, 0, 1)).toBe(50);
-    expect(speed(10, 50, 70, 0)).toBeCloseTo(70, 6);
-    expect(speed(10, 50, 70, 1)).toBeCloseTo(0, 6);
-  });
-
-  it("goes on from where it is when it is turned back half way", () => {
-    const here = travel(0, 100, 0, 0.5), going = speed(0, 100, 0, 0.5);
-    expect(travel(here, 0, going, 0)).toBeCloseTo(here, 6);
-    expect(speed(here, 0, going, 0)).toBeCloseTo(going, 6);
-    expect(travel(here, 0, going, 0.05)).toBeGreaterThan(here);
+    expect(travel(10, 50, 70, 0.01)).toBeCloseTo(10.7, 0);
+    expect(travel(10, 50, 70, 0.999)).toBeCloseTo(50, 2);
   });
 
   // What makes a movement look rushed is its top speed, not its length.

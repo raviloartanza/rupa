@@ -69,19 +69,6 @@ const TALKS = DAYS.flatMap((day) => day.talks.map((talk) => ({ ...talk, day: day
 function Story() {
   return (
     <div className="story">
-      <section className="grow" data-through="" aria-labelledby="story-grow">
-        <div className="grow-pin">
-          <p className="grow-letter" aria-hidden="true">
-            A
-          </p>
-          <div className="grow-says">
-            <p className="grow-figure" aria-hidden="true" />
-            <h2 id="story-grow">One letter, from a hair to a slab</h2>
-            <p>Every weight between them is drawn. The festival is about what each one says.</p>
-          </div>
-        </div>
-      </section>
-
       <section className="setting" data-through="" aria-labelledby="story-setting">
         <h2 className="sr" id="story-setting">
           Wood type, very large

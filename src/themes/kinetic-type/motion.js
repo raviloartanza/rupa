@@ -18,14 +18,18 @@ const ROUND = "OQ0"; // pressed narrow these read as a figure, so they breathe h
 const SWELL = 0.55; // how far the wave widens and narrows a letter
 const PUSH = 2.6; // how much more of the line the letter under the pointer takes
 
-// The way to another word, in shares of its length: the lines leave by OUT, a letter both words
-// hold goes from GO to ARRIVE, an old one sinks by SINK, a new one rises from RISE, and a line sets
-// over SETTING seconds, never before LINES.
-const OUT = 0.18, GO = 0.18, ARRIVE = 0.88, SINK = 0.46, RISE = 0.32, LAG = 0.045, LINES = 0.5, SETTING = 0.5;
-const THIN = 1; // half way every letter is a hairline, so letters pass one another cleanly
+// The way to another word, the same for every letter, one LAG of it after the one before. In
+// shares of its own time a letter is a hairline by CLOSE, travels from SET_OUT to ARRIVE, is the
+// new letter from CHANGE, unseen, and opens from OPEN. Past MELT closed, its line stands for it.
+const LAG = 0.045, CLOSE = 0.4, CHANGE = 0.5, OPEN = 0.58, SET_OUT = 0.2, ARRIVE = 0.82, MELT = 0.72;
+const TYPED = 0.5; // a word typed (data-typed) is set this fast, without the hairline
+// A line of text sets over SETTING seconds, not before LINES of the turn; the old ones leave by OUT.
+const OUT = 0.18, LINES = 0.5, SETTING = 0.5;
 
+const POSTERS = "[data-poster], [data-proof]"; // views over one another: a poster, or a card
 const MARKED = '.segments, .places, [role="tablist"]'; // the rows whose bar travels to the chosen word
-const KEYS = ["cx", "cy", "w", "h", "g", "turn"]; // a place: centre, width, height, weight, degrees
+// A place: centre, width, height, weight, degrees, how far closed, how far its line shows.
+const KEYS = ["cx", "cy", "w", "h", "g", "turn", "c", "p"], MOVES = ["cx", "cy", "h", "turn", "c", "p"];
 const STILL = Object.fromEntries(KEYS.map((key) => [key, 0]));
 
 // --- The arithmetic, which needs no page.
@@ -38,9 +42,6 @@ export const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
 
 /** A point on the way from `from` to `to`, setting out at `velocity` (in units of the whole way) and arriving at rest. */
 export const travel = (from, to, velocity, u) => from * (2 * u ** 3 - 3 * u ** 2 + 1) + velocity * (u ** 3 - 2 * u ** 2 + u) + to * (3 * u ** 2 - 2 * u ** 3);
-/** And how fast it goes there, in the same units. */
-export const speed = (from, to, velocity, u) => from * (6 * u ** 2 - 6 * u) + velocity * (3 * u ** 2 - 4 * u + 1) + to * (6 * u - 6 * u ** 2);
-
 /** Each letter's place and width: the gaps come first and the rest of the line is shared out, so it is full whatever the shares are. */
 export function fill(shares, gaps, length) {
   const free = length - gaps.reduce((sum, gap) => sum + gap, 0), all = shares.reduce((sum, share) => sum + share, 0);
@@ -63,25 +64,6 @@ export function breath(turn, index, count) {
     share: 1 + SWELL * Math.sin(Math.PI * turn + 2.4 * index),
     weight: smooth(clamp(0.58 + 0.75 * Math.sin(2 * Math.PI * (turn - index / count)))),
   };
-}
-
-/**
- * For each letter of the new word, the letter of the old one that goes across to it, or -1. Those
- * that go keep their order, so that none passes another: as many as can, by the shortest ways.
- */
-export function matching(before, after) {
-  const a = [...before], b = [...after];
-  const worth = (i, j) => (a[i] === b[j] ? 1 - Math.abs(i / a.length - j / b.length) / 100 : -1);
-  const best = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], worth(i, j) + best[i + 1][j + 1]);
-  const found = b.map(() => -1);
-  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
-    if (best[i][j] === worth(i, j) + best[i + 1][j + 1]) found[j++] = i++;
-    else if (best[i][j] === best[i + 1][j]) i++;
-    else j++;
-  }
-  return found;
 }
 
 const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -107,20 +89,31 @@ function boundsOf({ cx, cy, w, h, turn }) {
   return { x: cx - wide / 2, y: cy - tall / 2, w: wide, h: tall };
 }
 
-/** A letter pressed flat on its own baseline, a rule of the grid: where one rises from, or sinks to. */
+/** A letter closed by `c` towards its hairline: most of the width goes first. */
+const squeezed = (w, hair, c) => hair + (w - hair) * (1 - c) ** 2;
+
+/** A letter pressed flat on its own baseline, a rule of the grid: where the opening rises from. */
 function flat(place) {
   const angle = (place.turn * Math.PI) / 180;
   return { ...place, cx: place.cx - (Math.sin(angle) * place.h) / 2, cy: place.cy + (Math.cos(angle) * place.h) / 2, h: 0 };
 }
 
-/** Where a letter on its way is at `time`: from where it was, as it was going, towards `to`. */
-function wayAt(particle, to, time) {
-  const u = clamp((time - particle.t0) / particle.span);
-  if (!particle.from || u >= 1) return to;
-  const place = Object.fromEntries(KEYS.map((key) => [key, travel(particle.from[key], to[key], particle.velocity[key], u)]));
-  place.w = Math.max(0, place.w);
-  place.h = Math.max(0, place.h);
-  return place;
+/**
+ * Where a letter on its way is at the share `u` of its time: it left `from`, going at `velocity`
+ * (for the whole way), for `to`. `via` the line it closes, is the other letter from CHANGE (`old`
+ * until then), travels from `lead` on, and opens; else it goes straight there.
+ */
+export function wayAt({ from, velocity, via, lead }, to, u) {
+  const place = { cx: 0, cy: 0, w: 0, h: 0, g: 0, turn: 0, c: 0, p: 0, old: false };
+  const go = (keys, share, long) => keys.forEach((key) => (place[key] = travel(from[key], to[key], velocity[key] * long, share)));
+  if (!via) go(KEYS, u, 1);
+  else {
+    go(MOVES, clamp((u - lead) / (ARRIVE - lead)), ARRIVE - lead);
+    place.old = u < CHANGE;
+    const { w, g } = place.old ? from : to;
+    Object.assign(place, { w, g, c: u < CLOSE ? travel(from.c, 1, velocity.c * CLOSE, u / CLOSE) : mix(1, to.c, ease(clamp((u - OPEN) / (1 - OPEN)))) });
+  }
+  return Object.assign(place, { w: Math.max(0, place.w), h: Math.max(0, place.h), c: clamp(place.c) });
 }
 
 // --- The face: how wide and how heavy it goes, and what each letter's ink measures there.
@@ -215,7 +208,8 @@ function typeface(changed) {
 
   /** Takes a face as measured from here on: its capitals' height, its baseline, its inks. */
   const take = (next, measured) => {
-    inks.clear();
+    const same = next.key && next.key === face?.key; // the same face: letters are added to it
+    if (!same) inks.clear();
     for (const [letter, table] of measured) inks.set(letter, table);
     face = next;
     pen.font = fontOf(face, WIDTHS.length >> 1, 2);
@@ -229,7 +223,7 @@ function typeface(changed) {
     document.body.append(probe);
     face.base = (foot.getBoundingClientRect().bottom - probe.getBoundingClientRect().top) / SIZE;
     probe.remove();
-    changed();
+    if (!same) changed();
   };
 
   /** Measures a face half a letter at each step, then takes it. */
@@ -261,15 +255,24 @@ function typeface(changed) {
       const standIn = { ...next, key: "", names: null };
       take(standIn, new Map(letters.map((letter) => [letter, inksOf(standIn, letter)])));
     }
-    const files = filesOf(next.family, letters);
-    let names = face.key === key ? face.names : null;
+    // Of a face already measured only the letters that are new: a word being typed waits for one.
+    const same = face.key === key;
+    const wanted = same ? letters.filter((letter) => !inks.has(letter)) : [...new Set([...inks.keys(), ...letters])];
+    const files = filesOf(next.family, wanted);
+    let names = same ? face.names : null;
     if (!names && files.length) {
       const stem = `ink-${++named}`;
       names = WIDTHS.map((_, w) => Array.from({ length: WEIGHTS }, (_, g) => `${stem}-${w}-${g}`));
+      names.files = new Set();
+    }
+    if (names) {
+      // A letter may bring a file of its own, one of another range.
+      const fresh = files.filter(({ source }) => !names.files.has(source));
+      for (const { source } of fresh) names.files.add(source);
       const loaded = await Promise.all(
         names.flatMap((row, w) =>
           row.flatMap((name, g) =>
-            files.map(({ source, range }) => {
+            fresh.map(({ source, range }) => {
               const one = new FontFace(name, source, { stretch: `${step(next.widths, WIDTHS[w])}%`, weight: `${step(next.weights, g / (WEIGHTS - 1))}`, unicodeRange: range });
               document.fonts.add(one);
               return one.load().then(() => true, () => false);
@@ -278,13 +281,13 @@ function typeface(changed) {
         ),
       );
       if (!loaded.every(Boolean)) names = null; // it did not come: the generic family stays
-    } else if (!names) {
+    } else {
       // The stylesheet cannot be read: the face is measured as the page draws it, in one instance.
       next.whole = (await document.fonts.load(`400 ${SIZE}px ${next.stack}`, letters.join("")).catch(() => [])).length > 0;
     }
     // The face in use stays until the new one is measured whole.
     await new Promise((done) => {
-      waiting = measuring({ ...next, key, names }, [...new Set([...inks.keys(), ...letters])], done);
+      waiting = measuring({ ...next, key, names }, wanted, done);
       port2.postMessage(null);
     });
   };
@@ -392,7 +395,7 @@ export function mount(root) {
   // --- A stage is a poster, or a word by itself. The letters are the stage's own: every sheet in
   // sight draws them at the same places, in its own colours.
   function stage(element) {
-    const views = () => (element.matches("[data-poster]") ? [...element.querySelectorAll("[data-view]")].filter((view) => view.querySelector("[data-word]")) : [element]);
+    const views = () => (element.matches(POSTERS) ? [...element.querySelectorAll("[data-view]")].filter((view) => view.querySelector("[data-word]")) : [element]);
     const sheets = views(), ends = new AbortController(), watched = [];
     const hear = (type, run, options) => element.addEventListener(type, run, { signal: ends.signal, ...options });
     const wordOf = (sheet) => (sheet.matches("[data-word]") ? sheet : sheet.querySelector("[data-word]"));
@@ -439,6 +442,7 @@ export function mount(root) {
         size: { width: outer.width / grown, height: outer.height / grown },
         x: (inner.left - outer.left) / grown, y: (inner.top - outer.top) / grown, width: inner.width / grown, height: inner.height / grown,
         lines: Math.max(1, Number(style.getPropertyValue("--word-lines")) || 1),
+        hair: parseFloat(style.getPropertyValue("--kinetic-type-rule")) || 3,
         turn: Number(style.getPropertyValue("--word-turn")) || 0,
         climb: style.getPropertyValue("--word-climb").split(" ").filter(Boolean).map(Number),
         period: parseFloat(style.getPropertyValue("--kinetic-type-wave")) || 4,
@@ -454,7 +458,7 @@ export function mount(root) {
       const parts = box.lines > 1 ? letters.join("").split(/[ \u2009]/) : [], names = parts.length > 1 ? parts : null;
       const count = names?.length ?? box.lines, per = Math.ceil(letters.length / count), between = count > 1 ? across * GAP : 0;
       const tall = (across - between * (count - 1)) / count;
-      const places = letters.map(() => ({ w: 0, h: 0, g: 0, turn: turn ? -90 : 0, cx: x, cy: y }));
+      const places = letters.map(() => ({ w: 0, h: 0, g: 0, turn: turn ? -90 : 0, cx: x, cy: y, c: 0, p: 0 }));
       for (let row = 0, first = 0; row < count; row++) {
         const set = names ? [...names[row]] : letters.slice(row * per, (row + 1) * per);
         const begin = names ? first : row * per;
@@ -483,27 +487,35 @@ export function mount(root) {
             w: wide, h: high, g: spans[i].weight, turn: turn ? -90 : 0,
             cx: turn ? middle : x + start + wide / 2,
             cy: turn ? y + height - start - wide / 2 : middle + (tall - high) / 2,
+            c: 0, p: set[i] === " " ? 0 : 1,
           };
         });
       }
       return places;
     };
 
-    const drop = (particle) => particle.nodes.forEach((node) => node.remove());
+    const unmade = (node) => (node?.line?.remove(), node?.remove());
+    const drop = (particle) => particle.nodes.forEach(unmade);
     /** Draws one letter in every sheet where it can be seen; `due`: set anew, not only moved. */
     const paint = (particle, due) => {
-      const { cx, cy, w, h, g, turn } = particle.now;
-      if (due || !particle.set) particle.set = face.set(particle.letter, (w * face.cap) / Math.max(h, 1), g);
+      const { cx, cy, h, g, turn, c, p } = particle.now;
+      const w = squeezed(particle.now.w, box.hair, c);
+      if (due || !particle.set) particle.set = face.set(particle.letter, (w * face.cap) / Math.max(h, 1), g * (1 - c));
       const { left, ink, axes } = particle.set;
       const tall = h / (face.cap * SIZE), wide = w / (ink * SIZE);
-      const transform = `translate(${cx.toFixed(2)}px, ${cy.toFixed(2)}px) rotate(${turn.toFixed(2)}deg) translate(${(-w / 2 - left * SIZE * wide).toFixed(2)}px, ${(-h / 2 - (face.base - face.cap) * SIZE * tall).toFixed(2)}px) scale(${wide.toFixed(4)}, ${tall.toFixed(4)})`;
-      const area = boundsOf(particle.now);
+      const place = `translate(${cx.toFixed(2)}px, ${cy.toFixed(2)}px) rotate(${turn.toFixed(2)}deg)`;
+      const transform = `${place} translate(${(-w / 2 - left * SIZE * wide).toFixed(2)}px, ${(-h / 2 - (face.base - face.cap) * SIZE * tall).toFixed(2)}px) scale(${wide.toFixed(4)}, ${tall.toFixed(4)})`;
+      const rule = `${place} translate(${-box.hair / 2}px, ${(-h / 2).toFixed(2)}px) scale(${box.hair}, ${h.toFixed(2)})`;
+      // Nearly closed, the letter gives way to its line: two letters are the same line there.
+      const given = smooth(clamp((c - MELT) / (1 - MELT)));
+      const area = boundsOf({ ...particle.now, w });
       for (const entry of stack) {
         const layer = layers.get(entry.sheet);
         let node = particle.nodes.get(layer);
         // Drawn once where one sheet is all that shows there: twice only where the front crosses it.
         if (!shows(area, entry.columns, entry.covered, box.size)) {
           if (node) node.style.visibility = "hidden";
+          if (node?.line) node.line.style.opacity = 0;
           continue;
         }
         if (!node) {
@@ -517,6 +529,9 @@ export function mount(root) {
         // A letter whose axes have not changed is only moved: it is not laid out anew.
         if (node.axes !== axes) node.style.fontVariationSettings = node.axes = axes;
         node.style.transform = transform;
+        node.style.opacity = given ? (1 - given).toFixed(3) : "";
+        if (given && !node.line) node.line = layer.appendChild(document.createElement("i"));
+        if (node.line) node.line.style.cssText = `opacity:${(given * p).toFixed(3)};transform:${rule}`;
       }
     };
 
@@ -531,7 +546,7 @@ export function mount(root) {
         for (const entry of stack) {
           if (entry === top) continue;
           for (const particle of particles.concat(leaving)) {
-            particle.nodes.get(layers.get(entry.sheet))?.remove();
+            unmade(particle.nodes.get(layers.get(entry.sheet)));
             particle.nodes.delete(layers.get(entry.sheet));
           }
         }
@@ -560,19 +575,25 @@ export function mount(root) {
         if (value !== state.value) setLine(line, (state.value = value));
       }
       const through = flight ? clamp((moment - flight.start) / flight.length) : 1;
-      // Half way every letter is thin, and heavy again where it comes to rest; in the opening it is
-      // a hairline from the start, and takes its weight on the beat.
-      const thin = THIN * (flight?.opening ? 1 : smooth(clamp(through / 0.22))) * smooth(clamp((1 - through) / 0.24));
+      // In the opening a letter is a hairline from the start, and takes its weight on the beat.
+      const thin = flight?.opening ? smooth(clamp((1 - through) / 0.24)) : 1;
       // The letters that are set, not those data-word says: a new word waits for its measures.
-      const targets = compose(particles.map((particle) => particle.letter));
+      const targets = compose(particles.map((particle) => particle.to));
       // Held, a moment is drawn whole; on a device that falls behind, a letter is set anew less often.
       const due = (i) => held || (turns + i) % (EVERY + lean) === 0;
       turns++;
       const step = (particle, to, i) => {
         particle.target = to;
-        particle.now = particle.from ? wayAt(particle, to, moment) : to;
-        if (moment >= particle.t0 + particle.span) particle.from = null;
-        else if (particle.from) particle.now = { ...particle.now, g: particle.now.g * (1 - thin) };
+        particle.now = placeAt(particle, moment);
+        if (particle.now === to) particle.from = null;
+        // The glyph is changed only while the letter is a line.
+        const letter = particle.now.old ? particle.from.letter : particle.to;
+        if (letter !== particle.letter) {
+          particle.letter = letter;
+          particle.set = null;
+          particle.nodes.forEach((node) => (node.textContent = letter));
+        }
+        if (thin < 1 && particle.from) particle.now.g *= thin;
         paint(particle, due(i));
       };
       particles.forEach((particle, i) => step(particle, targets[i], i));
@@ -584,50 +605,62 @@ export function mount(root) {
       if (through >= 1) flight = null;
     };
 
+    /** Where a letter is at `time`: on its way, or at its target. */
+    const placeAt = (particle, time) => {
+      const u = particle.from ? clamp((time - particle.t0) / particle.span) : 1;
+      return u < 1 ? wayAt(particle, particle.target, u) : particle.target;
+    };
+    /** Sends a letter on its way to `to`, `after` seconds from now, over `length`. What it was
+        doing goes on. On a `turn` it goes through the line, unless it is turned back on its way
+        to the letter it still shows. */
+    const setOut = (particle, to, after, length, turn) => {
+      const u = particle.from ? (moment - particle.t0) / particle.span : 1;
+      const flying = u > 0 && u < 0.999;
+      let velocity = STILL;
+      if (flying) {
+        const before = wayAt(particle, particle.target, u - 0.001), next = wayAt(particle, particle.target, u + 0.001);
+        velocity = { ...STILL };
+        for (const key of MOVES) velocity[key] = ((next[key] - before[key]) / 0.002) * (length / particle.span);
+      }
+      const via = turn && !(flying && particle.to === particle.letter);
+      Object.assign(particle, { from: { ...particle.now, letter: particle.letter }, velocity, via, lead: flying ? 0 : SET_OUT, t0: moment + (flying ? 0 : after), span: length, target: to });
+    };
+
     /**
-     * Sets the shown sheet's word, `length` seconds on the way (0: there at once). A letter both
-     * words hold, in the same order, goes across; another sinks flat into its baseline; a new one
-     * rises from its own. What a letter was doing goes on: nothing stops dead when the way turns.
-     * The opening has no old lines of text to wait for: each letter rises in turn, by its column.
+     * Sets the shown sheet's word, `length` seconds on the way (0: there at once). On a turn every
+     * letter does the same, by its place in the word: it closes to a hairline, travels, and opens
+     * as the letter of that place; those too many stay lines and go, new ones open out of one. A
+     * word typed goes straight. In the opening each letter rises in turn, by its column.
      */
-    const arrange = (length, opening) => {
+    const arrange = (length, opening, typed) => {
       element.dataset.drawn = ""; // from here the letters are the word: its stand-in goes
-      const letters = lettersOf(sheets[at]);
-      const old = particles.concat(leaving).sort((a, b) => a.order - b.order);
-      const found = matching(old.map((particle) => particle.letter).join(""), letters.join(""));
-      const places = compose(letters), lag = length * Math.min(LAG, 0.3 / letters.length);
-      const setOut = (particle, to, after, span) => {
-        const u = particle.from ? clamp((moment - particle.t0) / particle.span) : 1;
-        const velocity = u < 1 ? Object.fromEntries(KEYS.map((key) => [key, (speed(particle.from[key], particle.target[key], particle.velocity[key], u) / particle.span) * span])) : STILL;
-        Object.assign(particle, { from: { ...particle.now }, velocity, t0: moment + after, span, target: to });
-      };
+      const letters = lettersOf(sheets[at]), old = particles.concat(leaving), places = compose(letters);
+      const most = Math.max(letters.length, old.length), lag = typed ? 0 : length * Math.min(LAG, 0.3 / most);
+      const each = length - (most - 1) * lag;
       particles = letters.map((letter, i) => {
-        const kept = found[i] >= 0 ? old[found[i]] : null;
-        const particle = kept ?? { letter, nodes: new Map(), now: flat(places[i]) };
-        particle.order = i / letters.length;
-        if (!length) return Object.assign(particle, { from: null, now: places[i], target: places[i], t0: 0, span: 1 });
-        if (opening) {
+        const particle = old[i] ?? { letter, nodes: new Map(), now: opening ? flat(places[i]) : { ...places[i], c: 1, p: 0 } };
+        particle.to = letter;
+        if (!length) Object.assign(particle, { from: null, now: places[i], target: places[i] });
+        else if (opening) {
           const along = box.turn ? (box.y + box.height - places[i].cy) / box.height : (places[i].cx - box.x) / box.width;
-          setOut(particle, places[i], length * 0.4 * clamp(along), length * 0.6);
-          return particle;
-        }
-        // One that moves already goes on at once; one at rest lets the lines of text leave first.
-        const after = kept?.from ? 0 : length * GO;
-        if (kept) setOut(particle, places[i], after, length * ARRIVE - after);
-        else setOut(particle, places[i], length * RISE + i * lag, length * (1 - RISE) - (letters.length - 1) * lag);
+          setOut(particle, places[i], length * 0.4 * clamp(along), length * 0.6, false);
+        } else setOut(particle, places[i], i * lag, each, !typed);
         return particle;
       });
-      const gone = old.filter((particle, j) => !found.includes(j));
-      if (length) gone.forEach((particle, i) => setOut(particle, flat(particle.now), (i * lag) / 2, length * SINK));
-      else gone.forEach(drop);
-      leaving = length ? gone : [];
+      leaving = old.slice(letters.length);
+      leaving.forEach((particle, i) => {
+        particle.to = particle.letter;
+        if (length) setOut(particle, { ...particle.now, c: 1, p: 0 }, (letters.length + i) * lag, each, !typed);
+        else drop(particle);
+      });
+      if (!length) leaving = [];
     };
 
     /** Sends the lines of every sheet but the shown one away, and sets the shown one's once no letter lies on them. */
     const setLines = (length) => {
       const samples = Array.from({ length: 21 }, (_, k) => {
         const time = moment + (k / 20) * length;
-        return { u: k / 20, boxes: particles.concat(leaving).map((particle) => boundsOf(wayAt(particle, particle.target, time))).filter((area) => area.h > 2 && area.w > 2) };
+        return { u: k / 20, boxes: particles.concat(leaving).map((particle) => boundsOf(placeAt(particle, time))).filter((area) => area.h > 2 && area.w > 2) };
       });
       const outer = sheets[at].getBoundingClientRect();
       for (const [line, state] of lines) {
@@ -699,11 +732,13 @@ export function mount(root) {
 
     /** A new data-word on the shown sheet: the letters go to it as they do between views. */
     const reword = () => face.load(sheets.flatMap(lettersOf)).then(() => {
-      if (unset || ends.signal.aborted || lettersOf(sheets[at]).join("") === particles.map((particle) => particle.letter).join("")) return;
+      if (unset || ends.signal.aborted || lettersOf(sheets[at]).join("") === particles.map((particle) => particle.to).join("")) return;
       if (!seen) return void (box = null);
       box = read(sheets[at]);
-      const length = calm.matches ? 0 : beat();
-      arrange(length);
+      // A word typed from a field (data-typed) is set at once; another turns, landing on a beat.
+      const typed = wordOf(sheets[at]).hasAttribute("data-typed");
+      const length = calm.matches ? 0 : typed ? TYPED : beat();
+      arrange(length, false, typed);
       flight = length ? { start: moment, length } : null;
       draw();
       ask();
@@ -960,7 +995,7 @@ export function mount(root) {
   on(root, "focusin", keep);
 
   // --- What is on the page now and later: a framework adds and removes views.
-  const STAGES = "[data-poster], [data-word]";
+  const STAGES = `${POSTERS}, [data-word]`;
   const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
   const known = new WeakSet();
   // A copy that move() or a mark's measure has put in the page is no part of it.
@@ -989,7 +1024,7 @@ export function mount(root) {
     const fresh = [];
     for (const element of found(STAGES)) {
       // A word on a poster is the poster's; a poster waits until it has a view with a word.
-      if (stages.has(element) || (element.matches("[data-poster]") ? !element.querySelector("[data-view] [data-word]") : element.closest("[data-poster]"))) continue;
+      if (stages.has(element) || (element.matches(POSTERS) ? !element.querySelector("[data-view] [data-word]") : element.closest(POSTERS))) continue;
       const one = stage(element);
       stages.set(element, one);
       fresh.push(one);
