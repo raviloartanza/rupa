@@ -86,6 +86,41 @@ test("waves only while it is in sight, and costs nothing until then", async ({ p
   await expect.poll(moved).toBe(true);
 });
 
+/** Where one line of a name set on two has ink, in pixels down the card: all else on it hidden. */
+async function inkOfLine(page: Page, line: 0 | 1) {
+  await face(page).evaluate((face) => {
+    const box = face.querySelector("[data-word]")!.getBoundingClientRect();
+    const middle = box.top + box.height / 2 - face.getBoundingClientRect().top;
+    for (const one of face.querySelectorAll<HTMLElement>(".letters > span")) {
+      const down = Number(one.style.transform.match(/^translate\([-\d.]+px, ([-\d.]+)px\)/)![1]);
+      one.dataset.line = String(Number(down > middle));
+    }
+  });
+  // By a rule over their own styles: a redraw, as a scroll brings, would show them again.
+  const hidden = await page.addStyleTag({ content: `[data-line="${1 - line}"], [data-proof] p { visibility: hidden !important }` });
+  const { data, info } = await sharp(await card(page).screenshot()).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const edge = 14; // past the card's border and the clips it hangs by
+  const inked = Array.from({ length: info.height - 2 * edge }, (_, y) => y + edge).filter((y) => data.subarray(y * info.width + edge, (y + 1) * info.width - edge).some((grey) => grey < 80));
+  await hidden.evaluate((one) => (one as Element).remove());
+  return { top: inked[0], bottom: inked.at(-1)! };
+}
+
+test("keeps accents and tails in their line, off the card's words and each other", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await field(page).fill("Åç Éq");
+  await expect.poll(() => drawn(page)).toBe(lettersOf("ÅÇÉQ"));
+
+  const { y } = (await card(page).boundingBox())!;
+  const head = (await face(page).locator("p").first().boundingBox())!;
+  const foot = (await face(page).locator("p").last().boundingBox())!;
+  const first = await inkOfLine(page, 0);
+  const second = await inkOfLine(page, 1);
+  expect(first.top, "over the card's head").toBeGreaterThan(head.y + head.height - y - 1);
+  expect(first.bottom, "one line into the other").toBeLessThan(second.top);
+  expect(second.bottom, "over the card's foot").toBeLessThan(foot.y - y + 1);
+});
+
 test("sets each key at once, without the hairline", async ({ page }) => {
   await open(page);
   await field(page).fill("Ada");

@@ -141,8 +141,7 @@ function filesOf(family, letters) {
 
 /**
  * The display face: --kinetic-type-widths and -weights end its axes, -fixed holds the others. A
- * canvas reads each letter's ink at a few instances, half a letter a task. Until the face arrives
- * its stand-in is measured, so the line is full at once.
+ * canvas reads letters' ink, half a letter a task; its stand-in serves until the face arrives.
  */
 function typeface(changed) {
   const canvas = Object.assign(document.createElement("canvas"), { width: SIZE * 2.6, height: SIZE * 1.4 });
@@ -233,8 +232,7 @@ function typeface(changed) {
     take(next, measured);
     done();
   }
-  // A step is a task of its own, so the page answers between two; a message to itself brings the
-  // next without waiting for a frame or timer.
+  // A step is a task of its own, sent by message: the page answers between two.
   const { port1, port2 } = new MessageChannel();
   port1.onmessage = () => {
     if (waiting && !waiting.next().done) port2.postMessage(null);
@@ -321,6 +319,13 @@ function typeface(changed) {
       return { left, ink: right - left || 1, axes: `"wdth" ${stretch}, "wght" ${heavy}${face.fixed ? `, ${face.fixed}` : ""}` };
     },
 
+    /** How far a letter goes over and under a capital, in capitals: an accent, a tail. */
+    reach(letter) {
+      pen.font = fontOf(face, WIDTHS.length >> 1, 2);
+      const box = pen.measureText(letter), cap = face.cap * SIZE;
+      return [box.actualBoundingBoxAscent / cap - 1, box.actualBoundingBoxDescent / cap].map((by) => (by > 0.06 ? by : 0));
+    },
+
     /** A letter's ink at a middle width and a heavy weight: its natural share of a line. */
     natural: (letter) => of(letter)[WIDTHS.length >> 1][2][1] - of(letter)[WIDTHS.length >> 1][2][0],
     get family() {
@@ -397,8 +402,7 @@ export function mount(root) {
     let at = sheets.length > 1 ? clamp(Math.round(Number(element.dataset.at) || 0), 0, sheets.length - 1) : 0;
     const full = (sheet) => ({ sheet, from: Array(COLUMNS).fill(1), to: 1, start: -1e9, length: 1 });
     let stack = [full(sheets[at])]; // the sheets in sight, the lowest first
-    // A word by itself may stand far down the page: it is laid out and measured once it is near.
-    // Until it is first set, a word waits empty for its face.
+    // A word by itself is measured once it is near, and waits empty for its face.
     let particles = [], leaving = [], flight = null, box = null, seen = sheets.length > 1, unset = true, scrolled = 0, turns = 0, shown = false;
     const lines = new Map(); // a line of text to how far it has set itself, and where it is going
     const pointer = { x: 0, y: 0, on: 0, force: 0 };
@@ -477,10 +481,12 @@ export function mount(root) {
         fill(spans.map((each) => each.share), gaps, along).forEach(([start, wide], i) => {
           // A climbing word is as tall, letter by letter, as the slope is where the letter begins.
           const high = climb.length === 2 && !turn ? tall * clamp(climb[0] + (climb[1] * start) / along) : tall;
+          // With an accent or a tail a letter is the shorter, so that all of it stays in its line.
+          const [over, under] = face.reach(set[i]), own = high / (1 + over + under), drop = ((over - under) * own) / 2;
           places[begin + i] = {
-            w: wide, h: high, g: spans[i].weight, turn: turn ? -90 : 0,
-            cx: turn ? middle : x + start + wide / 2,
-            cy: turn ? y + height - start - wide / 2 : middle + (tall - high) / 2,
+            w: wide, h: own, g: spans[i].weight, turn: turn ? -90 : 0,
+            cx: turn ? middle + drop : x + start + wide / 2,
+            cy: turn ? y + height - start - wide / 2 : middle + (tall - high) / 2 + drop,
             c: 0, p: set[i] === " " ? 0 : 1,
           };
         });
@@ -604,8 +610,8 @@ export function mount(root) {
       const u = particle.from ? clamp((time - particle.t0) / particle.span) : 1;
       return u < 1 ? wayAt(particle, particle.target, u) : particle.target;
     };
-    /** Sends a letter to `to`, `after` seconds from now, over `length`, keeping its speed. A `turn`
-        goes through the line, unless it turns back to the letter still shown. */
+    /** Sends a letter to `to` in `after` seconds, over `length`, keeping its speed. A `turn` goes
+        through the line, unless back to the letter still shown. */
     const setOut = (particle, to, after, length, turn) => {
       const u = particle.from ? (moment - particle.t0) / particle.span : 1;
       const flying = u > 0 && u < 0.999;
@@ -621,8 +627,8 @@ export function mount(root) {
 
     /**
      * Sets the shown sheet's word over `length` seconds (0: at once). A turn treats every letter
-     * alike, by its place: those too many close into their line, new ones open out of one. A typed
-     * word goes straight; in the opening each letter rises by its column.
+     * alike, by its place: those too many close, new ones open. A typed word goes straight; in the
+     * opening each letter rises by its column.
      */
     const arrange = (length, opening, typed) => {
       element.dataset.drawn = ""; // from here the letters are the word: its stand-in goes
@@ -827,8 +833,8 @@ export function mount(root) {
   }
 
   // --- Time: frames while something moves; held, seek() alone draws. judge(dt): under 45 frames a
-  // second, lean is 1 (a letter is set anew every third frame, and data-lean rests the running
-  // lines); above 55 for ten seconds, both end.
+  // second, lean is 1 (letters set anew every third frame, running lines rest: data-lean); above 55
+  // for ten seconds it ends.
   let spent = 0, drawn = 0, good = 0;
   function judge(dt) {
     spent += dt;
@@ -995,7 +1001,7 @@ export function mount(root) {
   const known = new WeakSet();
   // A copy that move() or a mark's measure has put in the page is no part of it.
   const found = (selector) => [...root.querySelectorAll(selector)].filter((one) => !one.closest("[data-gone]"));
-  /** The first word of the mount rises from its line, at the first start(): loaded out of sight, it waits. What comes later simply stands. */
+  /** The mount's first word rises from its line at the first start(); later ones simply stand. */
   let begun = false, due = false;
   const stand = (list) => {
     if (!begun && !held) return void (due = true);

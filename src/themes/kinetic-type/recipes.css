@@ -34,11 +34,10 @@ b, strong { font-weight: var(--weight-strong); }
 .card[aria-current=true], .entry[aria-current=true], .table tr[aria-selected=true] { --a: var(--field); --b: var(--on); background: var(--on); color: var(--field); }
 .card[aria-current=true] > *, .entry[aria-current=true] > *, .table tr[aria-selected=true] > * { --on: var(--a); --field: var(--b); --status: var(--a); --soft: var(--a); }
 .dialog, .menu-list { --field: var(--color-ground); --on: var(--color-ink); --soft: var(--color-ink-soft); --status: initial; }
-/* A sheet put away stays readable by the script and takes no room, so each is as tall as what
-   it holds. */
+/* A sheet put away stays readable by the script and takes no room. */
 .sheet[data-off] { visibility: hidden; position: absolute; inset: 0; min-height: 0; overflow: clip; }
-/* A sheet that comes runs in down the columns: how far each has come is in --col-1 to --col-12,
-   registered so that a change of them styles the sheet and nothing in it. */
+/* A sheet that comes runs in down the columns: --col-1 to --col-12, registered, so that a
+   change styles the sheet alone. */
 @property --col-1 { syntax: "<number>"; inherits: false; initial-value: 1; }
 @property --col-2 { syntax: "<number>"; inherits: false; initial-value: 1; }
 @property --col-3 { syntax: "<number>"; inherits: false; initial-value: 1; }
@@ -61,9 +60,8 @@ b, strong { font-weight: var(--weight-strong); }
 	);
 }
 
-/* The word: a box on the grid, and a script sets its letters to fill it. --word-lines splits it,
-   --word-turn: 1 stands it up, to run from the lower edge. A finger moves its letters and still
-   scrolls the page. */
+/* The word: a box on the grid, filled with letters by the script. --word-lines splits it,
+   --word-turn 1 stands it up. A finger moves its letters and still scrolls. */
 .word { --word-lines: 1; --word-turn: 0; --span: var(--cols); container-type: size; position: relative; grid-column: 1 / -1; min-width: 0; min-height: 0; margin-block: var(--space-md); touch-action: pan-y; }
 /* The lines of the grid the word hangs in, from the rule above it to the one below. */
 .word::before {
@@ -135,8 +133,7 @@ a.brand { color: inherit; text-decoration: none; }
 	.hung { grid-row: 3; grid-column: 1 / -1; }
 	.hung > li { grid-column: span 3; }
 }
-/* The second view: the letters climb to the right along one line, and each column hangs from a
-   line of its own in the step above them. */
+/* The second view: the letters climb to the right, each column hung in the step above them. */
 .sheet[data-layout=base] {
 	--word-tall: calc(var(--kinetic-type-hero) - 26rem); grid-template-rows: auto minmax(0, 1fr) auto;
 	.hung { grid-row: 2; grid-column: 1 / -1; }
@@ -225,8 +222,7 @@ a.brand { color: inherit; text-decoration: none; }
 	}
 	.sheet[data-layout=base] .hung > li { gap: var(--space-xs); padding-block: var(--space-md); }
 }
-/* Lying down, a window is too short to share out: the word has its own height, and what hangs
-   from the grid follows it. */
+/* Lying down, a window is too short: the word has its own height, the rest follows it. */
 @media (min-width: 768px) and (max-height: 499px) {
 	.sheet[data-layout=band], .sheet[data-layout=base] {
 		grid-template-rows: auto auto auto 1fr;
@@ -237,8 +233,7 @@ a.brand { color: inherit; text-decoration: none; }
 		.hung > li { margin-top: var(--space-md); }
 	}
 }
-/* Further down. --through runs from 0 to 1 as a screen comes up the window; without the script
-   every one stands finished. */
+/* Further down. --through: 0 to 1 as a screen comes up; without the script all stand done. */
 .story { --cols: 12; }
 .story > section:nth-child(n + 2) { content-visibility: auto; contain-intrinsic-block-size: auto var(--kinetic-type-hero); }
 [data-through] { --through: 1; position: relative; }
