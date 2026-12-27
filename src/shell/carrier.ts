@@ -39,7 +39,8 @@ export function createCarrier(host: HTMLElement) {
   let touched = false;
   /** The video taken from another, and where it goes back to. */
   let video: { element: HTMLVideoElement; home: Node | null } | null = null;
-  let flight: { clock: FlightClock; animations: Animation[]; done?: (towards: 1 | -1) => void } | null = null;
+  /** `takeOver`: the movement by which the film comes to a page again, on a way turned back. */
+  let flight: { clock: FlightClock; animations: Animation[]; done?: (towards: 1 | -1) => void; takeOver?: () => Animation } | null = null;
   let timer = 0;
   let patience = 0;
   const heard = new Set<(message: FromFrame) => void>();
@@ -50,8 +51,12 @@ export function createCarrier(host: HTMLElement) {
     host.dataset.up = "";
   }
 
-  /** The film gives way to the page: over 240 ms, or at once. */
+  const goingBack = () => flight?.clock.towards === -1;
+
+  /** The film gives way to the page: over 240 ms, or at once. On the way back the film is
+      what is coming, and stays. */
   function dismiss(atOnce = false) {
+    if (goingBack()) return;
     host.dataset.film = atOnce ? "cut" : "gone";
     uncovered();
     window.clearTimeout(patience);
@@ -284,12 +289,13 @@ export function createCarrier(host: HTMLElement) {
 
       const at = (x: number, y: number) => `translate(${px(x)}, ${px(y)})`;
       const moves = (element: Element, keyframes: Keyframe[]) => element.animate(keyframes, { duration: total, fill: "both", easing: "linear" });
+      const takeOver = () => moves(film, shapes.map(({ offset, p }) => ({ offset, opacity: clamp((FILM.from - p) / (FILM.from - FILM.whole)) })));
       const animations = [
         ...[...boxes, body].map((element, i) => moves(element, shapes.map(({ offset, clips }) => ({ offset, transform: at(clips.moves[i].x, clips.moves[i].y) })))),
         moves(page, shapes.map(({ offset, page }) => ({ offset, transform: `${at(page.x, page.y)} scale(${page.scale})` }))),
         moves(
           film,
-          shapes.map(({ offset, p, film }) => ({ offset, transform: `${at(film.x, film.y)} scale(${film.scale})`, opacity: out ? 1 : clamp((FILM.from - p) / (FILM.from - FILM.whole)) })),
+          shapes.map(({ offset, film }) => ({ offset, transform: `${at(film.x, film.y)} scale(${film.scale})` })),
         ),
         // Unseen while the panel is lifted and straightened, which the canvas draws.
         moves(host, [
@@ -315,7 +321,8 @@ export function createCarrier(host: HTMLElement) {
           ),
         );
       }
-      flight = { clock, animations, done };
+      if (!out) animations.push(takeOver());
+      flight = { clock, animations, done, takeOver: out ? takeOver : undefined };
       follow();
     },
 
@@ -323,7 +330,15 @@ export function createCarrier(host: HTMLElement) {
     turn(done: (towards: 1 | -1) => void) {
       if (!flight) return false;
       flight.done = done;
+      // Turned back from a page that shows: the film comes to it again in the last of the way.
+      if (goingBack() && flight.takeOver && host.dataset.film) {
+        flight.animations.push(flight.takeOver());
+        flight.takeOver = undefined;
+        delete host.dataset.film;
+      }
       follow();
+      // And turned on again, a page that is whole has the window to itself.
+      if (!goingBack() && held?.ready) dismiss();
       return true;
     },
 

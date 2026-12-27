@@ -457,3 +457,36 @@ test("carries the page even where the route comes before the frame is asked for"
   await landed(page);
   await expect(page.locator(".carrier iframe")).toHaveCount(1);
 });
+
+// The page shows already on the way in where it came early, as one loaded ahead does. Turned
+// back, it gives way to the panel's preview in the last of the way, as from the theme's page.
+test("turned back from a page that shows, hands its place to the preview before it is gone", async ({ page }) => {
+  await openCanvas(page, { address: "http://staging-rupa.localhost:3100/?ahead" });
+  await expect(page.frameLocator('.carrier[data-state="ahead"] iframe').locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  // At every frame: how much of the preview is seen over the page.
+  await page.evaluate(() => {
+    const seen: number[] = ((window as unknown as { film: number[] }).film = []);
+    const look = () => {
+      const host = document.querySelector<HTMLElement>(".carrier");
+      if (host?.dataset.state === "flying") {
+        const picture = getComputedStyle(host.querySelector(".carrier-picture")!);
+        seen.push(picture.visibility === "hidden" ? 0 : Number(picture.opacity) * Number(getComputedStyle(host.querySelector(".carrier-film")!).opacity));
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await press(page);
+  await page.waitForFunction(() => {
+    const boxes = [...document.querySelectorAll(".carrier-box")].map((box) => box.getBoundingClientRect());
+    return boxes.length === 4 && Math.min(...boxes.map((box) => box.right)) - Math.max(...boxes.map((box) => box.left)) > 340;
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".carrier")).not.toHaveAttribute("data-state", "flying", SLOW);
+  await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
+  const film = await page.evaluate(() => (window as unknown as { film: number[] }).film);
+  // Hidden while the page shows, whole again at the end, and never there at one stroke while
+  // the shape is large.
+  expect(film[0]).toBe(0);
+  expect(film.at(-1)).toBeGreaterThan(0.9);
+});
