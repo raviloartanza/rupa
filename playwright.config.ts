@@ -7,18 +7,24 @@ const touch = { ...chrome, hasTouch: true, isMobile: true };
 const laptop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 
-// Firefox and WebKit run the journey that matters (PRD, NFR-07), in CI, which has them:
-// this machine has Chromium only. They draw without a graphics card there, and slowly, and
-// a trace is all there is to read of a failure.
+// Firefox and WebKit run the journey that matters and the walk through every guide, at the three
+// sizes (PRD, NFR-07), in CI, which has them: this machine has Chromium only. They draw without a
+// graphics card there, and slowly, and a trace is all there is to read of a failure.
 const safari = devices["Desktop Safari"];
+const firefox = devices["Desktop Firefox"];
+const tablet = { width: 820, height: 1180 };
 const others = process.env.CI
   ? [
-      { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: laptop } },
+      { name: "firefox", use: { ...firefox, viewport: laptop } },
+      // Firefox has no `isMobile` in a test: the size and the touch are what a page asks of.
+      { name: "firefox-tablet", use: { ...firefox, viewport: tablet, hasTouch: true } },
+      { name: "firefox-phone", use: { ...firefox, viewport: phone, hasTouch: true } },
       { name: "webkit", use: { ...safari, viewport: laptop } },
+      { name: "webkit-tablet", use: { ...safari, viewport: tablet, hasTouch: true, isMobile: true } },
       { name: "webkit-phone", use: { ...safari, viewport: phone, hasTouch: true, isMobile: true } },
     ].map(({ name, use }) => ({
       name,
-      testMatch: "browsers.spec.ts",
+      testMatch: ["browsers.spec.ts", "guide-walk.spec.ts"],
       expect: { timeout: 12_000 },
       use: { ...use, trace: "retain-on-failure" as const },
     }))
@@ -33,7 +39,7 @@ export default defineConfig({
   use: { baseURL: origin },
   projects: [
     { name: "laptop", use: { ...chrome, viewport: laptop } },
-    { name: "tablet", use: { ...touch, viewport: { width: 820, height: 1180 } } },
+    { name: "tablet", use: { ...touch, viewport: tablet } },
     { name: "phone", use: { ...touch, viewport: phone } },
     ...others,
   ],

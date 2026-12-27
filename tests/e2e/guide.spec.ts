@@ -5,6 +5,9 @@ import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { ready } from "./frame-page";
 
+/** A tablet or a phone, which fades between places where a laptop melts them (way.ts). */
+const narrow = (page: Page) => page.viewportSize()!.width < 1024;
+
 for (const { slug, name } of [fixture, ...themes]) {
   test.describe(`${name}, its guide`, () => {
     test.beforeEach(async ({ page }) => {
@@ -211,6 +214,8 @@ for (const { slug, name } of [fixture, ...themes]) {
       for (const { height } of [above, below]) expect(height).toBeGreaterThanOrEqual(44);
     });
 
+    /** A way is under way. */
+    const going = () => Number("going" in document.documentElement.dataset);
     /** The animations of a way's picture that are running: the old place leaving, the new one coming. */
     const onTheWay = () => document.getAnimations().filter((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")).length;
 
@@ -222,7 +227,15 @@ for (const { slug, name } of [fixture, ...themes]) {
       const seen = await page.evaluate(
         () =>
           new Promise<{ places: number[]; took: number }>((done) => {
-            const room = () => Math.round(document.getElementById("guide-tooltip")!.getBoundingClientRect().top / 8);
+            const target = document.getElementById("guide-tooltip")!;
+            // While a tablet and a phone have faded it out, nothing of where it stands is seen.
+            const unseen = () => {
+              let strength = 1;
+              for (let one: Element | null = target; one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
+              return strength === 0;
+            };
+            let at = 0;
+            const room = () => (unseen() ? at : (at = Math.round(target.getBoundingClientRect().top / 8)));
             const clicked = performance.now();
             document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
             const places = [room()];
@@ -241,7 +254,8 @@ for (const { slug, name } of [fixture, ...themes]) {
       );
       // One step, from where it was to where it goes: nothing between, and nothing after.
       expect(seen.places).toHaveLength(2);
-      expect(seen.took).toBeGreaterThan(590);
+      // A melt on a laptop, and on a tablet and a phone a fade of about 400 ms.
+      expect(seen.took).toBeGreaterThan(narrow(page) ? 340 : 590);
       expect(Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
       await expect(page).toHaveURL(/#guide-tooltip$/);
       await expect(page.locator("#guide-tooltip")).toBeFocused();
@@ -278,6 +292,7 @@ for (const { slug, name } of [fixture, ...themes]) {
     // Old and new give way without a dark moment, and without a movement: the old place stays
     // still and whole while the new one melts in over it, in the same place.
     test("melts the old place into the new one where it stands", async ({ page }) => {
+      test.skip(narrow(page), "a tablet and a phone fade");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
       await page.waitForFunction(onTheWay);
@@ -306,9 +321,45 @@ for (const { slug, name } of [fixture, ...themes]) {
       expect(seen.long).toBeGreaterThanOrEqual(600);
     });
 
+    // A tablet and a phone: the old place is faded out, the page goes, and the new one is faded in,
+    // by strength alone and with the contents left as they are.
+    test("fades the old place out and the new one in, moving only while nothing is seen", async ({ page }) => {
+      test.skip(!narrow(page), "a laptop melts");
+      await reach(page);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const seen = await page.evaluate(
+        () =>
+          new Promise<{ strength: number; top: number; bar: number; at: number }[]>((done) => {
+            const room = document.getElementById("guide-tooltip")!;
+            const bar = document.querySelector(".guide-contents")!;
+            const frames: { strength: number; top: number; bar: number; at: number }[] = [];
+            const clicked = performance.now();
+            const look = () => {
+              let strength = 1, under = 1;
+              for (let one: Element | null = room; one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
+              for (let one: Element | null = bar; one; one = one.parentElement) under *= Number(getComputedStyle(one).opacity);
+              frames.push({ strength, top: room.getBoundingClientRect().top, bar: under, at: performance.now() - clicked });
+              if (frames.length < 5 || "going" in document.documentElement.dataset) requestAnimationFrame(look);
+              else done(frames);
+            };
+            document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+            look();
+          }),
+      );
+      const moved = seen.findIndex((frame) => Math.abs(frame.top - seen[0].top) > 1);
+      expect(seen[moved].strength, "seen as it moved").toBe(0);
+      expect(seen.at(-1)!.strength).toBe(1);
+      // Down and up again, each in steps and not in one blink.
+      expect(seen.slice(0, moved).some((frame) => frame.strength > 0.1 && frame.strength < 0.9)).toBe(true);
+      expect(seen.slice(moved).some((frame) => frame.strength > 0.1 && frame.strength < 0.9)).toBe(true);
+      expect(new Set(seen.map((frame) => frame.bar)), "the contents' own strength").toEqual(new Set([1]));
+      expect(seen.at(-1)!.at).toBeGreaterThan(340);
+    });
+
     // A browser with no view transitions has no old picture to hold: the place is there at
     // once, in full and at rest.
     test("is there at once, and never dark, where there is no view transition", async ({ page }) => {
+      test.skip(narrow(page), "a tablet and a phone ask for none in any browser");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const seen = await page.evaluate(
         () =>
@@ -336,7 +387,7 @@ for (const { slug, name } of [fixture, ...themes]) {
     test("gives the page back when the visitor takes it", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
-      await page.waitForFunction(onTheWay);
+      await page.waitForFunction(narrow(page) ? going : onTheWay);
       // The visitor's own wheel, in the middle of it.
       const left = await page.evaluate(async () => {
         dispatchEvent(new WheelEvent("wheel"));
@@ -355,7 +406,7 @@ for (const { slug, name } of [fixture, ...themes]) {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const next = contents(page).getByRole("link", { name: "Avatar", exact: true });
       await contents(page).getByRole("link", { name: "Tooltip", exact: true }).click();
-      await page.waitForFunction(onTheWay);
+      await page.waitForFunction(narrow(page) ? going : onTheWay);
       // The row of entries slides to its marked one: press where the link comes to stand.
       const { x, y } = await next.evaluate(async (link) => {
         let was = 0, still = 0, box = link.getBoundingClientRect();
@@ -374,11 +425,14 @@ for (const { slug, name } of [fixture, ...themes]) {
     });
 
     test("goes at once where less movement is asked for", async ({ page }) => {
-      const moved = await page.evaluate(() => {
+      const moved = await page.evaluate(async () => {
         document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
-        return scrollY;
+        // On a tablet and a phone, where a height had still to be learnt, two frames on.
+        if (matchMedia("(max-width: 1023px)").matches) for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+        return { scrolled: scrollY, going: "going" in document.documentElement.dataset };
       });
-      expect(moved).toBeGreaterThan(1000);
+      expect(moved.scrolled).toBeGreaterThan(1000);
+      expect(moved.going).toBe(false);
       await expect.poll(async () => Math.abs(await offset(page, "guide-tooltip"))).toBeLessThan(4);
     });
 

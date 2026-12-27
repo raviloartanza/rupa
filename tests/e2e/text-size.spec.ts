@@ -24,6 +24,8 @@ const small = (page: Page) =>
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
 
 test("holds its bar, its menus, and its sheets at 14 px or more", async ({ page }) => {
+  // The gallery's canvas is drawn without a graphics card in CI, and once outlasted a test's time.
+  test.slow();
   await page.addInitScript(() => localStorage.setItem("rupa.seen", "1"));
   await page.goto("/");
   if (!laptop(page)) await page.locator(".nav-small").click();

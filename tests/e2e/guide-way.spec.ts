@@ -1,9 +1,11 @@
-// The way to a room does not rest on a browser carrying a view transition through: on an iPhone,
-// on 26 December, neither the dock's button nor the guide's contents moved the page inside a
-// theme's page. No engine here shows that, so a browser that never calls back is made up, and
-// one that calls itself iOS.
+// What the way to a room rests on (docs/ARCHITECTURE.md, The way to a room): the true heights are
+// learnt while the page rests; the landing waits for no browser, neither for a view transition on
+// a laptop nor for a fade on a tablet and a phone; and what the visitor does ends it at once. The
+// walk through every guide, frame by frame, is in guide-walk.spec.ts.
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { ready } from "./frame-page";
+
+const narrow = (page: Page) => page.viewportSize()!.width < 1024;
 
 // Both are given to the frame's page once it stands: what is laid on the page before it has
 // loaded does not reach the document a frame ends up with.
@@ -18,10 +20,14 @@ const neverCallsBack = () => {
   }) as unknown as typeof document.startViewTransition;
 };
 
-/** iOS's own property, which its browsers alone know. */
-const callsItselfIos = () => {
-  const own = CSS.supports.bind(CSS);
-  CSS.supports = ((property: string, value?: string) => property === "-webkit-touch-callout" || (value === undefined ? own(property) : own(property, value))) as typeof CSS.supports;
+/** A browser whose fades never say that they have ended. */
+const neverEnds = () => {
+  const own = Element.prototype.animate;
+  Element.prototype.animate = function (...all) {
+    const made = own.apply(this, all);
+    Object.defineProperty(made, "finished", { value: new Promise(() => {}) });
+    return made;
+  };
 };
 
 /** How far a room stands from where the way leaves it. */
@@ -31,6 +37,30 @@ const off = (on: Page | Frame, id: string) =>
     const top = room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop);
     return Math.abs(Math.min(top, document.documentElement.scrollHeight - innerHeight - scrollY));
   }, id);
+/** How strongly a room is seen. */
+const seen = (on: Page | Frame, id: string) =>
+  on.evaluate((id) => {
+    let strength = 1;
+    for (let one: Element | null = document.getElementById(id); one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
+    return strength;
+  }, id);
+const press = (on: Page | Frame, id: string) => on.evaluate((id) => document.querySelector<HTMLElement>(`.guide-contents a[href="#${id}"]`)!.click(), id);
+
+test("learns the true heights while the page rests, of the guide and of what stands before it", async ({ page }) => {
+  test.slow();
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+  // Everything this page skips while out of sight: the parts of its story and the guide's rooms.
+  const unlearnt = () =>
+    page.evaluate(
+      () => [...document.querySelectorAll<HTMLElement>(".story > section:nth-child(n + 2), .found, .room")].filter((one) => !one.style.containIntrinsicBlockSize).length,
+    );
+  await expect.poll(unlearnt, { timeout: 30_000 }).toBe(0);
+  const length = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const skipped = await length();
+  await page.addStyleTag({ content: "*, *::before, *::after { content-visibility: visible !important }" });
+  expect(Math.abs((await length()) - skipped), "the page's length with everything drawn").toBeLessThanOrEqual(2);
+});
 
 test.describe("inside a theme's page", () => {
   /** The theme's page, and the frame in it, with whatever a browser is to do laid on that. */
@@ -42,23 +72,21 @@ test.describe("inside a theme's page", () => {
     return frame;
   }
 
-  test("is there at once on iOS, by the dock's button and by the contents, with no view transition asked for", async ({ page }) => {
-    const frame = await open(page, undefined, [neverCallsBack, callsItselfIos]);
-    await page.getByRole("button", { name: "Components" }).click();
-    await expect.poll(() => off(frame, "guide")).toBeLessThan(4);
-    const entry = frame.locator(".guide-contents-group[data-current] a").nth(2);
-    const id = (await entry.getAttribute("href"))!.slice(1);
-    await entry.click();
-    await expect.poll(() => off(frame, id)).toBeLessThan(4);
-    expect(await frame.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
-  });
-
-  test("is there though the browser never calls back", async ({ page }) => {
+  test("is there though the browser never calls back, and asks for no view transition on a tablet and a phone", async ({ page }) => {
     const frame = await open(page, undefined, [neverCallsBack]);
     await page.getByRole("button", { name: "Components" }).click();
-    await expect.poll(() => off(frame, "guide"), { timeout: 10_000 }).toBeLessThan(4);
+    await expect.poll(() => off(frame, "guide"), { timeout: 10_000 }).toBeLessThan(2);
     await expect(frame.locator("html")).not.toHaveAttribute("data-going", /.*/);
-    expect(await frame.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1);
+    expect(await frame.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(narrow(page) ? 0 : 1);
+  });
+
+  test("is there and shown though a fade never ends", async ({ page }) => {
+    test.skip(!narrow(page), "a laptop melts and does not fade");
+    const frame = await open(page, undefined, [neverEnds]);
+    await page.getByRole("button", { name: "Components" }).click();
+    await expect.poll(() => off(frame, "guide"), { timeout: 10_000 }).toBeLessThan(2);
+    await expect.poll(() => seen(frame, "guide")).toBe(1);
+    await expect(frame.locator("html")).not.toHaveAttribute("data-going", /.*/);
   });
 
   // Asked for on a staging address alone, to be photographed where nobody can look.
@@ -71,14 +99,14 @@ test.describe("inside a theme's page", () => {
     for (const address of ["/themes/sample-aurora?trace", "http://staging-rupa.localhost:3100/themes/sample-aurora"]) {
       const plain = await open(page, address);
       await page.getByRole("button", { name: "Components" }).click();
-      await expect.poll(() => off(plain, "guide"), { timeout: 10_000 }).toBeLessThan(4);
+      await expect.poll(() => off(plain, "guide"), { timeout: 10_000 }).toBeLessThan(2);
       await expect(page.locator("#rupa-trace")).toHaveCount(0);
       await expect(plain.locator("#rupa-trace")).toHaveCount(0);
     }
   });
 });
 
-test.describe("where what is above the place grows", () => {
+test.describe("on the fixture's own page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/frame/fixture");
     await ready(page);
@@ -87,13 +115,33 @@ test.describe("where what is above the place grows", () => {
   });
   const grow = () => document.getElementById("guide")!.before(Object.assign(document.createElement("div"), { style: "height: 300px" }));
 
-  test("comes to rest at its place, though it grew late on the way", async ({ page }) => {
-    await page.evaluate(() => document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click());
-    // Half way through the melt, after the way's own second look at its place.
+  test("comes to rest at its place, though it grew late in the melt", async ({ page }) => {
+    test.skip(narrow(page), "a tablet and a phone fade and do not melt");
+    await press(page, "guide-tooltip");
+    // Half way through the melt.
     await page.waitForFunction(() => document.getAnimations().some((flight) => (flight.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition") && Number(flight.currentTime) > 200));
     await page.evaluate(grow);
     await expect(page.locator("html")).not.toHaveAttribute("data-going", /.*/);
-    await expect.poll(() => off(page, "guide-tooltip")).toBeLessThan(4);
+    await expect.poll(() => off(page, "guide-tooltip")).toBeLessThan(2);
+  });
+
+  test("is shown only at its place, though it grew while it could not be seen", async ({ page }) => {
+    test.skip(!narrow(page), "a laptop melts and does not fade");
+    const shown = await page.evaluate(async () => {
+      const room = document.getElementById("guide-tooltip")!;
+      const strength = () => {
+        let all = 1;
+        for (let one: Element | null = room; one; one = one.parentElement) all *= Number(getComputedStyle(one).opacity);
+        return all;
+      };
+      const frame = () => new Promise(requestAnimationFrame);
+      document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+      while (strength() > 0) await frame();
+      document.getElementById("guide")!.before(Object.assign(document.createElement("div"), { style: "height: 300px" }));
+      while (strength() === 0) await frame();
+      return room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop);
+    });
+    expect(Math.abs(shown)).toBeLessThanOrEqual(1);
   });
 
   test("stays at its place when it was reached at once and grew some frames later", async ({ page }) => {
@@ -104,6 +152,24 @@ test.describe("where what is above the place grows", () => {
       for (let frame = 0; frame < 10; frame++) await new Promise(requestAnimationFrame);
       document.getElementById("guide")!.before(Object.assign(document.createElement("div"), { style: "height: 300px" }));
     });
-    await expect.poll(() => off(page, "guide-tooltip")).toBeLessThan(4);
+    await expect.poll(() => off(page, "guide-tooltip")).toBeLessThan(2);
+  });
+
+  test("is ended at once by a wheel on a tablet and a phone, there and shown", async ({ page }) => {
+    test.skip(!narrow(page), "a laptop's melt is ended by its browser");
+    // Held from ending by itself, so that the wheel is what ends it.
+    await page.evaluate(neverEnds);
+    const state = await page.evaluate(async () => {
+      document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+      await new Promise(requestAnimationFrame);
+      dispatchEvent(new WheelEvent("wheel"));
+      const room = document.getElementById("guide-tooltip")!;
+      let strength = 1;
+      for (let one: Element | null = room; one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
+      return { going: "going" in document.documentElement.dataset, strength, top: room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop) };
+    });
+    expect(state.going).toBe(false);
+    expect(state.strength).toBe(1);
+    expect(Math.abs(state.top)).toBeLessThanOrEqual(1);
   });
 });

@@ -87,7 +87,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001 --ipc=host
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       RUPA_FIXTURE: "1"
     strategy:
@@ -113,6 +113,46 @@ jobs:
         with:
           name: test-results-${{ matrix.engine }}
           path: test-results/
+          retention-days: 7
+
+  # The way through every theme's guide in Safari on iOS itself, on Apple's Simulator, which
+  # Playwright's WebKit is not (tests/ios). The build people get, so without the fixture. A
+  # runner for every third theme: the simulator draws in software, and slowly.
+  ios:
+    name: e2e (iOS ${{ matrix.shard }}/3)
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      # What the screen showed is read from a recording, frame by frame, so this job does
+      # fetch the encoder.
+      FFMPEG_BIN: ""
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: sudo safaridriver --enable
+      - run: node tests/ios/guide-way.mts
+        timeout-minutes: 22
+        env:
+          RUPA_IOS_SHARD: ${{ matrix.shard }}/3
+      # Nothing of the walk may still be writing when its files are taken.
+      - run: pkill -f "simctl io" || true
+        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-${{ matrix.shard }}
+          path: test-results/ios/
           retention-days: 7
 
   # `npm run test:perf`, shared out: every theme has a page of its own, measured three
