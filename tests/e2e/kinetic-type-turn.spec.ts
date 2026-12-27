@@ -11,6 +11,8 @@ const FPS = 60;
 
 test.beforeEach(({ page }) => {
   test.skip(page.viewportSize()!.width === 820, "a laptop and a phone tell it");
+  // Filmed frame by frame: hundreds of moments, each sought and read back.
+  test.slow();
 });
 
 /** The page with its clock held, the word set in its face. */
