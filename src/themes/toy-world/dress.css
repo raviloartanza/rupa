@@ -153,7 +153,7 @@
 .face { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-lg); }
 .face-glyphs { font-size: clamp(5rem, 9vw, 8rem); line-height: 0.82; font-family: var(--font-display); font-weight: var(--weight-display); }
 .face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
-.face p { display: grid; font: var(--text-heading) var(--font-display); }
+.face p { font: var(--text-heading) var(--font-display); }
 .face p span + span { color: var(--color-ink-soft); font: var(--text-small) var(--font-body); }
 .level-figures { color: var(--color-ink-soft); font-size: var(--text-small); }
 .level-figures > span:first-child { color: var(--color-ink); }

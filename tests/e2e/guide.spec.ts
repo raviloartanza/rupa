@@ -8,7 +8,7 @@ import { ready } from "./frame-page";
 /** A tablet or a phone, which fades between places where a laptop melts them (way.ts). */
 const narrow = (page: Page) => page.viewportSize()!.width < 1024;
 
-for (const { slug, name } of [fixture, ...themes]) {
+for (const { slug, name, pairs } of [fixture, ...themes]) {
   test.describe(`${name}, its guide`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -35,6 +35,22 @@ for (const { slug, name } of [fixture, ...themes]) {
     };
     const offset = (page: Page, id: string) =>
       page.locator(`#${id}`).evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));
+
+    // On one line the name of a face and what it is for read as one word.
+    test("gives a face's name and its use a line each, with every pair", async ({ page }) => {
+      for (const { id } of pairs) {
+        await page.goto(`/frame/${slug}?pair=${id}`);
+        await ready(page);
+        const between = await page.locator(".face p").evaluateAll((faces) =>
+          faces.map((face) => {
+            const [name, use] = [...face.children].map((one) => one.getBoundingClientRect());
+            return use.top - name.bottom;
+          }),
+        );
+        expect(between, id).toHaveLength(2);
+        for (const gap of between) expect(gap, id).toBeGreaterThan(-1);
+      }
+    });
 
     // Two rows of words in one place cannot be read: one is nearly out before the other shows.
     test("never stands one group's entries over another's", async ({ page }) => {

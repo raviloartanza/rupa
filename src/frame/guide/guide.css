@@ -132,6 +132,8 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .swatch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--space-md); align-items: center; }
 .swatch-disc { grid-row: span 2; }
 .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); }
+/* A face's name and what it is for: a line each, in whatever type a theme dresses them. */
+.face p { display: grid; }
 .levels-of-type { display: grid; }
 .levels-of-type li { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: var(--space-lg); align-items: baseline; padding-block: var(--space-md); }
 /* A sample larger than its room is set smaller, so that its word stays whole. */
