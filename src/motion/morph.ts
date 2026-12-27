@@ -43,14 +43,17 @@ const stop = (element: Element) => {
   running.delete(element);
 };
 
+/** The way back into its button is a little shorter than the way out of it. */
+const BACK = 0.8;
+
 /** Takes an element from one shape to another, both boxes of the screen, as its opacity runs. */
-function shift(element: HTMLElement, from: Box, to: Box, opacity: Keyframe[], large: boolean) {
+function shift(element: HTMLElement, from: Box, to: Box, opacity: Keyframe[], large: boolean, back = false) {
   stop(element);
   // Where the element stands by itself.
   const box = boxOf(element);
   const [start, end] = [poseOf(box, from), poseOf(box, to)];
   const radius = getComputedStyle(element).borderRadius;
-  const duration = (large ? DURATION.breathe : DURATION.small) * 1000;
+  const duration = (large ? DURATION.breathe : DURATION.small) * 1000 * (back ? BACK : 1);
   const move = element.animate([frameOf(start, radius), frameOf(end, radius)], { duration, easing: `cubic-bezier(${CURVE.settle})`, fill: "both" });
   const fade = element.animate(opacity, { duration, fill: "both" });
   running.set(element, { from: start, to: end, move, fade });
@@ -94,7 +97,8 @@ function run() {
     // Under the one that takes its place it stays whole nearly to the end, or both would be
     // seen through.
     const away = [{ opacity }, { opacity, offset: taken ? 0.8 : 0.3 }, { opacity: 0 }];
-    shift(element, was, (taken ? own : sourceOf(element)) ?? was, away, isLarge(was));
+    // Under the one that takes its place it goes as that one comes.
+    shift(element, was, (taken ? own : sourceOf(element)) ?? was, away, isLarge(was), !taken);
   }
 }
 
@@ -121,13 +125,17 @@ export function morphPopover(event: { newState: string; currentTarget: EventTarg
   } else gather().closing.push({ element, was: shapeNow(element), opacity: opacityOf(element) });
 }
 
-/** A dialog that has just been shown grows out of what opened it. */
-export function growDialog(dialog: HTMLDialogElement, opener: Element | null) {
+/**
+ * A dialog that has just been shown grows out of what opened it. It goes back into `back`,
+ * which is another where what opened it is gone by then.
+ */
+export function growDialog(dialog: HTMLDialogElement, opener: Element | null, back: Element | null = opener) {
   dialog.inert = false;
-  if (opener) openers.set(dialog, opener);
+  if (back) openers.set(dialog, back);
   if (isReduced()) return;
   const own = boxOf(dialog);
-  shift(dialog, sourceOf(dialog) ?? own, own, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], true);
+  const from = opener && boxOf(opener);
+  shift(dialog, from && from.width && from.height ? from : own, own, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], true);
 }
 
 /** Put on a dialog as its `onClose`: it goes back into what opened it. */
@@ -136,5 +144,5 @@ export function shrinkDialog(dialog: HTMLDialogElement) {
   if (isReduced()) return;
   const was = shapeNow(dialog);
   const opacity = opacityOf(dialog);
-  shift(dialog, was, sourceOf(dialog) ?? was, [{ opacity }, { opacity, offset: 0.3 }, { opacity: 0 }], true);
+  shift(dialog, was, sourceOf(dialog) ?? was, [{ opacity }, { opacity, offset: 0.3 }, { opacity: 0 }], true, true);
 }

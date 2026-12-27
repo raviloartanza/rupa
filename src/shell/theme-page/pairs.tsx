@@ -6,7 +6,7 @@ import { pairById } from "../../engine/resolve";
 import type { Look, Pair, Theme } from "../../engine/types";
 import { Swap } from "../give";
 import { useMark } from "../use-mark";
-import { Popover } from "./popover";
+import { Popover } from "../popover";
 
 /** A pair's two typefaces, fetched: nothing is shown in them before. Where they cannot be
     had, what there is will do. */

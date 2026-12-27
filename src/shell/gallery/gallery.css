@@ -88,7 +88,8 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
 .gallery:is([data-view="coming"], [data-view="canvas"]):not([data-first]) .opening > * {
   opacity: 0;
 }
-/* Under the open sheet of a tablet or a phone, the sentence moves down to where it is read. */
+/* Under the open sheet of a tablet or a phone, the sentence moves down where the window is
+   too short for both. */
 @media (max-width: 1023px) {
   html[data-canvas="coming"] .gallery[data-view="served"] .opening,
   .gallery:is([data-view="coming"], [data-view="canvas"]) .opening {
@@ -96,13 +97,7 @@ html[data-canvas="coming"]:not([data-first]) .gallery[data-view="served"] .openi
   }
   .gallery[data-sheet]:is([data-view="coming"], [data-view="canvas"]) .opening,
   .gallery[data-sheet][data-view="canvas"] .nothing {
-    translate: 0 14dvh;
-  }
-}
-@media (max-width: 767px) {
-  .gallery[data-sheet]:is([data-view="coming"], [data-view="canvas"]) .opening,
-  .gallery[data-sheet][data-view="canvas"] .nothing {
-    translate: 0 28dvh;
+    translate: 0 clamp(0px, 340px - 50dvh, 30dvh);
   }
 }
 
@@ -706,35 +701,19 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   display: none;
 }
 
-/* A menu is a part of the bar's body, under its row (use-body.ts). */
-.nav-panel {
-  position: absolute;
-  top: 56px;
-  left: 50%;
-  translate: -50% 0;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  padding: 4px 16px 16px;
-  visibility: hidden;
+/* A menu of a filter or of the mode (shell/popover.tsx): its rows under one another. */
+.nav-menu {
+  padding: 8px;
 }
-.nav-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 640px;
-}
-.nav-steps {
-  max-width: 520px;
-}
-.nav-steps ol {
+.nav-menu .chips {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 4px;
+}
+.nav-menu .chip {
+  width: 100%;
+  border-radius: var(--radius-panel);
+  box-shadow: none;
 }
 
 /* The names of the icons, which come on pointing and on focus; an open menu needs none. */
@@ -761,7 +740,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   .nav-actions [data-tip]:is(:hover, :focus-visible)::after {
     opacity: 1;
   }
-  .navbar[data-menu] .nav-actions [data-tip]::after {
+  .navbar:has(:popover-open) .nav-actions [data-tip]::after {
     opacity: 0;
   }
   /* The served page, before the script places the capsule: the open bar on a laptop. */
@@ -786,7 +765,8 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   }
 }
 
-/* A tablet and a phone: open, the bar is a sheet that grows out of the capsule. */
+/* A tablet and a phone: open, the bar is a small sheet that grows out of the capsule: the
+   search on top, the three filters in one row, the icons with their names in one. */
 @media (max-width: 1023px) {
   .navbar[data-open="served"] .nav-small {
     background: var(--color-raised);
@@ -801,10 +781,12 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
     box-sizing: border-box;
-    width: min(520px, calc(100vw - 24px));
+    width: min(420px, calc(100vw - 24px));
     max-height: calc(100dvh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-edge) transparent;
     padding: 16px;
     border-radius: var(--radius-sheet);
   }
@@ -818,63 +800,42 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     width: auto;
   }
   .nav-filters {
-    grid-column: 1 / -1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    min-width: 0;
-  }
-  .nav-row {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
-  .nav-head {
-    color: var(--color-ink-soft);
+  .nav-filters .pill {
+    box-shadow: inset 0 0 0 1px var(--color-edge);
   }
-  /* A row of labels runs on to the side; the room around it is for their focus rings. */
-  .chips {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    margin: -5px;
-    padding: 5px;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-  }
-  .chips > :last-child {
-    margin-right: 20px;
-  }
-  .nav-reset {
-    align-self: flex-start;
+  .nav-filters .nav-reset {
+    grid-column: 1 / -1;
+    box-shadow: none;
   }
   .nav-actions {
     display: grid;
     grid-column: 1 / -1;
-    /* Two beside each other where an icon and its name have room for it, else one. */
-    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
     gap: 4px;
     padding-top: 8px;
     border-top: 1px solid var(--color-line);
   }
   .nav-actions .nav-icon {
+    flex-direction: column;
     justify-content: flex-start;
-    gap: 12px;
+    gap: 6px;
     width: auto;
-    padding: 0 12px;
-  }
-  .nav-actions .nav-icon > svg {
-    flex: none;
+    height: auto;
+    padding: 10px 2px;
+    border-radius: var(--radius-panel);
+    font-size: 0.875rem;
+    line-height: 1.2;
+    white-space: normal;
   }
   .nav-actions .sheet-name {
-    display: inline;
-  }
-  .nav-mode {
-    display: flex;
-    grid-column: 1 / -1;
-    justify-content: center;
-    margin-top: 4px;
+    display: block;
   }
 }
 
@@ -921,9 +882,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 }
 .how h2,
 .how h3,
-.how p,
-.nav-steps h3,
-.nav-steps p {
+.how p {
   margin: 0;
 }
 .how ol {
@@ -934,14 +893,12 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   padding: 0;
   list-style: none;
 }
-.how li,
-.nav-steps li {
+.how li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   column-gap: 16px;
 }
-.how li > span,
-.nav-steps li > span {
+.how li > span {
   display: grid;
   grid-row: span 2;
   place-items: center;
@@ -950,12 +907,10 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--color-edge);
 }
-.how h3,
-.nav-steps h3 {
+.how h3 {
   font: 600 1.0625rem/1.5 var(--face-instrument);
 }
-.how li > p,
-.nav-steps li > p {
+.how li > p {
   color: var(--color-ink-soft);
 }
 .how form {

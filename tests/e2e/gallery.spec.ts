@@ -107,17 +107,15 @@ test("takes nothing from the address that it does not know", async ({ page }) =>
 test("filters by labels that count their themes, and clears them in one press", async ({ page }) => {
   await page.goto("/");
   await openBar(page);
-  if (laptop(page)) await page.getByRole("button", { name: "Kind" }).click();
+  await page.getByRole("button", { name: "Kind" }).click();
   await page.getByRole("button", { name: /^Finance\s*2$/ }).click();
   await expect(panels(page)).toHaveCount(2);
   await expect(page).toHaveURL(/\?kind=finance$/);
-  if (laptop(page)) {
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Mood" }).click();
-  }
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Mood" }).click();
   // No calm theme is about money: the label says so and cannot be pressed.
   await expect(page.getByRole("button", { name: /^Calm\s*0$/ })).toBeDisabled();
-  if (laptop(page)) await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(panels(page)).toHaveCount(COUNT);
   await expect(page).toHaveURL(/\/$/);
@@ -151,8 +149,7 @@ test("explains itself in three steps", async ({ page }) => {
   await page.goto("/");
   await openBar(page);
   await page.getByRole("button", { name: "How it works" }).click();
-  // Out of the bar's own body on a laptop, a sheet of its own where the bar is one.
-  const sheet = laptop(page) ? page.getByRole("group", { name: "How it works" }) : page.getByRole("dialog", { name: "How it works" });
+  const sheet = page.getByRole("dialog", { name: "How it works" });
   await expect(sheet.getByRole("listitem")).toHaveCount(3);
   // The second says that there is more to a theme than its hero (FR-27).
   await expect(sheet.getByRole("listitem").nth(1)).toContainText("Every theme has a guide to its components.");

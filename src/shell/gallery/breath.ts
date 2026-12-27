@@ -1,6 +1,7 @@
 // When the navbar is open (DESIGN.md, Navbar): on a laptop on arrival for 4 seconds, while the
 // pointer, the focus, a menu, or the search holds it, and for 900 ms after they let go. Where
-// open it would cover the canvas, on a tablet and a phone, it arrives small.
+// open it would cover the canvas, on a tablet and a phone, it arrives small, and its sheet
+// is closed by a tap beside it or a drag, not by a menu or the search that let go of it.
 
 const ARRIVAL = 4000;
 const AFTER = 900;
@@ -48,7 +49,8 @@ export function createBreath(changed: (open: boolean) => void, small = false) {
         set(true);
       } else {
         held.delete(what);
-        if (open && !held.size) shrinkIn(AFTER);
+        const stays = small && (what === "menu" || what === "search");
+        if (open && !held.size && !stays) shrinkIn(AFTER);
       }
     },
     /** A tap, or the key "/". */
@@ -60,9 +62,9 @@ export function createBreath(changed: (open: boolean) => void, small = false) {
     close: shrink,
     /** The canvas was dragged. */
     drag: shrink,
-    /** The canvas moved for the first time. */
+    /** The canvas moved for the first time, which closes the laptop's bar. */
     move() {
-      if (!held.size) shrink();
+      if (!small && !held.size) shrink();
     },
     dispose: stay,
   };

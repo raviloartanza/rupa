@@ -42,7 +42,7 @@ describe("what a form is cut to", () => {
 describe("a body turned back", () => {
   it("is still once it has arrived", async () => {
     let [width, moving] = [0, true];
-    const body = createBody((now, on) => ([width, moving] = [now.width, on]), []);
+    const body = createBody((now, on) => ([width, moving] = [now.width, on]));
     body.to({ open: true, width: 800, height: 56 }, true);
     body.to({ open: false, width: 80, height: 44 }, false);
     // Before the body has set out: its contents leave first.

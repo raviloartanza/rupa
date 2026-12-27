@@ -7,11 +7,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { clipFor, createBody, roomFor, type Aim, type Now, type Spot } from "../../motion/body";
 import { isReduced } from "../../motion/reduced";
 
-/** The menus that open out of the bar on a laptop, in the order their buttons stand. */
-export const MENUS = ["filter-kind", "filter-mood", "filter-tone", "nav-how", "mode-menu"] as const;
-export type Menu = (typeof MENUS)[number];
-
-type Held = { open: boolean | undefined; sheet: boolean; menu: Menu | undefined };
+type Held = { open: boolean | undefined; sheet: boolean };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const px = (value: number) => `${value}px`;
@@ -22,28 +18,22 @@ const parts = (bar: HTMLElement) => ({
   full: bar.querySelector<HTMLElement>(".nav-full")!,
 });
 
-/** What the body is to become: around the small form, the row, a menu under it, or the sheet. */
-function aimOf(bar: HTMLElement, { open, sheet, menu }: Held): Aim {
+/** What the body is to become: around the small form, the row, or the sheet. */
+function aimOf(bar: HTMLElement, { open }: Held): Aim {
   const { small, full } = parts(bar);
-  if (!open) return { open: false, width: small.offsetWidth, height: small.offsetHeight };
-  const panel = !sheet && menu ? bar.querySelector<HTMLElement>(`#${menu}`) : null;
-  if (!panel) return { open: true, width: full.offsetWidth, height: full.offsetHeight };
-  return { open: true, panel: menu, width: Math.max(full.offsetWidth, panel.offsetWidth), height: full.offsetHeight + panel.offsetHeight };
+  const form = open ? full : small;
+  return { open: !!open, width: form.offsetWidth, height: form.offsetHeight };
 }
 
 /** Where a thing stands in the form that is centred on the body, its top at the body's. */
-function spotOf(item: HTMLElement, full: HTMLElement, panel: HTMLElement | null): Spot {
+function spotOf(item: HTMLElement, full: HTMLElement): Spot {
   let left = 0;
   let top = 0;
-  const root = panel ?? full;
-  for (let one: HTMLElement | null = item; one && one !== root; one = one.offsetParent as HTMLElement | null) {
+  for (let one: HTMLElement | null = item; one && one !== full; one = one.offsetParent as HTMLElement | null) {
     left += one.offsetLeft;
     top += one.offsetTop;
   }
-  // A menu is centred on the row by a translation, which its place does not say.
-  if (panel) [left, top] = [left + (full.offsetWidth - panel.offsetWidth) / 2, top + panel.offsetTop];
-  else top -= full.scrollTop;
-  return { left, top, width: item.offsetWidth, height: item.offsetHeight };
+  return { left, top: top - full.scrollTop, width: item.offsetWidth, height: item.offsetHeight };
 }
 
 function draw(bar: HTMLElement, sheet: boolean, now: Now, moving: boolean) {
@@ -66,21 +56,14 @@ function draw(bar: HTMLElement, sheet: boolean, now: Now, moving: boolean) {
   // Open and at rest nothing is cut: names that hang below the icons are seen.
   full.style.clipPath = !moving && now.open === 1 ? "" : clipFor(form, now, radius);
 
-  for (const panel of full.querySelectorAll<HTMLElement>(".nav-panel")) {
-    const { shown, aside } = now.panels[panel.id];
-    panel.style.visibility = shown > 0 && now.open > 0 ? "visible" : "";
-    panel.style.transform = aside ? `translateX(${px(aside)})` : "";
-  }
   for (const item of full.querySelectorAll<HTMLElement>("[data-item]")) {
-    const panel = item.closest<HTMLElement>(".nav-panel");
-    const held = panel ? now.panels[panel.id].shown : fade;
     // The rows of a sheet run its whole width: they come as the body's lower edge passes
     // over them, and the body's sides cut them until it is as wide.
     const body = sheet ? { width: form.width, height: now.height } : now;
-    const room = !moving && now.open === 1 ? held : held * roomFor(spotOf(item, full, panel), form.width, body);
+    const room = !moving && now.open === 1 ? fade : fade * roomFor(spotOf(item, full), form.width, body);
     item.style.filter = room >= 0.999 ? "" : `opacity(${room.toFixed(3)})`;
-    // A row of a menu or of the sheet comes into it from above.
-    item.style.transform = (panel || sheet) && room > 0 && room < 0.999 ? `translateY(${px((room - 1) * 8)})` : "";
+    // A row of the sheet comes into it from above.
+    item.style.transform = sheet && room > 0 && room < 0.999 ? `translateY(${px((room - 1) * 8)})` : "";
   }
 }
 
@@ -92,7 +75,7 @@ export function useBody(bar: RefObject<HTMLElement | null>, held: Held) {
   const measure = useRef((instant: boolean) => {
     const element = bar.current;
     if (!element || now.current.open === undefined) return;
-    body.current ??= createBody((state, moving) => draw(element, now.current.sheet, state, moving), MENUS);
+    body.current ??= createBody((state, moving) => draw(element, now.current.sheet, state, moving));
     const aim = aimOf(element, now.current);
     const said = JSON.stringify([aim, now.current.sheet]);
     if (said === last.current) return body.current.redraw();
@@ -119,7 +102,7 @@ export function useBody(bar: RefObject<HTMLElement | null>, held: Held) {
       measure.current(size !== window_);
       window_ = size;
     });
-    for (const one of [element, small, full, ...full.querySelectorAll(".nav-panel")]) watch.observe(one);
+    for (const one of [element, small, full]) watch.observe(one);
     return () => watch.disconnect();
   });
 

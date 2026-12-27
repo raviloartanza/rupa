@@ -31,16 +31,15 @@ test("holds its bar, its menus, and its sheets at 14 px or more", async ({ page 
   if (!laptop(page)) await page.locator(".nav-small").click();
   await expect(page.locator(".navbar")).toHaveAttribute("data-open", "true");
   expect(await small(page)).toEqual([]);
-  if (laptop(page))
-    for (const name of ["Kind", "How it works"]) {
-      await page.locator(".navbar").getByRole("button", { name, exact: true }).click();
-      await expect.poll(() => small(page), name).toEqual([]);
-    }
-  else {
-    await page.locator(".nav-full").getByRole("button", { name: "How it works" }).click();
-    await expect(page.locator("dialog[open]")).toBeVisible();
-    await expect.poll(() => small(page)).toEqual([]);
+  for (const name of ["Kind", "Mode"]) {
+    await page.locator(".navbar").getByRole("button", { name, exact: true }).click();
+    await expect.poll(() => small(page), name).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(":popover-open")).toHaveCount(0);
   }
+  await page.locator(".navbar").getByRole("button", { name: "How it works" }).click();
+  await expect(page.locator("dialog[open]")).toBeVisible();
+  await expect.poll(() => small(page)).toEqual([]);
 });
 
 test("holds the theme page's controls and what they open at 14 px or more", async ({ page }) => {

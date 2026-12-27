@@ -9,7 +9,7 @@ import type { Look, Theme } from "../../engine/types";
 import { Icon } from "../icon";
 import { useMark } from "../use-mark";
 import { OwnColour } from "./own-colour";
-import { Popover } from "./popover";
+import { Popover } from "../popover";
 
 export function discOf(theme: Theme, choice: Look["palette"]): CSSProperties {
   const { colours } = coloursOf(theme, choice);

@@ -12,7 +12,7 @@ import { Swap } from "../give";
 import { Arrow, CopySign, Icon, PlayPause } from "../icon";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
-import { Popover } from "./popover";
+import { Popover } from "../popover";
 import { useCapsule } from "./use-capsule";
 
 /** `wide`: the palettes stand in the dock. `upright` and `lying`: a phone's controls. */
@@ -79,13 +79,13 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
   const actions = (
     <div key="actions" className="part part-actions">
       <button type="button" className="action copy" data-item="" data-state={copying.state} onClick={on.onCopy}>
-        <CopySign copied={copying.state === "copied"} size={18} />
+        <CopySign copied={copying.state === "copied"} size={16} />
         <Swap value={copying.state}>{(state) => COPYING[state]}</Swap>
         {/* The light of the theme runs once around the button; a new copy runs it again. */}
         {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
       </button>
       <button type="button" className="action file" aria-label="Download DESIGN.md" data-item="" onClick={on.onDownload}>
-        <Icon name="download" size={18} />
+        <Icon name="download" size={16} />
         DESIGN.md
       </button>
     </div>

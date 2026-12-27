@@ -128,6 +128,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const writing = useRef<{ timer: number; write: () => void }>(undefined);
   /** The arrow keys moved the room last: the focus goes with what comes to the front. */
   const stepping = useRef(false);
+  /** Whether a menu of the bar was open when the last press began: what that press closes. */
+  const pressedOnMenu = useRef(false);
   /** The focus is being moved to where the room already is. */
   const following = useRef(false);
 
@@ -257,7 +259,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         if (slug && stepping.current && (at === document.body || list.current?.contains(at))) follow(slug);
       },
       onPress(slug) {
-        // A press beside the open sheet closes it, and does no more.
+        // On a tablet and a phone a press beside an open menu or sheet closes it, and does
+        // no more.
+        if (sheet && pressedOnMenu.current) return;
         if (sheet && open) breath.current?.close();
         else enter(slug);
       },
@@ -271,7 +275,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         const at = document.activeElement;
         if (at instanceof HTMLElement && list.current?.contains(at)) at.blur();
         setMoved(true);
-        breath.current?.drag();
+        // A drag that closes a menu of the sheet leaves the sheet open under it.
+        if (!(sheet && pressedOnMenu.current)) breath.current?.drag();
       },
       onLeft() {
         setFlying(false);
@@ -418,7 +423,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     keys.current = (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       // What is open has its own keys.
-      if (document.querySelector(":popover-open, dialog[open], .navbar[data-menu]")) return;
+      if (document.querySelector(":popover-open, dialog[open]")) return;
       const target = event.target as HTMLElement;
       const typing = !!target.closest?.("input:not([type=radio]), textarea, select");
       if (event.key === "/" && !typing && entries.length) {
@@ -510,10 +515,13 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         onPick={pick}
         paused={paused}
         onPause={pause}
-        onHow={() => {
+        onHow={(from, back) => {
           how.current?.showModal();
-          if (how.current) growDialog(how.current, document.querySelector(".nav-how"));
+          // On a laptop the bar stays while it is read, so that it can go back into its button.
+          if (!sheet) breath.current?.hold("menu", true);
+          if (how.current) growDialog(how.current, from, back);
         }}
+        pressedOnMenu={pressedOnMenu}
         empty={entries.length === 0}
         away={flying}
       />
@@ -549,7 +557,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         />
       </main>
       <Footer away={flying} />
-      <HowItWorks sheet={how} />
+      <HowItWorks sheet={how} onClose={() => breath.current?.hold("menu", false)} />
       <p className="sr-only" role="status">
         {said}
       </p>

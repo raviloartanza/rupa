@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openBar, SENTENCE as sentence } from "./gallery-page";
 
-/** The mode switch: in the sheet of a tablet or a phone, under its button on a laptop. */
+/** The mode switch, in the menu that its button opens. */
 async function modes(page: Page) {
   await openBar(page);
-  if (page.viewportSize()!.width >= 1024) await page.getByRole("button", { name: "Mode" }).click();
+  await page.getByRole("button", { name: "Mode" }).click();
   return page.getByRole("group", { name: "Mode" });
 }
 
@@ -61,7 +61,7 @@ test("wears the mode the visitor chooses, keeps it, and goes back to the system'
   await page.goto("/");
   const group = await modes(page);
   await expect(group.getByRole("radio", { name: "System" })).toBeChecked();
-  await group.getByRole("radio", { name: "Dark" }).check();
+  await group.getByRole("radio", { name: "Dark" }).click();
   await expect.poll(() => rgb(page, "backgroundColor")).toEqual(black);
   // Chosen, it is in place before the first paint of the next visit.
   await page.reload();
@@ -69,7 +69,7 @@ test("wears the mode the visitor chooses, keeps it, and goes back to the system'
   await modes(page);
   await expect(group.getByRole("radio", { name: "Dark" })).toBeChecked();
   expect(await rgb(page, "backgroundColor")).toEqual(black);
-  await group.getByRole("radio", { name: "System" }).check();
+  await group.getByRole("radio", { name: "System" }).click();
   await expect.poll(() => rgb(page, "backgroundColor")).toEqual(white);
   expect(await page.evaluate(() => localStorage.getItem("rupa.mode"))).toBeNull();
 });
@@ -82,8 +82,10 @@ test("keeps the chosen mode on while the light is still changing", async ({ page
   });
   await page.goto("/");
   const radio = (await modes(page)).getByRole("radio", { name: "Dark" });
+  // Asked of the element itself: its menu has closed with the choice.
+  const element = (await radio.elementHandle())!;
   await radio.click();
-  expect(await radio.isChecked()).toBe(true);
+  expect(await element.isChecked()).toBe(true);
 });
 
 test("sets its text in Antonio and Instrument Sans, self-hosted", async ({ page }) => {

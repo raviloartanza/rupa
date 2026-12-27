@@ -1,62 +1,10 @@
-// Nothing blinks in the shell (PRD, The theme; DESIGN.md, Motion). The movements are slowed
-// to a hundredth and read at moments of their own clock, so that no test waits for one or
-// judges it by the speed of this machine.
+// Nothing blinks in the shell (PRD, The theme; DESIGN.md, Motion), read by motion-page.ts.
 import { expect, test, type Frame, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
+import { END, frames, moving, near, restingBox, shapeAt, slow } from "./motion-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
-
-/** From here on every movement of CSS and of the Web Animations API takes a hundred times as long. */
-async function slow(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  await session.send("Animation.enable");
-  await session.send("Animation.setPlaybackRate", { playbackRate: 0.01 });
-}
-
-// The movements the shell makes itself: not the CSS transitions, one of which only keeps a
-// closing element on the screen for as long as it moves.
-const moving = (target: Locator) => expect.poll(() => target.evaluate((element) => element.getAnimations().filter((one) => one.constructor === Animation).length)).toBeGreaterThan(0);
-
-/** What an element shows at a moment of its movements: its box, less what is clipped off it. */
-const shapeAt = (target: Locator, at: number) =>
-  target.evaluate((element, at) => {
-    for (const animation of element.getAnimations().filter((one) => one.constructor === Animation)) {
-      animation.pause();
-      animation.currentTime = at;
-    }
-    const box = element.getBoundingClientRect();
-    const inset = getComputedStyle(element).clipPath.match(/^inset\((.*?)(?: round .*)?\)$/)?.[1].split(" ").map(parseFloat);
-    const [top, right = top, bottom = top, left = right] = inset ?? [0, 0, 0, 0];
-    const [cutLeft, cutRight, cutTop, cutBottom] = [left, right, top, bottom].map((cut) => Math.max(0, cut));
-    return {
-      x: box.x + cutLeft,
-      y: box.y + cutTop,
-      width: box.width - cutLeft - cutRight,
-      height: box.height - cutTop - cutBottom,
-      opacity: Number(getComputedStyle(element).opacity),
-    };
-  }, at);
-
-const near = (shape: { x: number; y: number; width: number; height: number }, box: { x: number; y: number; width: number; height: number }) => {
-  for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(shape[side] - box[side]), side).toBeLessThan(2);
-};
-
-/** A menu or sheet starts to grow in the frame after the one it is shown in (motion/morph.ts). */
-const frames = (page: Page) => page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
-
-/** The box of an element as it stands by itself, with no movement on it. */
-const restingBox = async (target: Locator) => {
-  await frames(target.page());
-  return target.evaluate((element) => {
-    for (const animation of element.getAnimations().filter((one) => one.constructor === Animation)) animation.finish();
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return { x, y, width, height };
-  });
-};
-
-/** Long past the end of any movement, on the movement's own clock. */
-const END = 10_000;
 
 test.describe("sheets of the dock", () => {
   test("grow out of their control and go back into it", async ({ page }) => {
@@ -213,9 +161,10 @@ test.describe("what changes gives way", () => {
     await expect(button).toHaveAttribute("data-state", "copied");
     // Its width holds, so that nothing else in the dock is moved by its words.
     expect(await wide()).toBe(was);
-    // The old words and icon are still there, going, and kept from what is read.
+    // The old words are still there, going, and kept from what is read; the icon's own sheet
+    // slides and is ticked (shell/icon.tsx).
     await expect(button.locator(".swap-was").filter({ hasText: /Copy|Copying/ })).toHaveAttribute("aria-hidden", "true");
-    await expect(button.locator(".swap-was svg")).toHaveCount(1);
+    await expect(button.locator("svg[data-icon='copy-sign']")).toHaveAttribute("data-state", "copied");
     await expect(button).toHaveAccessibleName("Copied");
   });
 
@@ -540,8 +489,21 @@ test.describe("light and dark", () => {
     await page.getByRole("radio", { name: "Dark" }).waitFor();
     // The bar's body has its size, and the radios their places.
     await expect(page.locator(".navbar")).not.toHaveAttribute("data-moving");
-    await frames(page);
+    await restingBox(page.locator("#mode-menu"));
     await finish(page);
+  };
+  /** The radio of a mode, whether its menu is in sight or not. */
+  const radio = (page: Page, mode: "light" | "dark") => page.locator(`#mode-menu input[value="${mode}"]`);
+  const menuOpen = (page: Page) => page.locator("#mode-menu:popover-open");
+  /** Chooses a mode as a visitor does, opening the menu again where it has closed, also while
+      the light is changing, when the browser finds nothing under a press (press.ts). */
+  const choose = async (page: Page, mode: "light" | "dark") => {
+    if (!(await menuOpen(page).count())) {
+      await page.getByRole("button", { name: "Mode" }).click({ force: true });
+      await expect(menuOpen(page)).toHaveCount(1);
+      await restingBox(page.locator("#mode-menu"));
+    }
+    await radio(page, mode).check({ force: true });
   };
 
   /** One pixel of the window as it is seen, its red: black is 0 and white is 255. */
@@ -634,59 +596,53 @@ test.describe("light and dark", () => {
     await switches(page);
     const light = await ground(page);
     await slow(page);
-    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await choose(page, "dark");
     // Half way, so that the way back is long: slowed, the reversed light lasts only as long
     // as the light had run, which is over before it can be looked at on a quick press.
     await holdAt(page, 0.5);
-    await page.getByRole("radio", { name: "Light" }).check({ force: true });
+    await choose(page, "light");
     // Said at once, and the same light runs backwards: nothing is cut and begun again.
-    await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+    await expect(radio(page, "light")).toBeChecked();
     await expect.poll(async () => (await spreading(page)).every((rate) => rate < 0) && (await spreading(page)).length > 0).toBe(true);
-    // The menu it was pressed in has not gone, though the browser finds no press in a
-    // picture of the page.
-    await expect(page.getByRole("radio", { name: "Light" })).toBeVisible();
+    // The menu closed with the choice and stays closed, though the browser finds no press in
+    // a picture of the page.
+    await frames(page);
+    await expect(menuOpen(page)).toHaveCount(0);
     await finish(page);
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
     await expect.poll(() => ground(page)).toBe(light);
   });
 
-  test("the menu of modes stays where it was opened as the bar changes", async ({ page }) => {
-    await switches(page);
-    const menu = page.locator("#mode-menu");
-    const was = (await menu.boundingBox())!;
-    await slow(page);
-    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
-    await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
-    near((await menu.boundingBox())!, was);
-  });
-
-  test("a press is not lost when it comes before the menu has been shown again", async ({ page }) => {
+  test("a press is not lost when it comes before a menu has been shown again", async ({ page }) => {
     await switches(page);
     await slow(page);
-    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await choose(page, "dark");
     await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Kind" }).click({ force: true });
+    const kinds = page.locator("#filter-kind");
+    await restingBox(kinds);
     // No frame comes from here on, as on a machine that is behind: what would be done in
     // the next one is still to be done when the next press lands.
     await page.evaluate(() => (window.requestAnimationFrame = () => 0));
-    await page.getByRole("radio", { name: "Light" }).check({ force: true });
-    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
-    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+    const chip = (name: RegExp) => kinds.getByRole("button", { name, includeHidden: true });
+    await chip(/^Finance/).click({ force: true });
+    await chip(/^Learning/).click({ force: true });
+    await chip(/^Finance/).click({ force: true });
+    await expect(chip(/^Learning/)).toHaveAttribute("aria-pressed", "true");
+    await expect(chip(/^Finance/)).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a third press sends it forward again", async ({ page }) => {
     await switches(page);
     const light = await ground(page);
     await slow(page);
-    await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+    await choose(page, "dark");
     await holdAt(page, 0.5);
-    for (const name of ["Light", "Dark"]) {
-      await page.getByRole("radio", { name }).check({ force: true });
+    for (const mode of ["light", "dark"] as const) {
+      await choose(page, mode);
       await expect.poll(async () => (await spreading(page)).length).toBeGreaterThan(0);
     }
     await expect.poll(async () => (await spreading(page)).every((rate) => rate > 0)).toBe(true);
-    // Still open, and still to be pressed: it has not been sent away and called back.
-    await expect(page.getByRole("radio", { name: "Dark" })).toBeVisible();
-    expect(await page.getByRole("radio", { name: "Dark" }).evaluate((radio) => !radio.closest("[inert]"))).toBe(true);
     await finish(page);
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
     await expect.poll(() => ground(page)).not.toBe(light);

@@ -82,7 +82,7 @@ export function useCapsule(hidden: boolean, served: boolean, ready: boolean) {
   const measure = useRef((instant: boolean) => {
     const element = dock.current;
     if (!element) return;
-    body.current ??= createBody((now, moving) => draw(element, now, moving), []);
+    body.current ??= createBody((now, moving) => draw(element, now, moving));
     body.current.to(aimOf(element, latest.current), instant || isReduced());
     element.dataset.placed = "";
   });

@@ -457,33 +457,10 @@
   background: color-mix(in oklab, var(--color-ink) 16%, transparent);
 }
 
-/* --- Menus above the dock, sheets from the lower edge --- */
-.popover {
-  position: fixed;
-  inset: auto;
+/* --- Menus above the dock, sheets from the lower edge (shell/popover.tsx) --- */
+.theme-page .popover {
   bottom: var(--under, 96px);
-  left: clamp(12px, calc(var(--at, 50vw) - var(--width) / 2), calc(100vw - var(--width) - 12px));
-  width: var(--width);
   max-height: calc(100dvh - var(--under, 96px) - 16px);
-  margin: 0;
-  padding: 12px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-edge) transparent;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sheet);
-  background: var(--color-raised);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-sheet);
-  opacity: 0;
-  /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
-     for as long as that takes. */
-  transition:
-    overlay var(--transition-duration-small) allow-discrete,
-    display var(--transition-duration-small) allow-discrete;
-}
-.popover:popover-open {
-  opacity: 1;
 }
 
 .pairs {
@@ -767,7 +744,7 @@
   [data-tip]::after {
     display: none;
   }
-  .popover {
+  .theme-page .popover {
     top: auto;
     right: 0;
     bottom: 0;
@@ -780,7 +757,7 @@
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     transition-duration: var(--transition-duration-breathe);
   }
-  .popover .palettes {
+  .theme-page .popover .palettes {
     flex-wrap: wrap;
     justify-content: space-between;
   }

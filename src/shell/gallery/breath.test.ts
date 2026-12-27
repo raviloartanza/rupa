@@ -111,6 +111,23 @@ describe("the navbar", () => {
     expect(open()).toBe(false);
   });
 
+  it("on a tablet and a phone stays open when a menu or the search lets go: a tap or a drag closes it", () => {
+    const { breath, open } = navbar(true);
+    breath.open();
+    for (const what of ["menu", "search"] as const) {
+      breath.hold(what, true);
+      breath.hold(what, false);
+      wait(60_000);
+      expect(open(), what).toBe(true);
+    }
+    // What the canvas's first movement does on a laptop is a drag's to do here.
+    breath.open();
+    breath.move();
+    expect(open()).toBe(true);
+    breath.drag();
+    expect(open()).toBe(false);
+  });
+
   it("says nothing once it is gone", () => {
     const { breath, said } = navbar();
     breath.dispose();

@@ -2,19 +2,21 @@
 
 // The navbar (DESIGN.md, Navbar; PRD, FR-09): one capsule that holds what acts on the
 // gallery, in four groups, small at rest so that the room is seen, open while something
-// holds it. On a laptop it is one row, and a filter, "How it works", and the mode open out of
-// its own body; on a tablet and a phone, open, it is a sheet that grows out of the capsule.
-import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
+// holds it. On a laptop it is one row; on a tablet and a phone, open, it is a small sheet
+// that grows out of the capsule. Kind, Mood, Tone, and the mode open menus out of their
+// buttons, and "How it works" a pop-up, which the navbar itself does not grow for.
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
 import { Icon, ModeSign, PlayPause } from "../icon";
+import { Popover } from "../popover";
 import { useMode } from "../use-mode";
 import { useSlide } from "../use-slide";
 import type { Breath } from "./breath";
 import { GROUP_NAMES, GROUPS, isOn, LABELS, LONGEST, type countsOf, type Group, type Query } from "./find";
-import { STEPS } from "./how-it-works";
-import { useBody, type Menu } from "./use-body";
+import { hideMenus } from "./menus";
+import { useBody } from "./use-body";
 
 type Props = {
   /** Undefined until the script runs: the served page's own form. */
@@ -33,7 +35,10 @@ type Props = {
   onPick(): void;
   paused: boolean;
   onPause(): void;
-  onHow(): void;
+  /** Opens the pop-up out of `from`; it goes back into `back`. */
+  onHow(from: Element, back: Element): void;
+  /** Set at each press: whether a menu was open, so that a tap that closed one does no more. */
+  pressedOnMenu: RefObject<boolean>;
   /** No theme stands: nothing to search, filter, pick, or pause. */
   empty: boolean;
   /** Out of the way while the canvas flies: not to be reached. */
@@ -56,6 +61,7 @@ export function Navbar({
   paused,
   onPause,
   onHow,
+  pressedOnMenu,
   empty,
   away,
 }: Props) {
@@ -66,21 +72,24 @@ export function Navbar({
   /** How many times "Pick for me" has been pressed: the die turns by one face each time. */
   const [turns, setTurns] = useState(0);
   const filtering = isOn(query);
-  const [menu, setMenu] = useState<Menu>();
-  // A menu belongs to the row of a laptop that is in sight.
-  if (menu && (sheet || away)) setMenu(undefined);
-  useBody(bar, { open, sheet, menu });
-  useSlide(full, ":scope > :not(.nav-filters, .nav-actions), :scope > .nav-filters > :not(.nav-panel), :scope > .nav-actions > :not(.nav-panel)");
+  const [menu, setMenu] = useState<string>();
+  /** The menu that is open, said before React draws it, for the breath that it holds. */
+  const opened = useRef<string>(undefined);
+  const told = (id: string, open: boolean) => {
+    opened.current = open ? id : opened.current === id ? undefined : opened.current;
+    breath.current?.hold("menu", opened.current !== undefined);
+    setMenu(opened.current);
+  };
+  useBody(bar, { open, sheet });
+  useSlide(full, ":scope > :not(.nav-filters, .nav-actions), :scope > .nav-filters > *, :scope > .nav-actions > *");
   useSlide(small, ":scope > *");
   usePointerNear(bar, small, full, breath);
-  useBeside(bar, sheet && !!open, breath);
-  useLeaving(bar, menu, setMenu);
+  useBeside(bar, sheet, open, breath, pressedOnMenu);
 
-  // A menu that is open holds the bar.
-  useEffect(() => breath.current?.hold("menu", menu !== undefined), [breath, menu]);
-  const toggle = (name: Menu) => setMenu((held) => (held === name ? undefined : name));
+  // A menu has no button where the bar is out of the way, or takes its other layout.
+  useEffect(() => hideMenus(bar.current), [away, sheet]);
   /** The button of a menu says whether it is open, and which it opens. */
-  const opens = (name: Menu) => ({ "aria-expanded": menu === name, "aria-controls": name, onClick: () => toggle(name) });
+  const opens = (id: string) => ({ popoverTarget: id, "aria-expanded": menu === id });
 
   // Only a keyboard's focus holds the bar: a button pressed by a pointer keeps it too, and
   // would hold the bar open long after the pointer had gone.
@@ -91,13 +100,13 @@ export function Navbar({
     if (!bar.current?.contains(event.relatedTarget)) breath.current?.hold("focus", false);
   };
 
-  /** A group's labels; in a menu each comes into the body by itself. */
-  const chips = (group: Group, item?: boolean) =>
+  /** A group's labels, as its menu holds them. */
+  const chips = (group: Group) =>
     (GROUPS[group] as readonly string[]).map((value) => {
       const on = (query[group] as string[]).includes(value);
       const count = (counts[group] as Record<string, number>)[value];
       return (
-        <button key={value} type="button" className="chip" data-item={item || undefined} aria-pressed={on} disabled={!on && !count} onClick={() => onToggle(group, value)}>
+        <button key={value} type="button" className="chip" aria-pressed={on} disabled={!on && !count} onClick={() => onToggle(group, value)}>
           <span>{(LABELS[group] as Record<string, string>)[value]}</span>
           <Swap value={count} className="type-label">
             {(count) => count}
@@ -117,7 +126,7 @@ export function Navbar({
   };
 
   return (
-    <header ref={bar} className="navbar" data-open={open === undefined ? "served" : String(open)} data-menu={menu} inert={away} onFocus={focused} onBlur={blurred}>
+    <header ref={bar} className="navbar" data-open={open === undefined ? "served" : String(open)} inert={away} onFocus={focused} onBlur={blurred}>
       <i className="nav-capsule" aria-hidden="true" />
       {/* The small form shows what is held: the keyboard goes to the controls themselves. */}
       <button ref={small} type="button" className="nav-small" tabIndex={-1} aria-hidden="true" onClick={() => breath.current?.open()}>
@@ -184,32 +193,18 @@ export function Navbar({
 
             <i className="nav-rule" data-item aria-hidden="true" />
             <div className="nav-filters">
-              {(Object.keys(GROUPS) as Group[]).map((group) =>
-                sheet ? (
-                  <div key={group} className="nav-row" role="group" aria-label={GROUP_NAMES[group]} data-item>
-                    <span className="nav-head type-interface" aria-hidden="true">
-                      {GROUP_NAMES[group]}
-                    </span>
-                    <div className="chips">{chips(group)}</div>
-                  </div>
-                ) : (
-                  <Fragment key={group}>
-                    <button type="button" className="pill" data-item data-on={query[group].length > 0 || undefined} {...opens(`filter-${group}`)}>
-                      {GROUP_NAMES[group]}
-                      <Presence value={query[group].length || undefined}>
-                        {(on, gone) => (
-                          <span className="type-label presence" {...gone}>
-                            <Swap value={on}>{(on) => on}</Swap>
-                          </span>
-                        )}
-                      </Presence>
-                    </button>
-                    <div id={`filter-${group}`} className="nav-panel nav-chips" role="group" aria-label={GROUP_NAMES[group]} inert={menu !== `filter-${group}`}>
-                      {chips(group, true)}
-                    </div>
-                  </Fragment>
-                ),
-              )}
+              {(Object.keys(GROUPS) as Group[]).map((group) => (
+                <button key={group} type="button" className="pill" data-item data-on={query[group].length > 0 || undefined} {...opens(`filter-${group}`)}>
+                  {GROUP_NAMES[group]}
+                  <Presence value={query[group].length || undefined}>
+                    {(on, gone) => (
+                      <span className="type-label presence" {...gone}>
+                        <Swap value={on}>{(on) => on}</Swap>
+                      </span>
+                    )}
+                  </Presence>
+                </button>
+              ))}
               <Presence value={filtering ? true : undefined}>
                 {(_, gone) => (
                   <button type="button" className="pill nav-reset presence" data-item onClick={onClear} {...gone}>
@@ -224,7 +219,13 @@ export function Navbar({
         <i className="nav-rule" data-item aria-hidden="true" />
         <div className="nav-actions">
           {!empty && (
-            <button type="button" className="nav-icon nav-pick" data-item aria-label="Pick for me" data-tip="Pick for me" disabled={!found}
+            <button
+              type="button"
+              className="nav-icon nav-pick"
+              data-item
+              aria-label="Pick for me"
+              data-tip="Pick for me"
+              disabled={!found}
               onClick={() => {
                 setTurns(turns + 1);
                 onPick();
@@ -241,36 +242,19 @@ export function Navbar({
             className="nav-icon nav-how"
             data-item
             aria-label="How it works"
+            aria-haspopup="dialog"
             data-tip="How it works"
-            {...(sheet
-              ? {
-                  onClick: () => {
-                    breath.current?.close();
-                    onHow();
-                  },
-                }
-              : opens("nav-how"))}
+            onClick={(event) => {
+              // On a tablet and a phone the sheet is gone by the time the pop-up closes.
+              onHow(event.currentTarget, sheet ? small.current! : event.currentTarget);
+              if (sheet) breath.current?.close();
+            }}
           >
             <Icon name="how" />
             <span className="sheet-name" aria-hidden="true">
               How it works
             </span>
           </button>
-          {!sheet && (
-            <div id="nav-how" className="nav-panel nav-steps" role="group" aria-label="How it works" inert={menu !== "nav-how"}>
-              <ol>
-                {STEPS.map(([title, text], i) => (
-                  <li key={title} data-item>
-                    <span className="type-label" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
           {!empty && (
             <button type="button" className="nav-icon" data-item aria-label={paused ? "Play previews" : "Pause previews"} data-tip={paused ? "Play previews" : "Pause previews"} onClick={onPause}>
               <PlayPause paused={paused} />
@@ -279,24 +263,25 @@ export function Navbar({
               </span>
             </button>
           )}
-          {sheet ? (
-            <div className="nav-mode" data-item>
-              <ModeSwitch named />
-            </div>
-          ) : (
-            <>
-              <button type="button" className="nav-icon" data-item aria-label="Mode" data-tip="Mode" {...opens("mode-menu")}>
-                <ModeSign mode={mode} />
-              </button>
-              <div id="mode-menu" className="nav-panel" role="group" aria-label="Mode" inert={menu !== "mode-menu"}>
-                <div data-item>
-                  <ModeSwitch />
-                </div>
-              </div>
-            </>
-          )}
+          <button type="button" className="nav-icon" data-item aria-label="Mode" data-tip="Mode" {...opens("mode-menu")}>
+            <ModeSign mode={mode} />
+            <span className="sheet-name" aria-hidden="true">
+              Mode
+            </span>
+          </button>
         </div>
       </div>
+
+      {/* Beside the forms, not inside them: what they are cut and moved by is not a menu's. */}
+      {!empty &&
+        (Object.keys(GROUPS) as Group[]).map((group) => (
+          <Popover key={group} id={`filter-${group}`} label={GROUP_NAMES[group]} width={240} className="nav-menu" below onToggle={(open) => told(`filter-${group}`, open)}>
+            <div className="chips">{chips(group)}</div>
+          </Popover>
+        ))}
+      <Popover id="mode-menu" label="Mode" width={200} className="nav-menu" below onToggle={(open) => told("mode-menu", open)}>
+        <ModeSwitch onChosen={() => document.getElementById("mode-menu")?.hidePopover()} />
+      </Popover>
     </header>
   );
 }
@@ -324,21 +309,47 @@ function usePointerNear(bar: RefObject<HTMLElement | null>, small: RefObject<HTM
   }, [bar, small, full, breath]);
 }
 
-/** A tap beside the open sheet, or a drag of the page, closes it. */
-function useBeside(bar: RefObject<HTMLElement | null>, open: boolean, breath: RefObject<Breath | undefined>) {
+/**
+ * A press beside an open menu closes it at once, as does the keyboard's focus going
+ * elsewhere. On a laptop the press does what it was made for as well. On a tablet and a
+ * phone a tap or a drag closes what was opened last, the menu or else the sheet, and the
+ * tap does nothing else.
+ */
+function useBeside(bar: RefObject<HTMLElement | null>, sheet: boolean, open: boolean | undefined, breath: RefObject<Breath | undefined>, pressedOnMenu: RefObject<boolean>) {
   useEffect(() => {
-    if (!open) return;
+    const beside = (event: Event) => {
+      const target = event.target as Element;
+      // While the lights of the room change, the browser finds nothing under a press
+      // (press.ts), which hands it to what stands there.
+      if (target !== document.documentElement && !bar.current!.contains(target)) hideMenus(bar.current);
+    };
+    const down = (event: PointerEvent) => {
+      pressedOnMenu.current = !!bar.current!.querySelector(":popover-open");
+      beside(event);
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("focusin", beside);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("focusin", beside);
+    };
+  }, [bar, pressedOnMenu]);
+
+  useEffect(() => {
+    if (!sheet) return;
     const tapped = (event: MouseEvent) => {
       const target = event.target as Element;
+      if (bar.current!.contains(target) || target.closest("dialog")) return;
+      const menu = pressedOnMenu.current;
       // What answers the visitor where they are looking is pressed as it stands.
-      if (bar.current!.contains(target) || target.closest("dialog, canvas, .nothing button")) return;
-      // The tap closes the sheet and does nothing else.
+      if (!menu && (!open || target.closest("canvas, .nothing button"))) return;
+      // The tap closes what was open and does nothing else.
       event.preventDefault();
       event.stopPropagation();
-      breath.current?.close();
+      if (!menu) breath.current?.close();
     };
     const dragged = (event: TouchEvent) => {
-      if (!bar.current!.contains(event.target as Node)) breath.current?.drag();
+      if (!bar.current!.contains(event.target as Node) && !pressedOnMenu.current) breath.current?.drag();
     };
     document.addEventListener("click", tapped, true);
     document.addEventListener("touchmove", dragged, { passive: true });
@@ -346,41 +357,5 @@ function useBeside(bar: RefObject<HTMLElement | null>, open: boolean, breath: Re
       document.removeEventListener("click", tapped, true);
       document.removeEventListener("touchmove", dragged);
     };
-  }, [bar, open, breath]);
-}
-
-/**
- * An open menu closes on a press beside the bar, on Escape, and where the keyboard's focus
- * goes elsewhere. A press does what it was made for as well.
- */
-function useLeaving(bar: RefObject<HTMLElement | null>, menu: Menu | undefined, setMenu: (menu: Menu | undefined) => void) {
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (event: Event) => {
-      if (bar.current!.contains(event.target as Node)) return;
-      // While the lights of the room change, the browser finds nothing under a press
-      // (press.ts): one on the body is told by its place.
-      if (event instanceof PointerEvent) {
-        const { left, top, right, bottom } = bar.current!.querySelector(".nav-capsule")!.getBoundingClientRect();
-        if (event.clientX >= left && event.clientX < right && event.clientY >= top && event.clientY < bottom) return;
-      }
-      setMenu(undefined);
-    };
-    const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      // The gallery's own Escape comes after, and clears or flies back (gallery.tsx).
-      event.preventDefault();
-      setMenu(undefined);
-      const opener = bar.current!.querySelector<HTMLElement>(`[aria-controls="${menu}"]`);
-      if (bar.current!.contains(document.activeElement) || document.activeElement === document.body) opener?.focus({ focusVisible: true } as FocusOptions);
-    };
-    document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape, true);
-    };
-  }, [bar, menu, setMenu]);
+  }, [bar, sheet, open, breath, pressedOnMenu]);
 }

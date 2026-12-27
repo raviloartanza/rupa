@@ -50,6 +50,7 @@
 .choice-mark.mode-mark {
   box-shadow: none;
   border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-panel);
 }
 .choice-mark {
   position: absolute;
@@ -191,6 +192,43 @@
   .icon :is(g, path) {
     transition: none;
   }
+}
+
+/* A menu out of its button (shell/popover.tsx): the dock's lie above the dock
+   (theme-page.css), the navbar's below their buttons. */
+.popover {
+  position: fixed;
+  inset: auto;
+  left: clamp(12px, calc(var(--at, 50vw) - var(--width) / 2), calc(100vw - var(--width) - 12px));
+  width: var(--width);
+  margin: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-sheet);
+  pointer-events: auto;
+  opacity: 0;
+  /* It grows out of its control and goes back into it (motion/morph.ts): here it only stays
+     for as long as that takes. */
+  transition:
+    overlay var(--transition-duration-small) allow-discrete,
+    display var(--transition-duration-small) allow-discrete;
+}
+.popover:popover-open {
+  opacity: 1;
+}
+/* Below its button and inside the window. In a window too short for both, it takes 200 px
+   from the lower edge up; what it holds scrolls in itself. */
+.popover[data-below] {
+  --top: min(var(--over, 80px), calc(100dvh - 212px));
+  top: var(--top);
+  max-height: calc(100dvh - var(--top) - 12px);
 }
 
 /* What comes fades in, and what goes fades out before it is taken away. */
