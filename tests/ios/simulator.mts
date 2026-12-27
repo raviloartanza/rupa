@@ -108,6 +108,17 @@ export async function safari(udid: string) {
     } catch (error) {
       console.log(`session attempt ${attempt}: ${error instanceof Error ? error.message.slice(0, 200) : error}`);
       if (attempt === 30) throw error;
+      // A driver that answered and still made no session may take Safari for paired from then on:
+      // both are started again. One that does not answer yet is left to come to listen.
+      if (error instanceof Error && error.message !== "fetch failed") {
+        driver.kill();
+        driver = undefined;
+        try {
+          simctl("terminate", udid, "com.apple.mobilesafari");
+        } catch {
+          // Safari was not running.
+        }
+      }
     }
   }
   const at = `/session/${session}`;

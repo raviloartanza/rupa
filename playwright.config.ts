@@ -24,10 +24,6 @@ const others = process.env.CI
       { name: "webkit-phone", use: { ...safari, viewport: phone, hasTouch: true, isMobile: true } },
     ].map(({ name, use }) => ({
       name,
-      // Playwright's WebKit on Linux, drawing without a graphics card, may move a page by an earlier
-      // scroll's distance a second time, a moment later and with no scroll of the page's own. A
-      // fault of the page's own fails every time. Safari on iOS itself is held to it once (tests/ios).
-      retries: name.startsWith("webkit") ? 2 : 0,
       testMatch: ["browsers.spec.ts", "guide-walk.spec.ts"],
       expect: { timeout: 12_000 },
       use: { ...use, trace: "retain-on-failure" as const },
