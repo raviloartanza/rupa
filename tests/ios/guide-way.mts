@@ -216,14 +216,15 @@ const longest = (all: ReturnType<typeof screened>, blank: (spreads: number[]) =>
 };
 
 /** The page's own account of a way: how long it kept the place unseen, over how many frames of
-    its own, and the longest it went without one meanwhile. */
+    its own, and how long of that its thread stood, which is what is over STANDS between two. */
 function own(seen: Seen[]) {
   const gone = seen.findIndex((one) => one.strength === 0);
-  if (gone < 0) return "the page never had it unseen";
+  if (gone < 0) return { unseen: 0, turns: 0, stood: 0 };
   const found = seen.findIndex((one, turn) => turn > gone && one.strength > 0);
   const back = found < 0 ? seen.length - 1 : found;
-  const longest = Math.max(...seen.slice(gone, back + 1).map((one, turn) => one.at - seen[Math.max(0, gone + turn - 1)].at));
-  return `the page had it unseen ${seen[back].at - seen[gone].at} ms, ${back - gone} frames of its own, at most ${longest} ms between two`;
+  let stood = 0;
+  for (let turn = Math.max(1, gone); turn <= back; turn++) stood += Math.max(0, seen[turn].at - seen[turn - 1].at - STANDS);
+  return { unseen: seen[back].at - seen[gone].at, turns: back - gone, stood };
 }
 
 /** One theme's walk. */
@@ -256,7 +257,8 @@ async function theme(slug: string) {
       if (Math.abs(at.heading - 40) > 1) wrong.push(`its heading stands ${at.heading}px below the bar`);
       if (at.named !== id) wrong.push(`the contents name ${at.named}`);
     }
-    if (label === "recorded") console.log(`${slug} recorded ${id}: ${own(frames)}`);
+    const account = own(frames);
+    if (label === "recorded") console.log(`${slug} recorded ${id}: the page had it unseen ${account.unseen} ms, ${account.turns} frames of its own, its thread standing for ${account.stood} ms of it`);
     if (!moves.some((one) => / (click|message)$/.test(one))) wrong.unshift("the press was never heard");
     if (covered) wrong.unshift(`what was pressed was ${covered}`);
     console.log(`${slug} ${label} ${id}: ${wrong.join("; ") || "well"} (${frames.length} frames)`);
@@ -272,6 +274,7 @@ async function theme(slug: string) {
       await picture(`${folder}/${String(count).padStart(2, "0")}-${label.replaceAll(" ", "-")}-${id}`);
       await phone.enter(FRAME);
     }
+    return account.stood;
   }
 
   await phone.enter(FRAME);
@@ -308,49 +311,64 @@ async function theme(slug: string) {
   for (const id of quick.slice(0, -1)) await phone.run(PRESS, await reach("lists", id));
   await press("quickly", quick.at(-1)!, "frame", await reach("lists", quick.at(-1)!), { contents: true, once: false });
 
+  /** Records a few long ways and reads the film: how long the screen drew nothing under the
+      contents at the longest, and how long the page's own thread stood on the worst of the ways.
+      Nothing where the simulator gives no recording. */
+  async function filmed(name: string) {
+    await phone.leave();
+    const screen = await above();
+    const nav = await phone.run<{ top: number; height: number }>(`
+      const frame = document.querySelector("${FRAME}"), box = frame.contentDocument.querySelector(".guide-contents").getBoundingClientRect();
+      return { top: frame.getBoundingClientRect().top + box.top, height: box.height };
+    `);
+    await phone.run(CLOCK);
+    const film = `${folder}/${name}.mov`;
+    const video = await record(udid, film);
+    let stood = 0;
+    try {
+      await phone.enter(FRAME);
+      for (const at of [0, groups.length - 1, 0])
+        stood = Math.max(stood, await press("recorded", groups[at].name, "frame", await reach("names", groups[at].name)));
+    } finally {
+      // A recording left running would write for good, and the job's upload with it.
+      await video.stop();
+    }
+    await phone.leave();
+    await phone.run(`document.getElementById("walk-clock").remove()`);
+    await phone.enter(FRAME);
+    try {
+      const rows = (top: number, height: number) => ({ top: screen.pixels + top * screen.ratio, height: height * screen.ratio });
+      // The contents stand still through every way, so a frame without them is a layer that WebKit
+      // has not drawn yet (WebKit 310087). Under them the page is faded out until the new place is
+      // drawn, and a way that did not end by itself is landed by way.ts after two seconds. Only the
+      // time in which the screen drew counts: a simulator that draws in software has stood still
+      // for most of a second at a time, which is no fault of the page's.
+      const shot = screened(film, [rows(nav.top, nav.height), rows(nav.top + nav.height + 8, 300)], screen.width);
+      const usual = shot.map((one) => one.spreads[0]).toSorted((a, b) => a - b)[Math.floor(shot.length / 2)];
+      const seen = { contents: longest(shot, ([bar]) => bar < usual / 3), under: longest(shot, ([, below]) => below < 4) };
+      const still = Math.round(shot.reduce((sum, one) => sum + one.still, 0));
+      console.log(`${slug} ${name}: ${shot.length} frames recorded, the screen still for ${still} ms; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
+      if (seen.contents) faults.push(`${slug}: the contents blank for ${seen.contents} ms in the recording`);
+      // As small as a phone's own width: the whole screen's recording is too large to keep.
+      execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", `${folder}/${name}.mp4`], { timeout: 300_000 });
+      return { under: seen.under, stood };
+    } catch (error) {
+      // Where the simulator gives no recording, the frame's own account is what there is.
+      console.log(`${slug}: no recording to read, ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+    } finally {
+      rmSync(film, { force: true });
+    }
+  }
+
   // What the screen shows of the contents over a few long ways, recorded. Not over the whole walk:
   // the simulator records at the screen's full size, which a small runner cannot keep up for long.
-  await phone.leave();
-  const screen = await above();
-  const nav = await phone.run<{ top: number; height: number }>(`
-    const frame = document.querySelector("${FRAME}"), box = frame.contentDocument.querySelector(".guide-contents").getBoundingClientRect();
-    return { top: frame.getBoundingClientRect().top + box.top, height: box.height };
-  `);
-  await phone.run(CLOCK);
-  const film = `${folder}/way.mov`;
-  const video = await record(udid, film);
-  try {
-    await phone.enter(FRAME);
-    for (const at of [0, groups.length - 1, 0])
-      await press("recorded", groups[at].name, "frame", await reach("names", groups[at].name));
-  } finally {
-    // A recording left running would write for good, and the job's upload with it.
-    await video.stop();
-  }
-  await phone.leave();
-  await phone.run(`document.getElementById("walk-clock").remove()`);
-  await phone.enter(FRAME);
-  try {
-    const rows = (top: number, height: number) => ({ top: screen.pixels + top * screen.ratio, height: height * screen.ratio });
-    // The contents stand still through every way, so a frame without them is a layer that WebKit
-    // has not drawn yet (WebKit 310087). Under them the page is faded out until the new place is
-    // drawn, and a way that did not end by itself is landed by way.ts after two seconds. Only the
-    // time in which the screen drew counts: a simulator that draws in software has stood still
-    // for most of a second at a time, which is no fault of the page's.
-    const shot = screened(film, [rows(nav.top, nav.height), rows(nav.top + nav.height + 8, 300)], screen.width);
-    const usual = shot.map((one) => one.spreads[0]).toSorted((a, b) => a - b)[Math.floor(shot.length / 2)];
-    const seen = { contents: longest(shot, ([bar]) => bar < usual / 3), under: longest(shot, ([, below]) => below < 4) };
-    const still = Math.round(shot.reduce((sum, one) => sum + one.still, 0));
-    console.log(`${slug}: ${shot.length} frames recorded, the screen still for ${still} ms; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
-    if (seen.contents) faults.push(`${slug}: the contents blank for ${seen.contents} ms in the recording`);
-    if (seen.under > 1500) faults.push(`${slug}: nothing under the contents for ${seen.under} ms of drawn screen in the recording`);
-    // As small as a phone's own width: the whole screen's recording is too large to keep.
-    execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", `${folder}/way.mp4`], { timeout: 300_000 });
-  } catch (error) {
-    // Where the simulator gives no recording, the frame's own account is what there is.
-    console.log(`${slug}: no recording to read, ${error instanceof Error ? error.message.split("\n")[0] : error}`);
-  }
-  rmSync(film, { force: true });
+  const limit = 1500;
+  let film = await filmed("way");
+  // Nothing under the contents for too long, and the page's own thread stood for what is over: a
+  // slow runner or a fault of ours, which a second recording tells apart, for ours comes again.
+  // Where the thread ran and still nothing was drawn, the way itself waited: that needs no second.
+  if (film && film.under > limit && film.stood >= film.under - limit) film = await filmed("way-again");
+  if (film && film.under > limit) faults.push(`${slug}: nothing under the contents for ${film.under} ms of drawn screen in the recording, the page's thread standing for ${film.stood} ms`);
 
   await phone.run(`scrollTo({ top: (scrollY + document.getElementById("guide").getBoundingClientRect().top) / 2, behavior: "instant" })`);
   await pause(2000);
