@@ -23,7 +23,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | A theme's page stills, after a change of its world, camera, or default colours (build first) | `npm run stills -- <slug>` |
 | A theme's whole prompt | `npm run --silent prompt -- <slug>` |
 
-`test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. The fixture theme (`tests/fixtures/theme/`), and fifteen samples of it that fill the gallery (`RUPA_SAMPLES=<n>` for fewer, or for more, up to 100), are in a build only with `RUPA_FIXTURE=1`: set it for `npm run dev`, for `npm run build` before `test:e2e` and `test:perf`, and for `npm run previews -- fixture`. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
+`test:e2e` and `test:perf` run against the last `npm run build` and serve it on port 3100. The fixture theme (`tests/fixtures/theme/`), and fifteen samples of it that fill the gallery (`RUPA_SAMPLES=<n>` for fewer, or for more, up to 100), are in a build only with `RUPA_FIXTURE=1`: set it for `npm run dev`, for `npm run build` before `test:e2e` and `test:perf`, and for `npm run previews -- fixture`. `npm test` and `npm run typecheck` register the themes without the fixture, which takes its previews out of `public/`: run them before the `RUPA_FIXTURE=1` build, not between it and `test:e2e`. After replacing a logo file in `src/assets/`, run `npm run icons` and commit the result.
 
 ## Code conventions
 

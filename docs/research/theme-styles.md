@@ -16,6 +16,20 @@ The first build missed for four reasons, in the PO's judgement: its 3D was small
 8. **Its components are its own.** Each of the 25 is made of the theme's material and answers in its manner. The PO: "make sure bener-bener setiap ui component itu dibuat secara custom dan menyesuaikan dengan temanya" (make sure every single UI component is really custom made to suit its theme). A test: with its colours taken away, a component still tells which theme it is from.
 9. **Nothing blinks** (PRD, The theme). The mark of a segmented control, of tabs, and of a navigation is one body that travels between the choices, in the theme's manner. The PO: "kalau ada yang sifat animasi motionnya ngeblink-blink gitu diubah agar menjadi seamless" (whatever blinks in its motion becomes seamless). And it is soft: "yang penting smooth, seamless, dan lembut (tidak terlalu cepat)" (smooth, seamless, and soft, not too fast). A theme moves in its own manner, but its curves keep to the rule of `DESIGN.md` (Motion, Soft, not hurried), and only a theme whose idea is the beat or the snap, as Kinetic Type's, goes beyond it, in small things.
 10. **Its components bear a stranger's content.** The invented application shows each with the content that suits it, and the project that takes the prompt has other content: a sum of six figures with its comma and its currency, a name of two initials or of forty characters, four or five choices in a segmented control, a wide table. Each component is looked at with those too, from 320 px, in every state, its widest one included, on every ground the theme has. A chosen or current one still answers the pointer and a press, its focus ring is seen on a control printed in reverse as well, and one control may do two things (an entry of a menu that opens a dialog).
+11. **Two dividers of its own.** Its guide parts one entry from the next with a thick divider and the rows and groups within an entry with a thin one (`DESIGN.md`, Theme page), both of the theme's material, told apart at a glance:
+
+   | Theme | Between entries | Within an entry |
+   |---|---|---|
+   | Object Stage | A round brass rod, a few pixels thick, that shines on the side the lamp stands on and loses its shine as the lamp is dimmed | A hairline |
+   | Toy World | The railway track | A dashed line |
+   | Kinetic Type | A thick black rule | A hairline |
+   | Liquid Glass | A rod of clear glass, bright along its upper edge, with the liquid's colours in it where they pass | A line of light, as fine as the edge of a pane |
+   | Motorsport | The kerb of the track, slanted blocks of white and carbon | The painted line of the track, one even stroke |
+   | Terminal | A row of `═` across the columns | A row of `─` in grey |
+   | Quiet Luxury | A ledge of travertine with the shadow it throws; a ledge is no line | The shadow of a fold in linen, soft on one side |
+   | Flowing Light | A strand of the ribbon, in its colours | One thread, grey |
+   | Living Painting | One broad stroke of the brush, its bristles running out at the end | One dry stroke of a fine brush |
+   | Desktop OS | The grooves of a title bar, three lines of a pixel | An etched line: one pixel dark, one light |
 
 3D stands only where the style carries it. Kinetic Type and Precision Dark have none, and their type and their behaviour have to reach as far.
 
