@@ -143,6 +143,7 @@ export function shrinkDialog(dialog: HTMLDialogElement) {
   dialog.inert = true;
   if (isReduced()) return;
   const was = shapeNow(dialog);
-  const opacity = opacityOf(dialog);
+  // Closed already, its styles say nothing of how it stood: seen whole, or part way in.
+  const opacity = running.has(dialog) ? opacityOf(dialog) : 1;
   shift(dialog, was, sourceOf(dialog) ?? was, [{ opacity }, { opacity, offset: 0.3 }, { opacity: 0 }], true, true);
 }

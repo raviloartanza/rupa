@@ -325,6 +325,8 @@ test.describe("how it works", () => {
     await expect(bar(page)).not.toHaveAttribute("data-moving");
     await page.keyboard.press("Escape");
     await moving(dialog(page));
+    // It is seen on its way back, not gone at the press.
+    expect((await shapeAt(dialog(page), 40)).opacity).toBeGreaterThan(0.9);
     const back = laptop(page) ? (await own.boundingBox())! : null;
     const end = await shapeAt(dialog(page), END);
     if (back) near(end, back);
