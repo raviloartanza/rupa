@@ -11,6 +11,11 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-head { grid-column: 2; grid-row: 1; display: grid; gap: var(--space-md); padding-block: var(--space-section) var(--space-2xl); }
 .guide-head p { max-width: 32rem; }
 
+/* A guide's place is the frame's to keep (way.ts, heights.ts), and no browser's to adjust. WebKit
+   27, which holds a place by something in view, held one by what a room skips while out of sight,
+   and moved the page by a thousand pixels a second after the way to a room had ended. */
+.guide { overflow-anchor: none; }
+
 /* The contents stand in one place for as long as they are seen, so that a press in them never
    moves them: they come into sight once the guide fills the window from its top (live.tsx), and
    end above the lower edge, where a bar may float. On a laptop they are one list at the side; its
