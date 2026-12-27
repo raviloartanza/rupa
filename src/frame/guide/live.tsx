@@ -73,7 +73,8 @@ function live(guide: HTMLElement) {
     /** How far off the link stands on one side or the other, with a little room to spare. */
     const off = (from: number, to: number, low: number, high: number) => (from < low ? from - low - 16 : to > high ? to - high + 16 : 0);
     const left = off(at.left, at.right, frame.left, frame.right), top = off(at.top, at.bottom, frame.top, frame.bottom);
-    if (left || top) box.scrollBy({ left, top, behavior });
+    // To a place and not by a distance, which Safari on iOS may take twice (way.ts).
+    if (left || top) box.scrollTo({ left: box.scrollLeft + left, top: box.scrollTop + top, behavior });
   };
 
   let current: HTMLAnchorElement | undefined, name: HTMLAnchorElement | undefined;
@@ -126,10 +127,14 @@ function live(guide: HTMLElement) {
   // there at once: a fade from shown would be seen, faint, over a theme still at its top.
   let told = false;
   const reached = new IntersectionObserver(
-    ([guide]) => {
+    (entries) => {
+      // The last of them is how things stand: a jump can tell of the guide twice at once, gone and
+      // there. A window of no height, as one is while a melt is made ready, tells nothing.
+      const last = entries.at(-1)!;
+      if (last.rootBounds?.height === 0) return;
       nav.style.transition = told ? "" : "none";
       told = true;
-      nav.toggleAttribute("data-away", !guide.isIntersecting);
+      nav.toggleAttribute("data-away", !last.isIntersecting);
     },
     { rootMargin: "0px 0px -99.5% 0px" },
   );
@@ -141,7 +146,7 @@ function live(guide: HTMLElement) {
   // entry on top (frame.tsx).
   let stop: (() => void) | undefined, journeys = 0;
   const travel = (target: HTMLElement, pressed = false) => {
-    stop?.();
+    // A way under way is taken over by the new one, which goes on from where it was seen (way.ts).
     const mine = ++journeys;
     held = true;
     place(target.id, true, pressed);

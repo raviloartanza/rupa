@@ -15,6 +15,7 @@ import { measuring, meter } from "../meter";
 import { pressThrough } from "../press";
 import { heldClock, type Clock } from "./clock";
 import { startScene } from "./start-scene";
+import { keepLearnt } from "./guide/heights";
 import { go } from "./guide/way";
 
 declare global {
@@ -193,6 +194,8 @@ function live(theme: Theme) {
       if (held) window.rupaClock = heldClock(() => [motion, scene]);
       root.dataset.ready = "";
       say({ type: "rupa:ready" });
+      // Now that the page has started: the true heights, for the way to a room.
+      if (guide) keepLearnt(signal);
     });
 
   document.addEventListener("visibilitychange", settle, { signal });
@@ -201,7 +204,15 @@ function live(theme: Theme) {
   // while the guide fills the upper half of the window.
   const guide = document.getElementById("guide");
   if (guide) {
-    const watch = new IntersectionObserver(([entry]) => say({ type: "rupa:guide", shown: entry.isIntersecting }), { rootMargin: "0px 0px -50% 0px" });
+    // The last of what is told at once is how things stand, and a window of no height, as one is
+    // while a melt is made ready, tells nothing.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        const last = entries.at(-1)!;
+        if (last.rootBounds?.height !== 0) say({ type: "rupa:guide", shown: last.isIntersecting });
+      },
+      { rootMargin: "0px 0px -50% 0px" },
+    );
     watch.observe(guide);
     signal.addEventListener("abort", () => watch.disconnect());
   }

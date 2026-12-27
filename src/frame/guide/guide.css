@@ -42,9 +42,10 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	.guide .guide-contents a { padding-left: var(--space-md); }
 }
 
-/* The way to a room (way.ts): the page is there at once, and the picture of where it was melts
-   into it, in the same place: nothing is seen to move. The contents, where in sight, stay. These
-   stand over the rules of a look's spread (app/frame). */
+/* The way to a room (way.ts) on a laptop: the page is there at once, and the picture of where it
+   was melts into it, in the same place: nothing is seen to move. The contents, where in sight,
+   stay. These stand over the rules of a look's spread (app/frame). A tablet and a phone fade
+   instead, by way.ts itself. */
 /* A melt is never a flick nor a wait, whatever a look's own durations. */
 :root[data-going] { --way-long: clamp(600ms, var(--duration-move) * 1.2, 800ms); }
 /* The old picture stays still and whole under the new one, which comes over it: at every moment
@@ -61,8 +62,8 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 .guide-body { display: grid; grid-column: 2; min-width: 0; }
 .guide-group { display: grid; min-width: 0; }
 
-/* One column of rooms, one rhythm. What is out of sight costs nothing; until it is drawn it
-   is taken to be as tall as such a room is at that width, so that the page's length holds. */
+/* One column of rooms, one rhythm. What is out of sight costs nothing; until its true height is
+   learnt (heights.ts) it is taken to be as tall as such a room is at that width. */
 .found, .room {
 	display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
 	padding-block: var(--space-xl); scroll-margin-top: 0;
@@ -73,8 +74,6 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
-/* The way to a room draws what it brings near, contained as it is anyway, so nothing moves for it. */
-.room[data-drawn], .found[data-drawn] { content-visibility: visible; contain: content; }
 /* A name that takes two lines keeps them apart. */
 .room-head h3, .found > h3 { line-height: 1.1; }
 
