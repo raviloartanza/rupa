@@ -9,6 +9,7 @@ import { resolve } from "../../src/engine/resolve";
 import type { Look, Pattern } from "../../src/engine/types";
 import { themes } from "../../src/themes";
 import { theme } from "../fixtures/theme/theme";
+import { up as uncovered } from "./gallery-page";
 
 const address = "/themes/fixture";
 const plain: Look = { palette: "chalk", pair: "plain" };
@@ -17,10 +18,10 @@ const inside = (page: Page) => page.frameLocator("iframe");
 /** A token as the theme has it now. */
 const token = (page: Page, name: string) => inside(page).locator("html").evaluate((root, name) => getComputedStyle(root).getPropertyValue(`--${name}`).trim(), name);
 const scheme = (page: Page) => expect.poll(() => token(page, "scheme"));
-/** The theme is up: the cover over its frame is gone. */
+/** The theme is up: whole, and nothing covers its frame. */
 const up = async (page: Page) => {
   await expect(inside(page).locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByTestId("cover")).toBeHidden({ timeout: 10_000 });
+  await uncovered(page, 10_000);
 };
 const open = async (page: Page, search = "") => {
   await page.goto(address + search);

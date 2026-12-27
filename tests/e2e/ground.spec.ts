@@ -4,6 +4,7 @@
 // 125%. The browser is started at each ratio, as a screen would be, and the pixels are read.
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { up } from "./gallery-page";
 
 const RATIOS = [1, 1.25, 1.5, 1.75, 2, 3];
 
@@ -68,7 +69,7 @@ for (const ratio of RATIOS)
     await open("/themes/fixture");
     const dock = page.locator(".dock");
     await expect(dock).toHaveAttribute("data-placed", "", { timeout: 30_000 });
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
     await rested(".dock");
     expect(await holes(page, ratio, (await dock.boundingBox())!), "the dock").toEqual(WHOLE);
     await browser.close();

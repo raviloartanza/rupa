@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { SIZES } from "./screen-sizes";
+import { up } from "./gallery-page";
 
 /** Under this, a first screen cannot hold all it has and the dock: it is scrolled to. */
 const LOW = 640;
@@ -60,7 +61,7 @@ const faults = () => {
 /** The controls of the first screen, wholly in the window, that the dock lies over. */
 async function covered(page: Page) {
   const dock = (await page.locator(".dock .capsule").boundingBox())!;
-  return page.frameLocator(".theme-page iframe").locator("body").evaluate((body, dock) => {
+  return page.frameLocator(".carrier iframe").locator("body").evaluate((body, dock) => {
     const found: string[] = [];
     for (const key of body.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, label")) {
       delete key.dataset.covered;
@@ -81,7 +82,7 @@ async function covered(page: Page) {
 /** Of the controls under the dock, those that no scroll brings clear of it, still to be seen. */
 async function stuck(page: Page, found: string[]) {
   const dock = (await page.locator(".dock .capsule").boundingBox())!;
-  const frame = page.frameLocator(".theme-page iframe");
+  const frame = page.frameLocator(".carrier iframe");
   const left: string[] = [];
   for (const [at, name] of found.entries()) {
     const key = frame.locator(`[data-covered="${at}"]`);
@@ -107,10 +108,10 @@ for (const [width, height, screen, touch] of SIZES) {
         // Held still, the settled state is what shows.
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(`/themes/${slug}`);
-        const frame = page.frameLocator(".theme-page iframe");
+        const frame = page.frameLocator(".carrier iframe");
         await expect(frame.locator("html[data-ready]")).toBeAttached({ timeout: 90_000 });
         await expect(page.locator(".dock[data-placed]:not([data-moving])")).toBeAttached();
-        await expect(page.locator(".cover")).toHaveCount(0, { timeout: 60_000 });
+        await up(page, 60_000);
 
         const under = await covered(page);
         expect.soft(height < LOW ? await stuck(page, under) : under, height < LOW ? "never clear of the dock" : "under the dock at first sight").toEqual([]);

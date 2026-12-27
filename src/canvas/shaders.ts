@@ -133,8 +133,6 @@ export const SLAB_FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   uniform float uAnswer;
   uniform float uFlat;
-  uniform vec3 uInto;
-  uniform float uMelt;
   uniform vec2 uFog;
   uniform vec2 uFogMiddle;
   uniform float uSheen;
@@ -230,8 +228,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
     // A slab that is dimmed is dithered; one in full is its preview, untouched.
     float dimmed = 1.0 - step(0.999, presence);
     vec3 seen = mix(uGround, colour, presence) + noise(gl_FragCoord.xy) * dimmed / 255.0;
-    // The panel flown into ends as one colour, the very one of the page that comes: undithered.
-    outColour = vec4(mix(seen, uInto, uMelt), alpha * uOpacity);
+    outColour = vec4(seen, alpha * uOpacity);
   }
 `;
 

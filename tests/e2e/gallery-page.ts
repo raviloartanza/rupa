@@ -95,3 +95,6 @@ export async function openBar(page: Page) {
 
 /** The links of the themes that are shown, in the order of the gallery. */
 export const panels = (page: Page) => page.getByRole("list", { name: "Themes" }).getByRole("link");
+
+/** A theme's page is up: its frame is there, and nothing covers it. */
+export const up = (page: Page, timeout = SLOW.timeout) => expect(page.locator(".carrier[data-up]")).toBeAttached({ timeout });

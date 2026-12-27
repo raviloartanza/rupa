@@ -3,7 +3,7 @@
 // step of the frame's history instead of the page's, and left the canvas over the theme, with
 // nothing to hear a press.
 import { expect, test, type Page } from "@playwright/test";
-import { frontBox, openCanvas, report, SLOW, still } from "./gallery-page";
+import { frontBox, openCanvas, report, SLOW, still, up } from "./gallery-page";
 
 /** The first of the gallery, in front as it opens. */
 const THEME = "sample-aurora";
@@ -19,15 +19,15 @@ async function enter(page: Page) {
 
 async function arrive(page: Page) {
   await expect(page).toHaveURL(address, SLOW);
-  await expect(page.frameLocator(".theme-page iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByTestId("cover")).toBeHidden(SLOW);
+  await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await up(page);
 }
 
 /** The gallery, with all that stands in it, and the canvas in the hand. */
 async function whole(page: Page) {
   await expect(page).toHaveURL(/\/$/, SLOW);
   await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
-  await expect(page.locator(".room[data-cover]")).toHaveCount(0, SLOW);
+  await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
   await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
   await expect(page.locator(".navbar")).not.toHaveAttribute("inert", /.*/);
   await expect(page.locator(".foot")).toHaveCSS("opacity", "1");
@@ -36,7 +36,7 @@ async function whole(page: Page) {
 
 /** As a visitor reads a theme: a link of its own, then an entry of its guide's contents. */
 async function follow(page: Page) {
-  const theme = page.frameLocator(".theme-page iframe");
+  const theme = page.frameLocator(".carrier iframe");
   await theme.locator("a[href^='#']:visible").first().click();
   await page.getByRole("button", { name: "Components" }).click();
   const entry = theme.locator(".guide-contents-group[data-current] a").nth(1);
@@ -72,7 +72,7 @@ test("comes back whole though the theme's frame added to the history by itself",
   await openCanvas(page);
   await enter(page);
   await arrive(page);
-  await page.frameLocator(".theme-page iframe").locator("html").evaluate(() => history.pushState(null, "", "#elsewhere"));
+  await page.frameLocator(".carrier iframe").locator("html").evaluate(() => history.pushState(null, "", "#elsewhere"));
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await whole(page);
   await enter(page);
@@ -87,7 +87,7 @@ async function onTheWay(page: Page) {
     await route.continue();
   });
   await enter(page);
-  await expect(page.locator(".room[data-cover]")).toBeAttached(SLOW);
+  await expect(page.locator(".carrier[data-state]")).toBeAttached(SLOW);
 }
 
 test("stays in the gallery when Escape turns back before the theme's page has come", async ({ page }) => {
@@ -110,7 +110,7 @@ test("takes the next press when the browser turned back before the theme's page 
     await route.continue();
   });
   await enter(page);
-  await expect(page.locator(".room[data-cover]")).toBeAttached(SLOW);
+  await expect(page.locator(".carrier[data-state]")).toBeAttached(SLOW);
   await page.evaluate(() => history.back());
   await page.waitForTimeout(6000);
   await whole(page);

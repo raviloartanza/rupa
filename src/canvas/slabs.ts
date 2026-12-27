@@ -2,7 +2,7 @@
 // The canvas decides what stands; the arithmetic of a frame is here.
 
 import type { Layout, Point } from "./layout";
-import { bend, cover, quadOf, radiusOf, type Camera, type Pose, type Quad } from "./projection";
+import { bend, quadOf, radiusOf, type Camera, type Pose, type Quad } from "./projection";
 import type { Lamp, Slab } from "./room";
 
 /** A slab as it stands: where it belongs, where it is coming from, and how it answers. */
@@ -57,9 +57,13 @@ export type Frame = {
   /** 0 on the endless canvas, 1 where matches stand gathered. */
   gathered: number;
   reduced: boolean;
-  /** The flight into `target`: 0 on the canvas, 1 when it covers the window. */
-  dive: number;
+  /** The panel flown into or out of, how far it is lifted out of its place (0 to 1), where the
+      flight then holds it, flat to the eye, and where the light of the room is judged from: the
+      place it was pressed at, so that its neighbours keep their light while the camera moves. */
   target: Standing | null;
+  lift: number;
+  flat: Pose | null;
+  lightFrom: Point;
   /** The slab under the pointer, and how far it turns towards it, in radians. */
   pointed: Standing | null;
   tilt: Point;
@@ -73,18 +77,16 @@ export function boxOf(quad: Quad) {
 }
 
 /** How much of its own light a slab shows: what the room has not taken from it. */
-export const shownOf = (slab: Standing, frame: Pick<Frame, "dive" | "target">) =>
-  slab.now.dim * slab.lit * (slab === frame.target ? 1 : 1 - smooth(0.3, 0.92, frame.dive));
+export const shownOf = (slab: Standing) => slab.now.dim * slab.lit;
 
 /**
  * Puts every slab where this frame has it. Returns the one in front: the nearest to the
  * middle of those that match.
  */
 export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | null {
-  const { layout, view, place, velocity, dive, target } = frame;
+  const { layout, view, place, velocity, target, flat, lift, lightFrom } = frame;
   const radius = radiusOf(layout);
   const unit = { x: layout.pitch.x * frame.zoom, y: layout.pitch.y * frame.zoom };
-  const end = cover(layout);
   let front: Standing | null = null;
 
   for (const slab of slabs) {
@@ -96,7 +98,7 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
 
     let dx = now.x - place.x;
     let dy = now.y - place.y;
-    slab.middle = Math.hypot(dx / unit.x, dy / unit.y);
+    slab.middle = Math.hypot((now.x - lightFrom.x) / unit.x, (now.y - lightFrom.y) / unit.y);
     if (!frame.reduced) {
       // What stands further out follows a moment later.
       const behind = clamp(slab.middle - 0.3, 0, 1.6) * 0.036;
@@ -111,26 +113,20 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
       pose.ry += clamp(velocity.x / 15000, -0.085, 0.085) + (turned ? frame.tilt.y : 0);
       pose.rx += clamp(velocity.y / 15000, -0.06, 0.06) + (turned ? frame.tilt.x : 0);
     }
-    if (dive > 0 && slab === target) {
-      pose.x = lerp(pose.x, 0, dive);
-      pose.y = lerp(pose.y, end.y, dive);
-      pose.z = lerp(pose.z, 0, dive);
-      pose.rx = lerp(pose.rx, 0, dive);
-      pose.ry = lerp(pose.ry, 0, dive);
-    }
+    if (flat && lift > 0 && slab === target) for (const key of ["x", "y", "z", "rx", "ry"] as const) pose[key] = lerp(pose[key], flat[key], lift);
     slab.pose = pose;
     slab.quad = quadOf(pose, layout.slab, view);
     slab.far = slab.middle * (1 - 0.6 * frame.gathered);
-    slab.light = shownOf(slab, frame) * lerp(1 - 0.63 * smooth(0.12, 0.95, slab.far), 1, slab.answer);
+    slab.light = shownOf(slab) * lerp(1 - 0.63 * smooth(0.12, 0.95, slab.far), 1, slab === target ? Math.max(slab.answer, lift) : slab.answer);
     const box = boxOf(slab.quad);
     slab.seen = box.right > -40 && box.left < layout.width + 40 && box.bottom > -40 && box.top < layout.height + 40;
     if (!slab.ghost && (!front || slab.middle < front.middle)) front = slab;
   }
-  return dive > 0 ? target : front;
+  return target ?? front;
 }
 
 /** The lamps of a frame, the one in front first. */
-export function lampsOf(slabs: readonly Standing[], frame: Pick<Frame, "dive">, lamped: (theme: number) => boolean): Lamp[] {
+export function lampsOf(slabs: readonly Standing[], turn: number, lamped: (theme: number) => boolean): Lamp[] {
   return slabs
     .filter((slab) => !slab.ghost && slab.seen && slab.throwing > 0.01 && lamped(slab.theme))
     .sort((a, b) => a.middle - b.middle)
@@ -148,7 +144,7 @@ export function lampsOf(slabs: readonly Standing[], frame: Pick<Frame, "dive">, 
         halfWidth: Math.abs(right - left) / 2,
         halfHeight: Math.abs(bottom - top) / 2,
         row: slab.theme,
-        strength: slab.throwing * slab.light * (0.5 + 0.5 * inFront + slab.flare) * (1 - frame.dive),
+        strength: slab.throwing * slab.light * (0.5 + 0.5 * inFront + slab.flare) * (1 - turn),
       };
     });
 }

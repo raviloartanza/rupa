@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutFor } from "./layout";
-import { bend, cover, covers, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
+import { bend, focalOf, inside, quadOf, radiusOf, TURN, underneath, type Quad } from "./projection";
 
 const flat = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 
@@ -68,46 +68,6 @@ describe("the neighbours of the panel in front, at rest", () => {
   it("shows two fifths of each on a laptop, and a fifth on a phone", () => {
     expect(seen(1440, 900)).toBeGreaterThan(0.4);
     expect(seen(390, 844)).toBeGreaterThan(0.2);
-  });
-});
-
-describe("cover", () => {
-  for (const [width, height] of [
-    [1440, 900],
-    [1440, 700],
-    [1200, 900],
-    [820, 1180],
-    [390, 844],
-  ]) {
-    // The slab is one colour long before the end: past the edges nothing is lost, and the window
-    // is covered while the camera still comes to rest.
-    it(`ends the flight past every edge of a window of ${width} by ${height}, in its middle`, () => {
-      const layout = layoutFor(width, height);
-      const focal = focalOf(layout);
-      const end = cover(layout);
-      const quad = quadOf({ ...flat, y: end.y }, layout.slab, { focal, distance: end.distance, width, centre: layout.centre });
-      const shown = { width: quad[1].x - quad[0].x, height: quad[3].y - quad[0].y };
-      expect(Math.min(shown.width / width, shown.height / height)).toBeCloseTo(1.1);
-      expect((quad[0].x + quad[2].x) / 2).toBeCloseTo(width / 2);
-      expect((quad[0].y + quad[2].y) / 2).toBeCloseTo(height / 2);
-    });
-  }
-});
-
-describe("covers", () => {
-  const window_ = { width: 400, height: 800 };
-  const box = (left: number, top: number, right: number, bottom: number): Quad => [
-    { x: left, y: top },
-    { x: right, y: top },
-    { x: right, y: bottom },
-    { x: left, y: bottom },
-  ];
-
-  it("is true once nothing of the window is left beside the slab, to within a pixel", () => {
-    expect(covers(box(0, 0, 400, 800), window_)).toBe(true);
-    expect(covers(box(-20, -5, 420, 900), window_)).toBe(true);
-    expect(covers(box(2, 0, 400, 800), window_)).toBe(false);
-    expect(covers(box(0, 0, 400, 798), window_)).toBe(false);
   });
 });
 

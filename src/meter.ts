@@ -37,9 +37,9 @@ export function meter(host: string, page: Document = document) {
 }
 
 /** A line of what happened, written over the page it happened in, for the owner to photograph on a
-    device nobody else holds. */
-export function trace(line: string) {
-  if (!tracing(window.location.hostname, window.location.search)) return;
+    device nobody else holds. `asked`: the trace was asked for on the page it began on. */
+export function trace(line: string, asked = false) {
+  if (!asked && !tracing(window.location.hostname, window.location.search)) return;
   let box = document.getElementById("rupa-trace");
   if (!box) {
     box = document.createElement("div");

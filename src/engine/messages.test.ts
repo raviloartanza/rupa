@@ -34,6 +34,7 @@ describe("what the shell takes from a frame", () => {
     expect(readFromFrame({ type: "rupa:guide", shown: true })).toEqual({ type: "rupa:guide", shown: true });
     expect(readFromFrame({ type: "rupa:guide", shown: "true" })).toEqual({ type: "rupa:guide", shown: false });
     expect(readFromFrame({ type: "rupa:ready" })).toEqual({ type: "rupa:ready" });
+    expect(readFromFrame({ type: "rupa:touched" })).toEqual({ type: "rupa:touched" });
     expect(readFromFrame({ type: "rupa:key", key: "h" })).toEqual({ type: "rupa:key", key: "h" });
     expect(readFromFrame({ type: "rupa:key", key: "Escape" })).toEqual({ type: "rupa:key", key: "Escape" });
     for (const data of [{}, { type: "rupa:key", key: "Enter" }, { type: "rupa:look" }, { type: "rupa:go" }]) expect(readFromFrame(data)).toBeUndefined();

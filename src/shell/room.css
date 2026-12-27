@@ -21,10 +21,6 @@
   opacity: 1;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
-/* In front of a theme's page for a moment, on the way back to the gallery. */
-.room[data-cover] {
-  z-index: 40;
-}
 .room-canvas {
   position: absolute;
   inset: 0;

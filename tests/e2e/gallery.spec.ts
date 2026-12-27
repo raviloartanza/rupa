@@ -304,7 +304,7 @@ test("rings the panel after a key pressed inside the theme", async ({ page }) =>
   await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
   await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
   await expect.poll(async () => (await report(page)).asleep, SLOW).toBe(true);
-  await page.frameLocator(".theme-page iframe").locator("h1").first().click();
+  await page.frameLocator(".carrier iframe").locator("h1").first().click();
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   await expect(page.locator('a[data-slug="sample-aurora"]')).toBeFocused();

@@ -1,0 +1,439 @@
+// Into a theme and out of it, by the living page itself (DESIGN.md, Into the theme; docs/
+// ARCHITECTURE.md, Flight): the page grows out of its panel while the panel is still small and
+// goes back into it, with no plain ground between the two, and it grows on even while the
+// thread is busy with loading it.
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { frontBox, openCanvas, report, SLOW, still } from "./gallery-page";
+
+/** The first of the gallery, in front as it opens. */
+const THEME = "sample-aurora";
+const address = new RegExp(`/themes/${THEME}($|\\?)`);
+
+// Small, as every frame is drawn in software.
+test.use({ viewport: { width: 420, height: 640 }, deviceScaleFactor: 1 });
+
+/** Presses the panel in front, once the bar has drawn itself in. */
+async function press(page: Page) {
+  await still(page);
+  // An open sheet would take the press for itself.
+  await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
+  const box = await frontBox(page);
+  await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
+  return box;
+}
+
+type Seen = { left: number; top: number; right: number; bottom: number; frame: boolean };
+
+/** Starts to note, at every frame, what is seen of the carrier: where all of its four clips
+    are, while it is there to be seen. */
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const seen: Seen[] = ((window as unknown as { seen: Seen[] }).seen = []);
+    const look = () => {
+      const host = document.querySelector<HTMLElement>(".carrier");
+      if (host && host.dataset.state && getComputedStyle(host).visibility === "visible" && Number(getComputedStyle(host).opacity) > 0.5) {
+        const boxes = [...host.querySelectorAll(".carrier-box")].map((box) => box.getBoundingClientRect());
+        // Of the window: grown, the shape's corners lie beyond it.
+        seen.push({
+          left: Math.max(0, ...boxes.map((box) => box.left)),
+          top: Math.max(0, ...boxes.map((box) => box.top)),
+          right: Math.min(innerWidth, ...boxes.map((box) => box.right)),
+          bottom: Math.min(innerHeight, ...boxes.map((box) => box.bottom)),
+          frame: !!host.querySelector("iframe"),
+        });
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+
+const sightings = (page: Page) => page.evaluate(() => (window as unknown as { seen: Seen[] }).seen);
+
+/** The theme's page stands in the carrier, grown to the window. */
+async function landed(page: Page) {
+  await expect(page).toHaveURL(address, SLOW);
+  await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+  await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+}
+
+/** The gallery whole again, with nothing of the theme left. */
+async function gallery(page: Page) {
+  await expect(page).toHaveURL(/\/$/, SLOW);
+  await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
+  await expect(page.locator(".carrier iframe")).toHaveCount(0, SLOW);
+  await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+}
+
+const within = (outer: Seen, inner: Seen, give = 1) => outer.left <= inner.left + give && outer.top <= inner.top + give && outer.right >= inner.right - give && outer.bottom >= inner.bottom - give;
+
+test.describe.configure({ timeout: 120_000 });
+
+test("grows the living page out of its panel, in one piece, and holds on to it", async ({ page }) => {
+  await openCanvas(page);
+  await watch(page);
+  const box = await press(page);
+  await landed(page);
+  const seen = await sightings(page);
+  // It starts on the panel, lifted a little out of its place.
+  const first = seen[0];
+  expect(Math.abs(first.left - box.left)).toBeLessThan(16);
+  expect(Math.abs(first.right - (box.left + box.width))).toBeLessThan(16);
+  expect(first.right - first.left).toBeLessThan(box.width * 1.3);
+  // It only ever grows, to the whole window.
+  for (let i = 1; i < seen.length; i++) expect(within(seen[i], seen[i - 1]), `sighting ${i}: ${JSON.stringify(seen.slice(Math.max(0, i - 2), i + 1))}`).toBe(true);
+  const { width, height } = page.viewportSize()!;
+  expect(within(seen.at(-1)!, { left: 0, top: 0, right: width, bottom: height, frame: true })).toBe(true);
+  // The one frame there ever is, and the theme's page makes none of its own.
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await expect(page.locator(".theme-page iframe")).toHaveCount(0);
+  // Grown, nothing of the carrier's shape is left: the page is the window.
+  const frame = await page.locator(".carrier iframe").boundingBox();
+  expect(frame).toEqual({ x: 0, y: 0, width, height });
+});
+
+/** Every frame the screen is given from here on, with the time it was made, in ms. */
+async function screencast(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  const frames: { at: number; data: string }[] = [];
+  client.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    frames.push({ at: metadata.timestamp! * 1000, data });
+    void client.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  });
+  await client.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+  return async () => {
+    await client.send("Page.stopScreencast");
+    return frames;
+  };
+}
+
+/** How wide what is painted magenta in a picture is. */
+async function magenta(data: string) {
+  const { data: raw, info } = await sharp(Buffer.from(data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let [from, to] = [info.width, -1];
+  for (let y = 0; y < info.height; y += 4)
+    for (let x = 0; x < info.width; x++) {
+      const i = (y * info.width + x) * 3;
+      if (raw[i] > 200 && raw[i + 1] < 60 && raw[i + 2] > 200) [from, to] = [Math.min(from, x), Math.max(to, x)];
+    }
+  return Math.max(0, to - from);
+}
+
+test("grows on while the thread is held for half a second", async ({ page }) => {
+  await openCanvas(page);
+  // The carrier painted one colour of its own, and nothing over it, so that its edge is found.
+  await page.addStyleTag({ content: ".carrier-body { background: #f0f !important } .carrier-page, .carrier-film { visibility: hidden }" });
+  const frames = await screencast(page);
+  // Held from a little after it sets out, for as long as a phone takes to read a large script.
+  await page.evaluate(() => {
+    const held: number[] = ((window as unknown as { held: number[] }).held = []);
+    // From as soon as it grows: a frame here is long, so the hold begins somewhere in the
+    // first part of the way, and the edge has far to go from any of it.
+    const look = () => {
+      const moving = document.querySelector(".carrier-tl")?.getAnimations()[0];
+      if (!moving || Number(moving.currentTime) < 200) return requestAnimationFrame(look);
+      held.push(Date.now());
+      const from = performance.now();
+      while (performance.now() - from < 500);
+      held.push(Date.now());
+    };
+    look();
+  });
+  await press(page);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { held: number[] }).held.length), SLOW).toBe(2);
+  const [from, to] = await page.evaluate(() => (window as unknown as { held: number[] }).held);
+  // Their times are their own: they are not always handed over in that order.
+  const during = (await frames()).filter((frame) => frame.at > from + 40 && frame.at < to - 10).sort((a, b) => a.at - b.at);
+  expect(during.length).toBeGreaterThan(3);
+  const widths = await Promise.all(during.map((frame) => magenta(frame.data)));
+  // On, and never back.
+  expect(widths.at(-1)! - widths[0]).toBeGreaterThan(24);
+  for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThanOrEqual(widths[i - 1] - 2);
+});
+
+test("goes back into its panel, to where the gallery was left", async ({ page }) => {
+  await openCanvas(page);
+  const box = await press(page);
+  await landed(page);
+  await watch(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await gallery(page);
+  const seen = await sightings(page);
+  for (let i = 1; i < seen.length; i++) expect(within(seen[i - 1], seen[i]), `sighting ${i}: ${JSON.stringify(seen.slice(Math.max(0, i - 2), i + 1))}`).toBe(true);
+  const last = seen.at(-1)!;
+  expect(Math.abs(last.left - box.left)).toBeLessThan(24);
+  expect(Math.abs(last.right - (box.left + box.width))).toBeLessThan(24);
+  const after = await frontBox(page);
+  expect(Math.abs(after.left - box.left)).toBeLessThan(2);
+  expect(Math.abs(after.width - box.width)).toBeLessThan(2);
+});
+
+test("turned back half way in, goes back from where it is, and leaves no theme's page behind", async ({ page }) => {
+  await openCanvas(page);
+  await watch(page);
+  await press(page);
+  // Half way: wider than the panel by a good part, and not yet the window.
+  await page.waitForFunction(() => {
+    const boxes = [...document.querySelectorAll(".carrier-box")].map((box) => box.getBoundingClientRect());
+    return boxes.length === 4 && Math.min(...boxes.map((box) => box.right)) - Math.max(...boxes.map((box) => box.left)) > 340;
+  });
+  await page.keyboard.press("Escape");
+  await gallery(page);
+  const seen = await sightings(page);
+  const widest = seen.reduce((most, one, i) => (one.right - one.left > seen[most].right - seen[most].left ? i : most), 0);
+  // Out, then in, each way one way only.
+  for (let i = 1; i <= widest; i++) expect(within(seen[i], seen[i - 1], 2), `on the way out, ${i}: ${JSON.stringify(seen.slice(i - 1, i + 1))}`).toBe(true);
+  for (let i = widest + 1; i < seen.length; i++) expect(within(seen[i - 1], seen[i], 2), `on the way back, ${i}: ${JSON.stringify(seen.slice(i - 1, i + 1))} of ${seen.length}, widest ${widest}`).toBe(true);
+  // And it is a theme's page to be entered again.
+  await press(page);
+  await landed(page);
+});
+
+test("goes back the same way by the browser's own button", async ({ page }) => {
+  await openCanvas(page);
+  await press(page);
+  await landed(page);
+  await watch(page);
+  await page.evaluate(() => history.back());
+  await gallery(page);
+  const seen = await sightings(page);
+  expect(seen.length).toBeGreaterThan(3);
+  expect(seen.at(-1)!.right - seen.at(-1)!.left).toBeLessThan(seen[0].right - seen[0].left);
+});
+
+test("stands in the gallery at once where the browser drew a transition of its own", async ({ page }) => {
+  // As for a swipe on an iPhone.
+  await page.addInitScript(() => Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { configurable: true, get: () => true }));
+  await openCanvas(page);
+  await press(page);
+  await landed(page);
+  await watch(page);
+  await page.evaluate(() => history.back());
+  await gallery(page);
+  // Nothing flew: the page was the window's for as long as it was seen at all.
+  const { width, height } = page.viewportSize()!;
+  for (const one of await sightings(page)) expect(within(one, { left: 0, top: 0, right: width, bottom: height, frame: true })).toBe(true);
+  await press(page);
+  await landed(page);
+});
+
+test("turns the room to the ground of the look last chosen, and tells the frame that it is come to", async ({ page }) => {
+  const ground = "oklch(0.96 0.01 20)";
+  await openCanvas(page, { storage: { "rupa.seen": "1", [`rupa.look.${THEME}`]: "palette=rose", [`rupa.ground.${THEME}`]: ground } });
+  await press(page);
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>(".carrier")?.style.getPropertyValue("--carrier-ground")), SLOW).toBe(ground);
+  await expect(page.locator(".carrier iframe")).toHaveAttribute("src", `/frame/${THEME}?palette=rose&settled`, SLOW);
+  await landed(page);
+});
+
+test("opens a theme's address on the theme's ground, the frame unseen until its words", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(`**/frame/${THEME}*`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript((theme) => localStorage.setItem(`rupa.look.${theme}`, "palette=rose"), THEME);
+  await page.goto(`/themes/${THEME}`, { waitUntil: "domcontentloaded" });
+  const stage = page.locator(".theme-page .stage");
+  const ground = () => stage.evaluate((element) => [getComputedStyle(element).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue("--kept-ground")]);
+  await expect(page.locator(".carrier iframe")).toHaveCount(1, SLOW);
+  await expect(page.locator(".carrier iframe")).toHaveCSS("opacity", "0");
+  // Opened by its address, the theme is not told that it is come to: it opens as it does anywhere.
+  await expect(page.locator(".carrier iframe")).toHaveAttribute("src", `/frame/${THEME}?palette=rose`);
+  await expect(page.locator("video")).toHaveCount(0);
+  const [painted] = await ground();
+  expect(painted).not.toBe("rgba(0, 0, 0, 0)");
+  release();
+  await expect(page.locator(".carrier iframe")).toHaveCSS("opacity", "1", { timeout: 60_000 });
+});
+
+test("turned again on the way back, goes in after all, to the same page", async ({ page }) => {
+  await openCanvas(page);
+  await press(page);
+  await landed(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await page.waitForFunction(() => location.pathname === "/" && document.querySelector<HTMLElement>(".carrier")?.dataset.state === "flying");
+  const frame = await page.locator(".carrier iframe").elementHandle();
+  await page.evaluate(() => history.forward());
+  await landed(page);
+  // The frame it was never gave way to another.
+  expect(await frame!.evaluate((element) => element.isConnected)).toBe(true);
+});
+
+test("takes one panel at a time: a press on another while it grows is not taken", async ({ page }) => {
+  await openCanvas(page);
+  await still(page);
+  const { slabs, front } = await report(page);
+  const { width, height } = page.viewportSize()!;
+  // The middle of what is seen of another panel.
+  const other = slabs
+    .filter((slab) => slab.slug !== front && !slab.ghost)
+    .map(({ quad }) => {
+      const xs = quad.map((point) => point.x);
+      const ys = quad.map((point) => point.y);
+      const [left, right] = [Math.max(0, Math.min(...xs)), Math.min(width, Math.max(...xs))];
+      const [top, bottom] = [Math.max(0, Math.min(...ys)), Math.min(height, Math.max(...ys))];
+      return right - left > 8 && bottom - top > 8 ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null;
+    })
+    .find((point) => point)!;
+  await press(page);
+  await page.mouse.click(other.x, other.y);
+  await landed(page);
+  await expect(page.locator("iframe")).toHaveCount(1);
+});
+
+/** Notes every state the carrier takes, from here on. */
+const states = (page: Page) =>
+  page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { states: string[] }).states = []);
+    new MutationObserver(() => seen.push(document.querySelector<HTMLElement>(".carrier")?.dataset.state ?? "")).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
+  });
+
+test("fades the whole page in and out, with nothing flying, where less motion is asked", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openCanvas(page);
+  await states(page);
+  await press(page);
+  await landed(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await gallery(page);
+  const seen = await page.evaluate(() => (window as unknown as { states: string[] }).states);
+  expect(seen).toContain("full");
+  expect(seen).not.toContain("flying");
+});
+
+test("grows the theme out of the grid's panel on a device that saves data, and fetches no video", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  const videos: string[] = [];
+  page.on("request", (request) => /\.mp4$/.test(request.url()) && videos.push(request.url()));
+  await page.goto("/");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+  await page.locator(`a[data-slug="${THEME}"]`).click();
+  await landed(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page).toHaveURL(/\/$/, SLOW);
+  await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+  expect(videos).toEqual([]);
+});
+
+test("shows a theme whose frame never answers, after its patience, and goes back from it", async ({ page }) => {
+  await openCanvas(page);
+  await page.route(`**/frame/${THEME}*`, () => {});
+  await press(page);
+  await expect(page).toHaveURL(address, SLOW);
+  // The dock does not wait for the frame, and the panel's picture stands meanwhile.
+  await expect(page.getByRole("link", { name: "Back to the gallery" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".carrier[data-up]")).toHaveCount(0);
+  await expect(page.locator(".carrier-picture > *").first()).toBeVisible();
+  await expect(page.locator(".carrier[data-up]")).toBeAttached({ timeout: 40_000 });
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await gallery(page);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+// What the owner reads from a device of their own, on a staging address only.
+test("writes how long the way in took on a theme's page, where a staging address asks", async ({ page }) => {
+  await openCanvas(page, { address: "http://staging-rupa.localhost:3100/?trace" });
+  await press(page);
+  await landed(page);
+  await expect(page.locator("#rupa-trace")).toContainText(/in: words \d+ ms, whole \d+ ms, grown \d+ ms/, SLOW);
+  await expect(page.locator("#rupa-trace")).toContainText(/in: \d+ late frames while growing, longest \d+ ms/);
+});
+
+test("loads the frame of the theme in front before it is pressed, on a staging address that asks", async ({ page }) => {
+  await openCanvas(page, { address: "http://staging-rupa.localhost:3100/?ahead" });
+  const held = page.locator('.carrier[data-state="ahead"] iframe');
+  await expect(held).toHaveAttribute("src", `/frame/${THEME}?settled`, SLOW);
+  const inside = page.frameLocator(".carrier iframe").locator("html");
+  await expect(inside).toHaveAttribute("data-ready", /.*/, { timeout: 60_000 });
+  // Whole, it rests, unseen: nothing of it takes from the gallery.
+  await expect(inside).toHaveAttribute("data-paused", /.*/, SLOW);
+  await expect(page.locator(".carrier")).toHaveCSS("z-index", "-1");
+  await expect(page.locator(".carrier")).toHaveAttribute("inert", "");
+  // Another theme comes to the front: the frame is thrown away, and that one's is loaded.
+  await page.keyboard.press("ArrowRight");
+  await expect(held).not.toHaveAttribute("src", `/frame/${THEME}?settled`, SLOW);
+  await expect.poll(() => held.getAttribute("src"), SLOW).toContain("/frame/");
+  // Pressed, it is the frame that grows.
+  const frame = await held.elementHandle();
+  const { front } = await report(page);
+  await press(page);
+  await expect(page).toHaveURL(new RegExp(`/themes/${front}$`), SLOW);
+  await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+  expect(await frame!.evaluate((element) => element.isConnected)).toBe(true);
+});
+
+/** The pixels of a picture of the window, every sixth of them, that lie on no panel. */
+async function beside(page: Page) {
+  const shot = await page.screenshot();
+  const { slabs } = await report(page);
+  const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const on = (x: number, y: number) =>
+    slabs.some(({ quad }) => {
+      // Within a panel, or within 3 px of one.
+      const xs = quad.map((point) => point.x);
+      const ys = quad.map((point) => point.y);
+      return x > Math.min(...xs) - 3 && x < Math.max(...xs) + 3 && y > Math.min(...ys) - 3 && y < Math.max(...ys) + 3;
+    });
+  const found: number[][] = [];
+  for (let y = 0; y < info.height; y += 6)
+    for (let x = 0; x < info.width; x += 6) if (!on(x, y)) found.push([...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)]);
+  return found;
+}
+
+// The gallery goes along (the owner's words): from whatever place a panel is pressed, what is
+// beside it on the way is the ground of the theme that is entered, never the gallery's own. The
+// canvas is held at each tenth of the way by a clock of the test's own, in a window small
+// enough that software draws it soon, its previews at rest.
+test.describe("the room goes along", () => {
+  test.use({ viewport: { width: 320, height: 500 } });
+  // One engine draws one canvas: the three projects would differ in nothing.
+  test.skip(({ isMobile }) => !isMobile, "once is enough");
+
+  for (const mode of ["dark", "light"] as const)
+    for (const gathered of [false, true]) {
+      test(`leaves no part of the window in the gallery's own ground, ${mode}, ${gathered ? "among gathered panels" : "from a panel at each edge and corner"}`, async ({ page }) => {
+        test.setTimeout(300_000);
+        await page.emulateMedia({ colorScheme: mode });
+        await openCanvas(page);
+        await still(page);
+        // What stands over the canvas is not the room's.
+        await page.addStyleTag({ content: ".gallery { visibility: hidden !important }" });
+        await page.evaluate(() => window.__rupaCanvas!.setPaused(true));
+        const slug = (await report(page)).front!;
+        if (gathered) {
+          await page.evaluate((all) => window.__rupaCanvas!.setMatches(all), [slug, "sample-comic"]);
+          await still(page);
+        }
+        const home = (await report(page)).place;
+        const places = gathered ? [[0, 0], [0, 0.3]] : [[0, 0], [-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6], [-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]];
+        for (const [across, down] of places) {
+          await page.evaluate(
+            ({ slug, place }) => {
+              const canvas = window.__rupaCanvas!;
+              canvas.rest();
+              canvas.setPlace(place);
+              const held = { at: 0, lift: 160, grow: 1300, curve: (t: number) => t, towards: 1 as const, turn() {}, end: () => 0, state: () => ({ at: held.at, lift: 0, p: 0 }) };
+              (window as unknown as { held: typeof held }).held = held;
+              canvas.setInto("#ff00ff");
+              void canvas.enter(slug, held);
+            },
+            { slug, place: { column: home.column + across, row: home.row + down } },
+          );
+          for (let tenth = 1; tenth <= 9; tenth++) {
+            const at = 146 * tenth;
+            await page.evaluate((at) => ((window as unknown as { held: { at: number } }).held.at = at), at);
+            await expect.poll(async () => (await report(page)).inside, SLOW).toBeCloseTo(Math.max(0, at - 160) / 1300, 3);
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+            const pixels = await beside(page);
+            // The ground turned to, with a shadow on it or not; the gallery's own ground, dark
+            // or light, is nowhere near it.
+            const stray = pixels.filter(([r, g, b]) => !(r > 190 && g < 60 && b > 190));
+            expect(stray.length, `${across},${down} at ${tenth} tenths, of ${pixels.length}: ${JSON.stringify(stray.slice(0, 3))}`).toBe(0);
+          }
+        }
+      });
+    }
+});

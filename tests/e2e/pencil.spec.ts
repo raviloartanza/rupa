@@ -2,7 +2,7 @@
 // Panel): in the canvas and in the flat page, without a box, heard as "Changed by you", and
 // gone as soon as the default look is back.
 import { expect, test, type Page } from "@playwright/test";
-import { openCanvas, SLOW, still } from "./gallery-page";
+import { openCanvas, SLOW, still, up } from "./gallery-page";
 
 const link = (page: Page) => page.locator('.themes a[data-slug="sample-aurora"]');
 const caption = (page: Page) => page.locator('[data-slug="sample-aurora"][data-shown]:not(a)');
@@ -33,7 +33,7 @@ test("stands under the canvas's panel, and goes at once on coming back with the 
 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
-  await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+  await up(page, 60_000);
   await page.getByRole("button", { name: "Default look" }).click();
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);

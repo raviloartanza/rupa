@@ -1,7 +1,7 @@
 // Nothing blinks in the shell (PRD, The theme; DESIGN.md, Motion), read by motion-page.ts.
 import { expect, test, type Frame, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { frontBox, openBar, openCanvas, report, SLOW, still } from "./gallery-page";
+import { frontBox, openBar, openCanvas, report, SLOW, still, up } from "./gallery-page";
 import { END, frames, moving, near, restingBox, shapeAt, slow } from "./motion-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
@@ -10,7 +10,7 @@ test.describe("sheets of the dock", () => {
   test("grow out of their control and go back into it", async ({ page }) => {
     await page.goto("/themes/fixture");
     const dock = page.getByRole("group", { name: "Theme dock" });
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
     const opener = dock.getByRole("button", { name: /^Type/ });
     const sheet = page.locator("#pairs");
     await slow(page);
@@ -46,7 +46,7 @@ test.describe("the mark of a choice", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/themes/fixture");
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
   });
 
   test("travels from palette to palette", async ({ page }) => {
@@ -152,7 +152,7 @@ test.describe("what changes gives way", () => {
 
   test("the words of the copy button cross over to the next", async ({ page }) => {
     await page.goto("/themes/fixture");
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
     await slow(page);
     const button = dock(page).locator(".copy");
     const wide = () => button.evaluate((element: HTMLElement) => element.offsetWidth);
@@ -170,7 +170,7 @@ test.describe("what changes gives way", () => {
 
   test("a message that goes keeps its words and its width", async ({ page }) => {
     await page.goto("/themes/fixture");
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
     await dock(page).getByRole("button", { name: "Copy prompt" }).click();
     const note = page.locator(".note");
     await expect(note).toHaveAttribute("data-shown");
@@ -256,13 +256,13 @@ test.describe("into a theme and out of it", () => {
       await route.continue();
     });
     await page.goto("/themes/fixture", { waitUntil: "domcontentloaded" });
-    const cover = page.getByTestId("cover");
-    await expect(cover).toBeVisible();
-    await expect(page.locator(".theme-page iframe")).toBeAttached();
+    const frame = page.locator(".carrier iframe");
+    await expect(frame).toBeAttached();
     await page.clock.fastForward(10_000);
-    await expect(cover).not.toHaveAttribute("data-gone");
+    await expect(frame).toHaveCSS("opacity", "0");
+    await expect(page.locator(".theme-page .stage")).toBeVisible();
     release();
-    await expect(cover).toBeHidden({ timeout: 60_000 });
+    await expect(frame).toHaveCSS("opacity", "1", { timeout: 60_000 });
   });
 
   test("the browser's way back shows the room at once, never a bare ground", async ({ page }) => {
@@ -281,44 +281,59 @@ test.describe("into a theme and out of it", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { left?: string }).left), SLOW).toBe("1");
   });
 
-  test("the theme's page fades in on the way forward", async ({ page }) => {
+  test("the theme grows out of its panel again on the way forward", async ({ page }) => {
     test.slow();
     await fly(page);
     await page.goBack();
     await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
-    await slow(page);
+    // The flight is short: what the carrier is told is noted as it is told.
+    await page.evaluate(() => {
+      const seen: string[] = ((window as unknown as { states: string[] }).states = []);
+      new MutationObserver(() => seen.push(document.querySelector<HTMLElement>(".carrier")?.dataset.state ?? "")).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
+    });
     await page.goForward();
-    await expect.poll(() => page.locator(".theme-page").evaluate((element) => Number(getComputedStyle(element).opacity)), SLOW).toBeLessThan(0.9);
+    await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+    expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).toContain("flying");
   });
 
-  test("a panel of the grid grows into the theme, and the grid comes back over the theme", async ({ page }) => {
-    const crossing = () => page.evaluate(() => document.getAnimations().map((one) => (one.effect as KeyframeEffect).pseudoElement ?? "").filter((name) => name.startsWith("::view-transition-group")));
-    /** How strong the page that is left stands, at a part of the way through the crossing. */
-    const left = (part: number) =>
+  test("a panel of the grid grows into the theme, and the theme goes back into it", async ({ page }) => {
+    test.slow();
+    await page.goto("/?q=northlight");
+    // Pressed where it will stand: the served grid is narrowed to what the address asks first.
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
+    await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
+    await slow(page);
+    // The slowed movements of the page's own arrival would never let it count as still.
+    await page.locator('a[data-slug="sample-aurora"]').click({ force: true });
+    const around = page.locator(".around");
+    await expect(around).toBeAttached(SLOW);
+    /** The grid flies about its panel, whole, at a part of the way. */
+    const stands = (part: number) =>
       page.evaluate((part) => {
         for (const one of document.getAnimations()) {
           one.pause();
           one.currentTime = Number(one.effect!.getComputedTiming().duration) * part;
         }
-        return Number(getComputedStyle(document.documentElement, "::view-transition-old(root)").opacity);
+        return [".around", ".around-ground", ".carrier"].map((name) => Number(getComputedStyle(document.querySelector(name)!).opacity));
       }, part);
+    for (const part of [0.25, 0.5]) expect(await stands(part)).toEqual([1, 1, 1]);
+    await page.evaluate(() => document.getAnimations().forEach((one) => one.play()));
+  });
+
+  test("the grid and the theme change places with no bare moment, both ways", async ({ page }) => {
+    test.slow();
     await page.goto("/?q=northlight");
-    // Pressed where it will stand: the served grid is narrowed to what the address asks first.
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
-    await slow(page);
-    // The slowed movements of the page's own arrival would never let it count as still.
-    await page.locator('a[data-slug="sample-aurora"]').click({ force: true });
-    await expect.poll(crossing, SLOW).toContain("::view-transition-group(theme-stage)");
-    // The grid stands whole under the panel that grows over it: no bare ground around it.
-    for (const part of [0.25, 0.5]) expect(await left(part)).toBe(1);
-    await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
-    await expect(page).toHaveURL(/\/themes\/sample-aurora$/);
+    await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
+    await page.locator('a[data-slug="sample-aurora"]').click();
+    await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
+    await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+    await expect(page.locator(".around, .around-ground")).toHaveCount(0);
     await page.getByRole("link", { name: "Back to the gallery" }).click();
-    await expect(page).toHaveURL(/\/\?q=northlight$/);
-    await expect.poll(crossing, SLOW).toContain("::view-transition-group(root)");
-    // The grid comes over the theme, which stays whole under it: one page, no parts of its own.
-    expect(await crossing()).not.toContain("::view-transition-group(theme-stage)");
-    for (const part of [0.25, 0.5]) expect(await left(part)).toBe(1);
+    await expect(page).toHaveURL(/\/\?q=northlight$/, SLOW);
+    await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+    await expect(page.locator(".around, .around-ground")).toHaveCount(0);
+    await expect(page.locator(".gallery")).toHaveCSS("visibility", "visible");
   });
 
   // The served page holds every theme: narrowed only once the script runs, it would move
@@ -344,7 +359,7 @@ test.describe("a new look", () => {
   const dock = (page: Page) => page.getByRole("group", { name: "Theme dock" });
   const open = async (page: Page, address = "/themes/fixture") => {
     await page.goto(address);
-    await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+    await up(page, 60_000);
     return page.frame({ url: /\/frame\/fixture/ })!;
   };
   const named = (frame: Frame) => frame.evaluate(() => document.documentElement.style.getPropertyValue("--font-display"));

@@ -1,6 +1,7 @@
 // What has to be read to act, and every sentence, is 14 px or more; 12 px stays for figures
 // and for the kinds in a caption (DESIGN.md, Typography).
 import { expect, test, type Page } from "@playwright/test";
+import { up } from "./gallery-page";
 
 /** Every text in sight under 14 px that is neither a figure nor a caption's kinds. */
 const small = (page: Page) =>
@@ -45,7 +46,7 @@ test("holds its bar, its menus, and its sheets at 14 px or more", async ({ page 
 test("holds the theme page's controls and what they open at 14 px or more", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refused")) } }));
   await page.goto("/themes/sample-paper");
-  await expect(page.getByTestId("cover")).toBeHidden({ timeout: 60_000 });
+  await up(page, 60_000);
   expect(await small(page)).toEqual([]);
   // On a phone the palettes are behind the palette in use.
   const palette = page.getByRole("button", { name: /^Palette/ });

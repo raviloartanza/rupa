@@ -7,6 +7,7 @@
 // itself walks the same way in tests/ios.
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
+import { up } from "./gallery-page";
 
 /** From one laptop to the smallest phone, upright and lying (PRD, NFR-07). */
 const SIZES = [
@@ -183,8 +184,8 @@ function reach(css: string) {
 
 async function walk(page: Page, slug: string, hasTouch: boolean) {
   await page.goto(`/themes/${slug}`);
-  await expect(page.frameLocator(".theme-page iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByTestId("cover")).toBeHidden();
+  await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await up(page);
   const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
   /** An entry is brought into sight in its own row, as a finger's swipe does, and pressed where it
       stands: asked to bring it in itself, the test's browser would scroll the page as well. */

@@ -13,7 +13,7 @@ import { boot, pause, record, safari, screenshot, warm } from "./simulator.mts";
 
 const OUT = "test-results/ios";
 const SITE = "http://127.0.0.1:3100";
-const FRAME = ".theme-page iframe";
+const FRAME = ".carrier iframe";
 const DOCK = `.dock button[aria-label="Components"]`;
 
 /** One frame of the page: how far the place stands from where it is meant to, where the contents
@@ -127,7 +127,7 @@ async function until(what: string, script: string) {
   throw new Error(`${what} did not come`);
 }
 
-const up = () => until("the theme", `return !!document.querySelector("${FRAME}")?.contentDocument?.documentElement.hasAttribute("data-ready") && !document.querySelector(".cover:not([data-gone])")`);
+const up = () => until("the theme", `return !!document.querySelector("${FRAME}")?.contentDocument?.documentElement.hasAttribute("data-ready") && !!document.querySelector(".carrier[data-up]")`);
 
 /** What is wrong with what was seen: the contents stand still, the place is at rest when all is
     over, and on a way of one press nothing is seen of it but where it was and where it goes. */
@@ -349,8 +349,7 @@ async function theme(slug: string) {
       const still = Math.round(shot.reduce((sum, one) => sum + one.still, 0));
       console.log(`${slug} ${name}: ${shot.length} frames recorded, the screen still for ${still} ms; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
       if (seen.contents) faults.push(`${slug}: the contents blank for ${seen.contents} ms in the recording`);
-      // As small as a phone's own width: the whole screen's recording is too large to keep.
-      execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", `${folder}/${name}.mp4`], { timeout: 300_000 });
+      keep(film, `${folder}/${name}.mp4`);
       return { under: seen.under, stood };
     } catch (error) {
       // Where the simulator gives no recording, the frame's own account is what there is.
@@ -376,17 +375,32 @@ async function theme(slug: string) {
   await phone.leave();
 }
 
-/** From the gallery into a theme and back again, once. */
+/** From the gallery into a theme and back again, once, recorded where the simulator can. */
 async function thereAndBack(slug: string) {
   const card = `a[href="/themes/${slug}"]`;
   await phone.open(SITE);
   await until("the gallery", `return document.readyState === "complete" && !!document.querySelector('${card}')`);
   await pause(1000);
-  await phone.run(PRESS, card);
-  await up();
-  await pause(1000);
-  await phone.run(PRESS, `.dock a[aria-label="Back to the gallery"]`);
-  await until("the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !!document.querySelector('${card}')`);
+  const film = `${OUT}/there-and-back.mov`;
+  const video = await record(udid, film);
+  try {
+    await phone.run(PRESS, card);
+    await up();
+    await pause(1000);
+    await phone.run(PRESS, `.dock a[aria-label="Back to the gallery"]`);
+    await until("the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !!document.querySelector('${card}')`);
+    await pause(2000);
+  } finally {
+    // A recording left running would write for good, and the job's upload with it.
+    await video.stop();
+  }
+  try {
+    keep(film, `${OUT}/there-and-back.mp4`);
+  } catch (error) {
+    console.log(`there-and-back: no recording to keep, ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  } finally {
+    rmSync(film, { force: true });
+  }
   console.log(`into ${slug} and back: well`);
 }
 
@@ -420,6 +434,11 @@ async function menus() {
   }
   await step("how-open", ".nav-how", `return !!document.querySelector("dialog.how[open]")`);
   await step("how-closed", "dialog.how form button", `return !document.querySelector("dialog.how[open]") && document.querySelector(".navbar").dataset.open === "false"`);
+}
+
+/** Keeps a recording as small as a phone's own width: the whole screen's is too large to keep. */
+function keep(film: string, path: string) {
+  execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", path], { timeout: 300_000 });
 }
 
 /** Whatever goes wrong in one walk is told, and the next one is walked all the same. */

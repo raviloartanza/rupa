@@ -66,7 +66,7 @@ test.describe("inside a theme's page", () => {
   /** The theme's page, and the frame in it, with whatever a browser is to do laid on that. */
   async function open(page: Page, address = "/themes/sample-aurora", browsers: (() => void)[] = []) {
     await page.goto(address);
-    await expect(page.frameLocator(".theme-page iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+    await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
     const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
     for (const browser of browsers) await frame.evaluate(browser);
     return frame;

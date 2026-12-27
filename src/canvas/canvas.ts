@@ -4,6 +4,7 @@
 
 import gsap from "gsap";
 import { createJudge } from "../frame-rate";
+import { createFlightClock, curveOf, shapeOf, type Box, type FlightClock } from "../motion/flight";
 import { measuring, meter } from "../meter";
 import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
@@ -14,12 +15,12 @@ import { lattice } from "./lattice";
 import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Point } from "./layout";
 import { createMedia, type Media } from "./media";
 import { toHold } from "./hold";
-import { DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
-import { cover, covers, focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
+import { CURVE, DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
+import { bend, focalOf, inside, quadOf, radiusOf, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
 import { boxOf, clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
-import type { CanvasHandle, CanvasOptions, Direction, Mode, Place, Trial } from "./types";
+import type { CanvasHandle, CanvasOptions, Direction, Face, Mode, Place, Trial } from "./types";
 
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
@@ -36,6 +37,36 @@ const noQuad = (): Quad => [
   { x: 0, y: 0 },
   { x: 0, y: 0 },
 ];
+
+/** How far the panel flown into is lifted out of its place, in the room's pixels. */
+const LIFT_Z = 24;
+const travelling = curveOf(CURVE.travel);
+/** The clock of a flight nobody else follows. */
+const ownClock = (towards: 1 | -1) => createFlightClock({ now: performance.now(), lift: DURATION.press * 1000, grow: DURATION.fly * 1000, curve: travelling, towards });
+
+/** The flight into a panel or out of it, kept while the panel is flown into. */
+type Way = {
+  slab: Standing;
+  /** Where the canvas stood as the panel was pressed: where it comes back to. */
+  home: Point;
+  /** The panel's face as it is lifted out of its place, on the screen. */
+  face: Box;
+  /** Screen pixels for each pixel of the room, at the face. */
+  scale: number;
+  /** What the bend of the room makes of the panel's place, given up along the way. */
+  err: Point;
+  shape: ReturnType<typeof shapeOf>;
+  clock: FlightClock;
+  /** How far along the clock the canvas is drawn. */
+  shown: number;
+  /** Another takes the panel's face along: the canvas draws the room without it. */
+  carried: boolean;
+  lifted: number;
+  flat: Pose;
+  distance: number;
+  /** Told once the flight has landed; unset once it has. */
+  done?: (arrived: boolean) => void;
+};
 
 let swatch: CanvasRenderingContext2D | undefined;
 
@@ -123,9 +154,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** 0 on the endless canvas, 1 where matches stand gathered. */
   const calm = { value: 0 };
   let pull = 0;
-  /** The flight into a panel: 0 on the canvas, 1 when it covers the window. */
+  /** How far a flight into a panel has come: 0 on the canvas, 1 when it covers the window. */
   const dive = { e: 0 };
-  let diving: { slab: Standing; towards: 0 | 1; done(arrived: boolean): void } | null = null;
+  let way: Way | null = null;
   let target: Standing | null = null;
 
   const slabs = new Map<string, Standing>();
@@ -140,7 +171,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** The ground as the page has it now, and until when it may still be changing. */
   let ground = rgbOf(getComputedStyle(root).backgroundColor);
   let changing = 0;
-  /** What the panel flown into melts into: the ground of the page that will stand under it. */
+  /** The ground of the theme flown into, which the room turns to. */
   let into = options.into ? rgbOf(options.into) : null;
   let paused = options.paused ?? options.reducedMotion ?? false;
   let reduced = options.reducedMotion ?? false;
@@ -193,7 +224,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const themeAt = (column: number, row: number) => lattice(column, row, panels.length);
 
   const placeInCells = (): Place => {
-    const at = gathered ? gathered.left : place;
+    // In flight, the place it will come back to.
+    const at = gathered ? gathered.left : (way?.home ?? place);
     const row = at.y / layout.pitch.y;
     return { column: at.x / layout.pitch.x - layout.shift * row, row };
   };
@@ -461,7 +493,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /* -------------------------------------------------------------- frames */
 
   const isMoving = () =>
-    !!(drag?.moved || run || chase || travel || diving) || Math.hypot(velocity.x, velocity.y) > 40;
+    !!(drag?.moved || run || chase || travel || way?.done) || Math.hypot(velocity.x, velocity.y) > 40;
 
   /** `seconds` smooths; `elapsed` is the time that in truth has passed, for speeds. */
   function advance(seconds: number, elapsed: number, now: number) {
@@ -495,7 +527,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     }
 
     drifting =
-      (trial ? trial.drift : !paused && now - touched > DRIFT.after * 1000) && !reduced && !gathered && dive.e === 0 && !drag && !run && !chase && !travel;
+      (trial ? trial.drift : !paused && now - touched > DRIFT.after * 1000) && !reduced && !gathered && !way && !drag && !run && !chase && !travel;
     if (drifting) {
       // It gathers its speed over two seconds, along a gentle slant.
       const speed = DRIFT.speed * (trial ? 1 : smooth(0, 2000, now - touched - DRIFT.after * 1000));
@@ -504,7 +536,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       invalidate();
     }
 
-    if (seconds > 0) {
+    // Nor is a flight, in which the camera moves and the slabs do not lag behind it.
+    if (way) velocity.x = velocity.y = pull = 0;
+    else if (seconds > 0) {
       // A drift is not a movement to lag behind.
       const x = drifting ? 0 : (place.x - last.x) / elapsed;
       const y = drifting ? 0 : (place.y - last.y) / elapsed;
@@ -523,8 +557,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   function camera(): Camera {
     const focal = focalOf(layout);
-    let distance = focal * zoom.value * (1 + PULL * pull);
-    if (dive.e > 0) distance = Math.exp(lerp(Math.log(distance), Math.log(cover(layout).distance), dive.e));
+    const distance = way ? way.distance : focal * zoom.value * (1 + PULL * pull);
     return { focal, distance, width: layout.width, centre: layout.centre };
   }
 
@@ -551,8 +584,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       zoom: zoom.value,
       gathered: calm.value,
       reduced,
-      dive: dive.e,
       target,
+      lift: way?.lifted ?? 0,
+      flat: way?.flat ?? null,
+      lightFrom: way?.home ?? place,
       pointed,
       tilt,
     });
@@ -570,14 +605,16 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       uniforms.uHasMap.value = texture ? 1 : 0;
       uniforms.uCrop.value.copy(own.crop);
       uniforms.uMiddle.value = slab.far;
-      const flatness = slab === target ? dive.e : 0;
+      // Flown into, it loses its rim: it is the theme's page soon.
+      const flatness = slab === target ? (way?.lifted ?? 0) : 0;
       uniforms.uFlat.value = flatness;
-      // Its picture has become the page's ground by two thirds of the way (DESIGN.md, Into the theme).
-      uniforms.uMelt.value = slab === target && into ? smooth(0, 2 / 3, dive.e) : 0;
       // The corners keep their 12 px on screen, whatever size the slab is drawn at.
-      uniforms.uRadius.value = (RADIUS * (1 - flatness)) / (slab.pose.scale ?? 1);
-      uniforms.uShown.value = shownOf(slab, { dive: dive.e, target });
-      uniforms.uOpacity.value = 1;
+      uniforms.uRadius.value = RADIUS / (slab.pose.scale ?? 1);
+      uniforms.uShown.value = shownOf(slab);
+      // Once lifted, a carried panel is drawn over the canvas and not by it: the two overlap
+      // for two pictures, so that neither way shows a hole between them.
+      const carried = slab === target && !!way?.carried && way.shown > way.clock.lift + 32;
+      uniforms.uOpacity.value = carried ? 0 : 1;
       uniforms.uAnswer.value = Math.min(1, slab.answer + slab.flare);
       uniforms.uSheen.value = slab.sheen;
       if (!texture && slab.seen) invalidate();
@@ -594,10 +631,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       [slab.throwing, slab.aim] = alone ? soften(slab.throwing, slab.aim, throwing, seconds, DURATION.light) : [1, 1];
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
       slab.room.show(slab.seen);
-      slab.room.place(slab.pose, slab.light * (slab === target ? 1 - dive.e : 1));
+      slab.room.place(slab.pose, carried ? 0 : slab.light);
     }
-    return lampsOf(standing, { dive: dive.e }, (theme) => !!sampled[theme]);
+    return lampsOf(standing, turned(), (theme) => !!sampled[theme]);
   }
+
+  /** How far the room has turned from the shell's ground to the theme's: early in a flight,
+      before anything of the room is left beside the panel that is not yet the theme's. */
+  const turned = () => (way ? smooth(0, 0.8, way.lifted) : 0);
 
   /** Which previews play: those in view, nearest the middle first, as many as are held. */
   function choose() {
@@ -691,19 +732,20 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (now >= changing) changing = 0;
       invalidate();
     }
+    const turn = turned();
     const scenery = {
       distance: view.distance,
       focal: view.focal,
       centre: layout.centre,
       floorTop: layout.floorTop,
-      ground,
-      into: into ?? ground,
+      // The ground, the mist, and the floor turn to the ground of the theme flown into.
+      ground: (into ? ground.map((value, i) => lerp(value, into![i], turn)) : ground) as Rgb,
       accent,
-      accentShown: accentShown.value * (1 - dive.e),
+      accentShown: accentShown.value * (1 - turn),
       light: mix,
-      floor: 1 - smooth(0, 0.6, dive.e),
+      floor: 1 - turn,
       mirrored: QUALITY[step].mirrored,
-      shade: 1 - dive.e,
+      shade: 1 - turn,
       time: (now - started) / 1000,
       fog: { x: layout.pitch.x * zoom.value, y: layout.pitch.y * zoom.value },
       lamps,
@@ -728,11 +770,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function name(now: number) {
     const speed = Math.hypot(velocity.x, velocity.y);
     const window_ = { width: layout.width, height: layout.height };
-    const quiet = dive.e === 0 && speed < 500 && opened && (!holding || moved) && now - started > 300;
+    const quiet = !way && speed < 500 && opened && (!holding || moved) && now - started > 300;
     frontLabel.show(quiet && front && front.lit > 0.9 ? named[front.theme] : null, front?.quad, window_);
     const other = pointed && pointed !== front && !pointed.ghost ? pointed : null;
     pointedLabel.show(quiet && other ? named[other.theme] : null, other?.quad, window_);
-    const around = ringed && front && !front.ghost && dive.e === 0 ? boxOf(front.quad) : null;
+    const around = ringed && front && !front.ghost && !way ? boxOf(front.quad) : null;
     ring.toggleAttribute("data-shown", !!around);
     if (around) {
       ring.style.width = `${around.right - around.left + 12}px`;
@@ -762,9 +804,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     judged = now;
     if (!trial) watch(now);
     advance(seconds, delta / 1000, now);
+    if (way?.done) fly_on(way, now, delta);
     if (pointer && !drag && isMoving()) point();
-    // Where nothing can be pointed at, the slab that rests in the middle is the one that answers.
-    if (!hovers.matches) answer(opened && !isMoving() && !drag && dive.e === 0 ? front : null);
+    // Where nothing can be pointed at, the slab that rests in the middle is the one that answers;
+    // in flight, the one flown into.
+    if (!hovers.matches) answer(way ? target : opened && !isMoving() && !drag ? front : null);
     if (now - scheduled > 200 && Math.hypot(velocity.x, velocity.y) < 900) {
       scheduled = now;
       choose();
@@ -843,12 +887,12 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   const hovers = window.matchMedia("(hover: hover) and (pointer: fine)");
 
   function point() {
-    if (!pointer || pointer.kind === "touch" || !hovers.matches || dive.e > 0) return;
+    if (!pointer || pointer.kind === "touch" || !hovers.matches || way) return;
     answer(slabAt(pointer.x, pointer.y));
   }
 
   function down(event: PointerEvent) {
-    if (!event.isPrimary || event.button > 0 || dive.e > 0 || diving) return;
+    if (!event.isPrimary || event.button > 0 || way) return;
     const at = local(event);
     stop();
     touched = performance.now();
@@ -914,14 +958,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   function leave(event: PointerEvent) {
     if (event.pointerType === "touch") return;
     pointer = null;
-    if (!drag) answer(null);
+    if (!drag && !way) answer(null);
   }
 
   function wheel(event: WheelEvent) {
     // A pinch on a trackpad arrives as a wheel with Control: the page's own zoom keeps it.
     if (event.ctrlKey) return;
     event.preventDefault();
-    if (dive.e > 0 || diving || drag) return;
+    if (way || drag) return;
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? layout.height : 1;
     const view = camera();
     const scale = (unit * view.distance) / view.focal;
@@ -1120,7 +1164,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   function flyTo(slug: string, duration: number = DURATION.fly, ease: string = EASE.travel): Promise<boolean> {
     const theme = indexOf(slug);
-    if (theme < 0 || dive.e > 0) return Promise.resolve(false);
+    if (theme < 0 || way) return Promise.resolve(false);
     touch();
     if (gathered) {
       const slab = standingOf(theme);
@@ -1130,7 +1174,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   async function pick(): Promise<string | null> {
-    if (dive.e > 0 || !panels.length) return null;
+    if (way || !panels.length) return null;
     const all = gathered ? gathered.slugs : panels.map((panel) => panel.slug);
     const current = front ? panels[front.theme].slug : null;
     const candidates = all.length > 1 ? all.filter((slug) => slug !== current) : all;
@@ -1160,76 +1204,161 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return slug;
   }
 
-  function land(arrived: boolean) {
-    const flight = diving;
-    diving = null;
-    flight?.done(arrived);
+  /** The face of `slab` as a flight lifts it, with the canvas at `home`, and what follows from it. */
+  function wayOf(slab: Standing, home: Point, clock: FlightClock, carried: boolean): Way {
+    const focal = focalOf(layout);
+    const distance = focal * zoom.value;
+    const bent = bend(slab.at.x - home.x, slab.at.y - home.y, radiusOf(layout), 1, 1 - calm.value);
+    const flat: Pose = { x: bent.x, y: bent.y, z: LIFT_Z, rx: 0, ry: 0 };
+    const box = boxOf(quadOf(flat, layout.slab, { focal, distance, width: layout.width, centre: layout.centre }));
+    const face = { x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top };
+    return {
+      slab,
+      home: { ...home },
+      face,
+      scale: focal / (distance - LIFT_Z),
+      err: { x: home.x - (slab.at.x - bent.x), y: home.y - (slab.at.y + bent.y) },
+      shape: shapeOf(face, { width: layout.width, height: layout.height }, RADIUS),
+      clock,
+      shown: 0,
+      carried,
+      lifted: 0,
+      flat,
+      distance,
+    };
   }
 
-  function fly(towards: 0 | 1, slab: Standing): Promise<boolean> {
-    land(false);
-    gsap.killTweensOf(dive);
+  /** Where the flight has the room at `flight.shown`: the panel, the camera, and the place,
+      which goes to the panel's while the camera comes nearer, one movement. */
+  function steer(flight: Way) {
+    const { lift, grow, curve } = flight.clock;
+    flight.lifted = lift ? Math.min(1, flight.shown / lift) : 1;
+    const p = curve(Math.max(0, flight.shown - lift) / grow);
+    dive.e = p;
+    const { film } = flight.shape(p);
+    const scale = flight.scale * film.scale;
+    const x = (film.x + (flight.face.width * film.scale) / 2 - layout.width / 2) / scale;
+    const y = (layout.centre - film.y - (flight.face.height * film.scale) / 2) / scale;
+    flight.flat = { x, y, z: LIFT_Z, rx: 0, ry: 0 };
+    flight.distance = LIFT_Z + focalOf(layout) / scale;
+    place.x = last.x = flight.slab.at.x - x + (1 - p) * flight.err.x;
+    place.y = last.y = flight.slab.at.y + y + (1 - p) * flight.err.y;
+    invalidate();
+  }
+
+  /** The most of the flight that one frame goes through, in ms, after the frame before it. */
+  let before = 16;
+  /** One frame of a flight. What a halt of the thread has left behind is caught up over the
+      frames after it, at no more than two and a half times the pace, and not in one jump. */
+  function fly_on(flight: Way, now: number, delta: number) {
+    const most = Math.max(40, 2.5 * Math.min(before, delta));
+    before = delta;
+    const want = flight.clock.state(now).at;
+    flight.shown += clamp(want - flight.shown, -most, most);
+    steer(flight);
+    const end = flight.clock.towards === 1 ? flight.clock.lift + flight.clock.grow : 0;
+    if (flight.shown === end && want === end) arrive(flight);
+  }
+
+  /** The flight is over, in the panel or out of it. */
+  function arrive(flight: Way) {
+    const { done } = flight;
+    flight.done = undefined;
+    if (flight.clock.towards === 1) {
+      root.dataset.inside = "";
+      choose();
+    } else {
+      // Exactly where it was left: of two panels as near the middle, the same one stays in front.
+      Object.assign(place, flight.home);
+      Object.assign(last, flight.home);
+      way = null;
+      target = null;
+      dive.e = 0;
+      delete root.dataset.inside;
+      scheduled = 0;
+      answer(null);
+      options.onLeft?.();
+    }
+    invalidate();
+    done?.(true);
+  }
+
+  /** A flight under way is over without having arrived. */
+  function land() {
+    const done = way?.done;
+    if (way) way.done = undefined;
+    done?.(false);
+  }
+
+  /** Flies on into the panel of `way`, or out of it, along `clock`, else along its own. */
+  function fly(towards: 0 | 1, clock?: FlightClock): Promise<boolean> {
+    const flight = way!;
+    const under = !!flight.done;
+    land();
+    if (clock) {
+      flight.clock = clock;
+      flight.carried = true;
+    } else if (under) flight.clock.turn(towards ? 1 : -1, performance.now());
+    else flight.clock = ownClock(towards ? 1 : -1);
     return new Promise((resolve) => {
-      diving = { slab, towards, done: resolve };
-      const arrive = () => {
-        if (towards === 1) {
-          root.dataset.inside = "";
-          choose();
-        } else {
-          target = null;
-          delete root.dataset.inside;
-          options.onLeft?.();
-        }
-        invalidate();
-        land(true);
-      };
-      if (reduced) {
-        fade(() => {
-          dive.e = towards;
-        });
-        arrive();
-        return;
-      }
-      tween(dive, {
-        e: towards,
-        // Turned back half way, it takes half the time.
-        duration: DURATION.fly * Math.max(0.35, Math.abs(towards - dive.e)),
-        ease: EASE.travel,
-        // In: once the slab covers the window nothing more is to be seen, and whoever
-        // waits for the flight is let go.
-        onUpdate: () => {
-          if (towards === 1 && covers(slab.quad, layout)) diving?.done(true);
-        },
-        onComplete: arrive,
+      flight.done = resolve;
+      if (!reduced) return invalidate();
+      fade(() => {
+        flight.shown = towards ? flight.clock.lift + flight.clock.grow : 0;
+        steer(flight);
       });
+      arrive(flight);
     });
   }
 
-  function enter(slug?: string): Promise<boolean> {
+  function enter(slug?: string, clock?: FlightClock): Promise<boolean> {
     const theme = slug === undefined ? front?.theme : indexOf(slug);
     if (theme === undefined || theme < 0) return Promise.resolve(false);
     // Into one panel at a time: another is entered from the canvas, after the way back.
-    if (target && target.theme === theme) return dive.e === 1 ? Promise.resolve(true) : fly(1, target);
-    if (dive.e > 0) return Promise.resolve(false);
+    if (way) {
+      if (way.slab.theme !== theme) return Promise.resolve(false);
+      return way.clock.towards === 1 && !way.done ? Promise.resolve(true) : fly(1, clock);
+    }
     stop();
     drag = null;
     touch();
-    let slab = standingOf(theme);
-    if (!slab || !slab.seen) {
-      if (!gathered) {
-        const at = placeOfTheme(theme, place);
-        place.x = last.x = at.x;
-        place.y = last.y = at.y;
-        fill();
-        arrange(camera(), 0);
-        slab = standingOf(theme);
-      }
-    }
+    const slab = bring(theme);
     if (!slab) return Promise.resolve(false);
     target = slab;
-    answer(null);
+    // It answers at once: it lifts and lights up.
+    answer(slab);
+    way = wayOf(slab, place, clock ?? ownClock(1), !!clock);
     scheduled = 0;
-    return fly(1, slab);
+    return fly(1, clock ?? way.clock);
+  }
+
+  /** The slab of a theme that stands, the canvas brought to it where none is in sight. */
+  function bring(theme: number): Standing | null {
+    let slab = standingOf(theme);
+    if ((!slab || !slab.seen) && !gathered) {
+      const at = placeOfTheme(theme, place);
+      place.x = last.x = at.x;
+      place.y = last.y = at.y;
+      fill();
+      arrange(camera(), 0);
+      slab = standingOf(theme);
+    }
+    return slab;
+  }
+
+  /** The face of a panel as a flight lifts it, and its picture: of the one flown into, where
+      it was pressed. */
+  function face(slug?: string): Face | null {
+    let at = way;
+    if (!at) {
+      const theme = slug === undefined ? front?.theme : indexOf(slug);
+      const slab = theme === undefined || theme < 0 ? null : bring(theme);
+      if (!slab) return null;
+      stop();
+      at = wayOf(slab, place, ownClock(1), false);
+    }
+    const theme = at.slab.theme;
+    return { slug: panels[theme].slug, box: at.face, radius: RADIUS, still: panels[theme][layout.view].still, video: mediaOf(theme).video };
   }
 
   function resurface(atOnce = false): Promise<void> {
@@ -1246,23 +1375,26 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   /** The flight out, once one is under way: asked for again, it keeps its pace. */
   let outbound: Promise<boolean> = Promise.resolve(false);
-  function back(): Promise<boolean> {
+  function back(clock?: FlightClock): Promise<boolean> {
     void resurface();
     touched = performance.now();
-    if (diving?.towards === 0) return outbound;
-    if (!target) return Promise.resolve(false);
+    if (!clock && way?.done && way.clock.towards === -1) return outbound;
+    if (!way) return Promise.resolve(false);
     scheduled = 0;
-    return (outbound = fly(0, target));
+    return (outbound = fly(0, clock));
   }
 
   function rest() {
     void resurface(true);
-    if (!target) return;
-    gsap.killTweensOf(dive);
-    land(false);
-    dive.e = 0;
+    if (!way) return;
+    land();
+    Object.assign(place, way.home);
+    Object.assign(last, way.home);
+    way = null;
     target = null;
+    dive.e = 0;
     delete root.dataset.inside;
+    answer(null);
     invalidate();
   }
 
@@ -1331,7 +1463,17 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (width === layout.width && height === layout.height) return;
     const cells = placeInCells();
     const matches = gathered?.slugs ?? null;
-    const inside_ = target && dive.e > 0 ? target.theme : null;
+    // A flight under way lands at once: in the panel on the way in, out of it on the way out.
+    const flight = way;
+    const inside_ = flight && flight.clock.towards === 1 ? flight.slab.theme : null;
+    land();
+    way = null;
+    target = null;
+    dive.e = 0;
+    if (flight && inside_ === null) {
+      delete root.dataset.inside;
+      options.onLeft?.();
+    }
     const view = layout.view;
     layout = layoutFor(width, height);
     stop();
@@ -1353,12 +1495,21 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     fit();
     fill();
     if (matches) collect(matches, 0);
-    if (inside_ !== null) {
-      arrange(camera(), 0);
-      target = standingOf(inside_);
-    }
+    if (inside_ !== null) settle(inside_, flight!.carried);
     scheduled = 0;
   });
+
+  /** The canvas stands in the panel of `theme`, as after a flight into it. */
+  function settle(theme: number, carried: boolean) {
+    arrange(camera(), 0);
+    target = standingOf(theme);
+    if (!target) return;
+    way = wayOf(target, place, ownClock(1), carried);
+    way.shown = way.clock.lift + way.clock.grow;
+    steer(way);
+    arrange(camera(), 0);
+    root.dataset.inside = "";
+  }
 
   room.setSlabSize(layout.slab.width, layout.slab.height);
   fit();
@@ -1370,14 +1521,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   Object.assign(last, place);
   fill();
   if (options.matches) collect(options.matches, 0);
-  if (options.entered) {
-    arrange(camera(), 0);
-    target = standingOf(indexOf(options.entered));
-    if (target) {
-      dive.e = 1;
-      root.dataset.inside = "";
-    }
-  }
+  // The slab is the canvas's own to draw until a flight with a carrier takes it.
+  if (options.entered) settle(indexOf(options.entered), false);
   watcher.observe(root);
 
   /** The room opens with its pictures in place, or after a moment without them. */
@@ -1439,13 +1584,13 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   const handle: CanvasHandle = {
     glide(dx, dy) {
-      if (dive.e > 0) return;
+      if (way) return;
       stop();
       touch();
       springTo(within({ x: place.x + dx, y: place.y + dy }), { x: velocity.x, y: velocity.y }, SPRING.snap);
     },
     step(direction: Direction) {
-      if (dive.e > 0) return;
+      if (way) return;
       const move_ = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[direction];
       const aim = run?.to ?? travel?.to ?? place;
       const speed = { x: velocity.x, y: velocity.y };
@@ -1471,6 +1616,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     },
     flyTo: (slug) => flyTo(slug),
     pick,
+    face,
     enter,
     back,
     rest,
@@ -1555,7 +1701,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (gone) return;
       gone = true;
       stop();
-      land(false);
+      land();
       listen(false);
       window.clearTimeout(wheelRest);
       watcher.disconnect();

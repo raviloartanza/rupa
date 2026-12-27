@@ -23,77 +23,35 @@
   initial-value: transparent;
 }
 
+/* Not a layer of its own: its ground lies under the carrier (shell/carrier.css) and its dock
+   over it. */
 .theme-page {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  height: 100dvh;
   overflow: hidden;
-  background: var(--color-ground);
   /* What the dock takes of the lower edge, its margins and the room over it. */
   --dock-space: 96px;
   --gap: 20px;
-  transition:
-    --light var(--transition-duration-light) var(--ease-settle),
-    opacity var(--transition-duration-small) var(--ease-settle);
-}
-@starting-style {
-  .theme-page[data-arrive] {
-    opacity: 0;
-  }
+  transition: --light var(--transition-duration-light) var(--ease-settle);
 }
 
-/* --- The stage: the frame and what covers it until the theme is up --- */
+/* --- The stage: the ground of the look, under the frame --- */
 .stage {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  view-transition-name: theme-stage;
-}
-.stage > iframe,
-.cover,
-.cover > * {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.cover {
-  /* The ground of the look: read, else kept from the last visit (shell/document.tsx), else
-     the default's, which the served page holds. */
+  z-index: 1;
+  /* Read, else kept from the last visit (shell/document.tsx), else the default's, which the
+     served page holds. */
   background: var(--theme-ground, var(--kept-ground, var(--default-ground, var(--color-ground))));
-  transition:
-    opacity var(--transition-duration-small) var(--ease-settle),
-    visibility var(--transition-duration-small);
-}
-.cover > * {
-  object-fit: cover;
-  object-position: top center;
-}
-.cover[data-gone] {
-  opacity: 0;
-  visibility: hidden;
 }
 
-/* Named too, so that they stay over the stage while it moves. */
-.dock {
-  view-transition-name: theme-dock;
+/* The dock and its line go before the way back sets out. */
+.theme-page[data-leaving] :is(.dock, .note) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-duration-press) var(--ease-settle);
 }
-.note {
-  view-transition-name: theme-note;
-}
-/* Back to the grid the page goes as one picture, under the grid that comes (shell.css). */
-:root[data-crossing="out"] :is(.stage, .dock, .note) {
-  view-transition-name: none;
-}
-::view-transition-group(theme-stage) {
-  animation-duration: var(--transition-duration-breathe);
-  animation-timing-function: var(--ease-settle);
-}
-::view-transition-old(theme-stage),
-::view-transition-new(theme-stage) {
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
+
 /* --- The dock: one body over the lower edge --- */
 .dock {
   position: fixed;

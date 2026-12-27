@@ -1,6 +1,8 @@
 // What the canvas is given and what it offers. It knows names, pictures, videos and
 // colours, and nothing of themes, of the shell, or of the page around it.
 
+import type { Box, FlightClock } from "../motion/flight";
+
 export type Preview = {
   /** A looping video with no sound track, of the same origin. */
   video: string;
@@ -90,7 +92,7 @@ export type CanvasOptions = CanvasEvents & {
   matches?: readonly string[] | null;
   /** Start inside this panel, so that `back` flies out of it. */
   entered?: string | null;
-  /** Any CSS colour: what the entered panel is all of (see `setInto`). */
+  /** Any CSS colour: the ground of the entered panel's theme (see `setInto`). */
   into?: string;
   /**
    * Turn the lights on as on a first visit. With a function, the panels behind the box it
@@ -140,6 +142,10 @@ export type CanvasReport = {
   script: { mean: number; max: number };
 };
 
+/** A panel's face as a flight lifts it out of its place, on the screen, and its picture:
+    what another takes along from the canvas. */
+export type Face = { slug: string; box: Box; radius: number; still: string; video: HTMLVideoElement | null };
+
 export type CanvasHandle = {
   /** Moves the room by so many pixels, as a hand would. */
   glide(dx: number, dy: number): void;
@@ -149,14 +155,16 @@ export type CanvasHandle = {
   flyTo(slug: string): Promise<boolean>;
   /** Flies to one of the matching panels at random; resolves with it, or null. */
   pick(): Promise<string | null>;
-  /** Flies into a panel until it covers the window. Resolves false if it was turned back. */
-  enter(slug?: string): Promise<boolean>;
+  /** The face of a panel as a flight lifts it: of the one flown into, where it was pressed. */
+  face(slug?: string): Face | null;
+  /** Flies into a panel until it covers the window, along `clock` where another takes the
+      panel's face along. Resolves false if it was turned back. */
+  enter(slug?: string, clock?: FlightClock): Promise<boolean>;
   /** Flies out again, to the place that was left. */
-  back(): Promise<boolean>;
+  back(clock?: FlightClock): Promise<boolean>;
   /** Out of a panel with no flight: the canvas stands at rest, as before it was flown into. */
   rest(): void;
-  /** On the way into a panel its picture melts into this colour, and out of it the colour
-      back into the picture: the ground of the page that comes under the canvas. */
+  /** The ground of the theme flown into, which the room turns to on the way, and back from. */
   setInto(colour: string): void;
   /** Fades the canvas out over the page under it, then sleeps. */
   reveal(): Promise<void>;

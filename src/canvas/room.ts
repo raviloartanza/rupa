@@ -62,8 +62,6 @@ export type Scenery = {
   centre: number;
   floorTop: number;
   ground: Rgb;
-  /** What the panel flown into melts into (its `uMelt`). */
-  into: Rgb;
   accent: Rgb;
   accentShown: number;
   /** 0 in the dark room, 1 in the white studio. */
@@ -202,7 +200,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     uFog: { value: new Vector2(1, 1) },
     uFogMiddle: { value: new Vector2() },
     uTime: { value: 0 },
-    uInto: { value: new Vector3() },
   } satisfies Record<string, IUniform>;
 
   const room = {
@@ -279,7 +276,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       uOpacity: { value: 1 },
       uAnswer: { value: 0 },
       uFlat: { value: 0 },
-      uMelt: { value: 0 },
       uNear: { value: Array.from({ length: 6 }, () => new Vector4()) },
       uSheen: { value: -1 },
       uMiddle: { value: 0 },
@@ -389,7 +385,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       camera.position.set(0, 0, distance);
       camera.updateMatrixWorld();
       shared.uGround.value.set(ground[0], ground[1], ground[2]);
-      shared.uInto.value.set(scenery.into[0], scenery.into[1], scenery.into[2]);
       shared.uLight.value = light;
       shared.uTime.value = scenery.time;
       shared.uFog.value.set(scenery.fog.x, scenery.fog.y);

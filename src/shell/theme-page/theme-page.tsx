@@ -1,17 +1,19 @@
 "use client";
 
 // The page of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
-// and the dock over it. The look is read from the address, else from this browser's storage,
-// and written back to both; the frame is told of each change by message and never loaded
-// again (docs/ARCHITECTURE.md, Data Flow).
+// and the dock over it. The frame is the carrier's (shell/carrier.ts), which this page claims:
+// it has grown here out of the gallery's panel, or stands here as the address is opened. The
+// look is read from the address, else from this browser's storage, and written back to both;
+// the frame is told of each change by message and never loaded again (docs/ARCHITECTURE.md,
+// Data Flow).
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { designDocument } from "../../engine/document";
 import { defaultLook } from "../../engine/look";
-import { readFromFrame, sentBy, type ToFrame } from "../../engine/messages";
+import type { ToFrame } from "../../engine/messages";
 import { paletteById } from "../../engine/palette";
 import { prompt } from "../../engine/prompt";
-import { fillOf, pairById, resolve } from "../../engine/resolve";
+import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
@@ -23,7 +25,7 @@ import { Swap } from "../give";
 import { useRoom } from "../room";
 import { useClient } from "../use-client";
 import { Dock, type Copying } from "./dock";
-import { arrived, cross, reachedByPress, reachedFromInside, spendPress } from "./handoff";
+import { frameAddress, reachedFromInside } from "./handoff";
 import { pressedKey } from "../gallery/by-keys";
 import { groundKey, initialLook, lookKey, stored } from "./look";
 import { useMedia } from "./use-media";
@@ -35,12 +37,11 @@ const SERVER = "";
 /** Where the controls are a phone's: upright in two rows, on its side in one. */
 const UPRIGHT = "(max-width: 599px), (max-width: 679px) and (min-height: 501px)";
 const LYING = "(orientation: landscape) and (max-height: 500px) and (min-width: 600px)";
-/** A frame that has said nothing for this long is shown as it is: it is broken, or nearly. A
-    theme that is slow to draw is waited for, its ground standing over it (DESIGN.md, Into
-    the theme). */
-const PATIENCE = 30_000;
-/** How long the cover takes to give way, and how long a message stays. */
-const [GIVES_WAY, STAYS] = [DURATION.small * 1000, 4000];
+/** The dock comes when the theme's page stands, and no later than this after the way in has
+    ended: a theme that is slow to arrive must not leave the visitor without it. */
+const DOCK_WAITS = 5000;
+/** How long a message stays. */
+const STAYS = 4000;
 /** As long as a step back in the history is given to leave this page. */
 const STEPS_BACK = 600;
 
@@ -65,27 +66,24 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   // Read once: from then on the page holds the look and writes it back.
   if (!look && read !== SERVER) setLook(initialLook(theme, read.slice(1)));
   const tokens = look && resolve(theme, look);
-  const ground = tokens && fillOf(theme, tokens);
+  const ground = tokens?.["color-ground"];
   const isDefault = !!look && stored(theme, look) === null;
 
   const phone = useMedia(UPRIGHT);
   const lying = useMedia(LYING);
   const calm = useMedia("(prefers-reduced-motion: reduce)");
-  /** The cover is then the still: no video is fetched that was not asked for (PRD, FR-02). */
+  /** The frame is then covered by its still: no video is fetched that was not asked for (PRD,
+      FR-02). */
   const saving = useClient<string>(() => (savesData() ? "saves" : ""), "");
   const [hidden, setHidden] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [source, setSource] = useState<string>();
-  /** The frame shows its words; the cover may give way. */
-  const [up, setUp] = useState(false);
-  /** The frame has its words, and waits to be told to build its scene. */
-  const [worded, setWorded] = useState(false);
+  /** The frame was carried here from the gallery: it is not this page's to make. */
+  const [carried] = useState(() => !!room?.way.holds(theme.slug));
+  /** The theme's page stands, its words at least, and the way to it has ended. */
+  const [stands, setStands] = useState(false);
   const [atGuide, setAtGuide] = useState(false);
-  const [covered, setCovered] = useState(true);
-  // Come to from inside the gallery by no press of the visitor's, as by the browser's way
-  // forward: nothing flies or grows into the page, so it fades in over what stands.
-  const [arrives] = useState(() => reachedFromInside() && !reachedByPress());
-  useEffect(spendPress, []);
+  /** The dock goes before the way back sets out. */
+  const [leaving, setLeaving] = useState(false);
   const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
   const [note, setNote] = useState<Note>();
   const [spoken, setSpoken] = useState("");
@@ -93,20 +91,13 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const [byHand, setByHand] = useState<{ text: string }>();
   const [pattern, setPattern] = useState<Pattern>();
 
-  const frame = useRef<HTMLIFrameElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const fetching = useRef<Promise<Pattern>>(undefined);
   /** The next look comes in from the dock upward, rather than at once. */
   const spread = useRef(false);
 
-  // The frame is given the look of the first reading; later ones reach it by message.
-  if (look && source === undefined) {
-    // The trace is asked of this page's address, and the frame has to hear of it too.
-    const query = [stored(theme, look), tracing(window.location.hostname, window.location.search) && "trace"].filter(Boolean).join("&");
-    setSource(`/frame/${theme.slug}${query ? `?${query}` : ""}`);
-  }
-
-  const tell = useCallback((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, window.location.origin), []);
+  const carrier = room?.carrier;
+  const tell = useCallback((message: ToFrame) => carrier?.().tell(message), [carrier]);
 
   /** Keeps a look, in this browser's storage. */
   const keep = useCallback(
@@ -116,7 +107,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         const value = stored(theme, next);
         if (value) {
           window.localStorage.setItem(lookKey(theme.slug), value);
-          window.localStorage.setItem(groundKey(theme.slug), fillOf(theme, resolve(theme, next)));
+          window.localStorage.setItem(groundKey(theme.slug), resolve(theme, next)["color-ground"]);
         } else {
           window.localStorage.removeItem(lookKey(theme.slug));
           window.localStorage.removeItem(groundKey(theme.slug));
@@ -153,88 +144,94 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     tell({ type: "rupa:pause", paused });
   }, [paused, tell]);
 
-  // The canvas sleeps under this page, ready for the way back, once the page covers it.
-  const visit = room?.visit;
-  useLayoutEffect(() => visit?.(theme.slug, arrives ? DURATION.small * 1000 : 0), [visit, theme.slug, arrives]);
-  // The canvas melts into the ground this page has now, on the way back.
-  const into = room?.into;
-  useLayoutEffect(() => {
-    if (ground) into?.(ground);
-  }, [into, ground]);
-  // The scene is built once the camera has landed, so that neither is held up by the other.
-  const landed = room?.landed;
-  useEffect(() => {
-    if (!worded) return;
-    let gone = false;
-    void (landed?.() ?? Promise.resolve()).then(() => gone || tell({ type: "rupa:go" }));
-    return () => {
-      gone = true;
-    };
-  }, [worded, landed, tell]);
-  // A crossing from the grid is drawn once this page stands.
-  useLayoutEffect(arrived, []);
-  // It comes back over the page before the page goes, so that nothing is cut.
-  const cover = room?.cover;
-  const leaving = useRef(false);
-  const retrace = useCallback(() => {
-    if (leaving.current) return;
-    leaving.current = true;
-    const here = window.location.pathname;
-    const step = () => {
-      window.history.back();
-      // The canvas now stands over this page, with nobody to hear a press: should the step have
-      // been one of the frame's own, or nobody's, the gallery is asked for by its address.
-      window.setTimeout(() => window.location.pathname === here && router.push("/"), STEPS_BACK);
-    };
-    // The canvas fades in over the theme; where the grid stands instead, the two cross.
-    void (cover?.() ?? Promise.resolve()).then(() => {
-      // The browser may have gone back by itself meanwhile: one step is enough.
-      if (window.location.pathname !== here) return;
-      if (document.querySelector(".room[data-on]")) step();
-      else cross(step);
-    });
-  }, [cover, router]);
-  const back = useCallback(() => (reachedFromInside() ? retrace() : router.push("/")), [router, retrace]);
-  const onBack = (event: MouseEvent) => {
-    if (!reachedFromInside() || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    retrace();
-  };
-
-  // --- What the frame says, and the two keys, wherever they are pressed.
   // Under reduced motion and on a device that saves data a scene comes with no opening: a
   // still of the page, which the default look has, covers it until it is whole.
   const picture = (calm || saving) && isDefault ? previews[phone ? "mobile" : "desktop"]?.still : undefined;
-  const latest = useRef({ look, paused, pictured: !!picture });
+
+  // The frame of an address opened directly is made here, with the look it is first read with;
+  // later ones reach it by message.
+  const first = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (!look || !carrier) return;
+    // The trace is asked of this page's address, and the frame has to hear of it too.
+    first.current ??= frameAddress(theme.slug, stored(theme, look), { trace: tracing(window.location.hostname, window.location.search) });
+    carrier().load(theme.slug, first.current, theme.name);
+    if (!carried) carrier().stand(picture);
+  }, [look, carrier, theme, carried, picture]);
+
+  // The canvas sleeps under this page, ready for the way back, once the page covers it.
+  const visit = room?.visit;
+  useLayoutEffect(() => visit?.(theme.slug), [visit, theme.slug]);
+  // The way back goes out of the ground this page has now.
+  const way = room?.way;
+  useLayoutEffect(() => {
+    if (ground) way?.ground(ground);
+  }, [way, ground]);
+
+  const going = useRef(false);
+  const retrace = useCallback(
+    (step: () => void) => {
+      if (going.current) return;
+      going.current = true;
+      // A way in that is under way turns at once, and the dock goes before the step is taken.
+      way?.back();
+      setLeaving(true);
+      const here = window.location.pathname;
+      const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : DURATION.press * 1000;
+      window.setTimeout(() => {
+        // The browser may have gone back by itself meanwhile: one step is enough.
+        if (window.location.pathname === here) step();
+      }, wait);
+    },
+    [way],
+  );
+  const back = useCallback(
+    () =>
+      retrace(() => {
+        if (!reachedFromInside()) return router.push("/");
+        const here = window.location.pathname;
+        window.history.back();
+        // Should the step have been one of the frame's own, or nobody's, the gallery is asked
+        // for by its address. A step that left the page, and was then taken again forward, is
+        // neither.
+        const late = window.setTimeout(() => window.location.pathname === here && router.push("/"), STEPS_BACK);
+        window.addEventListener("popstate", () => window.clearTimeout(late), { once: true });
+      }),
+    [router, retrace],
+  );
+  const onBack = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    back();
+  };
+
+  // --- What the frame says, and the two keys, wherever they are pressed.
+  const latest = useRef({ look, paused });
   useEffect(() => {
-    latest.current = { look, paused, pictured: !!picture };
+    latest.current = { look, paused };
   });
   useEffect(() => {
+    if (!carrier) return;
+    let gone = false;
     const press = (key: string) => {
       // What is open closes itself first.
       if (document.querySelector(":popover-open, dialog[open]")) return;
       if (key === "Escape") back();
       else setHidden((was) => !was);
     };
-    const heard = (event: MessageEvent) => {
-      // Checked here as well as in sentBy, where the check can be seen (docs/SECURITY.md).
-      if (event.origin !== window.location.origin) return;
-      const data = sentBy(event, window.location.origin, frame.current?.contentWindow ?? null);
-      const message = data && readFromFrame(data);
-      if (!message) return;
+    const unheard = carrier().listen((message) => {
       if (message.type === "rupa:key") {
         pressedKey();
         return press(message.key);
       }
       if (message.type === "rupa:guide") return setAtGuide(message.shown);
+      if (message.type === "rupa:touched") return;
       // The frame may have come after the last change.
-      const { look, paused, pictured } = latest.current;
+      const { look, paused } = latest.current;
       if (look) tell({ type: "rupa:look", look });
       tell({ type: "rupa:pause", paused });
-      setWorded(true);
-      // A still covers the page until all of it is drawn; else the words are shown at once.
-      if (message.type === "rupa:ready" || !pictured) setUp(true);
-    };
+      void way?.landed().then(() => gone || setStands(true));
+    });
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "Escape") press("Escape");
@@ -242,29 +239,30 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     };
     // A press inside the frame reaches no document of ours: an open menu closes on it too.
     const left = () => {
-      if (document.activeElement !== frame.current) return;
+      if (document.activeElement !== carrier().frame) return;
       for (const open of document.querySelectorAll<HTMLElement>(":popover-open")) open.hidePopover();
     };
-    window.addEventListener("message", heard);
     window.addEventListener("keydown", key);
     window.addEventListener("blur", left);
     return () => {
-      window.removeEventListener("message", heard);
+      gone = true;
+      unheard();
       window.removeEventListener("keydown", key);
       window.removeEventListener("blur", left);
     };
-  }, [back, tell]);
+  }, [back, tell, carrier, way]);
 
   useEffect(() => {
-    if (!source) return;
-    const late = window.setTimeout(() => setUp(true), PATIENCE);
-    return () => window.clearTimeout(late);
-  }, [source]);
-  useEffect(() => {
-    if (!up) return;
-    const gone = window.setTimeout(() => setCovered(false), GIVES_WAY);
-    return () => window.clearTimeout(gone);
-  }, [up]);
+    let late = 0;
+    let gone = false;
+    void (way?.landed() ?? Promise.resolve()).then(() => {
+      if (!gone) late = window.setTimeout(() => setStands(true), DOCK_WAITS);
+    });
+    return () => {
+      gone = true;
+      window.clearTimeout(late);
+    };
+  }, [way]);
 
   // --- Copy, link, and file.
   const fetchPattern = useCallback(() => {
@@ -356,18 +354,18 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
 
   // The default look's ground is served with the page; the chosen one is known once read.
   const vars = {
-    "--default-ground": fillOf(theme, resolve(theme, defaultLook(theme))),
+    "--default-ground": resolve(theme, defaultLook(theme))["color-ground"],
     ...(tokens && { "--light": tokens["color-accent"], "--theme-ground": ground }),
   } as CSSProperties;
 
   return (
-    <main className="theme-page" data-arrive={arrives || undefined} style={vars}>
+    <main className="theme-page" data-leaving={leaving || undefined} style={vars}>
       <h1 className="sr-only">{theme.name}</h1>
       <p className="sr-only">
         A theme for your application, shown on an invented one: {theme.application}. {theme.traits.join(", ")}.
       </p>
       {/* The page's own controls come before the theme's in the order of the keyboard. */}
-      {(served || look) && (
+      {(served || (look && (!carried || stands))) && (
         <Dock
           theme={theme}
           served={served}
@@ -380,7 +378,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           atGuide={atGuide}
           onGuide={() => {
             // The frame takes the focus, and hands it to the guide.
-            frame.current?.focus();
+            carrier?.().frame?.focus();
             trace("dock: the guide is asked for");
             tell({ type: "rupa:guide" });
           }}
@@ -395,15 +393,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           onDownload={download}
         />
       )}
-      <div className="stage">
-        {source && <iframe ref={frame} src={source} title={theme.name} />}
-        {covered && (
-          <div className="cover" data-testid="cover" data-gone={up || undefined} aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {picture && <img src={picture} alt="" />}
-          </div>
-        )}
-      </div>
+      {/* The ground of the look, under a frame that has not spoken yet: of an address opened
+          directly, for one carried here brings its own. */}
+      {!carried && <div className="stage" aria-hidden="true" />}
       {/* Said once: as it goes it holds its words for the eye alone, which the styles draw. */}
       <p ref={line} className="note" role="status" data-error={note?.error || undefined} data-shown={note?.shown || undefined} data-said={note?.text}>
         {note?.shown ? <Swap value={note.text}>{(text) => text}</Swap> : ""}

@@ -1,6 +1,7 @@
 // The dock of a theme's page (DESIGN.md, Theme page; PRD, FR-14 and FR-21): one body, open
 // and closed, on every size of window. Driven on the fixture.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { up as uncovered } from "./gallery-page";
 
 const address = "/themes/fixture";
 
@@ -10,7 +11,7 @@ const laptop = (page: Page) => page.viewportSize()!.width >= 1280;
 
 const up = async (page: Page) => {
   await expect(page.frameLocator("iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByTestId("cover")).toBeHidden({ timeout: 10_000 });
+  await uncovered(page, 10_000);
 };
 const open = async (page: Page, search = "") => {
   await page.goto(address + search);
@@ -324,5 +325,5 @@ test("writes no look to the address, reads none from it, and offers no link and 
   await expect.poll(accent).toBe(night);
   await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "View" })).toHaveCount(0);
-  await expect(page.locator(".theme-page iframe")).toHaveAttribute("title", "Fixture");
+  await expect(page.locator(".carrier iframe")).toHaveAttribute("title", "Fixture");
 });

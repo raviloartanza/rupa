@@ -4,15 +4,14 @@
 // flat page; where the device can draw it, the canvas takes over in the room behind the page
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Direction } from "../../canvas/types";
-import { measuring } from "../../meter";
+import { measuring, onStaging, tracing } from "../../meter";
 import { growDialog } from "../../motion/morph";
-import { DURATION } from "../../motion/names";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
-import { arrived, cross, markInside } from "../theme-page/handoff";
+import { frameAddress, markInside } from "../theme-page/handoff";
 import { groundKey, lookKey, readGround } from "../theme-page/look";
 import { useMedia } from "../theme-page/use-media";
 import { useClient } from "../use-client";
@@ -33,6 +32,8 @@ import "./gallery.css";
 const SERVER = "server";
 /** A tablet and a phone, where the open navbar is a sheet. */
 const SHEET = "(max-width: 1023px)";
+/** As long as a theme's frame waits for the canvas to be built to go into. */
+const BUILT_WAITS = 5000;
 const DIRECTIONS: Partial<Record<string, Direction>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 /** A search is written to the address once the typing stops. */
 const QUIET = 200;
@@ -95,7 +96,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   const [moved, setMoved] = useState(false);
   // Back from a theme, the bar comes once the room is in sight again.
-  const [flying, setFlying] = useState(() => !!visited() && !!room.canvas);
+  const [flying, setFlying] = useState(() => !!visited() && (!!room.canvas || !!room.way.slug));
   const [front, setFront] = useState<string | null>(null);
   const [rested, setRested] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -131,9 +132,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const pressedOnMenu = useRef(false);
   /** The focus is being moved to where the room already is. */
   const following = useRef(false);
-
-  // A crossing from a theme's page is drawn once this one stands.
-  useLayoutEffect(arrived, []);
 
   useEffect(() => {
     // Asked of the window itself: `sheet` still says what the server said.
@@ -176,77 +174,89 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     flush();
     if (room.canvas) keep(() => sessionStorage, LEFT_KEY, writeLeft({ place: room.canvas.getPlace(), query: writeQuery(query) }));
   };
+  /** The frame of a theme as it is come to from here, and the ground of its look. */
+  const frameOf = useCallback(
+    (slug: string) => {
+      const entry = entries.find((one) => one.slug === slug)!;
+      const look = kept(() => localStorage, lookKey(slug));
+      return {
+        slug,
+        title: entry.name,
+        source: frameAddress(slug, look, { settled: true, trace: tracing(window.location.hostname, window.location.search) }),
+        ground: readGround(kept(() => localStorage, groundKey(slug))) ?? entry.ground,
+      };
+    },
+    [entries],
+  );
   /** A theme's page and its frame, fetched before they are asked for. */
   const fetchAhead = useCallback(
     (slug: string) => {
       router.prefetch(`/themes/${slug}`);
-      const look = kept(() => localStorage, lookKey(slug));
-      const address = `/frame/${slug}${look ? `?${look}` : ""}`;
+      const address = frameOf(slug).source;
       if (document.head.querySelector(`link[href="${address}"]`)) return;
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: address }));
     },
-    [router],
+    [router, frameOf],
   );
+  const page = useRef<HTMLDivElement>(null);
   /** The theme being flown into, until its page comes. `asked`: the router has been told. */
-  const going = useRef<{ slug: string; timer: number; asked?: boolean }>(undefined);
-  useEffect(() => () => window.clearTimeout(going.current?.timer), []);
-  const enter = (slug: string) => {
-    if (!room.canvas || going.current) return;
+  const going = useRef<{ slug: string; asked?: boolean }>(undefined);
+  /** Into a theme: out of its panel on the canvas, or out of `panel` of the flat page. */
+  const enter = (slug: string, panel?: HTMLElement | null) => {
+    if ((!panel && !room.canvas) || going.current) return;
     fetchAhead(slug);
     setFlying(true);
     breath.current?.drag();
-    const ground = readGround(kept(() => localStorage, groundKey(slug))) ?? entries.find((entry) => entry.slug === slug)!.ground;
-    void room.enter(slug, ground);
-    // The theme's page comes under the canvas while the camera is on its way, so that its
-    // words are there when its ground is. The bar and the footer have left by then.
-    const timer = window.setTimeout(
-      () => {
-        leave();
-        markInside();
-        room.over();
-        going.current!.asked = true;
-        router.push(`/themes/${slug}`, { scroll: false });
-      },
-      (reduced ? DURATION.press : DURATION.small) * 1000,
-    );
-    going.current = { slug, timer };
+    const mine: { slug: string; asked?: boolean } = (going.current = { slug });
+    // The theme's page comes under the carrier while it grows. The bar and the footer have left
+    // by then.
+    void room.way.enter({ ...frameOf(slug), panel, page: panel && page.current }).then((go) => {
+      if (going.current !== mine) return;
+      if (!go) return void (going.current = undefined);
+      leave();
+      markInside();
+      mine.asked = true;
+      router.push(`/themes/${slug}`, { scroll: false });
+    });
   };
-  /** Turned back before the theme's page came: the camera goes out again, and a page already
-      asked for is not taken. Nothing of the way in is left to hold the next press. */
+  /** Turned back before the theme's page came: the flight goes back into its panel, and a page
+      already asked for is not taken. Nothing of the way in is left to hold the next press. */
   const stay = () => {
     const turned = going.current;
     if (!turned) return;
-    window.clearTimeout(turned.timer);
     going.current = undefined;
     // Asking for where we are takes the router off the page it was asked for.
     if (turned.asked) router.replace(`${window.location.pathname}${window.location.search}`, { scroll: false });
-    room.uncover();
-    void room.canvas?.back().then((flown) => flown || going.current || setFlying(false));
+    room.way.back();
+    void room.way.landed().then(() => going.current || setFlying(false));
   };
-  // The browser's own way back, before the theme's page came: it leads to no other page.
-  const turnBack = useRef(stay);
-  useEffect(() => {
-    turnBack.current = stay;
-  });
-  useEffect(() => {
-    const popped = () => turnBack.current();
-    window.addEventListener("popstate", popped);
-    return () => window.removeEventListener("popstate", popped);
-  }, []);
   const openLink = (entry: Entry, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
-    if (view === "canvas") {
-      event.preventDefault();
-      enter(entry.slug);
-      return;
-    }
-    flush();
-    // From the grid there is no flight, but the panel grows into the theme.
-    markInside();
-    const box = event.currentTarget.querySelector<HTMLElement>(".picture-box");
     event.preventDefault();
-    cross(() => router.push(`/themes/${entry.slug}`), box);
+    if (view === "canvas") return enter(entry.slug);
+    flush();
+    // From the flat page the theme grows out of its panel as well.
+    enter(entry.slug, event.currentTarget);
   };
+  // The browser's own ways. Back, before the theme's page came: it leads to no other page.
+  // Forward, to a theme's page: it grows out of its panel as at a press, unless the browser has
+  // drawn a transition of its own.
+  const popped = useRef<(event: PopStateEvent) => void>(undefined);
+  useEffect(() => {
+    popped.current = (event) => {
+      if (going.current) return stay();
+      const slug = /^\/themes\/([a-z0-9-]+)\/?$/.exec(window.location.pathname)?.[1];
+      if (!slug || event.hasUAVisualTransition || !entries.some((entry) => entry.slug === slug)) return;
+      const panel = view === "canvas" ? null : linkOf(slug);
+      if (view === "canvas" ? !room.canvas : !panel) return;
+      markInside();
+      setFlying(true);
+      breath.current?.drag();
+      void room.way.enter({ ...frameOf(slug), panel, page: panel && page.current });
+    };
+  });
+  const { onStep } = room;
+  useEffect(() => onStep((event) => popped.current?.(event)), [onStep]);
 
   // --- What the canvas says.
   const hear = useRef<Listener>({});
@@ -363,17 +373,49 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     }
   }, [view, room]);
 
-  // Back from a theme's page, the canvas flies out of it to where it was left.
+  // Back from a theme's page, its frame goes into the panel it came from, where that was left.
   const flown = useRef(false);
   useEffect(() => {
-    if (flown.current || view !== "canvas" || !room.canvas) return;
-    flown.current = true;
-    room.uncover();
-    keep(() => localStorage, SEEN_KEY, "1");
-    // The camera set out as the theme's page was left, and may have landed before this page stood.
-    if (visited()) void room.canvas.back().then((flown) => (flown ? setFlying(false) : hear.current.onLeft?.()));
-    else room.canvas.wake();
-  }, [view, room, visited]);
+    if (view === "canvas" && room.canvas) {
+      keep(() => localStorage, SEEN_KEY, "1");
+      // Built only after the frame had given up waiting for it, it rests in the gallery.
+      if (flown.current) return room.canvas.inspect().inside ? room.canvas.rest() : undefined;
+      flown.current = true;
+      const back = room.way.home();
+      if (!back) room.canvas.wake();
+      void (back ?? Promise.resolve()).then(() => hear.current.onLeft?.());
+    } else if (view === "grid" && !flown.current) {
+      flown.current = true;
+      const slug = room.way.slug;
+      const back = slug ? room.way.home(linkOf(slug), page.current) : null;
+      void (back ?? Promise.resolve()).then(() => setFlying(false));
+    }
+  }, [view, room]);
+  // Come to from a theme's address the canvas has yet to be built: should that take long, the
+  // frame gives way at once.
+  useEffect(() => {
+    const late = window.setTimeout(() => {
+      if (flown.current || !room.way.slug) return;
+      flown.current = true;
+      void room.way.home()?.then(() => setFlying(false));
+    }, BUILT_WAITS);
+    return () => window.clearTimeout(late);
+  }, [room]);
+
+  // On a staging address, `?ahead` loads the frame of the theme in front before it is pressed,
+  // once the canvas has stood still for a second; another theme in front throws it away.
+  useEffect(() => {
+    if (view !== "canvas" || !front || !onStaging(window.location.hostname) || !new URLSearchParams(window.location.search).has("ahead")) return;
+    let still = 0;
+    const look = window.setInterval(() => {
+      still = room.canvas?.inspect().moving || going.current ? 0 : still + 1;
+      if (still === 4) room.way.ahead(frameOf(front));
+    }, 250);
+    return () => {
+      window.clearInterval(look);
+      if (!going.current) room.way.forget();
+    };
+  }, [view, front, room, frameOf]);
 
   useEffect(() => room.gather(gathering), [gathering, room]);
   useEffect(() => room.canvas?.setMode(light, lightAtOnce()), [light, room.canvas]);
@@ -489,6 +531,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
 
   return (
     <div
+      ref={page}
       className="gallery"
       data-view={view}
       data-first={first || undefined}

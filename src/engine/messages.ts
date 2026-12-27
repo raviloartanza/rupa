@@ -12,8 +12,9 @@ export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { ty
 /** A key pressed inside the frame that the theme's page answers. */
 export type FrameKey = "h" | "Escape";
 /** `rupa:words`: the page stands with its words, its scene perhaps to come. `rupa:ready`: all
-    of it is drawn. `rupa:guide`: whether the guide is in view. */
-export type FromFrame = { type: "rupa:words" } | { type: "rupa:ready" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:guide"; shown: boolean };
+    of it is drawn. `rupa:touched`: the visitor's first press, wheel, or key in the frame, or
+    touch of it. `rupa:guide`: whether the guide is in view. */
+export type FromFrame = { type: "rupa:words" } | { type: "rupa:ready" } | { type: "rupa:touched" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:guide"; shown: boolean };
 
 type Message = { origin: string; source: unknown; data: unknown };
 
@@ -33,6 +34,7 @@ export function readToFrame(theme: Theme, data: Record<string, unknown>): ToFram
 export function readFromFrame(data: Record<string, unknown>): FromFrame | undefined {
   if (data.type === "rupa:words") return { type: "rupa:words" };
   if (data.type === "rupa:ready") return { type: "rupa:ready" };
+  if (data.type === "rupa:touched") return { type: "rupa:touched" };
   if (data.type === "rupa:guide") return { type: "rupa:guide", shown: data.shown === true };
   if (data.type === "rupa:key" && (data.key === "h" || data.key === "Escape")) return { type: "rupa:key", key: data.key };
 }
