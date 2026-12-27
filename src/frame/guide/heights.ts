@@ -4,8 +4,10 @@
 // drawn once, and its height written as the one it is skipped at: a few at a time while the page
 // rests, and what is left then, at a press.
 
-/** How many are learnt at a time, and how long the page is left alone after it has moved. */
-const FEW = 3, RESTS = 250;
+/** How many are learnt at a time, so that learning is never felt. */
+export const FEW = 3;
+/** How long the page is left alone after it has moved. */
+const RESTS = 250;
 
 /** What each height was learnt in. */
 const learnt = new WeakMap<HTMLElement, string>();
@@ -48,9 +50,9 @@ function draw(these: HTMLElement[]) {
 
 /** Learns now what is not known of all that stands before the target, which decides where it is,
     and of a window's worth from there on, without which the page may end too soon. The rest is
-    learnt while the page rests. Heights change by it. Returns what `draw` does, or nothing where
-    all of that was known. */
-export function learn(target: Element) {
+    learnt while the page rests; no more than `most` of them in one go. Heights change by it.
+    Returns what `draw` does, or nothing where all of that was known. */
+export function learn(target: Element, most = Infinity) {
   const at = setting();
   let room = innerHeight;
   const unknown = all().filter((one) => {
@@ -59,7 +61,7 @@ export function learn(target: Element) {
       room -= one.offsetHeight;
     }
     return learnt.get(one) !== at;
-  });
+  }).slice(0, most);
   return unknown.length ? draw(unknown) : undefined;
 }
 

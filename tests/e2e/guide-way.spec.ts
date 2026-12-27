@@ -155,6 +155,25 @@ test.describe("on the fixture's own page", () => {
     await expect.poll(() => off(page, "guide-tooltip")).toBeLessThan(2);
   });
 
+  test("learns what it has to at a press a few at a time, behind the faded page", async ({ page }) => {
+    test.skip(!narrow(page), "a laptop learns inside its view transition, in one");
+    const most = await page.evaluate(async () => {
+      let most = 0;
+      // What one task draws is told in one go.
+      new MutationObserver((changes) => {
+        const drawn = new Set(changes.map((one) => one.target as HTMLElement).filter((one) => one.style.contentVisibility === "visible"));
+        most = Math.max(most, drawn.size);
+      }).observe(document.getElementById("guide")!, { subtree: true, attributes: true, attributeFilter: ["style"] });
+      // Another size of type: no height learnt holds any longer.
+      document.documentElement.style.fontSize = "17px";
+      document.querySelector<HTMLElement>('.guide-contents a[href="#guide-tooltip"]')!.click();
+      while ("going" in document.documentElement.dataset) await new Promise(requestAnimationFrame);
+      return most;
+    });
+    expect(most, "none was drawn").toBeGreaterThan(0);
+    expect(most, "drawn in one task").toBeLessThanOrEqual(3);
+  });
+
   test("is ended at once by a wheel on a tablet and a phone, there and shown", async ({ page }) => {
     test.skip(!narrow(page), "a laptop's melt is ended by its browser");
     // Held from ending by itself, so that the wheel is what ends it.

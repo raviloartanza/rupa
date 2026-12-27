@@ -7,7 +7,7 @@
 // the new fades in where it stood; the contents stay. The landing waits for no browser: a way that
 // has not ended in time is landed without it.
 import { trace } from "../../meter";
-import { learn } from "./heights";
+import { FEW, learn } from "./heights";
 
 /** A tablet or a phone: a narrow window, or a finger as the main pointer. */
 const HANDHELD = "(max-width: 1023px), (pointer: coarse)";
@@ -83,8 +83,8 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
   let rest: (() => void) | undefined;
   /** Learns what it takes to know the place, and says whether there was anything to learn: heights
       change by it, above the window too. */
-  const study = () => {
-    const drawn = learn(target), before = rest;
+  const study = (most?: number) => {
+    const drawn = learn(target, most), before = rest;
     if (drawn) rest = () => (before?.(), drawn());
     return !!drawn;
   };
@@ -160,7 +160,14 @@ export function go(target: Element, arrived?: () => void, atOnce = false): () =>
     const pass = async () => {
       await fade(was, 0, OUT);
       if (over || mine !== latest) return;
-      if (study()) await frame().then(frame);
+      // A few at a time behind the faded page: all at once is half a second in which a slow phone
+      // hears nothing.
+      let drawn = false;
+      for (; study(FEW); drawn = true) {
+        await frame();
+        if (over || mine !== latest) return;
+      }
+      if (drawn) await frame();
       if (over || mine !== latest) return;
       there = true;
       move();
