@@ -268,14 +268,16 @@ async function theme(slug: string) {
   try {
     const rows = (top: number, height: number) => ({ top: screen.pixels + top * screen.ratio, height: height * screen.ratio, width: screen.width });
     // The contents stand still through every way, so a frame without them is a layer that WebKit
-    // has not drawn yet (WebKit 310087). Under them the page is faded out for a moment, no longer.
+    // has not drawn yet (WebKit 310087). Under them the page is faded out until the new place is
+    // drawn, which a runner that draws in software has taken a second over; a way that did not end
+    // by itself is landed by way.ts after two.
     const bar = spreads(film, rows(nav.top, nav.height));
     const usual = bar.toSorted((a, b) => a - b)[Math.floor(bar.length / 2)];
     const under = spreads(film, rows(nav.top + nav.height + 8, 300));
     const seen = { frames: bar.length, contents: longest(bar.map((one) => one < usual / 3)), under: longest(under.map((one) => one < 4)) };
     console.log(`${slug}: ${seen.frames} frames recorded; blank at the longest ${seen.contents} ms in the contents, ${seen.under} ms under them`);
     if (seen.contents) faults.push(`${slug}: the contents blank for ${seen.contents} ms in the recording`);
-    if (seen.under > 1000) faults.push(`${slug}: nothing under the contents for ${seen.under} ms in the recording`);
+    if (seen.under > 1500) faults.push(`${slug}: nothing under the contents for ${seen.under} ms in the recording`);
     // As small as a phone's own width: the whole screen's recording is too large to keep.
     execFileSync(ffmpeg as unknown as string, ["-loglevel", "error", "-i", film, "-vf", "scale=428:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-fps_mode", "passthrough", `${folder}/way.mp4`], { timeout: 300_000 });
   } catch (error) {
