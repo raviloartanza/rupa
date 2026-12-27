@@ -118,3 +118,19 @@ test("takes the next press when the browser turned back before the theme's page 
   await enter(page);
   await arrive(page);
 });
+
+// A phone may take the gallery's picture away while a theme's own is drawn. The grid stands then.
+test("comes back to a grid that takes presses when the gallery's picture was lost under a theme", async ({ page }) => {
+  await openCanvas(page);
+  await enter(page);
+  await arrive(page);
+  await page.locator(".room canvas").evaluate((canvas: HTMLCanvasElement) => canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(page.locator(".room canvas")).toHaveCount(0, SLOW);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page).toHaveURL(/\/$/, SLOW);
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+  await expect(page.locator(".foot")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".navbar")).not.toHaveAttribute("inert", /.*/);
+  await page.locator(`.themes a[data-slug="${THEME}"]`).click();
+  await arrive(page);
+});
