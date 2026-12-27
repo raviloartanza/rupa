@@ -65,6 +65,27 @@ test("carries the festival's own word, then the name typed, filling the card", a
   }).toPass({ timeout: 10_000 });
 });
 
+test("waves only while it is in sight, and costs nothing until then", async ({ page }, info) => {
+  // A low window, as a laptop's: there the card begins just under its foot.
+  if (info.project.name === "laptop") await page.setViewportSize({ width: 1536, height: 695 });
+  await page.goto("/frame/kinetic-type");
+  await ready(page);
+  /** Where every letter of the card stands, over half a second. */
+  const moved = async () => {
+    const places = () => card(page).locator(".letters > span").evaluateAll((all) => (all as HTMLElement[]).map((one) => one.style.transform).join());
+    const first = await places();
+    await page.waitForTimeout(500);
+    return first !== (await places());
+  };
+  // Below the window at first, if only by a little: it does not move there.
+  await page.waitForTimeout(1500);
+  expect((await card(page).boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height);
+  expect(await moved()).toBe(false);
+
+  await card(page).scrollIntoViewIfNeeded();
+  await expect.poll(moved).toBe(true);
+});
+
 test("sets each key at once, without the hairline", async ({ page }) => {
   await open(page);
   await field(page).fill("Ada");

@@ -399,7 +399,7 @@ export function mount(root) {
     let stack = [full(sheets[at])]; // the sheets in sight, the lowest first
     // A word by itself may stand far down the page: it is laid out and measured once it is near.
     // Until it is first set, a word waits empty for its face.
-    let particles = [], leaving = [], flight = null, box = null, seen = sheets.length > 1, unset = true, scrolled = 0, turns = 0;
+    let particles = [], leaving = [], flight = null, box = null, seen = sheets.length > 1, unset = true, scrolled = 0, turns = 0, shown = false;
     const lines = new Map(); // a line of text to how far it has set itself, and where it is going
     const pointer = { x: 0, y: 0, on: 0, force: 0 };
     const layers = new Map(sheets.map((sheet) => {
@@ -737,7 +737,7 @@ export function mount(root) {
     });
 
     // The pointer pushes over the word's box (40px past its sides) until it leaves or a finger lifts;
-    // the page still scrolls (touch-action: pan-y). Stages are measured on resize and rest unseen.
+    // the page still scrolls (touch-action: pan-y).
     watched.push(new MutationObserver((changes) => {
       if (changes.some((change) => change.attributeName === "data-at")) turnTo(Number(element.dataset.at));
       if (changes.some((change) => change.attributeName === "data-word")) reword();
@@ -770,11 +770,17 @@ export function mount(root) {
       if (seen && !box) measure();
       ask();
     }, { rootMargin: "25% 0px" });
+    // Measured near, drawn on screen only.
+    const eye = new IntersectionObserver(([entry]) => {
+      shown = entry.isIntersecting;
+      ask();
+    });
     const sized = new ResizeObserver(() => box && refit());
     sight.observe(element);
+    eye.observe(element);
     sized.observe(element);
     for (const sheet of sheets) sized.observe(wordOf(sheet));
-    watched.push(sight, sized);
+    watched.push(sight, eye, sized);
 
     return {
       refit,
@@ -803,14 +809,14 @@ export function mount(root) {
       },
       /** Moves what eases by `dt` seconds, and draws. */
       tick(dt) {
-        if (!seen && !held) return;
+        if (!shown && !held) return;
         // A push is felt at once and lets go slowly.
         pointer.force += ((calm.matches ? 0 : pointer.on) - pointer.force) * (1 - Math.exp(-dt / (pointer.on ? 0.085 : 0.3)));
         if (Math.abs(pointer.force - pointer.on) < 0.001) pointer.force = pointer.on;
         scrolled = calm.matches || !box ? 0 : clamp((scrollY - box.top) / (box.tall || 1));
         draw();
       },
-      busy: () => seen && (flight !== null || stack.length > 1 || [...lines.values()].some((state) => state.value !== state.to) || (pointer.force !== pointer.on && !calm.matches) || (running && !calm.matches)),
+      busy: () => shown && (flight !== null || stack.length > 1 || [...lines.values()].some((state) => state.value !== state.to) || (pointer.force !== pointer.on && !calm.matches) || (running && !calm.matches)),
       dispose() {
         ends.abort();
         for (const watch of watched) watch.disconnect();
