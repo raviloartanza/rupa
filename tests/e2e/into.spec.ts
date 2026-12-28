@@ -408,6 +408,32 @@ test("grows the theme out of the grid's panel on a device that saves data, and f
   expect(videos).toEqual([]);
 });
 
+// The sentence is part of the flat page, so it goes and comes with the panels: in the picture of
+// the page on the way in, and in the page itself on the way back.
+test("keeps the sentence over the grid on the way back, as on the way in", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  await page.goto("/");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+  await page.locator(`a[data-slug="${THEME}"]`).click();
+  await landed(page);
+  // How much of the sentence is there, at every frame of the way back.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { sentence: string[] }).sentence = []);
+    const look = () => {
+      const sentence = document.querySelector(".gallery[data-flying] .opening");
+      if (sentence && document.querySelector(".carrier[data-state]")) seen.push(getComputedStyle(sentence).opacity);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page).toHaveURL(/\/$/, SLOW);
+  await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+  const seen = await page.evaluate(() => (window as unknown as { sentence: string[] }).sentence);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.filter((one) => one !== "1")).toEqual([]);
+});
+
 test("shows a theme whose frame never answers, after its patience, and goes back from it", async ({ page }) => {
   await openCanvas(page);
   await page.route(`**/frame/${THEME}*`, () => {});

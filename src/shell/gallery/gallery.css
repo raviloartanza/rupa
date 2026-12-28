@@ -615,8 +615,9 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     height: 1px;
   }
 }
-/* The sentence leaves with them, where it still stands. */
-.gallery[data-flying] .opening {
+/* The sentence leaves with them, where it still stands over the canvas. In the flat page it is
+   part of the page, and goes and comes with the panels. */
+.gallery[data-flying]:not([data-view="grid"]) .opening {
   opacity: 0;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
