@@ -223,16 +223,17 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       router.push(`/themes/${slug}`, { scroll: false });
     });
   };
-  /** Turned back before the theme's page came: the flight goes back into its panel, and a page
-      already asked for is not taken. Nothing of the way in is left to hold the next press. */
+  /** Turned back before the theme's page came: the flight turns where it is or, landed already,
+      as on a slow line, is flown from the start. A page already asked for is not taken, and
+      nothing of the way in is left to hold the next press. */
   const stay = () => {
     const turned = going.current;
     if (!turned) return;
     going.current = undefined;
     // Asking for where we are takes the router off the page it was asked for.
     if (turned.asked) router.replace(`${window.location.pathname}${window.location.search}`, { scroll: false });
-    room.way.back();
-    void room.way.landed().then(() => going.current || setFlying(false));
+    const panel = view === "canvas" ? null : linkOf(turned.slug);
+    void (room.way.home(panel, panel && page.current) ?? Promise.resolve()).then(() => going.current || setFlying(false));
   };
   const openLink = (entry: Entry, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;

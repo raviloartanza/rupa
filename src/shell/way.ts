@@ -92,7 +92,8 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
   let waiting: (() => void) | null = null;
   /** The ground of the last theme's page. */
   let ground = "";
-  let loading = 0;
+  /** Asks for the frame of the way in, while that is still to be done. */
+  let wanted: (() => void) | null = null;
   /** The flat page's room turning to the theme's ground, under the page. */
   let turning: { under: HTMLElement; animation: Animation } | null = null;
   /** The flat page that has been hidden behind its copy, or set flying. */
@@ -133,10 +134,16 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
   }
 
   /** The frame's loading holds the thread: it begins once the panel is lifted and the room has
-      turned, and that has been drawn. Loaded ahead, it is there already. */
+      turned, and that has been drawn, or once the flight has landed, should that come first, as
+      on a slow device. Turned back, it is not asked for. Loaded ahead, it is there already. */
   function load({ slug, source, title }: Entering, after: number) {
-    window.clearTimeout(loading);
-    loading = window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => carrier().load(slug, source, title))), after);
+    const ask = () => {
+      if (wanted !== ask) return;
+      wanted = null;
+      carrier().load(slug, source, title);
+    };
+    wanted = ask;
+    window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(ask)), after);
   }
 
   const finish = (done: Trip) => {
@@ -147,6 +154,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     const done = trip;
     if (!done) return;
     if (towards === 1) {
+      wanted?.();
       carrier().tell({ type: "rupa:pause", paused: false });
       clear();
       trip = null;
@@ -252,7 +260,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     if (!trip || trip.clock.towards === -1) return;
     trip.clock.turn(-1, performance.now());
     window.clearTimeout(trip.routing);
-    window.clearTimeout(loading);
+    wanted = null;
     trip.route?.(false);
     trip.canvas = canvas()?.back(trip.clock) ?? Promise.resolve();
     follow(trip.clock);
@@ -335,9 +343,10 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     get leaving() {
       return trip?.clock.towards === -1;
     },
-    /** The theme whose frame is held. */
+    /** The theme on its way, whose frame may still be to ask for, or else the one whose frame
+        is held. */
     get slug() {
-      return held()?.slug ?? null;
+      return trip?.theme.slug ?? held()?.slug ?? null;
     },
     /** Whether the frame of this theme is carried here: held, or on a way that is still to ask
         for it, which a slow device may do after the theme's page has come. */
@@ -350,11 +359,11 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     /**
      * The gallery stands and can take back the theme: the canvas, ready, or the flat page with
      * the panel of the theme. Resolves once the way back has arrived; null where no theme is
-     * held.
+     * held or on its way.
      */
     home(panel?: HTMLElement | null, page?: HTMLElement | null): Promise<void> | null {
       if (waiting) waiting();
-      if (!held()?.slug) return null;
+      if (!trip && !held()?.slug) return null;
       if (panel) bringBack(panel);
       if (trip) {
         // A copy of the page as it was left is in flight: the page that has come stays under it.
@@ -372,7 +381,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     },
     /** Out at once, where the browser drew a transition of its own. */
     cut() {
-      window.clearTimeout(loading);
+      wanted = null;
       waiting?.();
       if (trip) window.clearTimeout(trip.routing);
       const done = trip;
