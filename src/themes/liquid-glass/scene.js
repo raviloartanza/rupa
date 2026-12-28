@@ -291,10 +291,10 @@ function panes(most, signal) {
     read(canvas) {
       const from = canvas.getBoundingClientRect(), middle = window.innerHeight / 2, found = [], unseen = [], holes = [];
       for (const element of near) {
-        // A pane or an opening that is hidden is not drawn.
-        const box = element.getBoundingClientRect(); if (box.width < 4 || box.height < 4 || element.checkVisibility?.({ visibilityProperty: true }) === false || element.dataset.gone !== undefined) continue; const basin = element.getAttribute("data-basin");
+        // An opening stays when only its words are hidden, as in a picture of the liquid alone; a pane that is hidden is not drawn.
+        const box = element.getBoundingClientRect(); if (box.width < 4 || box.height < 4 || element.dataset.gone !== undefined) continue; const basin = element.getAttribute("data-basin");
         if (basin !== null) holes.push({ box: placed(box, from), round: roundOf(element, box.width, box.height), soft: basin === "soft" ? Math.min(220, box.height * 0.3) : 0 });
-        const name = element.getAttribute("data-glass"); if (name === null) continue; const faint = element.style.getPropertyValue("--glass");
+        const name = element.getAttribute("data-glass"); if (name === null || element.checkVisibility?.({ visibilityProperty: true }) === false) continue; const faint = element.style.getPropertyValue("--glass");
         if (faint === "0") { unseen.push(element); continue; }
         found.push({ element, box, name, alpha: faint ? Number(faint) : 1, rank: box.bottom < 0 || box.top > window.innerHeight ? 1e6 : name ? -1 : Math.abs(box.top + box.height / 2 - middle) });
       }
