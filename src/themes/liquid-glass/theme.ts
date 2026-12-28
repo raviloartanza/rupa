@@ -160,4 +160,6 @@ export const theme: Theme = {
     seconds: 8,
     values: [{ selector: "[data-drop]", attribute: "data-open", to: 1 }],
   },
+  // On the measuring page the drop is parted and lets run together again, and the guide is scrolled.
+  run: { point: ".drop", press: ["[data-drop-open]", ".hero"] },
 };

@@ -24,14 +24,6 @@ export function Page({ guide }: { guide?: ReactNode }) {
   const now = SONGS[0];
   return (
     <div className="page">
-      <div className="sea" data-scene="" data-playing="true" data-tempo={now.tempo} data-form={now.form} data-tones={now.tones}>
-        <picture className="still" data-still="">
-          <source media="(max-aspect-ratio: 4/5) and (min-aspect-ratio: 3/5)" srcSet={STILLS.mid} />
-          <source media="(max-aspect-ratio: 4/5)" srcSet={STILLS.tall} />
-          <img src={STILLS.wide} alt="" fetchPriority="high" decoding="async" />
-        </picture>
-      </div>
-
       <header className="bar">
         <a className="brand" href="#top" data-brand="" data-glass="">
           Rill
@@ -50,7 +42,16 @@ export function Page({ guide }: { guide?: ReactNode }) {
         </nav>
       </header>
 
-      <main id="top">
+      {/* The story's screens are the sections of the scene's holder's parent: the measuring page stands at each. */}
+      <main id="top" data-story="">
+        <div className="sea" data-scene="" data-playing="true" data-tempo={now.tempo} data-form={now.form} data-tones={now.tones}>
+          <picture className="still" data-still="">
+            <source media="(max-aspect-ratio: 4/5) and (min-aspect-ratio: 3/5)" srcSet={STILLS.mid} />
+            <source media="(max-aspect-ratio: 4/5)" srcSet={STILLS.tall} />
+            <img src={STILLS.wide} alt="" fetchPriority="high" decoding="async" />
+          </picture>
+        </div>
+
         <section className="hero" data-basin="soft" aria-labelledby="now-title">
           <div className="drop" data-drop="" data-open="0" data-state="closed" data-gathering="" data-glass-focus="">
             <div className="drop-tail" data-tail="" data-glass="drop" aria-hidden="true" />
