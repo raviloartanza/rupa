@@ -1,0 +1,282 @@
+/* Glass floats and is pressed; content never sits on glass laid on glass. --sheen and --fill are the
+   styles' own glass, which every visitor has: a dense pane, lit along its upper edge. Where a shader
+   draws the pane (data-lens), the element keeps only what stands on it. */
+:root {
+	--room-below: 0px; /* what floats over the lower edge */
+	--quick: var(--duration-quick) var(--ease-out);
+	--fill: color-mix(in oklab, var(--color-surface) 74%, transparent);
+	--fill-hover: color-mix(in oklab, var(--color-ink) 9%, transparent);
+	--fill-press: color-mix(in oklab, var(--color-ink) 17%, transparent);
+	--fill-on: color-mix(in oklab, var(--color-ink) 8%, transparent);
+	--sheen: linear-gradient(168deg, color-mix(in oklab, var(--color-ink) 13%, transparent), transparent 30%, transparent 76%, color-mix(in oklab, var(--color-ink) 7%, transparent));
+	--edge-light: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 46%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), inset 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 13%, transparent);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; }
+::selection { background: var(--color-ink); color: var(--color-ground); }
+body {
+	margin: 0; overflow-x: clip; color: var(--color-ink); -webkit-font-smoothing: antialiased;
+	font: var(--weight-body) var(--text-body) / var(--leading-body) var(--font-body);
+}
+h1, h2, h3, h4 {
+	margin: 0; font-family: var(--font-display); font-weight: var(--weight-heading); text-wrap: balance;
+	line-height: var(--leading-display); letter-spacing: var(--tracking-display);
+}
+p, ol, ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+strong, b { font-weight: var(--weight-strong); }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+/* A light ring with a dark one around it: seen on the liquid, on glass, and on a filled control. */
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-ground); }
+
+/* The page stands on the liquid: the canvas, or the still where no canvas comes. */
+.page { position: relative; min-height: 100vh; isolation: isolate; }
+/* Under the canvas, the deep ground: the liquid is seen in the openings (data-basin) alone. */
+.sea { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--color-ground); }
+.still { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+.still img { width: 100%; height: 100%; object-fit: cover; }
+/* Drawn where there is no still: swells of colour, and on them a few narrow wet gleams. */
+.still:empty {
+	background:
+		radial-gradient(18% 1.2% at 24% 26%, color-mix(in oklab, var(--color-ink) 70%, transparent), transparent), radial-gradient(9% 2.6% at 72% 18%, color-mix(in oklab, var(--color-ink) 46%, transparent), transparent),
+		radial-gradient(1.4% 9% at 86% 58%, color-mix(in oklab, var(--color-ink) 52%, transparent), transparent), radial-gradient(22% 1% at 60% 82%, color-mix(in oklab, var(--color-ink) 40%, transparent), transparent),
+		radial-gradient(46% 16% at 22% 30%, var(--liquid-glass-flame) 0 40%, transparent 78%), radial-gradient(34% 30% at 82% 62%, color-mix(in oklab, var(--liquid-glass-bloom) 80%, transparent) 0 36%, transparent 76%),
+		radial-gradient(60% 24% at 56% 84%, color-mix(in oklab, var(--liquid-glass-flame) 72%, transparent) 0 30%, transparent 74%), radial-gradient(40% 36% at 68% 14%, color-mix(in oklab, var(--liquid-glass-bloom) 56%, transparent), transparent 70%),
+		radial-gradient(70% 50% at 34% 66%, var(--liquid-glass-deep), transparent), var(--color-ground);
+}
+[data-scene]:not([data-stilled]) .still { visibility: hidden; }
+
+/* The glass the styles draw, for anything with data-glass. */
+[data-glass] {
+	background: var(--sheen), var(--fill);
+	box-shadow: var(--edge-light), var(--shadow-floating);
+	-webkit-backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+	backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+}
+[data-glass][data-lens] { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The bar: the name in one pane, the places in another. */
+.bar {
+	position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+	gap: var(--space-md); padding: var(--space-lg) var(--layout-side) 0;
+}
+.brand {
+	display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-height); min-height: var(--control-height);
+	padding: 0 var(--space-lg); border-radius: var(--radius-pill); color: var(--color-ink); text-decoration: none; white-space: nowrap;
+	font: var(--weight-heading) var(--text-lead) / 1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase;
+	&:hover { background-image: linear-gradient(var(--fill-hover), var(--fill-hover)); }
+	&:active { background-image: linear-gradient(var(--fill-press), var(--fill-press)); }
+	&[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; }
+}
+.places { display: flex; gap: var(--space-xs); padding: var(--space-xs); border-radius: var(--radius-pill); }
+.place {
+	display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 var(--space-md);
+	border-radius: var(--radius-pill); color: var(--color-ink); text-decoration: none; font-size: var(--text-small); font-weight: var(--weight-strong);
+	transition: background-color var(--quick);
+	&:hover { background-color: var(--fill-hover); }
+	&:active { background-color: var(--fill-press); transition-duration: var(--duration-press); }
+	&[aria-current="page"] { background-color: var(--fill-on); box-shadow: var(--edge-light); }
+	&[aria-current="page"]:hover { background-color: var(--fill-press); }
+}
+
+.hero {
+	display: grid; align-content: center; justify-items: center; min-height: 100vh; min-height: 100svh;
+	padding: calc(var(--control-height) + var(--space-xl)) var(--layout-side) calc(var(--room-below) + var(--space-md));
+}
+
+/* The drop: one body of glass, which parts into its controls and runs together again. Two layouts,
+   closed and open; the script goes between them. */
+.drop {
+	--body-w: 50rem; --body-h: 20rem; --play: 10.5rem; --time-w: 34rem; --time-h: 11.5rem; --queue-w: 20rem; --queue-h: 22rem; --gap: var(--space-lg);
+	position: relative; width: min(100%, var(--layout-width)); height: var(--queue-h); touch-action: pan-y;
+}
+.drop-body, .drop-side, .drop-tail { position: absolute; }
+/* While a part forms, what it carries stays inside it. */
+.drop-side { overflow: clip; }
+/* The finger, to the glass: only a shader draws it. */
+.drop-tail { border-radius: 50%; pointer-events: none; }
+.drop-tail[data-glass] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.drop-body {
+	left: calc(50% - var(--body-w) / 2); top: calc(50% - var(--body-h) / 2); width: var(--body-w); height: var(--body-h); border-radius: calc(var(--body-h) / 2);
+}
+.drop[data-state="open"] .drop-body {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap) + var(--play) + var(--gap)); top: calc(50% - var(--time-h) / 2);
+	width: var(--time-w); height: var(--time-h); border-radius: var(--radius-large);
+}
+.drop-play {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap)); top: calc(50% - var(--play) / 2); width: var(--play); height: var(--play); border-radius: 50%;
+}
+.drop-queue {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap) + var(--play) + var(--time-w) + var(--gap) * 2); top: 0; width: var(--queue-w); height: var(--queue-h); border-radius: var(--radius-large);
+}
+.drop[data-state="closed"]:not([data-moving], [data-gathering]) [data-later] { visibility: hidden; }
+.drop[data-state="open"]:not([data-moving]) [data-rest] { visibility: hidden; }
+/* Before the opening there is no glass: the styles' own keeps back with the drawn one. */
+.drop[data-gathering] [data-glass]:not([data-lens]) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.drop [data-rest] { opacity: var(--rest, 1); }
+.drop .cover { opacity: var(--come, 1); }
+/* On the way, a line starts where its layout puts it, and the script carries it across. */
+.drop[data-moving] .song { text-align: start; }
+/* What a part carries comes once the part is nearly free of the body. */
+.drop .transport { opacity: var(--later, 0); }
+.drop .drop-play > * { opacity: var(--mark, 0); }
+.drop .queue { opacity: var(--out, 0); }
+.drop[data-state="open"] .transport { opacity: var(--later, 1); }
+.drop[data-state="open"] .drop-play > * { opacity: var(--mark, 1); }
+.drop[data-state="open"] .queue { opacity: var(--out, 1); }
+.drop[data-pulling] .drop-open { cursor: grabbing; }
+
+/* What the body carries: its cover, its title, and by whom, which travel as it takes its new form. */
+.cover { position: absolute; left: 3.5rem; top: calc(50% - 6.5rem); width: 13rem; height: 13rem; overflow: hidden; border-radius: 50%; box-shadow: var(--edge-light), var(--shadow-raised); transform-origin: 0 0; }
+.cover svg { width: 100%; height: 100%; }
+.cover::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: var(--edge-light); background: radial-gradient(70% 55% at 34% 20%, color-mix(in oklab, var(--color-ink) 34%, transparent), transparent 70%); }
+/* A title is as large as its box allows, and a long one takes a second line before it is cut.
+   The block stands on its lower edge, so that the second line grows upward, clear of the vein. */
+.song { --letters: 10; position: absolute; left: 19.5rem; right: 2.5rem; bottom: 8rem; min-width: 0; container-type: inline-size; }
+.song-title {
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+	/* As large as fits its letters (--letters, how many it has), a step down for a long one, and
+	   never under six tenths of the full size: it takes its second line first. */
+	--fit: max(calc(100cqi / (var(--letters) * var(--liquid-glass-advance))), calc(var(--text-display) * 0.6));
+	font-weight: var(--weight-display); font-size: min(var(--text-display), var(--fit)); line-height: 1.04; padding-block: var(--space-xs);
+}
+.song-by { color: var(--color-ink-soft); font-size: var(--text-lead); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop[data-state="open"] .cover { left: var(--space-lg); top: var(--space-lg); width: 4.5rem; height: 4.5rem; }
+.drop[data-state="open"] .song { left: 7.25rem; right: var(--space-lg); top: var(--space-lg); bottom: auto; }
+.drop[data-state="open"] .song-title { font-size: var(--text-heading); }
+.drop[data-state="open"] .song-by { font-size: var(--text-small); }
+
+/* A vein of the liquid: how far the song has gone, at rest. */
+.vein {
+	position: absolute; left: 19.5rem; right: 4.5rem; bottom: 6.25rem; height: 4px; border-radius: var(--radius-pill); background: var(--fill-press);
+	& i { display: block; width: 100%; height: 100%; transform: scaleX(var(--value, 0.3)); transform-origin: 0 50%; border-radius: inherit; background: linear-gradient(90deg, var(--liquid-glass-flame), var(--liquid-glass-bloom)); box-shadow: 0 0 12px var(--liquid-glass-flame); }
+}
+.hint { position: absolute; left: 19.5rem; right: 3rem; bottom: 3.75rem; color: var(--color-ink-soft); font-size: var(--text-small); }
+
+/* The whole drop answers a press, a pull, and the arrow keys. */
+.drop-open {
+	position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: transparent; cursor: grab; touch-action: pan-y;
+	transition: background-color var(--quick);
+	&:hover { background-color: color-mix(in oklab, var(--color-ink) 4%, transparent); }
+	&:active { cursor: grabbing; background-color: color-mix(in oklab, var(--color-ink) 7%, transparent); }
+	&:focus-visible { outline-offset: -8px; box-shadow: none; }
+}
+.drop[data-state="open"] .drop-open { pointer-events: none; }
+
+/* On glass, controls are fills and light, never more glass. */
+.orb, .step {
+	display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+	transition: background-color var(--quick), box-shadow var(--quick), scale var(--quick);
+	&:hover { background-color: var(--fill-hover); box-shadow: var(--edge-light); }
+	&:active { background-color: var(--fill-press); scale: 0.94; transition-duration: var(--duration-press); }
+	&:disabled { opacity: 0.4; cursor: default; box-shadow: none; background-color: transparent; }
+}
+/* The one control that is a drop of its own: the liquid's light has settled in its foot. */
+.orb {
+	position: absolute; inset: var(--space-sm); width: calc(100% - var(--space-md)); height: calc(100% - var(--space-md));
+	/* It has faded out before it reaches the round edge: no second circle inside the glass. */
+	background-image: radial-gradient(44% 34% at 50% 66%, color-mix(in oklab, var(--liquid-glass-flame) 58%, transparent), transparent);
+}
+/* Play and pause are one mark: two halves of a triangle that draw apart into two bars. */
+.orb-mark {
+	position: relative; width: 2.5rem; height: 2.75rem;
+	&::before, &::after { content: ""; position: absolute; inset: 0; background: var(--color-ink); transition: clip-path var(--quick); }
+	&::before { clip-path: polygon(14% 2%, 58% 27%, 58% 73%, 14% 98%); }
+	&::after { clip-path: polygon(57% 26.4%, 98% 50%, 98% 50%, 57% 73.6%); }
+}
+.orb[aria-pressed="true"] .orb-mark::before { clip-path: polygon(10% 4%, 38% 4%, 38% 96%, 10% 96%); }
+.orb[aria-pressed="true"] .orb-mark::after { clip-path: polygon(62% 4%, 90% 4%, 90% 96%, 62% 96%); }
+.step {
+	width: var(--control-height); height: var(--control-height); padding: 0; flex: none;
+	& svg { width: 1.375rem; height: 1.375rem; fill: var(--color-ink); stroke: var(--color-ink); stroke-width: 1.8; stroke-linecap: round; }
+}
+
+.transport {
+	position: absolute; left: var(--space-md); right: var(--space-md); bottom: var(--space-md); display: flex; align-items: center; gap: var(--space-sm);
+}
+.time { flex: none; min-width: 2.5rem; color: var(--color-ink-soft); font-size: var(--text-small); font-variant-numeric: tabular-nums; text-align: center; }
+
+/* The slider: a vein with a drop on it, which swells under the hand. */
+input[type="range"] {
+	flex: 1; min-width: 0; height: var(--control-height); margin: 0; padding: 0; appearance: none; background: transparent; cursor: pointer;
+	--run: linear-gradient(90deg, var(--color-ink) calc(var(--value, 0) * 100%), var(--fill-press) 0);
+	&::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: var(--run); }
+	&::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--run); }
+	&::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 0; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 0 var(--fill-press), var(--shadow-control); transition: box-shadow var(--quick), scale var(--quick); }
+	&::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 0 var(--fill-press), var(--shadow-control); transition: box-shadow var(--quick), scale var(--quick); }
+	&:hover::-webkit-slider-thumb { box-shadow: 0 0 0 7px var(--fill-on), var(--shadow-control); }
+	&:hover::-moz-range-thumb { box-shadow: 0 0 0 7px var(--fill-on), var(--shadow-control); }
+	&:active::-webkit-slider-thumb { scale: 1.25; box-shadow: 0 0 0 9px var(--fill-press), var(--shadow-control); }
+	&:active::-moz-range-thumb { scale: 1.25; box-shadow: 0 0 0 9px var(--fill-press), var(--shadow-control); }
+	&:disabled { opacity: 0.4; cursor: default; }
+}
+
+/* What comes next, in the third pane. */
+/* One edge for the heading and the rows, one for the times, both clear of the bending rim. */
+.queue { display: flex; flex-direction: column; gap: var(--space-sm); height: 100%; padding: var(--space-lg) var(--space-md) var(--space-md); }
+.queue h2 { padding-inline: var(--space-sm); font-size: var(--text-lead); }
+.queue ol { display: flex; flex: 1; flex-direction: column; justify-content: space-around; min-height: 0; }
+.track {
+	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: var(--space-sm);
+	border: 0; border-radius: var(--radius-card); background: transparent; text-align: start; cursor: pointer; transition: background-color var(--quick), box-shadow var(--quick);
+	&:hover { background-color: var(--fill-hover); box-shadow: var(--edge-light); }
+	&:active { background-color: var(--fill-press); transition-duration: var(--duration-press); }
+}
+.track-cover { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border-radius: 50%; box-shadow: var(--edge-light); }
+.track-cover svg { width: 100%; height: 100%; }
+.track-words {
+	display: grid; flex: 1; min-width: 0; line-height: 1.3;
+	& b, & small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	& small { color: var(--color-ink-soft); font-size: var(--text-small); }
+}
+
+/* A narrower laptop draws the three closer. */
+@media (min-width: 768px) and (max-width: 1179px) {
+	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: 27rem; --queue-w: 17.5rem; --gap: var(--space-md); }
+}
+/* A phone and a tablet held upright: the body is tall, and the three stand under each other. */
+@media (max-width: 767px), (orientation: portrait) {
+	.drop {
+		--stack: min(100%, 34rem); --body-h: min(31rem, 62svh); --play: 7.5rem; --time-h: 11rem; --queue-h: 19rem; --gap: var(--space-md);
+		height: calc(var(--time-h) + var(--play) + var(--queue-h) + var(--gap) * 2);
+	}
+	.drop-body { left: calc(50% - var(--stack) / 2); width: var(--stack); border-radius: min(8rem, 28vw); }
+	.drop[data-state="open"] .drop-body { left: calc(50% - var(--stack) / 2); top: 0; width: var(--stack); }
+	.drop-play { left: calc(50% - var(--play) / 2); top: calc(var(--time-h) + var(--gap)); }
+	.drop-queue { left: calc(50% - var(--stack) / 2); top: calc(var(--time-h) + var(--play) + var(--gap) * 2); width: var(--stack); }
+	.cover { left: calc(50% - min(6.5rem, 15svh)); top: 2.75rem; width: min(13rem, 30svh); height: min(13rem, 30svh); }
+	.song { left: var(--space-lg); right: var(--space-lg); top: calc(min(13rem, 30svh) + 3.75rem); bottom: auto; text-align: center; }
+	/* Parted, the title stands left beside the cover, as on a wide window. */
+	.drop[data-state="open"] .song { text-align: start; }
+	/* A short window gives it less. */
+	.song-title { font-size: min(var(--text-display), var(--fit), 8svh); }
+	.vein { left: 3.5rem; right: 3.5rem; bottom: 4.75rem; }
+	.hint { left: var(--space-xl); right: var(--space-xl); bottom: 1.75rem; text-align: center; }
+}
+@media (max-width: 479px) {
+	.bar { padding-top: var(--space-md); }
+	.brand { padding: 0 var(--space-md); font-size: var(--text-body); }
+	.place { padding: 0 var(--space-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	/* None at all: a transition of no length is still one, and holds a layout read at once back. */
+	*, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
+	/* a rule each: one unknown selector drops a whole list */
+	input[type="range"]::-webkit-slider-thumb { transition: none !important; }
+	input[type="range"]::-moz-range-thumb { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root { --fill: var(--color-surface); }
+}
+@media (prefers-contrast: more) {
+	.sea { display: none; }
+	[data-glass], [data-glass][data-lens] { background: var(--color-ground); box-shadow: 0 0 0 var(--border-width) var(--color-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+	[data-glass] { border: var(--border-width) solid CanvasText; }
+	.vein i, .orb-mark::before, .orb-mark::after { background: CanvasText; forced-color-adjust: none; }
+}
