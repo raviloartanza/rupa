@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { App } from "./app";
 import { clock, Cover, SONGS } from "./songs";
+import { Story } from "./story";
 
 // The liquid itself at rest, photographed with no glass over it: what stands where no shader can.
 // Take them again after a change of the liquid or the default colours (npm run stills), and name
@@ -40,10 +41,10 @@ export function Page({ guide }: { guide?: ReactNode }) {
           <a className="place" href="#top" aria-current="page">
             Listening
           </a>
-          <a className="place" href="#top">
+          <a className="place" href="#queue">
             Queue
           </a>
-          <a className="place" href="#top">
+          <a className="place" href="#library">
             Library
           </a>
         </nav>
@@ -118,6 +119,8 @@ export function Page({ guide }: { guide?: ReactNode }) {
             </div>
           </div>
         </section>
+
+        <Story />
 
         {guide}
       </main>

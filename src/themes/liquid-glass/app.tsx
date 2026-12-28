@@ -1,12 +1,13 @@
 "use client";
 
-// What Rill does: its songs, their time, the queue, and its own way for the drop's parts
-// (path.ts). The look's script (motion.js) moves the drop and answers every component; it goes into
+// What Rill does: its songs, their time, the queue, its own way for the drop's parts (path.ts), and
+// the story below (story-moves.ts). The look's script (motion.js) moves the drop and answers every component; it goes into
 // a prompt and none of this does. The liquid reads the song from the attributes of the element that
 // holds it.
 import { useEffect } from "react";
 import { compose, type Laid } from "./path";
 import { clock, SONGS } from "./songs";
+import { story } from "./story-moves";
 
 function wire() {
   const listening = new AbortController(), { signal } = listening;
@@ -74,8 +75,8 @@ function wire() {
   };
 
   /** Takes a song: the one that was playing joins the end of the queue. */
-  const take = (next: number, back = false) => {
-    if (next === current) return;
+  const take = (next: number | undefined, back = false) => {
+    if (next === undefined || next === current) return;
     const before = current;
     order = order.filter((song) => song !== next);
     if (back) order = [before, ...order];
@@ -93,6 +94,9 @@ function wire() {
     });
     swap(find(".cover"), () => find(".cover").replaceChildren(coverOf(current)));
     swap(find("[data-queue]"), queue);
+    find("[data-now-title]").textContent = song.title;
+    find("[data-now-by]").textContent = `${song.by}, ${clock(song.seconds)}`;
+    document.dispatchEvent(new CustomEvent("rill:queue", { detail: order }));
     shown();
   };
 
@@ -101,7 +105,11 @@ function wire() {
   const rows = [...document.querySelectorAll<HTMLElement>("[data-queue] li")];
 
   const queue = () => {
+    find(".queue h2").textContent = order.length ? "Up next" : "Nothing up next";
     rows.forEach((row, i) => {
+      // A song thrown off the string is out of the queue, which may then be short.
+      row.hidden = i >= order.length;
+      if (row.hidden) return;
       const of = order[i], song = SONGS[of], button = row.querySelector<HTMLElement>("[data-take]")!;
       button.dataset.take = String(of);
       button.querySelector(".track-cover")!.replaceChildren(coverOf(of));
@@ -111,6 +119,15 @@ function wire() {
     });
   };
 
+  story(signal);
+  document.addEventListener(
+    "rill:order",
+    (event) => {
+      order = (event as CustomEvent<number[]>).detail;
+      queue();
+    },
+    { signal },
+  );
   // Rill's own way for the drop's parts, placed after the look's script has laid them.
   document.addEventListener("drop:laid", (event) => compose(event.target as HTMLElement, (event as CustomEvent<Laid>).detail), { signal });
   window.addEventListener(

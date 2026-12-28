@@ -292,11 +292,11 @@ function panes(most, signal) {
       const from = canvas.getBoundingClientRect(), middle = window.innerHeight / 2, found = [], unseen = [], holes = [];
       for (const element of near) {
         // A pane or an opening that is hidden is not drawn.
-        const box = element.getBoundingClientRect(); if (box.width < 4 || box.height < 4 || element.checkVisibility?.({ visibilityProperty: true }) === false) continue; const basin = element.getAttribute("data-basin");
+        const box = element.getBoundingClientRect(); if (box.width < 4 || box.height < 4 || element.checkVisibility?.({ visibilityProperty: true }) === false || element.dataset.gone !== undefined) continue; const basin = element.getAttribute("data-basin");
         if (basin !== null) holes.push({ box: placed(box, from), round: roundOf(element, box.width, box.height), soft: basin === "soft" ? Math.min(220, box.height * 0.3) : 0 });
         const name = element.getAttribute("data-glass"); if (name === null) continue; const faint = element.style.getPropertyValue("--glass");
         if (faint === "0") { unseen.push(element); continue; }
-        found.push({ element, box, name, alpha: faint ? Number(faint) : 1, rank: name ? -1 : Math.abs(box.top + box.height / 2 - middle) });
+        found.push({ element, box, name, alpha: faint ? Number(faint) : 1, rank: box.bottom < 0 || box.top > window.innerHeight ? 1e6 : name ? -1 : Math.abs(box.top + box.height / 2 - middle) });
       }
       found.sort((one, two) => one.rank - two.rank); const taken = new Set(unseen), groups = new Map();
       for (const one of found.slice(0, most())) {

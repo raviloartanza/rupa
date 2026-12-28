@@ -52,7 +52,7 @@ svg { display: block; }
 [data-scene]:not([data-stilled]) .still { visibility: hidden; }
 
 /* ---- Glass: every pane, and the controls that are glass by themselves. */
-[data-glass], :where(.button, .segments, .panel, .field:not(.sheet), .input, .places, [role="tablist"], .menu-list, [role="tooltip"], .dialog, .message, .search, .select) {
+[data-glass], :where(.button, .segments, .panel, .field:not(.sheet), .input, .places, [role="tablist"], .menu-list, [role="tooltip"], .dialog, .message, .search, .select, .now) {
 	background: var(--sheen), var(--fill);
 	box-shadow: var(--edge-light), var(--shadow-floating);
 	-webkit-backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
@@ -543,9 +543,10 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .drop[data-state="open"]:not([data-moving]) [data-rest] { visibility: hidden; }
 /* Before the opening there is no glass: the styles' own keeps back with the drawn one. */
 .drop[data-gathering] [data-glass]:not([data-lens]) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* Until the glass has gathered round them, the words have a shade of their own on the bare liquid. */
-.drop[data-gathering] :where(.song, .hint)::before {
-	content: ""; position: absolute; inset: calc(var(--space-lg) * -1) calc(var(--space-2xl) * -1); z-index: -1; pointer-events: none; opacity: calc(1 - var(--come));
+/* Words that stand straight on the liquid have a shade of their own: the drop's until the glass has
+   gathered round them, and the head of a story's screen. */
+.drop[data-gathering] :where(.song, .hint)::before, .screen[data-basin] > .head::before {
+	content: ""; position: absolute; inset: calc(var(--space-lg) * -1) calc(var(--space-2xl) * -1); z-index: -1; pointer-events: none; opacity: calc(1 - var(--come, 0));
 	background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 88%, transparent) 70%, transparent);
 }
 /* How far each thing has come, which the script writes on the drop as it goes. */
@@ -635,6 +636,73 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .queue ol { display: flex; flex: 1; flex-direction: column; justify-content: space-around; min-height: 0; }
 
 /* A narrower laptop draws the three closer. */
+/* ---- A story below the first screen: a screen at a time, driven by the scroll and never taking it
+   over. */
+.screen { display: grid; justify-items: center; gap: var(--space-lg); padding: var(--space-section) max(var(--layout-side), (100% - var(--layout-width)) / 2); text-align: center; }
+.screen h2 { font-size: var(--text-title); }
+.head { display: grid; justify-items: center; gap: var(--space-md); }
+.lead { max-width: 30rem; color: var(--color-ink-soft); font-size: var(--text-lead); }
+/* Over the liquid the head is one block on one soft shade, wider than its words; the shade is
+   clipped at the window's edge. */
+.screen[data-basin] { overflow-x: clip; }
+.screen[data-basin] > .head { position: relative; isolation: isolate; & .lead { color: var(--color-ink); } }
+.screen[data-basin] > .head::before { inset: calc(var(--space-2xl) * -1) calc(var(--space-2xl) * -3); background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 82%, transparent) 45%, transparent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-md); }
+
+/* Drops on a string. --apart (0 to 1), written by the page's script, is how far the scroll has drawn
+   them from one body; what they carry comes once each is by itself. */
+.string {
+	--apart: 1; position: relative; display: grid; grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--space-md); width: 100%; min-height: 18rem;
+	&::before { content: ""; position: absolute; inset: calc(50% - var(--space-lg)) 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--color-ink-soft), transparent); }
+}
+.bead-song {
+	position: relative; display: grid; justify-items: center; align-content: center; gap: var(--space-sm); width: 11.5rem; height: 11.5rem; padding: var(--space-md); border-radius: 50%;
+	translate: calc(var(--from, 0) * (1 - var(--apart)) * 62%) 0;
+	& > * { opacity: clamp(0, (var(--apart) - 0.4) * 1.8, 1); }
+	& .track-words { flex: none; width: 100%; transition: opacity var(--duration-quick) var(--ease-out); }
+	&[data-held] .track-words { opacity: 0; }
+}
+.handle {
+	flex: none; width: 5rem; height: 5rem; padding: 0; overflow: hidden; border: 0; border-radius: 50%; box-shadow: var(--edge-light), var(--shadow-control); cursor: grab; touch-action: none;
+	&:hover { box-shadow: var(--edge-light), 0 0 0 5px var(--fill-press); }
+	&:active { cursor: grabbing; scale: 0.94; }
+	& svg { width: 100%; height: 100%; }
+}
+/* The words, one line after another, over the liquid alone, each on a shade of its own. */
+.inside { position: relative; height: 340vh; }
+.inside-stage { position: sticky; top: 0; display: grid; place-items: center; height: 100vh; height: 100svh; padding: var(--layout-side); }
+.verse { display: grid; justify-items: center; gap: var(--space-lg); text-align: center; }
+.verse li {
+	max-width: 40rem; padding: var(--space-xl); font: var(--weight-display) var(--text-title) / 1.2 var(--font-display); text-wrap: balance;
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 84%, transparent) 58%, transparent);
+}
+.verse[data-run] li { grid-area: 1 / 1; opacity: 0; translate: 0 1em; transition: opacity var(--duration-move) var(--ease-out), translate var(--duration-move) var(--ease-out); }
+.verse[data-run] li[data-past] { translate: 0 -1em; }
+.verse[data-run] li[data-on] { opacity: 1; translate: none; }
+/* A library: calm and dark, and only what floats over it is glass, drawn by the styles. */
+.library { justify-items: stretch; text-align: start; }
+.library > h2 { justify-self: start; }
+.floating { position: sticky; z-index: 2; }
+.library > .search { top: var(--space-md); justify-self: center; }
+.shelf .card { max-width: none; }
+.shelf .card-art { aspect-ratio: 1; overflow: hidden; }
+.card-art svg { width: 100%; height: 100%; }
+.now {
+	bottom: calc(var(--room-below) + var(--space-md)); justify-self: center; display: flex; align-items: center; gap: var(--space-md); width: min(100%, 26rem);
+	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg); border-radius: var(--radius-pill);
+	& .orb-mark { width: 1.25rem; height: 1.4rem; }
+}
+@media (max-width: 767px), (orientation: portrait) {
+	.string { grid-auto-flow: row; grid-template-columns: min(100%, 22rem); min-height: 0; }
+	.string::before { inset: 0 auto 0 calc(max(0px, 50% - 11rem) + var(--space-sm) + 2rem); width: 1px; height: auto; background: linear-gradient(transparent, var(--color-ink-soft), transparent); }
+	.bead-song { display: flex; align-items: center; width: 100%; height: auto; padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-sm); border-radius: var(--radius-pill); translate: 0 calc(var(--from, 0) * (1 - var(--apart)) * 76%); text-align: start; }
+	.handle { width: 4rem; height: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.inside { height: auto; }
+	.inside-stage { position: static; height: auto; }
+	.verse[data-run] li { grid-area: auto; opacity: 1; translate: none; }
+}
 @media (min-width: 768px) and (max-width: 1179px) {
 	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: 27rem; --queue-w: 17.5rem; --gap: var(--space-md); }
 }
