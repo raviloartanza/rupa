@@ -514,8 +514,9 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
     visibility 0s var(--transition-duration-small);
 }
 /* --- The footer ----------------------------------------------------------------------- */
-/* A slim capsule with the navbar's corners and shadow, on a ground of its own, so that it is
-   read over any panel: one row in the middle of the lower edge of a tablet and a phone. */
+/* A slim capsule with the navbar's corners and shadow, over whatever is behind it: one row, in
+   the middle of the lower edge of a tablet and a phone, in the lower right corner of a laptop.
+   Its ground is glass, through which colours come and words do not. */
 .foot {
   position: fixed;
   z-index: 2;
@@ -526,11 +527,11 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   align-items: center;
   width: max-content;
   max-width: calc(100vw - 16px);
-  padding: 2px 8px;
+  padding: 2px 4px;
   border-radius: 999px;
   background: var(--color-raised);
   box-shadow: var(--shadow-bar);
-  color: var(--color-ink-soft);
+  color: var(--color-ink);
   font-size: 0.875rem;
   white-space: nowrap;
   -webkit-user-select: none;
@@ -539,19 +540,38 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   pointer-events: auto;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
+/* Where the browser cannot blur, the ground is whole: words behind would be read through it. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .foot {
+    background: color-mix(in srgb, var(--color-raised) 70%, transparent);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .foot {
+    background: var(--color-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* A hand that drags the room from here drags the room (use-room-drag.ts). */
 .gallery[data-view="canvas"] .foot {
   touch-action: pinch-zoom;
 }
+
 .foot > * {
   position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   height: 44px;
-  padding: 0 8px;
+  padding: 0 6px;
 }
+
 /* The thin divider between each. */
 .foot > * + *::before {
   content: "";
@@ -562,65 +582,47 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   width: 1px;
   background: var(--color-line);
 }
+
 .foot a {
   border-radius: var(--radius-panel);
   color: inherit;
   text-decoration: none;
-  transition:
-    color var(--transition-duration-press),
-    background-color var(--transition-duration-press);
+  transition: background-color var(--transition-duration-press);
 }
+
+/* A ground of its own under a pointer: a tint of the ink alone would take from the contrast. */
 .foot a:hover {
-  color: var(--color-ink);
-  background-color: color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background-color: color-mix(in oklab, var(--color-raised) 90%, var(--color-ink));
 }
+
 .foot a:active {
-  background-color: color-mix(in oklab, var(--color-ink) 16%, transparent);
+  background-color: color-mix(in oklab, var(--color-raised) 82%, var(--color-ink));
 }
-.foot-version {
-  font-family: var(--face-geist-mono);
+
+/* In a narrow window the version gives way, onto a second line. */
+.foot > .foot-version {
+  flex: 0 1 auto;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   text-align: center;
+  text-wrap: balance;
+  white-space: normal;
 }
-/* A version with its commit stands on two lines where one would not fit. */
-@media (max-width: 479px), (min-width: 1024px) {
-  .foot-version {
-    max-width: 10ch;
-    white-space: normal;
-  }
-}
-/* On a laptop the four stand under each other at the right edge, half way up. */
+
 @media (min-width: 1024px) {
   .foot {
-    top: 50%;
     right: 20px;
-    bottom: auto;
+    bottom: 20px;
     left: auto;
-    translate: 0 -50%;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 8px 6px;
-    border-radius: 28px;
+    translate: none;
+    padding: 2px 8px;
   }
-  .foot > .foot-version {
-    align-self: center;
-  }
-  .foot > * + *::before {
-    top: 0;
-    right: 10px;
-    bottom: auto;
-    left: 10px;
-    width: auto;
-    height: 1px;
+  .foot > * {
+    padding: 0 8px;
   }
 }
-/* The sentence leaves with them, where it still stands over the canvas. In the flat page it is
-   part of the page, and goes and comes with the panels. */
-.gallery[data-flying]:not([data-view="grid"]) .opening {
-  opacity: 0;
-  transition: opacity var(--transition-duration-small) var(--ease-settle);
-}
+
 .gallery[data-flying] .foot {
   opacity: 0;
   pointer-events: none;
