@@ -543,6 +543,11 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .drop[data-state="open"]:not([data-moving]) [data-rest] { visibility: hidden; }
 /* Before the opening there is no glass: the styles' own keeps back with the drawn one. */
 .drop[data-gathering] [data-glass]:not([data-lens]) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Until the glass has gathered round them, the words have a shade of their own on the bare liquid. */
+.drop[data-gathering] :where(.song, .hint)::before {
+	content: ""; position: absolute; inset: calc(var(--space-lg) * -1) calc(var(--space-2xl) * -1); z-index: -1; pointer-events: none; opacity: calc(1 - var(--come));
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 88%, transparent) 70%, transparent);
+}
 /* How far each thing has come, which the script writes on the drop as it goes. */
 .drop { --come: 1; --rest: 1; --later: 0; --out: 0; --mark: 0; }
 .drop[data-state="open"] { --later: 1; --out: 1; --mark: 1; }
