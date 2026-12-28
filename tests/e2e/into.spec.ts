@@ -530,11 +530,12 @@ for (const byAddress of [false, true]) {
     await expect(page).toHaveURL(/\/$/, SLOW);
     await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
     await expect(page.locator(".veil")).toBeHidden(SLOW);
+    // The dark is gone before the page has drawn back all the way.
+    if (left !== null) await expect.poll(async () => Math.abs((await panel.boundingBox())!.y - left!), SLOW).toBeLessThan(2);
     const at = (await panel.boundingBox())!;
     const { height } = page.viewportSize()!;
     expect(at.y).toBeLessThan(height);
     expect(at.y + at.height).toBeGreaterThan(0);
-    if (left !== null) expect(Math.abs(at.y - left)).toBeLessThan(2);
   });
 }
 

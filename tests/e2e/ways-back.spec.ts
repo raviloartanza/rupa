@@ -80,13 +80,18 @@ test("comes back whole though the theme's frame added to the history by itself",
   await arrive(page);
 });
 
-/** A theme's page that takes its time to come, and the camera already on its way to it. */
-async function onTheWay(page: Page) {
-  await openCanvas(page);
-  await page.route(new RegExp(`/themes/${THEME}\\?_rsc=`), async (route) => {
+/** The theme's page takes its time to come. Said before the gallery is opened: a panel at rest
+    has its page fetched ahead, and a page fetched already comes at once. */
+const slow = (page: Page) =>
+  page.route(new RegExp(`/themes/${THEME}\\?_rsc=`), async (route) => {
     await new Promise((done) => setTimeout(done, 4000));
     await route.continue();
   });
+
+/** A theme's page that takes its time to come, and the camera already on its way to it. */
+async function onTheWay(page: Page) {
+  await slow(page);
+  await openCanvas(page);
   await enter(page);
   await expect(page.locator(".carrier[data-state]")).toBeAttached(SLOW);
 }
@@ -103,13 +108,10 @@ test("stays in the gallery when Escape turns back before the theme's page has co
 });
 
 test("takes the next press when the browser turned back before the theme's page had come", async ({ page }) => {
+  await slow(page);
   await openCanvas(page);
   // An entry of the gallery's own behind this one, so that going back stays in the gallery.
   await page.evaluate(() => history.pushState(history.state, "", "/"));
-  await page.route(new RegExp(`/themes/${THEME}\\?_rsc=`), async (route) => {
-    await new Promise((done) => setTimeout(done, 4000));
-    await route.continue();
-  });
   await enter(page);
   await expect(page.locator(".carrier[data-state]")).toBeAttached(SLOW);
   await page.evaluate(() => history.back());
@@ -127,14 +129,14 @@ for (const [by, turn] of [
   ["the browser's button", (page: Page) => page.evaluate(() => history.back())],
 ] as const) {
   test(`comes back by ${by} pressed in the dark, before the theme's page has come`, async ({ page }) => {
-    await openCanvas(page);
-    await page.evaluate(() => history.pushState(history.state, "", "/"));
     let release = () => {};
     const held = new Promise<void>((done) => (release = done));
     await page.route(new RegExp(`/themes/${THEME}\\?_rsc=`), async (route) => {
       await held;
       await route.continue();
     });
+    await openCanvas(page);
+    await page.evaluate(() => history.pushState(history.state, "", "/"));
     await enter(page);
     await expect(page.locator(".carrier")).toHaveAttribute("data-state", "under", SLOW);
     await turn(page);
