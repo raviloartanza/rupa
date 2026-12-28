@@ -439,12 +439,23 @@ async function menus() {
   await until("the flat page", `return !!document.querySelector('.gallery[data-view="grid"]')`);
   await pause(1000);
   const glass = await phone.run<string>(`
-    const foot = document.querySelector(".foot"), panel = document.querySelector(".themes .picture-box");
-    scrollBy({ top: panel.getBoundingClientRect().top + 40 - foot.getBoundingClientRect().top, behavior: "instant" });
-    const style = getComputedStyle(foot), box = foot.getBoundingClientRect();
+    const foot = document.querySelector(".foot");
+    // A panel that begins below the footer is brought up behind it.
+    const panel = [...document.querySelectorAll(".themes .picture-box")].find((one) => one.getBoundingClientRect().top > foot.getBoundingClientRect().top);
+    if (panel) scrollBy({ top: panel.getBoundingClientRect().top + 40 - foot.getBoundingClientRect().top, behavior: "instant" });
+    const style = getComputedStyle(foot);
     const wrong = [];
     if (!(style.backdropFilter || style.webkitBackdropFilter || "").includes("blur")) wrong.push("it does not blur");
-    if (box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) wrong.push("it is not inside the window");
+    // The row is inside the window and each link is under nothing. A fault says where things stand.
+    const box = foot.getBoundingClientRect();
+    const where = [box.left, box.top, box.right, box.bottom].map(Math.round).join(" ") + " in " + innerWidth + "x" + innerHeight
+      + ", layout " + document.documentElement.clientWidth + "x" + document.documentElement.clientHeight
+      + ", visual " + Math.round(visualViewport.width) + "x" + Math.round(visualViewport.height) + " at " + Math.round(visualViewport.offsetTop);
+    if (box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) wrong.push("it is not inside the window: " + where);
+    for (const link of foot.querySelectorAll("a")) {
+      const at = link.getBoundingClientRect();
+      if (!link.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2))) wrong.push(link.textContent + " is not to be pressed");
+    }
     return wrong.join(", ");`);
   console.log(`menus footer: ${glass || "well"}`);
   if (glass) faults.push(`menus footer: ${glass}`);
