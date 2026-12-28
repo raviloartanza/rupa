@@ -2,7 +2,8 @@
 // one body of glass that parts into its controls and runs together again, and that can be pulled and
 // thrown. Each piece is exported too, for a project that keeps its own state: press, mark, choose,
 // toggle, raise, lower, sort, dismiss, fill, judge, wire(root) for all the controls at once, and
-// parting(element) for a drop.
+// parting(element) for a drop. What mount and parting give back has open(yes): true parts the drop,
+// false lets it run together.
 //
 // What a press does. A .button lights up from where it is touched (--touch-x and --touch-y). A
 // .segment, a [role="tab"], a .place of a bar, or anything marked data-choose becomes the chosen one
@@ -761,6 +762,7 @@ export function mount(root) {
   const element = root.querySelector("[data-drop]");
   const drop = element && parting(element);
   return {
+    open: (yes) => drop?.open(yes),
     start: () => drop?.start(),
     stop: () => drop?.stop(),
     seek: () => drop?.seek(),

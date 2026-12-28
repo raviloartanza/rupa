@@ -8,7 +8,7 @@ Glass floats over a living liquid in the dark: it bends what lies behind it, run
 
 ## Typography
 
-One clear sans, or a display face with a plain one. A large title set in the display face and sized by its own letters: write `--letters` (how many it has) on its holder `.song`, and it takes the width, then a second line. Figures are tabular. No text is smaller than `--text-small`.
+One clear sans, or a display face with a plain one. A large title set in the display face and sized by its own letters: write `--letters` (how many it has) on its holder `.titles`, and it takes the width, then a second line. Figures are tabular. No text is smaller than `--text-small`.
 
 ## Layout
 
@@ -42,7 +42,7 @@ Thick and soft, like gel: an answer within 100 ms, a stretch, and rest without a
 
 **What a press does**, and what a project calls itself: `mount(root)` wires every control under `root` by its classes and `data-` hooks, and the drop; each piece is exported for a project that keeps its own state: `press`, `mark`, `choose`, `toggle`, `raise`, `lower`, `sort`, `dismiss`, `fill`, `judge`, `wire`, `parting`. A framework may own the state (`aria-pressed`, `aria-selected`, `aria-current`): the drop of choice follows whoever writes it.
 
-The drop: a press or Enter parts it, Escape or a press beside it lets it run together, as does a long rest; it can be pulled and thrown by pointer or finger, and pushed by the arrow keys. A finger that scrolls the page is left to scroll.
+The drop: what `mount` or `parting` gives back parts it with `open(true)` and lets it run together with `open(false)`; a press or Enter parts it, Escape or a press beside it lets it run together, as does a long rest; it can be pulled and thrown by pointer or finger, and pushed by the arrow keys. A finger that scrolls the page is left to scroll.
 
 ## Voice
 

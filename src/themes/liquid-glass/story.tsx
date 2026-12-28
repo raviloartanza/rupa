@@ -33,11 +33,11 @@ export function Story() {
         <ul className="string" data-string="">
           {SONGS.map((song, i) => (
             // The song that plays is not among those to come.
-            <li className="bead-song" data-glass="string" data-song={i} hidden={i === 0} key={song.title}>
+            <li className="strung" data-glass="string" data-song={i} hidden={i === 0} key={song.title}>
               <button type="button" className="handle" data-take={i} aria-label={`Play ${song.title}. Arrows move it, Delete throws it.`}>
                 <Cover song={i} />
               </button>
-              <span className="track-words" data-veil="words">
+              <span className="row-words" data-veil="words">
                 <b>{song.title}</b>
                 <small>{song.by}</small>
               </span>
@@ -54,7 +54,7 @@ export function Story() {
 
       <section className="inside" aria-label="The words of the song" data-basin="soft">
         <div className="inside-stage">
-          <ol className="verse">
+          <ol className="lines">
             {LINES.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -89,7 +89,7 @@ export function Story() {
           </button>
         </div>
         <div className="now floating">
-          <span className="track-words">
+          <span className="row-words">
             <b data-now-title="">{now.title}</b>
             <small data-now-by="">
               {now.by}, {clock(now.seconds)}

@@ -1,7 +1,7 @@
 // The drop's behaviour, as numbers: when it gathers, how far a thrown body may go, and the answers
 // of the controls.
-import { describe, expect, it } from "vitest";
-import { bounds, gathering, gel, judged, walled } from "./motion.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bounds, gathering, gel, judged, mount, walled } from "./motion.js";
 
 describe("the opening", () => {
   it("waits for the light: nothing gathers while the liquid is still dark", () => {
@@ -75,5 +75,23 @@ describe("whether a field is called wrong", () => {
   it("stays so while it is put right, and is cleared the moment it is", () => {
     expect(judged({ marked: true, valid: false, leaving: false })).toBe(true);
     expect(judged({ marked: true, valid: true, leaving: false })).toBe(false);
+  });
+});
+
+describe("what mounting a page gives back", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it("lets whoever mounted the page part the drop, and is quiet where there is none", () => {
+    class Watch {
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", Watch);
+    vi.stubGlobal("MutationObserver", Watch);
+    vi.stubGlobal("document", { addEventListener() {} });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const page = mount({ addEventListener() {}, querySelectorAll: () => [], querySelector: () => null });
+    expect(() => page.open(true)).not.toThrow();
+    page.dispose();
   });
 });

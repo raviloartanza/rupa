@@ -24,7 +24,7 @@ const STILL = 4; // pixels a hand may shake in a press that moves nothing
 export function story(signal: AbortSignal) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const find = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-  const string = find("[data-string]"), inside = find(".inside"), verse = find(".verse"), said = find("[data-said]"), mend = find<HTMLButtonElement>("[data-mend]");
+  const string = find("[data-string]"), inside = find(".inside"), verse = find(".lines"), said = find("[data-said]"), mend = find<HTMLButtonElement>("[data-mend]");
   const lines = [...verse.children] as HTMLElement[];
   const thrown: HTMLElement[] = [];
   /** The drops of the songs to come: not one that is flying off, nor the copy move() fades where one stood. */

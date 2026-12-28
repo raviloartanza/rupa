@@ -64,11 +64,11 @@ export function Page({ guide }: { guide?: ReactNode }) {
               <div className="cover" data-morph="box" data-beside="">
                 <Cover song={0} />
               </div>
-              <div className="song" data-morph="place" data-beside="">
-                <h1 className="song-title" id="now-title" data-morph="type" data-veil="words">
+              <div className="titles" data-morph="place" data-beside="">
+                <h1 className="drop-title" id="now-title" data-morph="type" data-veil="words">
                   {now.title}
                 </h1>
-                <p className="song-by" data-morph="type" data-veil="words">
+                <p className="drop-subtitle" data-morph="type" data-veil="words">
                   {now.by} <span aria-hidden="true">·</span> {now.record}
                 </p>
               </div>
@@ -103,11 +103,11 @@ export function Page({ guide }: { guide?: ReactNode }) {
                 <ol data-queue="" data-veil="">
                   {SONGS.slice(1, 4).map((song, i) => (
                     <li key={song.title}>
-                      <button type="button" className="track" data-take={i + 1}>
-                        <span className="track-cover">
+                      <button type="button" className="row" data-take={i + 1}>
+                        <span className="row-art">
                           <Cover song={i + 1} />
                         </span>
-                        <span className="track-words">
+                        <span className="row-words">
                           <b>{song.title}</b>
                           <small>{song.by}</small>
                         </span>

@@ -87,10 +87,10 @@ function wire() {
     Object.assign(sea.dataset, { tempo: String(song.tempo), form: song.form, tones: song.tones });
     seek.max = String(song.seconds);
     find("[data-length]").textContent = clock(song.seconds);
-    swap(find(".song"), () => {
-      find(".song-title").textContent = song.title;
-      find(".song").style.setProperty("--letters", String(song.title.length));
-      find(".song-by").replaceChildren(`${song.by} · ${song.record}`);
+    swap(find(".titles"), () => {
+      find(".drop-title").textContent = song.title;
+      find(".titles").style.setProperty("--letters", String(song.title.length));
+      find(".drop-subtitle").replaceChildren(`${song.by} · ${song.record}`);
     });
     swap(find(".cover"), () => find(".cover").replaceChildren(coverOf(current)));
     swap(find("[data-queue]"), queue);
@@ -112,7 +112,7 @@ function wire() {
       if (row.hidden) return;
       const of = order[i], song = SONGS[of], button = row.querySelector<HTMLElement>("[data-take]")!;
       button.dataset.take = String(of);
-      button.querySelector(".track-cover")!.replaceChildren(coverOf(of));
+      button.querySelector(".row-art")!.replaceChildren(coverOf(of));
       button.querySelector("b")!.textContent = song.title;
       button.querySelector("small")!.textContent = song.by;
       button.querySelector(".time")!.textContent = clock(song.seconds);

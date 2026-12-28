@@ -631,8 +631,8 @@ export const specimens: Specimens = {
             ["Copper Morning", "Ines Maro", "2:58"],
           ].map(([title, by, length], i) => (
             <li key={title}>
-              <button type="button" className="track" data-choose="" aria-current={i === 0 ? "true" : undefined}>
-                <span className="track-words">
+              <button type="button" className="row" data-choose="" aria-current={i === 0 ? "true" : undefined}>
+                <span className="row-words">
                   <b>{title}</b>
                   <small>{by}</small>
                 </span>
@@ -646,8 +646,8 @@ export const specimens: Specimens = {
       show: (pose, state) => (
         <ul className="list sheet">
           <li>
-            <button type="button" className="track" aria-current={state === "selected" ? "true" : undefined} {...pose}>
-              <span className="track-words">
+            <button type="button" className="row" aria-current={state === "selected" ? "true" : undefined} {...pose}>
+              <span className="row-words">
                 <b>Night Ferry</b>
               </span>
             </button>
@@ -655,10 +655,10 @@ export const specimens: Specimens = {
         </ul>
       ),
       replay: [
-        { at: 0, on: "li:nth-of-type(2) .track", state: "hover" },
-        { at: 700, on: "li:nth-of-type(2) .track", press: true },
-        { at: 2200, on: "li:nth-of-type(1) .track", press: true },
-        { at: 2200, on: "li:nth-of-type(2) .track", state: "" },
+        { at: 0, on: "li:nth-of-type(2) .row", state: "hover" },
+        { at: 700, on: "li:nth-of-type(2) .row", press: true },
+        { at: 2200, on: "li:nth-of-type(1) .row", press: true },
+        { at: 2200, on: "li:nth-of-type(2) .row", state: "" },
       ],
     },
     table: {

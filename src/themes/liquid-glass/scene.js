@@ -335,7 +335,7 @@ export async function mount(container, tokens) {
   // How much is drawn: what a device that cannot keep up gives away, one after another.
   const quality = { soft: 1, each: 0, flat: 0, ratio: 2 }; const stir = Array.from({ length: 6 }, () => [-4000, -4000, 0, 0]);
   const drift = [[0, 0], [0, 0], [0, 0]]; const pointer = { x: 0, y: 0, at: -10, lx: undefined, ly: undefined }; const lamp = { x: undefined, y: 0 }; const focus = [0, 0];
-  const touched = { element: null, x: 0, y: 0, amount: 0, aim: 0 }; const song = { form: null, next: null, tone: null, nextTone: null, turn: 0 };
+  const touched = { element: null, x: 0, y: 0, amount: 0, aim: 0 }; const mood = { form: null, next: null, tone: null, nextTone: null, turn: 0 };
   const panel = panes(() => (narrow() ? 6 : MOST_SHAPES), signal); let ratio = 1, width = 0, height = 0, place = 0, step = 0, tallest;
   let time = 0, flow = 0, beats = 0, beat = 0, pace = 1, rise = 0, level = 0, painted = -1, shown = "", frame = 0, began, scrolled = -1;
 
@@ -364,8 +364,8 @@ export async function mount(container, tokens) {
   const numbers = (text, fallback) => { const read = (text ?? "").split(/[\s,]+/).filter(Boolean).map(Number); return fallback.map((value, i) => (Number.isFinite(read[i]) ? read[i] : value)); };
   const listen = () => {
     const form = numbers(container.dataset.form, [1, 1.7, 0.6, 0]); const tone = numbers(container.dataset.tones, [0, 1, 2]);
-    const same = (one, two) => one.every((value, i) => value === two[i]); if (!song.form) { song.form = song.next = form; song.tone = song.nextTone = tone; }
-    else if (!same(form, song.next) || !same(tone, song.nextTone)) { if (song.turn > 0.5) { song.form = song.next; song.tone = song.nextTone; } song.next = form; song.nextTone = tone; song.turn = calm() ? 1 : 0.0001; }
+    const same = (one, two) => one.every((value, i) => value === two[i]); if (!mood.form) { mood.form = mood.next = form; mood.tone = mood.nextTone = tone; }
+    else if (!same(form, mood.next) || !same(tone, mood.nextTone)) { if (mood.turn > 0.5) { mood.form = mood.next; mood.tone = mood.nextTone; } mood.next = form; mood.nextTone = tone; mood.turn = calm() ? 1 : 0.0001; }
     return { playing: container.dataset.playing !== "false", tempo: Number(container.dataset.tempo) || 84, level: Number(container.dataset.level ?? 1) };
   };
 
@@ -379,7 +379,7 @@ export async function mount(container, tokens) {
     // For a recording the liquid goes round, and comes back to where the flow left it.
     const turn = looped ? (seconds / looped) * Math.PI * 2 : 0; if (looped) beat = Math.pow(0.5 - 0.5 * Math.cos(turn * 12), 3);
     FLOWS.forEach(([x, y], i) => { const way = (i === 1 ? -turn : turn) + i * 1.3; drift[i] = [flow * x + (Math.cos(way) - Math.cos(i * 1.3)) * 0.2, flow * y + (Math.sin(way) - Math.sin(i * 1.3)) * 0.2]; });
-    if (song.turn > 0) { song.turn = Math.min(1, song.turn + passed / 2.2); if (song.turn >= 1) { song.form = song.next; song.tone = song.nextTone; song.turn = 0; } }
+    if (mood.turn > 0) { mood.turn = Math.min(1, mood.turn + passed / 2.2); if (mood.turn >= 1) { mood.form = mood.next; mood.tone = mood.nextTone; mood.turn = 0; } }
     for (const one of stir) { one[2] *= Math.exp(-passed * 1.6); one[3] *= Math.exp(-passed * 1.6); }
     touched.amount += (touched.aim - touched.amount) * near(touched.aim ? 14 : 2.6);
   };
@@ -388,8 +388,8 @@ export async function mount(container, tokens) {
   const lit = (program) => {
     const u = bound(program), { colours } = parts, tones = (of) => of.flatMap((i) => colours.tones[i] ?? colours.tones[0]);
     gl.uniform1i(u.uField, 0); gl.uniform1i(u.uSlope, 1); gl.uniform2f(u.uSize, width, height); gl.uniform2fv(u.uFocus, focus); gl.uniform2f(u.uLight, lamp.x, lamp.y);
-    gl.uniform3fv(u.uGround, colours.ground); gl.uniform3fv(u.uDeep, colours.deep); gl.uniform3fv(u.uInk, colours.ink); gl.uniform3fv(u.uTone, tones(song.tone));
-    gl.uniform3fv(u.uNextTone, tones(song.nextTone)); gl.uniform1f(u.uTurn, song.turn); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uBeat, beat);
+    gl.uniform3fv(u.uGround, colours.ground); gl.uniform3fv(u.uDeep, colours.deep); gl.uniform3fv(u.uInk, colours.ink); gl.uniform3fv(u.uTone, tones(mood.tone));
+    gl.uniform3fv(u.uNextTone, tones(mood.nextTone)); gl.uniform1f(u.uTurn, mood.turn); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uBeat, beat);
     gl.uniform1f(u.uMid, parts.mid); gl.uniform1f(u.uTall, narrow() ? Math.max(390, window.innerHeight * 0.62) : 390); return u;
   };
   const into = (picture) => { gl.bindFramebuffer(gl.FRAMEBUFFER, picture.frame); gl.viewport(0, 0, picture.width, picture.height); };
@@ -399,7 +399,7 @@ export async function mount(container, tokens) {
   const pour = () => {
     gl.disable(gl.BLEND); for (let unit = 0; unit < 4; unit++) held(unit, null); let u = bound(parts.field); into(parts.shape);
     gl.uniform2f(u.uRes, parts.shape.width, parts.shape.height); gl.uniform2f(u.uOrigin, 0, place + window.scrollY * -0.3); gl.uniform2f(u.uSize, width, height);
-    gl.uniform2fv(u.uDrift, drift.flat()); gl.uniform4fv(u.uForm, song.form); gl.uniform4fv(u.uNext, song.next); gl.uniform1f(u.uTurn, song.turn);
+    gl.uniform2fv(u.uDrift, drift.flat()); gl.uniform4fv(u.uForm, mood.form); gl.uniform4fv(u.uNext, mood.next); gl.uniform1f(u.uTurn, mood.turn);
     gl.uniform1f(u.uFold, narrow() ? FOLD.narrow : FOLD.wide); gl.uniform1i(u.uOctaves, 3); gl.uniform1f(u.uMid, parts.mid); gl.uniform4fv(u.uStir, stir.flat()); gl.drawArrays(gl.TRIANGLES, 0, 3);
     u = bound(parts.slope); into(parts.fall); held(0, parts.shape); gl.uniform1i(u.uField, 0); gl.uniform2f(u.uRes, parts.fall.width, parts.fall.height);
     gl.uniform1f(u.uPer, parts.shape.width / width); gl.uniform1f(u.uMid, parts.mid); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -451,7 +451,7 @@ export async function mount(container, tokens) {
     focus[0] = about ? about.left - box.left + about.width / 2 : width / 2; focus[1] = Math.min(window.innerHeight * 0.75, Math.max(window.innerHeight * 0.25, about ? about.top + about.height / 2 : window.innerHeight * 0.46)) - box.top; const read = panel.read(canvas); panel.mark(read.taken);
     const now = JSON.stringify([read.groups.map((group) => [group.shapes.map((s) => s.map(Math.round)), group.veils.map((v) => Math.round(v[4] * 20)), group.alpha]), read.holes.map((hole) => hole.box.map(Math.round)), Math.round(lamp.x / 3), Math.round(lamp.y / 3), Math.round(touched.amount * 30)]);
     // A resting liquid is poured 20 times a second and no more; a running one at most 60.
-    const due = forced || moved || looped || song.turn > 0 || seconds - painted >= Math.max(quality.each, pace > 0.6 ? 1 / 62 : 1 / 21) - 0.002; if (due) { pour(); painted = seconds; } else if (now === shown) return;
+    const due = forced || moved || looped || mood.turn > 0 || seconds - painted >= Math.max(quality.each, pace > 0.6 ? 1 / 62 : 1 / 21) - 0.002; if (due) { pour(); painted = seconds; } else if (now === shown) return;
     // The margin beyond the window costs only while the page is scrolled.
     paint(read, !forced && !moved && !looped && seconds - scrolled > 0.3); shown = now;
   };
