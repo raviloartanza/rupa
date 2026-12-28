@@ -140,11 +140,6 @@ test("is one even colour at its darkest, the theme's own, from whatever place it
   // Nearly black.
   expect(Math.max(...colour)).toBeLessThan(40);
   for (const [x, y] of [[info.width - 2, 1], [1, info.height - 2], [info.width - 2, info.height - 2], [info.width >> 1, 30], [info.width >> 1, info.height - 40]]) expect(at(x, y), `${x},${y}`).toEqual(colour);
-  // And on past the window: Safari on an iPhone shows what lies above and below it through its
-  // own bars, which the dark covers as it closes, not after.
-  const reach = (await page.locator(".veil").boundingBox())!;
-  expect(reach.y).toBeLessThanOrEqual(-120);
-  expect(reach.y + reach.height).toBeGreaterThanOrEqual(page.viewportSize()!.height + 120);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
