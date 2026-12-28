@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellsAround, layoutFor, placeOf } from "./layout";
+import { ANSWER_Z, cellAt, cellsAround, layoutFor, placeOf } from "./layout";
+import { focalOf } from "./projection";
 
 describe("layoutFor", () => {
   it("gives a laptop of 1440 by 900 the panel of 720 by 450, 43 apart", () => {
@@ -78,6 +79,15 @@ describe("the panel in front", () => {
       const { slab, centre } = layoutFor(width, height);
       const [above, below] = [centre - slab.height / 2, height - (centre + slab.height / 2 + NAME)];
       expect(Math.abs(above - below), `${width}x${height}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("is clear of the navbar as it is drawn where nothing can point, and it comes forward to answer", () => {
+    for (const [width, height] of SIZES) {
+      const layout = layoutFor(width, height);
+      if (layout.device === "laptop") continue;
+      const nearer = focalOf(layout) / (focalOf(layout) - ANSWER_Z);
+      expect(layout.centre - (layout.slab.height * nearer) / 2, `${width}x${height}`).toBeGreaterThanOrEqual(64);
     }
   });
 

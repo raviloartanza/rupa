@@ -1,7 +1,7 @@
 // A slab of the canvas: where it belongs, where it is in a frame, and the light it throws.
 // The canvas decides what stands; the arithmetic of a frame is here.
 
-import type { Layout, Point } from "./layout";
+import { ANSWER_Z, type Layout, type Point } from "./layout";
 import { bend, quadOf, radiusOf, type Camera, type Pose, type Quad } from "./projection";
 import type { Lamp, Slab } from "./room";
 
@@ -107,7 +107,7 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
     }
     // Gathered, the rows stand flat: every name keeps the room that was left for it.
     const pose = bend(dx, dy, radius, 1, 1 - frame.gathered);
-    pose.z += now.depth + slab.answer * 24 - slab.press * 10;
+    pose.z += now.depth + slab.answer * ANSWER_Z - slab.press * 10;
     if (!frame.reduced) {
       const turned = frame.pointed === slab;
       pose.ry += clamp(velocity.x / 15000, -0.085, 0.085) + (turned ? frame.tilt.y : 0);

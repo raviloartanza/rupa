@@ -36,11 +36,17 @@ export const ASPECT: Record<View, number> = {
 /** The line of a panel's name under it. */
 export const NAME = 28;
 
+/** How far a slab comes forward to answer a pointer, or to stand in front where nothing can
+    point, in the room's pixels. */
+export const ANSWER_Z = 24;
+
 /** The footer's row and the space under it: 48 px and 20 on a laptop, and 12 on the others. */
 const FOOTER = { laptop: 68, tablet: 60, phone: 60 };
 
-/** How far down the navbar reaches: open on a laptop, small on a tablet and a phone. */
-const NAVBAR = { laptop: 76, tablet: 64, phone: 64 };
+/** How far down the navbar reaches: open on a laptop, small on a tablet and a phone. On these
+    two, where the navbar ends at 64, the panel in front comes forward to answer (ANSWER_Z),
+    which draws it up to 6 px taller at its head. */
+const NAVBAR = { laptop: 76, tablet: 70, phone: 70 };
 
 /** What stands under the front panel of a tablet and a phone: its name and kinds, and the
     footer's row along the lower edge. */
