@@ -175,6 +175,8 @@ test("never lifts the dark before the page is whole, and says the theme's name a
   const release = await held(page);
   await watch(page);
   await press(page);
+  // Where the name will be said is there long before it is said, or it may go untold.
+  await expect(page.locator(".veil").getByRole("status")).toHaveCount(1, { timeout: 1000 });
   await whole(page);
   const name = page.locator(".veil [role=status]");
   await expect(name).toHaveText("Northlight", SLOW);

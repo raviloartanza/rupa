@@ -24,12 +24,11 @@
   padding: calc(var(--spacing) * 6);
   color: var(--color-white);
   text-align: center;
+  /* Unseen by opacity alone: a status hidden as it is filled may go untold. */
   opacity: 0;
-  visibility: hidden;
 }
 .veil[data-named] .veil-middle {
   opacity: 1;
-  visibility: visible;
   transition: opacity var(--transition-duration-breathe) var(--ease-settle);
 }
 
