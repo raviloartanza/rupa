@@ -635,3 +635,34 @@ test("shows no second picture of the theme about the carrier in the grid", async
   }
   await expect(link.locator(".picture-box")).toHaveCSS("opacity", "1");
 });
+
+// A keyboard reaches the panels while the canvas is still being built, and a slow device shows
+// them: the canvas that comes then has no way back to make, and leaves the way in alone.
+test("goes on into a theme pressed before the canvas was built", async ({ page }) => {
+  // The theme's page is held back until the canvas stands, as a slow line would.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(`**/themes/${THEME}*`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript((slug) => {
+    if (window !== window.top) return;
+    window.__rupaGraphicsCard = true;
+    window.__rupaGovernor = false;
+    localStorage.setItem("rupa.seen", "1");
+    const watch = new MutationObserver(() => {
+      const link = document.querySelector<HTMLElement>(`.gallery[data-view="coming"] a[data-slug="${slug}"]`);
+      if (!link) return;
+      watch.disconnect();
+      link.click();
+    });
+    watch.observe(document, { subtree: true, childList: true, attributes: true });
+  }, THEME);
+  await page.goto("/");
+  await expect(page.locator(".gallery:not(.around)")).toHaveAttribute("data-view", "canvas", SLOW);
+  release();
+  await landed(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await gallery(page);
+});

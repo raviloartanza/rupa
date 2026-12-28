@@ -132,6 +132,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const pressedOnMenu = useRef(false);
   /** The focus is being moved to where the room already is. */
   const following = useRef(false);
+  /** There is no way back to make from here: it has been made, or a way in has set out, which
+      a canvas that is built in the middle of it is not to turn. */
+  const flown = useRef(false);
 
   useEffect(() => {
     // Asked of the window itself: `sheet` still says what the server said.
@@ -205,6 +208,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const enter = (slug: string, panel?: HTMLElement | null) => {
     if ((!panel && !room.canvas) || going.current) return;
     fetchAhead(slug);
+    flown.current = true;
     setFlying(true);
     breath.current?.drag();
     const mine: { slug: string; asked?: boolean } = (going.current = { slug });
@@ -250,6 +254,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
       const panel = view === "canvas" ? null : linkOf(slug);
       if (view === "canvas" ? !room.canvas : !panel) return;
       markInside();
+      flown.current = true;
       setFlying(true);
       breath.current?.drag();
       void room.way.enter({ ...frameOf(slug), panel, page: panel && page.current });
@@ -374,7 +379,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   }, [view, room]);
 
   // Back from a theme's page, its frame goes into the panel it came from, where that was left.
-  const flown = useRef(false);
   useEffect(() => {
     if (view === "canvas" && room.canvas) {
       keep(() => localStorage, SEEN_KEY, "1");
