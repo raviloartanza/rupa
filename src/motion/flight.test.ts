@@ -74,6 +74,16 @@ describe.each(panels)("the shape that grows from a panel: %s", (_, win, panel) =
     }
   });
 
+  // Its words begin at the left: cut on both sides, "Vesper" read "esper" while the shape was small.
+  it("cuts the page at its right side only: the page's left edge stays on the shape's", () => {
+    for (const p of steps) {
+      const { clip, page } = shape(p);
+      expect(page.x).toBeGreaterThanOrEqual(clip.x - 1e-6);
+      // The shape ends a few pixels past the window, for its corners: no more than that of ground.
+      expect(page.x - clip.x).toBeLessThanOrEqual(5);
+    }
+  });
+
   it("is covered by the page wherever it is in the window, but for its corners' few pixels", () => {
     for (const p of steps) {
       const { clip, page } = shape(p);

@@ -46,9 +46,10 @@ export function shapeOf(panel: Box, win: Size, radius: number) {
   // The window and a little more, wherever the panel stands: what of it was past an edge comes
   // to the middle with the rest, and nothing seen is uncovered on the way.
   const end = { x: -out, y: -out, width: win.width + out * 2, height: win.height + out * 2 };
-  // The page in the panel: at its own shape, large enough to fill it, from its top.
+  // The page in the panel: at its own shape, large enough to fill it, from its top and its left
+  // side, where its words begin: what the panel has no room for is cut at the right alone.
   const small = Math.max(panel.width / win.width, panel.height / win.height);
-  const start = { x: panel.x + (panel.width - win.width * small) / 2, y: panel.y, width: win.width * small, height: win.height * small };
+  const start = { x: panel.x, y: panel.y, width: win.width * small, height: win.height * small };
   const whole = { x: 0, y: 0, ...win };
   /** Each of the four is large enough for the shape at either end, and its corners. */
   const size = { width: Math.max(end.width, panel.width) + radius * 2, height: Math.max(end.height, panel.height) + radius * 2 };
