@@ -8,7 +8,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Direction } from "../../canvas/types";
 import { measuring, onStaging, tracing } from "../../meter";
-import { growDialog } from "../../motion/morph";
 import { Presence } from "../give";
 import { useRoom, type Listener, type Options } from "../room";
 import { frameAddress, markInside } from "../theme-page/handoff";
@@ -23,7 +22,6 @@ import type { Entry } from "./entries";
 import { Footer } from "./footer";
 import { countsOf, firstOf, isOn, LABELS, matching, NOTHING, readQuery, toggle, writeQuery, type Group, type Query } from "./find";
 import { Grid } from "./grid";
-import { HowItWorks } from "./how-it-works";
 import { LEFT_KEY, readLeft, writeLeft } from "./left";
 import { Navbar } from "./navbar";
 import "./gallery.css";
@@ -123,7 +121,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
   const list = useRef<HTMLUListElement>(null);
   const opening = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const how = useRef<HTMLDialogElement>(null);
   const breath = useRef<Breath>(undefined);
   const writing = useRef<{ timer: number; write: () => void }>(undefined);
   /** The arrow keys moved the room last: the focus goes with what comes to the front. */
@@ -469,7 +466,7 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     keys.current = (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       // What is open has its own keys.
-      if (document.querySelector(":popover-open, dialog[open]")) return;
+      if (document.querySelector(":popover-open")) return;
       const target = event.target as HTMLElement;
       const typing = !!target.closest?.("input:not([type=radio]), textarea, select");
       if (event.key === "/" && !typing && entries.length) {
@@ -564,12 +561,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         onPick={pick}
         paused={paused}
         onPause={pause}
-        onHow={(from, back) => {
-          how.current?.showModal();
-          // On a laptop the bar stays while it is read, so that it can go back into its button.
-          if (!sheet) breath.current?.hold("menu", true);
-          if (how.current) growDialog(how.current, from, back);
-        }}
         pressedOnMenu={pressedOnMenu}
         empty={entries.length === 0}
         away={flying}
@@ -606,7 +597,6 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         />
       </main>
       <Footer away={flying} />
-      <HowItWorks sheet={how} onClose={() => breath.current?.hold("menu", false)} />
       <p className="sr-only" role="status">
         {said}
       </p>

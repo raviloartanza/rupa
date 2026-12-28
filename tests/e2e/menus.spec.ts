@@ -1,5 +1,5 @@
-// The navbar's menus, its sheet, and its pop-up (DESIGN.md, Navbar and Interface Components;
-// PRD, FR-09, FR-13, FR-20): each grows out of its button and goes back into it, with the
+// The navbar's menus and its sheet (DESIGN.md, Navbar and Interface Components; PRD, FR-09,
+// FR-13, FR-20, FR-27): each menu grows out of its button and goes back into it, with the
 // dock's own movement, and the navbar keeps its size.
 import { expect, test, type Page } from "@playwright/test";
 import { openBar, openCanvas } from "./gallery-page";
@@ -13,6 +13,7 @@ const MENUS = [
   ["Kind", "filter-kind"],
   ["Mood", "filter-mood"],
   ["Tone", "filter-tone"],
+  ["How it works", "how-menu"],
   ["Mode", "mode-menu"],
 ] as const;
 
@@ -311,60 +312,115 @@ test.describe("the sheet of a tablet and a phone", () => {
 });
 
 test.describe("how it works", () => {
-  const dialog = (page: Page) => page.getByRole("dialog", { name: "How it works" });
+  const how = (page: Page) => page.getByRole("dialog", { name: "How it works" });
+  const drawings = (page: Page) =>
+    menu(page, "how-menu").evaluate((element) => element.querySelector("ol")!.getAnimations({ subtree: true }).map((one) => one.playState));
 
-  test("is a pop-up in the middle, grown out of its button and back into it", async ({ page }) => {
+  test("says three steps under a heading, each with a drawing that is not read out, over a gallery it does not dim", async ({ page }) => {
+    await open(page);
+    await press(page, button(page, "How it works"));
+    await expect(how(page).getByRole("heading", { level: 2, name: "How it works" })).toBeVisible();
+    await expect(how(page).getByRole("listitem")).toHaveCount(3);
+    await expect(how(page).getByRole("heading", { level: 3 })).toHaveText(["Explore", "Make it yours", "Hand it to your agent"]);
+    await expect(how(page).locator('li > svg[aria-hidden="true"]')).toHaveCount(3);
+    await expect(how(page).getByRole("button")).toHaveCount(0);
+    await expect(page.locator("dialog")).toHaveCount(0);
+    expect((await restingBox(menu(page, "how-menu"))).width).toBeLessThanOrEqual(340);
+  });
+
+  test("is closed by a press beside it, by its button, and by Escape", async ({ page }) => {
     await open(page);
     const own = button(page, "How it works");
-    const from = (await own.boundingBox())!;
-    await slow(page);
-    await press(page, own);
-    await expect(dialog(page)).toBeVisible();
-    await moving(dialog(page));
-    near(await shapeAt(dialog(page), 0), from);
-    await shapeAt(dialog(page), END);
-    const box = await restingBox(dialog(page));
     const { width, height } = page.viewportSize()!;
-    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
-    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(2);
-    expect(box.width).toBeLessThanOrEqual(560);
-    await expect(dialog(page).getByRole("listitem")).toHaveCount(3);
-    await expect(dialog(page).getByRole("button", { name: "Close" })).toBeVisible();
-    // On a phone and a tablet the sheet it came from is gone by then.
-    if (!laptop(page)) await expect(bar(page)).toHaveAttribute("data-open", "false");
-    else await expect(bar(page)).toHaveAttribute("data-open", "true");
-
-    await expect(bar(page)).not.toHaveAttribute("data-moving");
-    await page.keyboard.press("Escape");
-    await moving(dialog(page));
-    // It is seen on its way back, not gone at the press.
-    expect((await shapeAt(dialog(page), 40)).opacity).toBeGreaterThan(0.9);
-    const back = laptop(page) ? (await own.boundingBox())! : null;
-    const end = await shapeAt(dialog(page), END);
-    if (back) near(end, back);
-    else {
-      // Into the capsule, which is where the sheet went.
-      expect(Math.abs(end.x + end.width / 2 - width / 2)).toBeLessThan(2);
-      expect(end.y).toBeLessThan(40);
-      expect(end.height).toBeLessThanOrEqual(58);
-    }
-    await dialog(page).evaluate((element) => element.getAnimations().forEach((one) => one.finish()));
-    await expect(dialog(page)).toBeHidden();
-    // A finger's way back leaves no focus in a sheet that is gone: WebKit would open it again.
-    if (!laptop(page)) {
-      expect(await page.evaluate(() => !!document.activeElement?.closest(".navbar"))).toBe(false);
-      await expect(bar(page)).toHaveAttribute("data-open", "false");
+    for (const close of [() => (laptop(page) ? page.mouse.click(40, height - 120) : page.touchscreen.tap(width - 4, height - 100)), () => press(page, own), () => page.keyboard.press("Escape")]) {
+      await press(page, own);
+      await expect(how(page)).toBeVisible();
+      await close();
+      await expect(how(page)).toBeHidden();
+      await expect(own).toHaveAttribute("aria-expanded", "false");
+      if (laptop(page)) await openBar(page);
     }
   });
 
+  test("gives its place to the mode's menu, and takes it back", async ({ page }) => {
+    await open(page);
+    await press(page, button(page, "How it works"));
+    await press(page, button(page, "Mode"));
+    await expect(menu(page, "mode-menu")).toBeVisible();
+    await expect(how(page)).toBeHidden();
+    await press(page, button(page, "How it works"));
+    await expect(how(page)).toBeVisible();
+    await expect(menu(page, "mode-menu")).toBeHidden();
+  });
+
   test("holds the laptop's bar while it is read", async ({ page }) => {
-    test.skip(!laptop(page), "a tablet and a phone close their sheet");
+    test.skip(!laptop(page), "a tablet and a phone have a sheet");
     await open(page);
     await button(page, "How it works").click();
     await page.mouse.move(700, 700);
     await page.waitForTimeout(1500);
     await expect(bar(page)).toHaveAttribute("data-open", "true");
-    await dialog(page).getByRole("button", { name: "Close" }).click();
+    await page.keyboard.press("Escape");
     await expect(bar(page)).toHaveAttribute("data-open", "false");
+  });
+
+  test("moves its drawings while it is open, and stops them with it", async ({ page }) => {
+    await open(page);
+    await press(page, button(page, "How it works"));
+    const playing = await drawings(page);
+    expect(playing.length).toBeGreaterThan(6);
+    expect(new Set(playing)).toEqual(new Set(["running"]));
+    // One after another: by the time the first has done, the last has not begun.
+    const at = (time: number) =>
+      menu(page, "how-menu").evaluate((element, time) => {
+        for (const one of element.querySelector("ol")!.getAnimations({ subtree: true })) {
+          one.pause();
+          one.currentTime = time;
+        }
+        const of = (part: string) => getComputedStyle(element.querySelector(`[data-how="${part}"]`)!);
+        return { wall: of("wall").transform, before: of("before").opacity, line: of("line-0").opacity };
+      }, time);
+    // The wall is out of its place before its step, and stands in the middle after it.
+    expect((await at(0)).wall).not.toBe("none");
+    expect(await at(1500)).toEqual({ wall: "none", before: "1", line: "1" });
+    expect(await at(3500)).toEqual({ wall: "none", before: "0", line: "1" });
+    expect((await at(5600)).line).toBe("0");
+
+    await page.keyboard.press("Escape");
+    await expect(how(page)).toBeHidden();
+    expect((await drawings(page)).filter((state) => state === "running")).toEqual([]);
+    // Once the menu is gone, nothing of them is left on the page.
+    await expect.poll(() => drawings(page)).toEqual([]);
+  });
+
+  test("stands each drawing at its end for a visitor who asks for less motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await press(page, button(page, "How it works"));
+    await expect(how(page)).toBeVisible();
+    expect(await drawings(page)).toEqual([]);
+    for (const [part, opacity] of [["before", "0"], ["after", "1"], ["line-0", "0"], ["prompt", "1"]])
+      await expect(how(page).locator(`[data-how="${part}"]`), part).toHaveCSS("opacity", opacity);
+    await expect(how(page).locator('[data-how="wall"]')).toHaveCSS("transform", "none");
+  });
+
+  test("stands inside a small window and a low one, and scrolls in itself there", async ({ page }) => {
+    test.skip(laptop(page), "a laptop's window has room for it");
+    for (const size of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size);
+      await open(page);
+      await press(page, button(page, "How it works"));
+      const box = await restingBox(menu(page, "how-menu"));
+      expect(box.x).toBeGreaterThanOrEqual(8);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width - 8);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      // All of the last step can be brought into it.
+      const last = how(page).getByRole("listitem").nth(2);
+      await last.scrollIntoViewIfNeeded();
+      const step = (await last.boundingBox())!;
+      expect(step.y + step.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    }
   });
 });

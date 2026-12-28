@@ -270,8 +270,10 @@ textarea {
 .popover {
   position: fixed;
   inset: auto;
-  left: clamp(12px, calc(var(--at, 50vw) - var(--width) / 2), calc(100vw - var(--width) - 12px));
-  width: var(--width);
+  /* Inside the window, however narrow. */
+  --wide: min(var(--width), calc(100vw - 24px));
+  left: clamp(12px, calc(var(--at, 50vw) - var(--wide) / 2), calc(100vw - var(--wide) - 12px));
+  width: var(--wide);
   margin: 0;
   padding: 12px;
   overflow-y: auto;

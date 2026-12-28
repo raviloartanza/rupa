@@ -39,7 +39,7 @@ test("holds its bar, its menus, and its sheets at 14 px or more", async ({ page 
     await expect(page.locator(":popover-open")).toHaveCount(0);
   }
   await page.locator(".navbar").getByRole("button", { name: "How it works" }).click();
-  await expect(page.locator("dialog[open]")).toBeVisible();
+  await expect(page.locator("#how-menu")).toBeVisible();
   await expect.poll(() => small(page)).toEqual([]);
 });
 

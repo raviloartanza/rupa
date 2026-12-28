@@ -3,8 +3,8 @@
 // The navbar (DESIGN.md, Navbar; PRD, FR-09): one capsule that holds what acts on the
 // gallery, in four groups, small at rest so that the room is seen, open while something
 // holds it. On a laptop it is one row; on a tablet and a phone, open, it is a small sheet
-// that grows out of the capsule. Kind, Mood, Tone, and the mode open menus out of their
-// buttons, and "How it works" a pop-up, which the navbar itself does not grow for.
+// that grows out of the capsule. Kind, Mood, Tone, the mode, and "How it works" open menus
+// out of their buttons, which the navbar itself does not grow for.
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
@@ -17,6 +17,7 @@ import { useSlide } from "../use-slide";
 import type { Breath } from "./breath";
 import { GROUP_NAMES, GROUPS, isOn, LABELS, LONGEST, type countsOf, type Group, type Query } from "./find";
 import { hideMenus } from "./menus";
+import { HowItWorks } from "./how-it-works";
 import { useBody } from "./use-body";
 
 type Props = {
@@ -36,8 +37,6 @@ type Props = {
   onPick(): void;
   paused: boolean;
   onPause(): void;
-  /** Opens the pop-up out of `from`; it goes back into `back`. */
-  onHow(from: Element, back: Element): void;
   /** Set at each press: whether a menu was open, so that a tap that closed one does no more. */
   pressedOnMenu: RefObject<boolean>;
   /** No theme stands: nothing to search, filter, pick, or pause. */
@@ -61,7 +60,6 @@ export function Navbar({
   onPick,
   paused,
   onPause,
-  onHow,
   pressedOnMenu,
   empty,
   away,
@@ -238,23 +236,7 @@ export function Navbar({
               </span>
             </button>
           )}
-          <button
-            type="button"
-            className="nav-icon nav-how"
-            data-item
-            aria-label="How it works"
-            aria-haspopup="dialog"
-            data-tip="How it works"
-            onClick={(event) => {
-              // On a tablet and a phone the sheet is gone by the time the pop-up closes. A
-              // finger's focus is let go first: given back into the sheet, WebKit takes it for a
-              // keyboard's and opens the sheet again. A keyboard's goes back where it was.
-              const at = document.activeElement as HTMLElement | null;
-              if (sheet && bar.current!.contains(at) && !at!.matches(":focus-visible")) at!.blur();
-              onHow(event.currentTarget, sheet ? small.current! : event.currentTarget);
-              if (sheet) breath.current?.close();
-            }}
-          >
+          <button type="button" className="nav-icon nav-how" data-item aria-label="How it works" data-tip="How it works" {...opens("how-menu")}>
             <Icon name="how" />
             <span className="sheet-name" aria-hidden="true">
               How it works
@@ -284,6 +266,7 @@ export function Navbar({
             <div className="chips">{chips(group)}</div>
           </Popover>
         ))}
+      <HowItWorks onToggle={(open) => told("how-menu", open)} />
       <Popover id="mode-menu" label="Mode" width={200} className="nav-menu" below onToggle={(open) => told("mode-menu", open)}>
         <ModeSwitch onChosen={() => document.getElementById("mode-menu")?.hidePopover()} />
       </Popover>
@@ -344,7 +327,7 @@ function useBeside(bar: RefObject<HTMLElement | null>, sheet: boolean, open: boo
     if (!sheet) return;
     const tapped = (event: MouseEvent) => {
       const target = event.target as Element;
-      if (bar.current!.contains(target) || target.closest("dialog")) return;
+      if (bar.current!.contains(target)) return;
       const menu = pressedOnMenu.current;
       // What answers the visitor where they are looking is pressed as it stands.
       if (!menu && (!open || target.closest("canvas, .nothing button"))) return;

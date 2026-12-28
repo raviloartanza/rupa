@@ -4,7 +4,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
-import { SLOW, up } from "./gallery-page";
+import { openBar, SLOW, up } from "./gallery-page";
 
 test("opens the gallery without an error", async ({ page }) => {
   const errors: string[] = [];
@@ -215,10 +215,10 @@ test("goes through the guide inside the theme's page", async ({ page, hasTouch }
   await expect.poll(() => off(id)).toBeLessThan(4);
 });
 
-// The gallery's menus, its small sheet, and "How it works", by a finger at a phone's size, in
+// The gallery's small sheet and its menus, "How it works" among them, by a finger at a phone's size, in
 // every engine: each opens inside the window and closes again. A picture of each stands with
 // the test's results.
-test("opens and closes the gallery's sheet, menus, and pop-up by a finger", async ({ page, hasTouch }, info) => {
+test("opens and closes the gallery's sheet and menus by a finger", async ({ page, hasTouch }, info) => {
   test.skip(!hasTouch || page.viewportSize()!.width > 600, "a phone's own layout");
   test.slow();
   const errors: string[] = [];
@@ -247,7 +247,7 @@ test("opens and closes the gallery's sheet, menus, and pop-up by a finger", asyn
   await expect(bar).toHaveAttribute("data-open", "true");
   await picture("sheet-open");
 
-  for (const [name, menu] of [["Kind", "#filter-kind"], ["Mood", "#filter-mood"], ["Tone", "#filter-tone"], ["Mode", "#mode-menu"]]) {
+  for (const [name, menu] of [["Kind", "#filter-kind"], ["Mood", "#filter-mood"], ["Tone", "#filter-tone"], ["How it works", "#how-menu"], ["Mode", "#mode-menu"]]) {
     const button = bar.getByRole("button", { name, exact: true });
     await button.tap();
     await inside(menu);
@@ -258,13 +258,60 @@ test("opens and closes the gallery's sheet, menus, and pop-up by a finger", asyn
     await expect(bar).toHaveAttribute("data-open", "true");
   }
 
-  await bar.getByRole("button", { name: "How it works" }).tap();
-  const popup = page.getByRole("dialog", { name: "How it works" });
-  await inside("dialog.how > div");
-  await picture("how-open");
-  await popup.getByRole("button", { name: "Close" }).tap();
-  await expect(popup).toBeHidden();
-  await expect(bar).toHaveAttribute("data-open", "false");
-  await picture("how-closed");
+  expect(errors).toEqual([]);
+});
+
+// The icons' names, "How it works" with its drawings, and the footer's glass over the page, in
+// every engine (DESIGN.md, Tooltip, How it works, and Footer). A picture of each stands with
+// the test's results.
+test("says an icon's name, moves the drawings of How it works, and blurs behind its footer", async ({ page, hasTouch }, info) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await openBar(page);
+  const bar = page.locator(".navbar");
+  const picture = async (label: string) => {
+    await page.waitForTimeout(700);
+    await info.attach(label, { body: await page.screenshot({ path: info.outputPath(`${label}.png`) }), contentType: "image/png" });
+  };
+
+  // A pointer's name of an icon: 10 px on each side of its words, and an edge of 1.
+  if (page.viewportSize()!.width >= 1024) {
+    const icon = bar.getByRole("button", { name: "Pick for me", exact: true });
+    await icon.hover();
+    await expect.poll(() => icon.evaluate((element) => getComputedStyle(element, "::after").opacity)).toBe("1");
+    const beside = await icon.evaluate((element) => {
+      const style = getComputedStyle(element, "::after");
+      const measure = document.createElement("canvas").getContext("2d")!;
+      measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      return parseFloat(style.width) - measure.measureText(element.getAttribute("data-tip")!).width;
+    });
+    expect(Math.abs(beside - 22)).toBeLessThan(4);
+    await picture("name");
+  }
+
+  const how = bar.getByRole("button", { name: "How it works" });
+  await (hasTouch ? how.tap() : how.click());
+  const menu = page.locator("#how-menu");
+  await expect(menu.getByRole("listitem")).toHaveCount(3);
+  await expect
+    .poll(() => menu.evaluate((element) => element.querySelector("ol")!.getAnimations({ subtree: true }).filter((one) => one.playState === "running").length))
+    .toBeGreaterThan(6);
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await picture("how-it-works");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  // Over a panel of the flat page, where that is what stands.
+  await page.evaluate(() => {
+    const panel = document.querySelector(".themes .picture-box");
+    const foot = document.querySelector(".foot");
+    if (panel && foot) scrollBy({ top: panel.getBoundingClientRect().top + 40 - foot.getBoundingClientRect().top, behavior: "instant" });
+  });
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  expect(await footer.evaluate((element) => getComputedStyle(element).backdropFilter || getComputedStyle(element).getPropertyValue("-webkit-backdrop-filter"))).toContain("blur");
+  await picture("footer");
   expect(errors).toEqual([]);
 });

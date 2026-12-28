@@ -2,7 +2,7 @@
 // the dock's button from the first screen and from the middle of the page, every entry of the
 // contents in turn, and some pressed quickly after one another, each coming to rest with its
 // divider behind the contents bar and its heading 40 px below it; then from the gallery into a
-// theme and back, and the gallery's own sheet, menus, and pop-up. After `npm run build`, on macOS:
+// theme and back, and the gallery's own sheet, menus, and footer. After `npm run build`, on macOS:
 //   node tests/ios/guide-way.mts
 //   RUPA_IOS_SHARD=2/3 node tests/ios/guide-way.mts   every third theme, from the second
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -406,8 +406,8 @@ async function thereAndBack(slug: string) {
   console.log(`into ${slug} and back: well`);
 }
 
-/** The gallery's small sheet, its menus, and "How it works", each opened and closed, with a
-    picture of each. */
+/** The gallery's small sheet and its menus, "How it works" among them, each opened and closed,
+    and its footer over a panel, with a picture of each. */
 async function menus() {
   const folder = `${OUT}/menus`;
   mkdirSync(folder, { recursive: true });
@@ -430,12 +430,26 @@ async function menus() {
     return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight + 1;`;
   const shut = `return !document.querySelector(".navbar :popover-open")`;
   await step("sheet-open", ".nav-small", `return document.querySelector(".navbar").dataset.open === "true"`);
-  for (const menu of ["filter-kind", "filter-mood", "filter-tone", "mode-menu"]) {
+  for (const menu of ["filter-kind", "filter-mood", "filter-tone", "how-menu", "mode-menu"]) {
     await step(`${menu}-open`, `[popovertarget="${menu}"]`, open(`#${menu}`));
     await step(`${menu}-closed`, `[popovertarget="${menu}"]`, shut);
   }
-  await step("how-open", ".nav-how", `return !!document.querySelector("dialog.how[open]")`);
-  await step("how-closed", "dialog.how form button", `return !document.querySelector("dialog.how[open]") && document.querySelector(".navbar").dataset.open === "false"`);
+  // The footer's glass over a panel of the flat page.
+  await phone.open(SITE);
+  await until("the flat page", `return !!document.querySelector('.gallery[data-view="grid"]')`);
+  await pause(1000);
+  const glass = await phone.run<string>(`
+    const foot = document.querySelector(".foot"), panel = document.querySelector(".themes .picture-box");
+    scrollBy({ top: panel.getBoundingClientRect().top + 40 - foot.getBoundingClientRect().top, behavior: "instant" });
+    const style = getComputedStyle(foot), box = foot.getBoundingClientRect();
+    const wrong = [];
+    if (!(style.backdropFilter || style.webkitBackdropFilter || "").includes("blur")) wrong.push("it does not blur");
+    if (box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) wrong.push("it is not inside the window");
+    return wrong.join(", ");`);
+  console.log(`menus footer: ${glass || "well"}`);
+  if (glass) faults.push(`menus footer: ${glass}`);
+  await pause(1000);
+  await picture(`${folder}/footer-over-a-panel`);
 }
 
 /** Keeps a recording as small as a phone's own width: the whole screen's is too large to keep. */
