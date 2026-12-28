@@ -1,18 +1,29 @@
 // A change above the window's place (a new typeface) must not move what is read.
 
-/** The first thing that begins within the window, or else what its top edge cuts: found by
+/** What stands in the page's own flow and reaches below the window's top edge. */
+const inSight = (element: Element) =>
+  [...element.children].filter((child) => {
+    const box = child.getBoundingClientRect();
+    return box.height > 0 && box.bottom > 0 && !/fixed|sticky|absolute/.test(getComputedStyle(child).position);
+  });
+
+/** The first thing, in the page's order, that begins within the window: inside what the top edge
+    cuts, or after it, where only the end of that is in sight. */
+function beginning(element: Element): Element | undefined {
+  for (const child of inSight(element)) {
+    const { top } = child.getBoundingClientRect();
+    if (top >= window.innerHeight) return;
+    const found = top >= 0 ? child : beginning(child);
+    if (found) return found;
+  }
+}
+
+/** What is read at the window's top: what begins there, or else what its top edge cuts. Found by
     the boxes, since a press finds nothing while a look is spreading. */
 function readAtTop() {
-  let element: Element = document.body;
-  for (;;) {
-    const next = [...element.children].find((child) => {
-      const box = child.getBoundingClientRect();
-      return box.height > 0 && box.bottom > 0 && !/fixed|sticky|absolute/.test(getComputedStyle(child).position);
-    });
-    if (!next) return element;
-    if (next.getBoundingClientRect().top >= 0) return next;
-    element = next;
-  }
+  let element: Element = beginning(document.body) ?? document.body;
+  if (element === document.body) for (let cut = inSight(element)[0]; cut; cut = inSight(cut)[0]) element = cut;
+  return element;
 }
 
 /** Changes what stands above the window's place without moving what is read: not every

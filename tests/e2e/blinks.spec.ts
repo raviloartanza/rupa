@@ -473,6 +473,29 @@ test.describe("a new look", () => {
     expect(Math.abs((await top()) - was)).toBeLessThan(3);
   });
 
+  // The top edge cuts the end of the block before: what is read begins under it, and that block
+  // grows above the window with the new typeface.
+  test("the page holds what is read, where only the end of what stands before it is in sight", async ({ page }) => {
+    const frame = await open(page);
+    const top = () => frame.evaluate(() => document.getElementById("guide-table-name")!.getBoundingClientRect().top);
+    await frame.evaluate(async () => {
+      document.documentElement.style.overflowAnchor = "none";
+      const before = document.getElementById("guide-list")!;
+      // Twice: what comes into sight takes its true height, which moves the rest.
+      for (let turn = 0; turn < 2; turn++) {
+        window.scrollTo({ top: window.scrollY + before.getBoundingClientRect().bottom - 5, behavior: "instant" });
+        for (let height = 0, same = 0; same < 10; same = document.documentElement.scrollHeight === height ? same + 1 : 0) {
+          height = document.documentElement.scrollHeight;
+          await new Promise(requestAnimationFrame);
+        }
+      }
+    });
+    const was = await top();
+    await type(page, /^Journal/);
+    await expect.poll(() => named(frame)).toContain("Playfair");
+    expect(Math.abs((await top()) - was)).toBeLessThan(1);
+  });
+
   test("the colours of the dock's own disc go by way of each other", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("rupa.look.fixture", "own=d9480f"));
     await open(page, "/themes/fixture");
