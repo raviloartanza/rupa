@@ -14,8 +14,8 @@ test("opens the gallery without an error", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// The way in is a box that clips and moves (docs/ARCHITECTURE.md, Flight): in every engine the
-// page grows out of its panel to the whole window, and goes back with nothing left over.
+// The way in goes by a dark over the whole window (docs/ARCHITECTURE.md, Flight): in every engine
+// the theme's page comes out of it, the window's size, and goes back with nothing left over.
 test("goes into a theme from its panel in the gallery, and back", async ({ page }) => {
   test.slow();
   const errors: string[] = [];
@@ -32,6 +32,7 @@ test("goes into a theme from its panel in the gallery, and back", async ({ page 
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await expect(page).toHaveURL(/\/$/, SLOW);
   await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+  await expect(page.locator(".veil")).toBeHidden(SLOW);
   await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
   expect(errors).toEqual([]);
 });

@@ -225,23 +225,31 @@ test("goes dark when nothing matches, and says so", async ({ page }) => {
   await front(page).toBe("sample-aurora");
 });
 
-test("flies into a panel until it covers the window, and back to where it was", async ({ page }) => {
+test("goes into a theme from its panel, and back to where it was", async ({ page }) => {
   await open(page);
-  const { width, height } = page.viewportSize()!;
   const before = await frontBox(page);
   await page.mouse.click(before.left + before.width / 2, before.top + before.height / 2);
   await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
-  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(1);
-  await expect
-    .poll(async () => {
-      const box = await frontBox(page);
-      return [box.left < 0, box.left + box.width > width, box.top < 0, box.top + box.height > height];
-    }, SLOW)
-    .toEqual([true, true, true, true]);
   await page.goBack();
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   await expect.poll(async () => Math.abs((await frontBox(page)).width - before.width), SLOW).toBeLessThan(before.width * 0.03);
   expect(Math.abs((await frontBox(page)).left - before.left)).toBeLessThan(before.width * 0.03);
+});
+
+test("comes nearer to a panel, which comes to the middle of the window, and goes back", async ({ page }) => {
+  once(page);
+  await open(page);
+  const { width, height } = page.viewportSize()!;
+  const before = await frontBox(page);
+  expect(await page.evaluate(() => window.__rupaCanvas!.enter("sample-aurora"))).toBe(true);
+  expect((await report(page)).inside).toBe(1);
+  const near = await frontBox(page);
+  expect(near.width / before.width).toBeGreaterThan(1.5);
+  expect(Math.abs(near.left + near.width / 2 - width / 2)).toBeLessThan(width * 0.02);
+  expect(Math.abs(near.top + near.height / 2 - height / 2)).toBeLessThan(height * 0.15);
+  expect(await page.evaluate(() => window.__rupaCanvas!.back())).toBe(true);
+  expect((await report(page)).inside).toBe(0);
+  expect(Math.abs((await frontBox(page)).width - before.width)).toBeLessThan(before.width * 0.01);
 });
 
 // A phone's graphics card lowers its clock when every second frame is idle, and is then late
@@ -275,41 +283,51 @@ test("draws every frame while a phone waits for the drift", async ({ page }) => 
   expect(drawn / ticks).toBeGreaterThan(0.85);
 });
 
-test("sleeps under a page, and comes back", async ({ page }) => {
+test("sleeps in the dark where it is, and wakes to go back from there", async ({ page }) => {
   once(page);
   await open(page);
-  await page.evaluate(() => window.__rupaCanvas!.reveal());
-  expect(await report(page)).toMatchObject({ asleep: true, playing: [] });
-  const { frames } = await report(page);
+  await page.evaluate(() => {
+    void window.__rupaCanvas!.enter("sample-aurora");
+    window.__rupaCanvas!.sleep();
+  });
+  const slept = await report(page);
+  expect(slept).toMatchObject({ asleep: true, playing: [] });
   await page.waitForTimeout(400);
-  expect((await report(page)).frames).toBe(frames);
-  await page.evaluate(() => window.__rupaCanvas!.resurface());
+  expect((await report(page)).frames).toBe(slept.frames);
+  await page.evaluate(() => window.__rupaCanvas!.wake());
+  expect(await page.evaluate(() => window.__rupaCanvas!.back())).toBe(true);
   expect(await report(page)).toMatchObject({ asleep: false, inside: 0, front: "sample-aurora" });
 });
 
-// The theme's page may land while a slow device's canvas is still short of its own end: under
-// the page the flight is over, not left wherever sleep finds it.
-test("ends a flight into a panel before it sleeps under the page", async ({ page }) => {
+// On a slow device a theme pressed before the canvas was built is dark before it has drawn:
+// put to sleep then, it still draws its first picture, which the gallery waits for.
+test("draws its first picture though it is put to sleep before it", async ({ page }) => {
   once(page);
-  await open(page);
-  await page.evaluate(async () => {
-    void window.__rupaCanvas!.enter("sample-aurora");
-    await window.__rupaCanvas!.reveal();
+  await page.addInitScript(() => {
+    let handle: typeof window.__rupaCanvas;
+    Object.defineProperty(window, "__rupaCanvas", {
+      configurable: true,
+      get: () => handle,
+      set(made: typeof window.__rupaCanvas) {
+        handle = made;
+        made?.sleep();
+      },
+    });
   });
-  expect(await report(page)).toMatchObject({ asleep: true, inside: 1 });
-  const box = await frontBox(page);
-  expect(box.width).toBeGreaterThan(page.viewportSize()!.width);
+  // The gallery is shown only once the canvas has drawn it.
+  await openCanvas(page);
 });
 
-test("settles a fade that is turned back, and enters one panel at a time", async ({ page }) => {
+test("turns back on its way, and enters one panel at a time", async ({ page }) => {
   once(page);
   await open(page);
-  // Without the promise settling, this never returns.
-  await page.evaluate(async () => {
-    const faded = window.__rupaCanvas!.reveal();
-    void window.__rupaCanvas!.back();
-    await faded;
+  // Without the first promise settling, this never returns.
+  const [went, came] = await page.evaluate(async () => {
+    const going = window.__rupaCanvas!.enter("sample-aurora");
+    const coming = window.__rupaCanvas!.back();
+    return [await going, await coming];
   });
+  expect([went, came]).toEqual([false, true]);
   await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
   expect(await page.evaluate(() => window.__rupaCanvas!.enter("sample-comic"))).toBe(true);
   expect(await page.evaluate(() => window.__rupaCanvas!.enter("sample-paper"))).toBe(false);

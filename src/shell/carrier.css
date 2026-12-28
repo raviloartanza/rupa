@@ -1,122 +1,43 @@
 /* The carrier (carrier.ts; docs/ARCHITECTURE.md, Flight): over the gallery and under the dock
-   of a theme's page, and as large as the window. What moves in it moves by transforms, which
-   the compositor carries on while the thread is busy. */
+   of a theme's page, and as large as the window. */
 
 .carrier {
   position: fixed;
   inset: 0;
   z-index: 2;
-  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
 }
 .carrier[data-state] {
   visibility: visible;
 }
-/* Loading ahead: behind the room, where the canvas covers it. */
-.carrier[data-state="ahead"] {
-  z-index: -1;
+.carrier[data-state="full"] {
+  pointer-events: auto;
 }
-/* Each box rounds one corner of the shape and holds the next: together they cut out what is
-   seen, and nothing is stretched. */
-.carrier-box,
-.carrier-body {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-.carrier-box {
-  overflow: hidden;
-}
-.carrier[data-radius] .carrier-tl {
-  border-top-left-radius: var(--carrier-radius);
-}
-.carrier[data-radius] .carrier-br {
-  border-bottom-right-radius: var(--carrier-radius);
-}
-.carrier[data-radius] .carrier-tr {
-  border-top-right-radius: var(--carrier-radius);
-}
-.carrier[data-radius] .carrier-bl {
-  border-bottom-left-radius: var(--carrier-radius);
-}
-.carrier-body {
-  background: var(--carrier-ground, transparent);
-}
-.carrier-page,
-.carrier-film {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0 0;
-}
-.carrier-page iframe {
+.carrier iframe,
+.carrier-still {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border: 0;
 }
-.carrier[data-state="full"] .carrier-page,
-.carrier[data-state="flying"] .carrier-page {
-  pointer-events: auto;
-}
 .carrier[data-bare] iframe {
   opacity: 0;
 }
-.carrier-page iframe {
+/* Of an address opened directly, the frame comes softly; under the dark, at once. */
+.carrier[data-state="full"] iframe {
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
-/* The film lies over the page and takes no press: what is pressed is the page's. */
-.carrier-film,
-.carrier-picture {
+/* The still lies over the page and takes no press: what is pressed is the page's. */
+.carrier-still {
+  object-fit: cover;
   pointer-events: none;
 }
-.carrier-picture {
-  position: absolute;
-  inset: 0;
-}
-.carrier-picture > * {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Gone, it gives way to the page over 240 ms; cut, at once. */
-.carrier[data-film] .carrier-picture {
+.carrier-still[data-gone] {
   opacity: 0;
   visibility: hidden;
-}
-.carrier[data-film="gone"] .carrier-picture {
   transition:
     opacity 240ms var(--ease-settle),
     visibility 240ms;
-}
-
-/* What flies about a panel of the flat page (way.ts): the theme's ground, which turns under the
-   page, and the picture of the page as it was left. The picture carries the gallery's own class,
-   whose styles may come after these: said from the body, these hold. */
-body > .around-ground,
-body > .around {
-  position: fixed;
-  pointer-events: none;
-}
-body > .around-ground {
-  inset: 0;
-  z-index: 0;
-}
-body > .around {
-  z-index: 1;
-  margin: 0;
-}
-/* Back, the flat page itself flies, larger than the window at first. A phone takes what overflows
-   to the side as a wider page, shows more of it, and scrolls the grid from where it was left. */
-:root:has(.gallery[data-flying]),
-:root:has(.gallery[data-flying]) body {
-  overflow-x: clip;
 }

@@ -12,7 +12,7 @@ const entry = (slug: string, more: Partial<Entry>): Entry => ({
   kinds: ["shops"],
   tone: "light",
   accent: "red",
-  ground: "white",
+  dark: "black",
   desktop: preview,
   mobile: preview,
   ...more,

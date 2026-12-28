@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { theme } from "../../../tests/fixtures/theme/theme";
-import { GROUND_SCRIPT, initialLook, readGround, stored } from "./look";
+import { GROUND_SCRIPT, initialLook, readColour, stored } from "./look";
 
 const night = { palette: "night", pair: "buoy" };
 const plain = { palette: "chalk", pair: "plain" };
@@ -25,10 +25,10 @@ describe("what is kept of a look", () => {
   });
 });
 
-describe("the ground kept beside a look", () => {
+describe("a colour kept beside a look", () => {
   it("is a colour in the form the engine writes, and nothing else", () => {
-    expect(readGround("oklch(0.17 0.012 265)")).toBe("oklch(0.17 0.012 265)");
-    for (const kept of [null, "", "red", "url(https://example.test/x)", "oklch(0.17 0.012 265);} body{display:none", "oklch(a b c)"]) expect(readGround(kept), String(kept)).toBeUndefined();
+    expect(readColour("oklch(0.17 0.012 265)")).toBe("oklch(0.17 0.012 265)");
+    for (const kept of [null, "", "red", "url(https://example.test/x)", "oklch(0.17 0.012 265);} body{display:none", "oklch(a b c)"]) expect(readColour(kept), String(kept)).toBeUndefined();
   });
 });
 

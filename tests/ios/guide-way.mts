@@ -127,7 +127,18 @@ async function until(what: string, script: string) {
   throw new Error(`${what} did not come`);
 }
 
-const up = () => until("the theme", `return !!document.querySelector("${FRAME}")?.contentDocument?.documentElement.hasAttribute("data-ready") && !!document.querySelector(".carrier[data-up]")`);
+const up = () => until("the theme", `return !!document.querySelector("${FRAME}")?.contentDocument?.documentElement.hasAttribute("data-ready") && !!document.querySelector(".carrier[data-up]") && !document.querySelector(".veil:not([hidden])")`);
+
+/** In the gallery's window, from here on: how dark it has been at the most, frame by frame. */
+const WATCH_DARK = `
+  window.__dark = 0;
+  const look = () => {
+    const veil = document.querySelector(".veil");
+    if (veil && !veil.hidden) window.__dark = Math.max(window.__dark, Number(getComputedStyle(veil).opacity));
+    requestAnimationFrame(look);
+  };
+  look();
+`;
 
 /** What is wrong with what was seen: the contents stand still, the place is at rest when all is
     over, and on a way of one press nothing is seen of it but where it was and where it goes. */
@@ -385,12 +396,19 @@ async function thereAndBack(slug: string) {
   await pause(1000);
   const film = `${OUT}/there-and-back.mov`;
   const video = await record(udid, film);
+  /** How dark it has been since this was last asked. */
+  const darkest = () => phone.run<number>(`const most = window.__dark; window.__dark = 0; return most`);
   try {
+    await phone.run(WATCH_DARK);
     await phone.run(PRESS, card);
     await up();
+    const inward = await darkest();
+    if (inward < 0.99) faults.push(`into ${slug}: the window was dark only to ${inward}`);
     await pause(1000);
     await phone.run(PRESS, `.dock a[aria-label="Back to the gallery"]`);
-    await until("the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !!document.querySelector('${card}')`);
+    await until("the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !document.querySelector(".carrier iframe") && !document.querySelector(".veil:not([hidden])") && !!document.querySelector('${card}')`);
+    const outward = await darkest();
+    if (outward < 0.99) faults.push(`back from ${slug}: the window was dark only to ${outward}`);
     await pause(2000);
   } finally {
     // A recording left running would write for good, and the job's upload with it.
@@ -403,7 +421,7 @@ async function thereAndBack(slug: string) {
   } finally {
     rmSync(film, { force: true });
   }
-  console.log(`into ${slug} and back: well`);
+  console.log(`into ${slug} and back: done`);
 }
 
 /** The gallery's small sheet and its menus, "How it works" among them, each opened and closed,

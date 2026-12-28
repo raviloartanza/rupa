@@ -143,32 +143,6 @@ test("builds its scene when told to, and opens only once told that it is seen", 
   await expect(laid).toHaveCount(4, { timeout: 60_000 });
 });
 
-// Come to from the gallery, what arrives is already whole (DESIGN.md, Into the theme).
-test("come to from the gallery, stands at the end of its opening before it says it has its words", async ({ page }) => {
-  await page.goto("/");
-  /** The movements with an end that still run at the moment the frame says so. */
-  const running = (source: string) =>
-    page.evaluate(
-      (source) =>
-        new Promise<number>((done) => {
-          document.querySelector("iframe")?.remove();
-          const iframe = document.body.appendChild(document.createElement("iframe"));
-          const heard = (event: MessageEvent) => {
-            if (event.data?.type !== "rupa:words" || event.source !== iframe.contentWindow) return;
-            window.removeEventListener("message", heard);
-            done(iframe.contentDocument!.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity && one.playState === "running").length);
-          };
-          window.addEventListener("message", heard);
-          iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
-          iframe.src = source;
-        }),
-      source,
-    );
-  // By its address the theme opens: its controls and its words are still on their way.
-  expect(await running("/frame/object-stage")).toBeGreaterThan(0);
-  expect(await running("/frame/object-stage?settled")).toBe(0);
-});
-
 const tell = (page: Page, message: unknown) => page.evaluate((message) => document.querySelector("iframe")!.contentWindow!.postMessage(message, window.location.origin), message);
 
 test("takes its look and its rest from the page that holds it, and from nobody else", async ({ page }) => {

@@ -33,6 +33,6 @@ describe("every named curve of the shell and the canvas", () => {
 
 describe("the durations", () => {
   it("are those of DESIGN.md, and as shipped here", () => {
-    expect(DURATION).toEqual({ press: 0.16, small: 0.36, breathe: 0.6, light: 0.9, fly: 1.3 });
+    expect(DURATION).toEqual({ press: 0.16, small: 0.36, breathe: 0.6, dive: 0.7, light: 0.9, fly: 1.3 });
   });
 });

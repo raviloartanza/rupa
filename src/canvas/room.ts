@@ -59,7 +59,6 @@ export type Scenery = {
   accentShown: number;
   /** 0 in the dark room, 1 in the white studio. */
   light: number;
-  shade: number;
   time: number;
   /** One place of the lattice, by which the mist is measured. */
   fog: { x: number; y: number };
@@ -219,7 +218,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     uLamps: { value: lamps },
     uCount: count,
   });
-  const mistPass = pass(MIST_FRAGMENT, { ...room, uShade: { value: 1 } });
+  const mistPass = pass(MIST_FRAGMENT, { ...room });
   const layPass = pass(LAY_FRAGMENT, { uMap: { value: mist.texture } });
   const sampleUniforms = { uMap: { value: null as Texture | null }, uCrop: { value: new Vector4(1, 1, 0, 0) } };
   const samplePass = pass(SAMPLE_FRAGMENT, sampleUniforms);
@@ -243,9 +242,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       uHalf: { value: half },
       uRadius: { value: RADIUS },
       uShown: { value: 1 },
-      uOpacity: { value: 1 },
       uAnswer: { value: 0 },
-      uFlat: { value: 0 },
       uNear: { value: Array.from({ length: 6 }, () => new Vector4()) },
       uSheen: { value: -1 },
       uMiddle: { value: 0 },
@@ -376,7 +373,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       // The soft part, small.
       const misty = trial?.mist !== false;
       if (misty) {
-        mistPass.material.uniforms.uShade.value = scenery.shade;
         renderer.setRenderTarget(mist);
         renderer.render(mistPass.scene, screen);
       }

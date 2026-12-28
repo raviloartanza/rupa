@@ -57,12 +57,11 @@ export type Frame = {
   /** 0 on the endless canvas, 1 where matches stand gathered. */
   gathered: number;
   reduced: boolean;
-  /** The panel flown into or out of, how far it is lifted out of its place (0 to 1), where the
-      flight then holds it, flat to the eye, and where the light of the room is judged from: the
-      place it was pressed at, so that its neighbours keep their light while the camera moves. */
+  /** The panel the camera goes to or comes from, how far along that way it is (0 to 1), and
+      where the light of the room is judged from: the place it was pressed at, so that its
+      neighbours keep their light while the camera moves. */
   target: Standing | null;
   lift: number;
-  flat: Pose | null;
   lightFrom: Point;
   /** The slab under the pointer, and how far it turns towards it, in radians. */
   pointed: Standing | null;
@@ -84,7 +83,7 @@ export const shownOf = (slab: Standing) => slab.now.dim * slab.lit;
  * middle of those that match.
  */
 export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | null {
-  const { layout, view, place, velocity, target, flat, lift, lightFrom } = frame;
+  const { layout, view, place, velocity, target, lift, lightFrom } = frame;
   const radius = radiusOf(layout);
   const unit = { x: layout.pitch.x * frame.zoom, y: layout.pitch.y * frame.zoom };
   let front: Standing | null = null;
@@ -113,7 +112,6 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
       pose.ry += clamp(velocity.x / 15000, -0.085, 0.085) + (turned ? frame.tilt.y : 0);
       pose.rx += clamp(velocity.y / 15000, -0.06, 0.06) + (turned ? frame.tilt.x : 0);
     }
-    if (flat && lift > 0 && slab === target) for (const key of ["x", "y", "z", "rx", "ry"] as const) pose[key] = lerp(pose[key], flat[key], lift);
     slab.pose = pose;
     slab.quad = quadOf(pose, layout.slab, view);
     slab.far = slab.middle * (1 - 0.6 * frame.gathered);
@@ -126,7 +124,7 @@ export function poseSlabs(slabs: Iterable<Standing>, frame: Frame): Standing | n
 }
 
 /** The lamps of a frame, the one in front first. */
-export function lampsOf(slabs: readonly Standing[], turn: number, lamped: (theme: number) => boolean): Lamp[] {
+export function lampsOf(slabs: readonly Standing[], lamped: (theme: number) => boolean): Lamp[] {
   return slabs
     .filter((slab) => !slab.ghost && slab.seen && slab.throwing > 0.01 && lamped(slab.theme))
     .sort((a, b) => a.middle - b.middle)
@@ -144,7 +142,7 @@ export function lampsOf(slabs: readonly Standing[], turn: number, lamped: (theme
         halfWidth: Math.abs(right - left) / 2,
         halfHeight: Math.abs(bottom - top) / 2,
         row: slab.theme,
-        strength: slab.throwing * slab.light * (0.5 + 0.5 * inFront + slab.flare) * (1 - turn),
+        strength: slab.throwing * slab.light * (0.5 + 0.5 * inFront + slab.flare),
       };
     });
 }

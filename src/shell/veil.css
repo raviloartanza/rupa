@@ -1,0 +1,92 @@
+/* The dark (veil.ts): over everything of the shell, and one even colour, the theme's own. */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: var(--color-black);
+  touch-action: none;
+}
+.veil[hidden] {
+  display: none;
+}
+.veil[data-opening] {
+  pointer-events: none;
+}
+
+/* Said only where the dark lasts: light on the dark, soft in coming. */
+.veil-middle {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 6);
+  color: var(--color-white);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+}
+.veil[data-named] .veil-middle {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--transition-duration-breathe) var(--ease-settle);
+}
+
+/* A short thin line with a light that travels slowly along it: something is on its way. */
+.veil-line {
+  width: 6rem;
+  height: 1px;
+  overflow: hidden;
+  background: color-mix(in oklab, currentColor 25%, transparent);
+}
+.veil-line::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  animation: veil-light 2400ms var(--ease-travel) infinite;
+}
+@keyframes veil-light {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil-line::after {
+    width: 100%;
+    background: color-mix(in oklab, currentColor 60%, transparent);
+    animation: none;
+  }
+}
+
+.veil-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 4);
+  border-radius: 999px;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  animation: veil-offer var(--transition-duration-breathe) var(--ease-settle) both;
+}
+.veil-back[hidden] {
+  display: none;
+}
+.veil-back:hover {
+  text-decoration-color: currentColor;
+}
+.veil-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@keyframes veil-offer {
+  from {
+    opacity: 0;
+  }
+}

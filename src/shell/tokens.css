@@ -53,6 +53,7 @@
   --transition-duration-press: 160ms;
   --transition-duration-small: 360ms;
   --transition-duration-breathe: 600ms;
+  --transition-duration-dive: 700ms;
   --transition-duration-light: 900ms;
   --transition-duration-fly: 1300ms;
 

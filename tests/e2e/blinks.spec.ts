@@ -209,7 +209,7 @@ test.describe("what changes gives way", () => {
     expect(await nothing.evaluate((element) => [(element as HTMLElement).inert, getComputedStyle(element).position])).toEqual([true, "absolute"]);
   });
 
-  test("the navbar fades as the canvas flies, and is out of reach at once", async ({ page }) => {
+  test("the navbar fades as the camera goes, and is out of reach at once", async ({ page }) => {
     test.skip(!laptop(page), "one window of it is enough");
     test.slow();
     await openCanvas(page);
@@ -217,7 +217,7 @@ test.describe("what changes gives way", () => {
     await expect(page.locator(".navbar")).toHaveAttribute("data-open", "false", SLOW);
     const box = await frontBox(page);
     await slow(page);
-    // Read frame by frame for as long as the gallery stands: the page it flies to replaces it.
+    // Read frame by frame for as long as the gallery stands: the theme's page replaces it.
     await page.evaluate(() => {
       const seen = ((window as unknown as { bar: [number, boolean][] }).bar = [] as [number, boolean][]);
       const read = () => {
@@ -228,9 +228,9 @@ test.describe("what changes gives way", () => {
       read();
     });
     await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2);
-    await expect(page).toHaveURL(/\/themes\//, SLOW);
-    const seen = await page.evaluate(() => (window as unknown as { bar: [number, boolean][] }).bar);
-    expect(seen.some(([opacity]) => opacity > 0 && opacity < 1)).toBe(true);
+    const read = () => page.evaluate(() => (window as unknown as { bar: [number, boolean][] }).bar);
+    await expect.poll(async () => (await read()).some(([opacity]) => opacity > 0 && opacity < 1), SLOW).toBe(true);
+    const seen = await read();
     expect(seen.filter(([opacity]) => opacity < 1).every(([, inert]) => inert)).toBe(true);
   });
 });
@@ -265,64 +265,44 @@ test.describe("into a theme and out of it", () => {
     await expect(frame).toHaveCSS("opacity", "1", { timeout: 60_000 });
   });
 
-  test("the browser's way back shows the room at once, never a bare ground", async ({ page }) => {
+  test("the browser's way back keeps the theme's page until it is dark, never a bare ground", async ({ page }) => {
     test.slow();
     await fly(page);
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
     // Read as the theme's page is taken out of the document, before anything is drawn.
     await page.evaluate(() => {
       const watch = new MutationObserver(() => {
         if (document.querySelector(".theme-page")) return;
         watch.disconnect();
-        (window as unknown as { left: string }).left = getComputedStyle(document.querySelector(".room canvas")!.parentElement!).opacity;
+        const carrier = document.querySelector<HTMLElement>(".carrier");
+        (window as unknown as { left: unknown }).left = [carrier?.dataset.state, !!carrier?.querySelector("iframe")];
       });
       watch.observe(document.body, { childList: true, subtree: true });
     });
     await page.goBack();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { left?: string }).left), SLOW).toBe("1");
+    await expect.poll(() => page.evaluate(() => (window as unknown as { left?: unknown }).left), SLOW).toEqual(["full", true]);
+    await expect(page.locator(".carrier iframe")).toHaveCount(0, SLOW);
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
   });
 
-  test("the theme grows out of its panel again on the way forward", async ({ page }) => {
+  test("the way forward goes into the theme through the dark again", async ({ page }) => {
     test.slow();
     await fly(page);
     await page.goBack();
     await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
-    // Gone, and not only on its way: sooner, the way forward turns the same flight again.
-    await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
-    // The flight is short: what the carrier is told is noted as it is told.
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
+    // What the carrier is told is noted as it is told.
     await page.evaluate(() => {
       const seen: string[] = ((window as unknown as { states: string[] }).states = []);
       new MutationObserver(() => seen.push(document.querySelector<HTMLElement>(".carrier")?.dataset.state ?? "")).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
     });
     await page.goForward();
     await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
-    expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).toContain("flying");
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
+    expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).toContain("under");
   });
 
-  test("a panel of the grid grows into the theme, and the theme goes back into it", async ({ page }) => {
-    test.slow();
-    await page.goto("/?q=northlight");
-    // Pressed where it will stand: the served grid is narrowed to what the address asks first.
-    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
-    await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
-    await slow(page);
-    // The slowed movements of the page's own arrival would never let it count as still.
-    await page.locator('a[data-slug="sample-aurora"]').click({ force: true });
-    const around = page.locator(".around");
-    await expect(around).toBeAttached(SLOW);
-    /** The grid flies about its panel, whole, at a part of the way. */
-    const stands = (part: number) =>
-      page.evaluate((part) => {
-        for (const one of document.getAnimations()) {
-          one.pause();
-          one.currentTime = Number(one.effect!.getComputedTiming().duration) * part;
-        }
-        return [".around", ".around-ground", ".carrier"].map((name) => Number(getComputedStyle(document.querySelector(name)!).opacity));
-      }, part);
-    for (const part of [0.25, 0.5]) expect(await stands(part)).toEqual([1, 1, 1]);
-    await page.evaluate(() => document.getAnimations().forEach((one) => one.play()));
-  });
-
-  test("the grid and the theme change places with no bare moment, both ways", async ({ page }) => {
+  test("the grid and the theme change places with nothing left of the way, both ways", async ({ page }) => {
     test.slow();
     await page.goto("/?q=northlight");
     await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid");
@@ -330,11 +310,11 @@ test.describe("into a theme and out of it", () => {
     await page.locator('a[data-slug="sample-aurora"]').click();
     await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
     await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
-    await expect(page.locator(".around, .around-ground")).toHaveCount(0);
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
     await page.getByRole("link", { name: "Back to the gallery" }).click();
     await expect(page).toHaveURL(/\/\?q=northlight$/, SLOW);
     await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
-    await expect(page.locator(".around, .around-ground")).toHaveCount(0);
+    await expect(page.locator(".veil")).toBeHidden(SLOW);
     await expect(page.locator(".gallery")).toHaveCSS("visibility", "visible");
   });
 

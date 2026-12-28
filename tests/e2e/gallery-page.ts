@@ -96,9 +96,10 @@ export async function openBar(page: Page) {
 /** The links of the themes that are shown, in the order of the gallery. */
 export const panels = (page: Page) => page.getByRole("list", { name: "Themes" }).getByRole("link");
 
-/** A theme's page is up: its frame is there, and nothing covers it, nor is still giving way. */
+/** A theme's page is up: its frame is there, no dark is over it, and no still covers it. */
 export async function up(page: Page, timeout = SLOW.timeout) {
   await expect(page.locator(".carrier[data-up]")).toBeAttached({ timeout });
   await expect(page.locator(".carrier iframe")).toHaveCSS("opacity", "1", { timeout });
-  await expect(page.locator(".carrier-picture > *").first()).toBeHidden({ timeout });
+  await expect(page.locator(".veil")).toBeHidden({ timeout });
+  await expect(page.locator(".carrier-still:not([data-gone])")).toHaveCount(0, { timeout });
 }

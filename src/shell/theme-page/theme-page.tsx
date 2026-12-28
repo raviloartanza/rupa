@@ -2,7 +2,8 @@
 
 // The page of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
 // and the dock over it. The frame is the carrier's (shell/carrier.ts), which this page claims:
-// it has grown here out of the gallery's panel, or stands here as the address is opened. The
+// it has been brought here behind the dark of the way in, or stands here as the address is
+// opened. The
 // look is read from the address, else from this browser's storage, and written back to both;
 // the frame is told of each change by message and never loaded again (docs/ARCHITECTURE.md,
 // Data Flow).
@@ -10,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { designDocument } from "../../engine/document";
 import { defaultLook } from "../../engine/look";
+import { darkOf } from "../../engine/dark";
 import type { ToFrame } from "../../engine/messages";
 import { paletteById } from "../../engine/palette";
 import { prompt } from "../../engine/prompt";
@@ -19,7 +21,6 @@ import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
 import { trace, tracing } from "../../meter";
 import { growDialog, shrinkDialog } from "../../motion/morph";
-import { DURATION } from "../../motion/names";
 import { runWidth } from "../../motion/slide";
 import { Swap } from "../give";
 import { useRoom } from "../room";
@@ -27,7 +28,7 @@ import { useClient } from "../use-client";
 import { Dock, type Copying } from "./dock";
 import { frameAddress, reachedFromInside } from "./handoff";
 import { pressedKey } from "../gallery/by-keys";
-import { groundKey, initialLook, lookKey, stored } from "./look";
+import { darkKey, groundKey, initialLook, lookKey, stored } from "./look";
 import { useMedia } from "./use-media";
 import "./theme-page.css";
 
@@ -108,9 +109,11 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         if (value) {
           window.localStorage.setItem(lookKey(theme.slug), value);
           window.localStorage.setItem(groundKey(theme.slug), resolve(theme, next)["color-ground"]);
+          window.localStorage.setItem(darkKey(theme.slug), darkOf(theme, next));
         } else {
           window.localStorage.removeItem(lookKey(theme.slug));
           window.localStorage.removeItem(groundKey(theme.slug));
+          window.localStorage.removeItem(darkKey(theme.slug));
         }
       } catch {
         // Refused storage: the look holds as long as the page does.
@@ -119,7 +122,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     [theme],
   );
 
-  // What the page opened with is written again: the theme's ground may have changed since.
+  // What the page opened with is written again: the theme's colours may have changed since.
   const written = useRef(false);
   useEffect(() => {
     if (!look || written.current) return;
@@ -159,29 +162,28 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     carrier().stand(picture);
   }, [look, carrier, theme, carried, picture]);
 
-  // The canvas sleeps under this page, ready for the way back, once the page covers it.
+  // The canvas sleeps under this page, ready for the way back.
   const visit = room?.visit;
   useLayoutEffect(() => visit?.(theme.slug), [visit, theme.slug]);
-  // The way back goes out of the ground this page has now.
+  // The way back goes into the dark of the look this page has now.
   const way = room?.way;
+  const dark = look && darkOf(theme, look);
   useLayoutEffect(() => {
-    if (ground) way?.ground(ground);
-  }, [way, ground]);
+    if (dark) way?.dark(dark);
+  }, [way, dark]);
 
   const going = useRef(false);
   const retrace = useCallback(
     (step: () => void) => {
       if (going.current) return;
       going.current = true;
-      // A way in that is under way turns at once, and the dock goes before the step is taken.
-      way?.back();
       setLeaving(true);
       const here = window.location.pathname;
-      const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : DURATION.press * 1000;
-      window.setTimeout(() => {
+      // The page dims before the step is taken.
+      void (way?.back() ?? Promise.resolve()).then(() => {
         // The browser may have gone back by itself meanwhile: one step is enough.
         if (window.location.pathname === here) step();
-      }, wait);
+      });
     },
     [way],
   );
@@ -226,7 +228,6 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         return press(message.key);
       }
       if (message.type === "rupa:guide") return setAtGuide(message.shown);
-      if (message.type === "rupa:touched") return;
       // The frame may have come after the last change.
       const { look, paused } = latest.current;
       if (look) tell({ type: "rupa:look", look });

@@ -61,7 +61,6 @@ describe("gathered slabs, as they are drawn", () => {
           reduced: false,
           target: null,
           lift: 0,
-          flat: null,
           lightFrom: { x: 0, y: 0 },
           pointed: null,
           tilt: { x: 0, y: 0 },

@@ -36,15 +36,6 @@ const GO_WAITS = 4000;
 const PROMPT = 1.5;
 /** As long as a page waits for its thread to be quiet before it says it is ready. */
 const QUIET_WAITS = 8000;
-/** Longer than any opening takes: where a theme's clock is moved on to, in seconds, when it is
-    to stand as it does once it has opened. */
-const OPENED = 8;
-/** What the page has set off by itself and has an end, as a canvas fading in, is at its end. */
-const finished = () =>
-  document
-    .getAnimations()
-    .filter((animation) => animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity && animation.playbackRate !== 0)
-    .forEach((animation) => animation.finish());
 /** The printable letters of ASCII, which any page here has: they need no looking for. */
 const PLAIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
 
@@ -102,8 +93,6 @@ function live(theme: Theme) {
   const gone = new AbortController();
   const signal = gone.signal;
   const held = window.rupaHeld === true;
-  /** Come to from the gallery, the theme opens nothing: what arrives there is already whole. */
-  const settled = new URLSearchParams(window.location.search).has("settled");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const shell = window.parent !== window ? window.parent : null;
   const say = (message: FromFrame) => shell?.postMessage(message, window.location.origin);
@@ -151,9 +140,9 @@ function live(theme: Theme) {
     view?.rest(!open || held || paused);
   };
 
-  // In a page that holds this frame the scene waits to be told: the page may be flown into
-  // while it loads, and a scene builds in the same thread as that flight. And it is seen
-  // later still, which is said apart.
+  // In a page that holds this frame the scene waits to be told: the camera may be on its way
+  // to it while it loads, and a scene builds in the same thread as that movement. And it is
+  // seen later still, which is said apart.
   let clear = () => {};
   const cleared = new Promise<void>((done) => {
     clear = done;
@@ -169,7 +158,6 @@ function live(theme: Theme) {
   const moving = loadMotion().then(({ mount }) => {
     if (signal.aborted) return;
     motion = mount(document.body);
-    if (settled) motion.seek(OPENED);
     settle();
   });
 
@@ -189,23 +177,10 @@ function live(theme: Theme) {
     scene = made;
     if (!made) return;
     readout = meter(window.location.hostname);
-    if (settled) {
-      // Moved on, a scene stops to draw that moment: it goes on from there.
-      made.seek(OPENED);
-      view!.rest(!open || held || paused);
-    }
   });
 
   // The words stand before the scene does: the page that holds the frame shows them then.
-  const words = Promise.all([moving, fetched(tokens).then(() => document.fonts.ready)])
-    .then(() => {
-      if (!settled || signal.aborted) return;
-      // Again, now that the typefaces are there: what is set in them stands finished.
-      motion?.seek(OPENED);
-      settle();
-      finished();
-    })
-    .then(painted);
+  const words = Promise.all([moving, fetched(tokens).then(() => document.fonts.ready)]).then(painted);
   void words.then(() => {
     if (signal.aborted) return;
     say({ type: "rupa:words" });
@@ -213,7 +188,6 @@ function live(theme: Theme) {
   });
 
   void Promise.all([words, drawn])
-    .then(() => (settled ? finished() : undefined))
     .then(() => (shell && !held ? quiet() : undefined))
     .then(painted)
     .then(() => (held ? arrived() : undefined))

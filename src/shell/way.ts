@@ -1,189 +1,101 @@
-// The way into a theme and out of it (docs/ARCHITECTURE.md, Flight): one flight at a time, on
-// one clock that the carrier and the canvas both follow, turned back from wherever it is. The
-// gallery asks for the way in, a theme's page and the browser's own buttons for the way back.
+// The way into a theme and out of it (docs/ARCHITECTURE.md, Flight): the camera goes to the
+// panel, or the flat page moves towards it, one dark closes over the window, the theme is built
+// behind it, and the dark lifts as the theme opens. Back, the same reversed. One way at a time,
+// turned back from wherever it is. The gallery asks for the way in, a theme's page and the
+// browser's own buttons for the way back.
 import type { CanvasHandle } from "../canvas/types";
-import { createFlightClock, curveOf, type FlightClock } from "../motion/flight";
+import { AWAY, NEARER, nearness } from "../motion/flight";
 import { CURVE, DURATION } from "../motion/names";
 import { trace, tracing } from "../meter";
-import { drive, type Carrier, type Face } from "./carrier";
+import { PATIENCE, type Carrier } from "./carrier";
+import { createVeil, type Veil } from "./veil";
 
 export type Entering = {
   slug: string;
-  /** The frame's address, which says that the theme is come to from the gallery. */
+  /** The frame's address. */
   source: string;
   title: string;
-  /** The ground of the look, which the room turns to. */
-  ground: string;
+  /** The dark of its look. */
+  dark: string;
   /** The panel of the flat page, where the canvas does not stand, and the page itself. */
   panel?: HTMLElement | null;
   page?: HTMLElement | null;
 };
 
-type Trip = {
-  theme: Entering;
-  clock: FlightClock;
-  face: Face;
-  /** The canvas goes along: its own flight, along the same clock. */
-  canvas: Promise<unknown>;
-  /** The picture of the flat page that flies with its panel, taken away once it has landed. */
-  copy?: HTMLElement;
-  /** Told whether the address is to change. */
-  route?: (go: boolean) => void;
-  routing: number;
-  arrived: (() => void)[];
-};
-
-const travel = curveOf(CURVE.travel);
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** What a change of mode and the way into a theme are under reduced motion (DESIGN.md). */
+// In ms (DESIGN.md, Motion and Into the theme).
+const DIVE = DURATION.dive * 1000;
+const LIGHT = DURATION.light * 1000;
+/** The dark closes over the second half of the way to the panel. */
+const DUSK = DIVE / 2;
+/** A theme's page dims to it. */
+const BACK = 400;
+/** To the dark and from it, under reduced motion. */
 const FADE = 120;
-/** A frame that has said nothing for this long is shown as it is. */
-const PATIENCE = 30_000;
+/** The dark is never so short that it blinks: before a theme, and before the gallery. */
+const DARK_IN = 200;
+const DARK_OUT = 150;
+/** Turned while it walks towards a panel of the flat page: how long it takes to be back. */
+const TURNED = 500;
 /** A frame is late once it has taken half as long again as one of sixty a second. */
 const LATE = 25;
 
-const clockFrom = (towards: 1 | -1, held = false) =>
-  createFlightClock({ now: performance.now(), lift: DURATION.press * 1000, grow: DURATION.fly * 1000, curve: travel, towards, held });
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const settle = `cubic-bezier(${CURVE.settle})`;
+const travel = `cubic-bezier(${CURVE.travel})`;
+const drawn = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
+const until = (time: number) => new Promise<void>((done) => window.setTimeout(done, time - performance.now()));
 
-/** A panel of the flat page as the carrier takes its place. */
-function faceOfPanel(panel: HTMLElement): Face {
-  const box = panel.querySelector<HTMLElement>(".picture-box") ?? panel;
-  const { x, y, width, height } = box.getBoundingClientRect();
-  const image = box.querySelector("img");
-  return {
-    box: { x, y, width, height },
-    radius: parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0,
-    still: image?.currentSrc || image?.src || "",
-    video: box.querySelector<HTMLVideoElement>("video[data-moving]"),
-    under: box,
-  };
-}
-
-/** The flat page as it stands on the screen, so that it can fly with its panel while the page
-    that comes takes its place: nothing of it is read or pressed. */
-function copyOf(page: HTMLElement) {
-  const { left, top, width } = page.getBoundingClientRect();
-  const copy = page.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll(".navbar, .foot, dialog").forEach((one) => one.remove());
-  const videos = page.querySelectorAll("video");
-  copy.querySelectorAll("video").forEach((video, i) => {
-    const playing = videos[i];
-    if (!playing || playing.readyState < 2) return video.remove();
-    const picture = Object.assign(document.createElement("canvas"), { width: playing.videoWidth, height: playing.videoHeight });
-    picture.getContext("2d")?.drawImage(playing, 0, 0);
-    Object.assign(picture.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" });
-    video.replaceWith(picture);
-  });
-  copy.removeAttribute("data-flying");
-  copy.setAttribute("aria-hidden", "true");
-  copy.inert = true;
-  copy.classList.add("around");
-  Object.assign(copy.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
-  document.body.append(copy);
-  page.style.visibility = "hidden";
-  return copy;
-}
+/** The one way under way. */
+type Going = {
+  slug: string;
+  /** On the way to the dark, in the dark, on the way back. */
+  phase: "near" | "dark" | "back";
+  theme?: Entering;
+  /** Told whether the address is to change. */
+  route?: (go: boolean) => void;
+  /** The dark of the way back, on its way or there. */
+  dusk?: Promise<boolean>;
+  /** The way back, once set out: whether it arrived. */
+  done?: Promise<boolean>;
+};
 
 export type Way = ReturnType<typeof createWay>;
 
 export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; held: () => Carrier | null; canvas: () => CanvasHandle | null }) {
-  let trip: Trip | null = null;
-  /** The way in that waits for the whole page, under reduced motion. */
-  let waiting: (() => void) | null = null;
-  /** The ground of the last theme's page. */
-  let ground = "";
-  /** Asks for the frame of the way in, while that is still to be done. */
-  let wanted: (() => void) | null = null;
-  /** The flat page's room turning to the theme's ground, under the page. */
-  let turning: { under: HTMLElement; animation: Animation } | null = null;
-  /** The flat page that has been hidden behind its copy, or set flying. */
-  let flat: HTMLElement | null = null;
-  /** How far down the flat page was left. */
+  let going: Going | null = null;
+  let veil: Veil | null = null;
+  const theVeil = () => (veil ??= createVeil());
+  /** The dark of the theme's page now, which the way back goes into. */
+  let dark = "";
+  /** The flat page on its way to a panel or back, and how far down it was left. */
+  let walking: Animation | null = null;
   let left: number | null = null;
-  /** Stops waiting for a frame loaded ahead, to set it to rest. */
-  let unwatch = () => {};
+  /** Who waits for the way to have ended. */
+  const waiting: (() => void)[] = [];
+  const arrive = () => waiting.splice(0).forEach((tell) => tell());
 
-  /** The room of the flat page goes along the clock of the flight. */
-  function follow(clock: FlightClock) {
-    if (turning) drive(turning.animation, clock, performance.now());
+  /** The flat page towards a panel, or back from it: one transform of its middle. */
+  function walk(page: HTMLElement, panel: HTMLElement, towards: boolean) {
+    const main = page.querySelector<HTMLElement>("main")!;
+    walking?.cancel();
+    const at = main.getBoundingClientRect();
+    const box = (panel.querySelector(".picture-box") ?? panel).getBoundingClientRect();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const near = nearness(box, { width: window.innerWidth, height: window.innerHeight });
+    main.style.transformOrigin = `${x - at.x}px ${y - at.y}px`;
+    const path = [{ transform: "none" }, { transform: `translate(${window.innerWidth / 2 - x}px, ${window.innerHeight / 2 - y}px) scale(${near})` }];
+    walking = main.animate(towards ? path : path.reverse(), { duration: towards ? NEARER : AWAY, easing: towards ? travel : settle, fill: towards ? "forwards" : "backwards" });
+    return walking.finished.catch(() => {});
   }
 
-  /**
-   * The way back sets out once the gallery has drawn itself: woken, it may be long over its first
-   * picture, and the carrier, which the compositor carries on meanwhile, would be at its panel
-   * before the gallery had made the place for it.
-   */
-  function setOut(clock: FlightClock) {
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (trip?.clock !== clock) return;
-        clock.go(performance.now());
-        follow(clock);
-        carrier().turn(arrived);
-      }),
-    );
-  }
-
-  function turnGround(colour: string, clock: FlightClock) {
-    const under = Object.assign(document.createElement("div"), { className: "around-ground" });
-    under.style.background = colour;
-    document.body.append(under);
-    const total = clock.lift + clock.grow;
-    const animation = under.animate([{ opacity: 0 }, { opacity: 1, offset: clock.lift / total }, { opacity: 1 }], { duration: total, fill: "both" });
-    turning = { under, animation };
-    follow(clock);
-  }
-
-  /** What flew about the panel of the flat page is taken away, and the page is as it was. */
-  function clear() {
-    turning?.under.remove();
-    turning = null;
-    trip?.copy?.remove();
-    if (flat) {
-      flat.style.removeProperty("visibility");
-      flat.style.removeProperty("transform-origin");
-    }
-    flat = null;
-  }
-
-  /** The frame's loading holds the thread: it begins once the panel is lifted and the room has
-      turned, and that has been drawn, or once the flight has landed, should that come first, as
-      on a slow device. Turned back, it is not asked for. Loaded ahead, it is there already. */
-  function load({ slug, source, title }: Entering, after: number) {
-    const ask = () => {
-      if (wanted !== ask) return;
-      wanted = null;
-      carrier().load(slug, source, title);
-    };
-    wanted = ask;
-    window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(ask)), after);
-  }
-
-  const finish = (done: Trip) => {
-    for (const tell of done.arrived.splice(0)) tell();
-  };
-
-  function arrived(towards: 1 | -1) {
-    const done = trip;
-    if (!done) return;
-    if (towards === 1) {
-      wanted?.();
-      carrier().tell({ type: "rupa:pause", paused: false });
-      clear();
-      trip = null;
-      finish(done);
-      return;
-    }
-    // Out: the canvas draws its panel again before the carrier is taken from over it.
-    void done.canvas.then(() =>
-      requestAnimationFrame(() => {
-        if (trip !== done || done.clock.towards !== -1) return;
-        clear();
-        trip = null;
-        carrier().drop();
-        finish(done);
-      }),
-    );
+  /** And back from wherever it has come to. */
+  function walkBack() {
+    const main = (walking?.effect as KeyframeEffect | null)?.target as HTMLElement | null | undefined;
+    if (!main) return Promise.resolve();
+    const from = getComputedStyle(main).transform;
+    walking!.cancel();
+    walking = main.animate([{ transform: from }, { transform: "none" }], { duration: TURNED, easing: settle });
+    return walking.finished.catch(() => {});
   }
 
   /** The flat page back where it was left, before its panel is looked for: the browser scrolls
@@ -194,237 +106,230 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     if (bottom <= 0 || top >= window.innerHeight) panel.scrollIntoView({ block: "center", behavior: "instant" });
   }
 
-  /** Resolves once the flight under way, if any, has arrived. */
-  const landed = () => (trip ? new Promise<void>((done) => trip!.arrived.push(done)) : Promise.resolve());
+  /** The theme whose page stands, and who waits for one to. */
+  let standing: string | undefined;
+  let came: (() => void) | undefined;
 
-  /** What the owner reads from a device of their own (`?trace`, on a staging address). */
-  function time(slug: string) {
-    if (!tracing(window.location.hostname, window.location.search)) return;
-    const from = performance.now();
-    let [words, whole, grown, late, longest, last, told] = [0, 0, 0, 0, 0, from, false];
-    const since = () => Math.round(performance.now() - from);
-    const stop = carrier().listen((message) => {
-      if (message.type === "rupa:words") words ||= since();
-      if (message.type === "rupa:ready") {
-        words ||= since();
-        whole ||= since();
-      }
-      write();
+  /** Resolves once the theme's page stands and its frame has drawn its page whole, or once
+      they have had their patience. */
+  const whole = (slug: string) =>
+    new Promise<void>((done) => {
+      let drawnWhole = false;
+      const end = () => {
+        stop();
+        came = undefined;
+        window.clearTimeout(patience);
+        done();
+      };
+      const look = () => drawnWhole && standing === slug && end();
+      const stop = carrier().listen((message) => {
+        if (message.type !== "rupa:ready") return;
+        drawnWhole = true;
+        look();
+      });
+      came = look;
+      const patience = window.setTimeout(end, PATIENCE);
     });
+
+  /** What the owner reads from a device of their own (`?trace`, on a staging address): each
+      time counted from the press. */
+  function timing() {
+    if (!tracing(window.location.hostname, window.location.search)) return null;
+    const from = performance.now();
+    const since = () => Math.round(performance.now() - from);
+    let [dusk, ready, late, longest, last] = [0, 0, 0, 0, from];
     const count = (now: number) => {
+      if (dusk) return;
       const gap = now - last;
       last = now;
       if (gap > LATE) late++;
       longest = Math.max(longest, gap);
-      if (trip?.theme.slug === slug) return void requestAnimationFrame(count);
-      grown = since();
-      write();
+      requestAnimationFrame(count);
     };
     requestAnimationFrame(count);
-    function write() {
-      if (told || !whole || !grown) return;
-      told = true;
-      stop();
-      // Once the theme's page stands, so that its own lines do not push these away.
-      window.setTimeout(() => {
-        trace(`in: words ${words} ms, whole ${whole} ms, grown ${grown} ms`, true);
-        trace(`in: ${late} late frames while growing, longest ${Math.round(longest)} ms`, true);
-      }, 500);
+    return {
+      dark: () => void (dusk = since()),
+      ready: () => void (ready = since()),
+      light() {
+        const light = since();
+        // Once the theme's page stands, so that its own lines do not push this away.
+        window.setTimeout(() => trace(`in: dark ${dusk} ms, ready ${ready} ms, light ${light} ms, ${late} late frames before the dark, longest ${Math.round(longest)} ms`, true), 500);
+      },
+    };
+  }
+
+  /** The way in, step by step: each is taken only where nothing has turned it meanwhile. */
+  async function into(me: Going, theme: Entering) {
+    const mine = () => going === me;
+    const still = calm();
+    const clock = timing();
+    if (carrier().slug !== theme.slug) carrier().drop();
+    if (!still) {
+      if (theme.panel) void walk(theme.page!, theme.panel, true);
+      else void canvas()?.enter(theme.slug);
     }
+    dark = theme.dark;
+    theVeil().colour(dark);
+    if (!(await theVeil().close(still ? FADE : DUSK, still ? 0 : DUSK)) || !mine()) return;
+    clock?.dark();
+    me.phase = "dark";
+    const dusk = performance.now();
+    canvas()?.sleep();
+    // Its document is fetched since the press, and only now run: hydrating a theme's page
+    // holds the thread for seconds on a slow device, which the camera must not feel.
+    carrier().load(theme.slug, theme.source, theme.title);
+    carrier().under(dark);
+    me.route?.(true);
+    theVeil().wait(theme.title, true);
+    await whole(theme.slug);
+    if (!mine()) return;
+    clock?.ready();
+    await theVeil().seen();
+    await until(dusk + DARK_IN);
+    if (!mine()) return;
+    carrier().tell({ type: "rupa:pause", paused: false });
+    carrier().stand();
+    // The frame has heard that it is seen before the first of the light.
+    await drawn();
+    if (!mine()) return;
+    going = null;
+    // The keys are the theme's, unless the visitor has put the focus somewhere.
+    if (!document.activeElement || document.activeElement === document.body) carrier().frame?.focus({ preventScroll: true });
+    clock?.light();
+    arrive();
+    void theVeil().open(still ? FADE : LIGHT);
   }
 
-  /** Under reduced motion, and where nothing can fly: the page fades in once it is whole. */
-  function fadeIn({ slug, source, title }: Entering) {
-    carrier().load(slug, source, title);
-    carrier().ahead();
-    return new Promise<boolean>((route) => {
-      const end = () => {
-        waiting = null;
-        stop();
-        window.clearTimeout(patience);
-      };
-      const show = () => {
-        end();
-        carrier().tell({ type: "rupa:pause", paused: false });
-        void carrier()
-          .fade(1, FADE)
-          .then(() => route(true));
-      };
-      const stop = carrier().listen((message) => message.type === "rupa:ready" && show());
-      const patience = window.setTimeout(show, PATIENCE);
-      waiting = () => {
-        end();
-        carrier().drop();
-        route(false);
-      };
-    });
+  /** Turned back before it was dark: from where it is, and no address has changed. */
+  function turnBack(me: Going) {
+    me.route?.(false);
+    const back: Going = (going = { slug: me.slug, phase: "back" });
+    carrier().drop();
+    const camera = me.theme?.panel ? walkBack() : canvas()?.back();
+    return (back.done = Promise.all([camera, theVeil().open(calm() ? FADE : LIGHT)]).then(() => {
+      if (going !== back) return false;
+      going = null;
+      arrive();
+      return true;
+    }));
   }
 
-  /** The route changes once the bar and the footer have left, not before. */
-  const routed = () =>
-    new Promise<boolean>((route) => {
-      trip!.route = route;
-      trip!.routing = window.setTimeout(() => route(true), DURATION.small * 1000);
-    });
-
-  /** Turns the flight under way back into its panel, from where it is. */
-  function back() {
-    if (waiting) return waiting();
-    if (!trip || trip.clock.towards === -1) return;
-    trip.clock.turn(-1, performance.now());
-    window.clearTimeout(trip.routing);
-    wanted = null;
-    trip.route?.(false);
-    trip.canvas = canvas()?.back(trip.clock) ?? Promise.resolve();
-    follow(trip.clock);
-    carrier().turn(arrived);
-  }
-
-  /** And on again, where it was turned back and is wanted after all. */
-  function forth() {
-    if (!trip || trip.clock.towards === 1) return;
-    trip.clock.turn(1, performance.now());
-    trip.canvas = canvas()?.enter(trip.theme.slug, trip.clock) ?? Promise.resolve();
-    follow(trip.clock);
-    if (!carrier().slug) load(trip.theme, 0);
-    carrier().turn(arrived);
-  }
-
-  /**
-   * Into a theme: out of its panel, of the canvas or of the flat page. Resolves with whether
-   * the address is to change.
-   */
-  function enter(theme: Entering): Promise<boolean> {
-    if (trip) {
-      // One panel at a time: a press on another, while one is on its way, is not taken.
-      if (trip.theme.slug !== theme.slug) return Promise.resolve(false);
-      forth();
-      return routed();
-    }
-    unwatch();
-    if (theme.panel) left = window.scrollY;
-    const room = theme.panel ? null : canvas();
-    ground = theme.ground;
-    if (carrier().slug && carrier().slug !== theme.slug) carrier().drop();
-    const face: Face | null = calm() ? null : theme.panel ? faceOfPanel(theme.panel) : (room?.face(theme.slug) ?? null);
-    if (!face) return fadeIn(theme);
-    const clock = clockFrom(1);
-    room?.setInto(theme.ground);
-    trip = { theme, clock, face, canvas: room?.enter(theme.slug, clock) ?? Promise.resolve(), routing: 0, arrived: [] };
-    if (theme.page) {
-      turnGround(theme.ground, clock);
-      flat = theme.page;
-      trip.copy = copyOf(theme.page);
-      face.under = trip.copy.querySelector(`a[data-slug="${CSS.escape(theme.slug)}"] .picture-box`);
-    }
-    carrier().fly(face, clock, theme.ground, arrived, trip.copy);
-    time(theme.slug);
-    load(theme, clock.lift);
-    return routed();
-  }
-
-  /**
-   * The way back from a theme's page, out of the frame as it stands: with the canvas at once,
-   * into the flat page once it is there to say where its panel stands.
-   */
-  function out(panel?: HTMLElement | null, page?: HTMLElement | null) {
+  /** The way back, once the gallery stands: into the dark, the frame thrown away, the gallery
+      drawn, and out of the dark with the camera already drawing back. */
+  async function out(me: Going, panel?: HTMLElement | null, page?: HTMLElement | null) {
+    const mine = () => going === me;
+    const still = calm();
+    theVeil().colour(dark);
+    if (!(await (me.dusk ??= theVeil().close(still ? FADE : BACK))) || !mine()) return false;
+    theVeil().wait(carrier().title, false);
+    const dusk = performance.now();
+    carrier().drop();
+    walking?.cancel();
     const room = panel ? null : canvas();
-    const slug = carrier().slug!;
-    const face = calm() ? null : panel ? faceOfPanel(panel) : (room?.face(slug) ?? null);
-    if (!face) {
-      room?.rest();
-      return false;
+    if (panel) bringBack(panel);
+    // At its panel again, and drawn there, whether it was gone into or never was.
+    if (room && still) room.rest();
+    else if (room) {
+      void room.enter(me.slug);
+      room.sleep();
     }
-    const clock = clockFrom(-1, true);
-    if (ground) room?.setInto(ground);
-    void room?.resurface(true);
-    carrier().tell({ type: "rupa:pause", paused: true });
-    trip = { theme: { slug, source: "", title: "", ground }, clock, face, canvas: room?.back(clock) ?? Promise.resolve(), routing: 0, arrived: [] };
-    if (page) {
-      turnGround(ground, clock);
-      flat = page;
-    }
-    carrier().fly(face, clock, ground, arrived, page);
-    setOut(clock);
+    room?.wake();
+    await drawn();
+    await drawn();
+    await until(dusk + DARK_OUT);
+    await theVeil().seen();
+    if (!mine()) return false;
+    const lifted = theVeil().open(still ? FADE : LIGHT);
+    const camera = still ? undefined : panel ? walk(page!, panel, false) : room?.back();
+    await Promise.all([camera, lifted]);
+    if (!mine()) return false;
+    going = null;
+    arrive();
     return true;
   }
 
   return {
-    enter,
-    back,
-    landed,
-    /** Whether the way back is under way. */
-    get leaving() {
-      return trip?.clock.towards === -1;
+    /**
+     * Into a theme: out of its panel, of the canvas or of the flat page. Resolves with whether
+     * the address is to change, which it is once it is dark.
+     */
+    enter(theme: Entering): Promise<boolean> {
+      // One at a time: a press on another, while one is on its way or back, is not taken.
+      if (going && (going.phase !== "back" || going.slug !== theme.slug)) return Promise.resolve(false);
+      if (theme.panel) left = window.scrollY;
+      const me: Going = (going = { slug: theme.slug, phase: "near", theme });
+      const routed = new Promise<boolean>((route) => (me.route = route));
+      void into(me, theme);
+      return routed;
     },
-    /** The theme on its way, whose frame may still be to ask for, or else the one whose frame
-        is held. */
-    get slug() {
-      return trip?.theme.slug ?? held()?.slug ?? null;
+
+    /** From a theme's page, or from the dark on the way to it: the page rests and dims.
+        Resolves once it is dark, and the address may go back. */
+    back(): Promise<unknown> {
+      // Not yet dark, as when the theme's page stands already, gone forward to: from where the
+      // camera is.
+      if (going?.phase === "near") {
+        void turnBack(going);
+        return Promise.resolve();
+      }
+      if (going?.phase === "back") return going.dusk ?? Promise.resolve();
+      const slug = going?.slug ?? held()?.slug;
+      if (!slug) return Promise.resolve();
+      if (!going) carrier().tell({ type: "rupa:pause", paused: true });
+      going = { slug, phase: "back" };
+      theVeil().colour(dark);
+      theVeil().hush();
+      return (going.dusk = theVeil().close(calm() ? FADE : BACK));
     },
-    /** Whether the frame of this theme is carried here: held, or on a way that is still to ask
-        for it, which a slow device may do after the theme's page has come. */
-    holds: (slug: string) => trip?.theme.slug === slug || held()?.slug === slug,
-    /** The ground of the theme's page now, which the way back goes out of. */
-    ground(colour: string) {
-      ground = colour;
-      canvas()?.setInto(colour);
-    },
+
     /**
      * The gallery stands and can take back the theme: the canvas, ready, or the flat page with
-     * the panel of the theme. Resolves once the way back has arrived; null where no theme is
-     * held or on its way.
+     * the panel of the theme. Resolves with whether the way back arrived; null where no theme
+     * is held or on its way.
      */
-    home(panel?: HTMLElement | null, page?: HTMLElement | null): Promise<void> | null {
-      if (waiting) waiting();
-      if (!trip && !held()?.slug) return null;
-      if (panel) bringBack(panel);
-      if (trip) {
-        // A copy of the page as it was left is in flight: the page that has come stays under it.
-        if (trip.copy && page) {
-          page.style.visibility = "hidden";
-          flat = page;
-        }
-        back();
-        return landed();
-      }
-      if (out(panel, page)) return landed();
-      return carrier()
-        .fade(0, FADE)
-        .then(() => carrier().drop());
+    home(panel?: HTMLElement | null, page?: HTMLElement | null): Promise<boolean> | null {
+      if (going?.phase === "near") return turnBack(going);
+      const slug = going?.slug ?? held()?.slug;
+      if (!slug) return null;
+      if (going?.phase !== "back") going = { slug, phase: "back" };
+      return (going.done ??= out(going, panel, page));
     },
+
     /** Out at once, where the browser drew a transition of its own. */
     cut() {
-      wanted = null;
-      waiting?.();
-      if (trip) window.clearTimeout(trip.routing);
-      const done = trip;
-      clear();
-      trip = null;
+      going?.route?.(false);
+      going = null;
+      walking?.cancel();
+      veil?.cut();
+      held()?.drop();
       canvas()?.rest();
-      held()?.drop();
-      if (done) finish(done);
+      arrive();
     },
-    /** Loads the frame of the theme in front, unseen, before it is pressed (`?ahead`). */
-    ahead({ slug, source, title }: Entering) {
-      if (trip || waiting) return;
-      if (held()?.slug === slug) return;
-      unwatch();
-      held()?.drop();
-      carrier().load(slug, source, title);
-      carrier().ahead();
-      unwatch = carrier().listen((message) => {
-        if (message.type !== "rupa:ready") return;
-        unwatch();
-        // It has drawn its one picture: it rests until it is pressed.
-        carrier().tell({ type: "rupa:pause", paused: true });
-      });
+
+    /** Resolves once the way in under way, if any, has come to the light. */
+    landed: () => (going && going.phase !== "back" ? new Promise<void>((done) => waiting.push(done)) : Promise.resolve()),
+    /** Whether the way back is under way. */
+    get leaving() {
+      return going?.phase === "back";
     },
-    /** The frame loaded ahead is thrown away: another theme has come to the front. */
-    forget() {
-      if (trip || waiting) return;
-      unwatch();
-      held()?.drop();
+    /** The theme on its way, or else the one whose frame is held. */
+    get slug() {
+      return going?.slug ?? held()?.slug ?? null;
+    },
+    /** Whether the frame of this theme is carried here: held, or on a way that is still to ask
+        for it. */
+    holds: (slug: string) => held()?.slug === slug || (going?.phase !== "back" && going?.slug === slug),
+    /** A theme's page stands. What it gives back says that it has gone. */
+    visit(slug: string) {
+      standing = slug;
+      came?.();
+      return () => {
+        if (standing === slug) standing = undefined;
+      };
+    },
+    /** The dark of the theme's page now. */
+    dark(colour: string) {
+      dark = colour;
     },
   };
 }

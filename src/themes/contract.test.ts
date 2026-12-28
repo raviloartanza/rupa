@@ -14,7 +14,8 @@ import { coloursOf, PAIRS } from "../engine/palette";
 import { sections } from "../engine/prose";
 import { prompt } from "../engine/prompt";
 import { resolve } from "../engine/resolve";
-import { readGround } from "../shell/theme-page/look";
+import { darkOf } from "../engine/dark";
+import { readColour } from "../shell/theme-page/look";
 import { PREVIEWS } from "../previews";
 import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Look, type Part, type Pattern, type Theme } from "../engine/types";
 import { Guide } from "../frame/guide/guide";
@@ -205,9 +206,13 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
-  // The shell holds this colour under the theme's page, and keeps it in the browser.
-  it("has a ground in every look, as the shell reads it back", () => {
-    for (const look of looks(theme)) expect(readGround(resolve(theme, look)["color-ground"])).toBeTruthy();
+  // The shell holds these colours, under the theme's page and over the window on the way into
+  // it, and keeps them in the browser.
+  it("has a ground and a dark in every look, as the shell reads them back", () => {
+    for (const look of looks(theme)) {
+      expect(readColour(resolve(theme, look)["color-ground"])).toBeTruthy();
+      expect(readColour(darkOf(theme, look))).toBeTruthy();
+    }
   });
 
   it("keeps every pair readable in its five palettes and with any own colour", () => {

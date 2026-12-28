@@ -41,10 +41,10 @@ export type Room = {
   way: Way;
   /** The frame there is, and what carries it; made when first asked for. */
   carrier(): Carrier;
-  /** A theme's page is up: once the flight has landed the canvas sleeps under it. What it
+  /** A theme's page is up: once the way to it has ended the canvas sleeps under it. What it
       gives back says that the page has gone. */
   visit(slug: string): () => void;
-  /** The theme whose page was seen last, which the way back flies out of. */
+  /** The theme whose page was seen last, which the way back comes out of. */
   visited(): string | undefined;
   /** Gathers what matches, as JSON: a list of slugs, or null for all. Told once. */
   gather(matches: string): void;
@@ -116,15 +116,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       },
       visit(slug: string) {
         visited.current = standing.current = slug;
+        const gone = way.visit(slug);
         let left = false;
         void way.landed().then(() => {
-          if (!left && !way.leaving) void handle?.reveal();
+          if (!left && !way.leaving) handle?.sleep();
         });
         return () => {
           left = true;
           standing.current = undefined;
-          // The room is there at once, behind the page that is going back into it.
-          void handle?.resurface(true);
+          gone();
         };
       },
       visited: () => visited.current,
@@ -137,12 +137,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   });
 
   // The browser's own steps, heard here: this stands before the router does, and hears each
-  // one while the page it leaves is still there. Where the browser has drawn a transition of
-  // its own for going back, as for a swipe on an iPhone, nothing flies after it (DESIGN.md,
-  // Into the theme).
+  // one while the page it leaves is still there. Back from a theme's page, that page dims;
+  // where the browser has drawn a transition of its own, as for a swipe on an iPhone, the
+  // gallery stands there at once, with no dark (DESIGN.md, Into the theme).
   useEffect(() => {
     const popped = (event: PopStateEvent) => {
-      if (event.hasUAVisualTransition && standing.current && window.location.pathname === "/") calls.way.cut();
+      if (standing.current && window.location.pathname === "/") {
+        if (event.hasUAVisualTransition) calls.way.cut();
+        else void calls.way.back();
+      }
       calls.stepped(event);
     };
     window.addEventListener("popstate", popped, true);

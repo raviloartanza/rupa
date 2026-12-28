@@ -8,7 +8,7 @@ const preview = (view: string) => ({ video: `/previews/a-${view}.mp4`, still: `/
 const theme = (slug: string): Theme => ({ ...fixture, slug, name: `Name of ${slug}` });
 
 describe("what the gallery is given of a theme", () => {
-  it("is its names, labels, tone, accent, ground, and both previews with their sizes", () => {
+  it("is its names, labels, tone, accent, dark, and both previews with their sizes", () => {
     const [entry] = entriesOf([theme("a")], () => ({ desktop: preview("desktop"), mobile: preview("mobile") }));
     expect(entry).toEqual({
       slug: "a",
@@ -19,7 +19,7 @@ describe("what the gallery is given of a theme", () => {
       kinds: ["work-tools", "developer-tools"],
       tone: "light",
       accent: "oklch(0.52 0.17 262)",
-      ground: "oklch(0.965 0.006 255)",
+      dark: expect.stringMatching(/^oklch\(0\.1[3-7]/),
       desktop: { ...preview("desktop"), width: PREVIEWS.desktop.width, height: PREVIEWS.desktop.height },
       mobile: { ...preview("mobile"), width: PREVIEWS.mobile.width, height: PREVIEWS.mobile.height },
     });

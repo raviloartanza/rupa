@@ -10,11 +10,8 @@ export function markInside() {
 /** True where the page was reached from the gallery, so that going back is going back. */
 export const reachedFromInside = () => cameFromInside;
 
-/**
- * The address of a theme's frame with a look, as it is kept. `settled`: come to from the
- * gallery, it stands at the end of its opening before it says that it has its words.
- */
-export function frameAddress(slug: string, look: string | null, { settled = false, trace = false } = {}) {
-  const query = [look, settled && "settled", trace && "trace"].filter(Boolean).join("&");
+/** The address of a theme's frame with a look, as it is kept. */
+export function frameAddress(slug: string, look: string | null, { trace = false } = {}) {
+  const query = [look, trace && "trace"].filter(Boolean).join("&");
   return `/frame/${slug}${query ? `?${query}` : ""}`;
 }

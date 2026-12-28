@@ -4,7 +4,7 @@
 
 import gsap from "gsap";
 import { createJudge } from "../frame-rate";
-import { createFlightClock, curveOf, shapeOf, type Box, type FlightClock } from "../motion/flight";
+import { AWAY, createLeg, curveOf, NEARER, nearness, type Leg } from "../motion/flight";
 import { measuring, meter } from "../meter";
 import { createVideoJudge } from "./video-judge";
 import styles from "./canvas.module.css";
@@ -16,11 +16,11 @@ import { cellAt, cellsAround, layoutFor, placeOf, ASPECT, type Layout, type Poin
 import { createMedia, type Media } from "./media";
 import { toHold } from "./hold";
 import { CURVE, DRIFT, DURATION, EASE, FLARE, GATHER, OPENING, PULL, SHEEN, SPRING, registerEases } from "./motion";
-import { bend, focalOf, inside, quadOf, radiusOf, type Camera, type Pose, type Quad } from "./projection";
+import { focalOf, inside, type Camera, type Pose, type Quad } from "./projection";
 import { createRoom, RADIUS, type Lamp, type Rgb, type Slab } from "./room";
 import { boxOf, clamp, lampsOf, lerp, poseSlabs, shownOf, smooth, spillOnto, type Standing } from "./slabs";
 import { canvasRefusal } from "./support";
-import type { CanvasHandle, CanvasOptions, Direction, Face, Mode, Place, Trial } from "./types";
+import type { CanvasHandle, CanvasOptions, Direction, Mode, Place, Trial } from "./types";
 
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
@@ -38,34 +38,27 @@ const noQuad = (): Quad => [
   { x: 0, y: 0 },
 ];
 
-/** How far the panel flown into is lifted out of its place, in the room's pixels. */
-const LIFT_Z = 24;
 const travelling = curveOf(CURVE.travel);
-/** The clock of a flight nobody else follows. */
-const ownClock = (towards: 1 | -1) => createFlightClock({ now: performance.now(), lift: DURATION.press * 1000, grow: DURATION.fly * 1000, curve: travelling, towards });
+const settling = curveOf(CURVE.settle);
+/** Turned while on its way: it keeps half its speed, which carries it a little further first. */
+const TURNED = 500;
 
-/** The flight into a panel or out of it, kept while the panel is flown into. */
+/** The camera's way to a panel and back, kept while it is on it or at the panel. */
 type Way = {
   slab: Standing;
   /** Where the canvas stood as the panel was pressed: where it comes back to. */
   home: Point;
-  /** The panel's face as it is lifted out of its place, on the screen. */
-  face: Box;
-  /** Screen pixels for each pixel of the room, at the face. */
-  scale: number;
-  /** What the bend of the room makes of the panel's place, given up along the way. */
-  err: Point;
-  shape: ReturnType<typeof shapeOf>;
-  clock: FlightClock;
-  /** How far along the clock the canvas is drawn. */
-  shown: number;
-  /** Another takes the panel's face along: the canvas draws the room without it. */
-  carried: boolean;
-  lifted: number;
-  flat: Pose;
+  /** The panel's place as seen from there. */
+  off: Point;
+  near: number;
+  towards: 1 | -1;
+  leg: Leg;
+  /** How far into the leg the canvas is drawn, in ms. */
+  t: number;
   distance: number;
-  /** Told once the flight has landed; unset once it has. */
+  /** Told once the leg is over, arrived or not; unset once it has been. */
   done?: (arrived: boolean) => void;
+  over: Promise<boolean>;
 };
 
 let swatch: CanvasRenderingContext2D | undefined;
@@ -154,7 +147,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** 0 on the endless canvas, 1 where matches stand gathered. */
   const calm = { value: 0 };
   let pull = 0;
-  /** How far a flight into a panel has come: 0 on the canvas, 1 when it covers the window. */
+  /** How far the camera has come towards a panel: 0 on the canvas, 1 at the panel. */
   const dive = { e: 0 };
   let way: Way | null = null;
   let target: Standing | null = null;
@@ -171,8 +164,6 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** The ground as the page has it now, and until when it may still be changing. */
   let ground = rgbOf(getComputedStyle(root).backgroundColor);
   let changing = 0;
-  /** The ground of the theme flown into, which the room turns to. */
-  let into = options.into ? rgbOf(options.into) : null;
   let paused = options.paused ?? options.reducedMotion ?? false;
   let reduced = options.reducedMotion ?? false;
   let asleep = false;
@@ -585,8 +576,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       gathered: calm.value,
       reduced,
       target,
-      lift: way?.lifted ?? 0,
-      flat: way?.flat ?? null,
+      lift: way ? dive.e : 0,
       lightFrom: way?.home ?? place,
       pointed,
       tilt,
@@ -605,16 +595,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       uniforms.uHasMap.value = texture ? 1 : 0;
       uniforms.uCrop.value.copy(own.crop);
       uniforms.uMiddle.value = slab.far;
-      // Flown into, it loses its rim: it is the theme's page soon.
-      const flatness = slab === target ? (way?.lifted ?? 0) : 0;
-      uniforms.uFlat.value = flatness;
       // The corners keep their 12 px on screen, whatever size the slab is drawn at.
       uniforms.uRadius.value = RADIUS / (slab.pose.scale ?? 1);
       uniforms.uShown.value = shownOf(slab);
-      // Once lifted, a carried panel is drawn over the canvas and not by it: the two overlap
-      // for two pictures, so that neither way shows a hole between them.
-      const carried = slab === target && !!way?.carried && way.shown > way.clock.lift + 32;
-      uniforms.uOpacity.value = carried ? 0 : 1;
       uniforms.uAnswer.value = Math.min(1, slab.answer + slab.flare);
       uniforms.uSheen.value = slab.sheen;
       if (!texture && slab.seen) invalidate();
@@ -622,7 +605,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         slab,
         standing,
         layout,
-        (other) => (sampled[other.theme] ? Math.min(1, other.light + other.flare) * (1 - flatness) : 0),
+        (other) => (sampled[other.theme] ? Math.min(1, other.light + other.flare) : 0),
         uniforms.uNear.value,
       );
 
@@ -631,14 +614,10 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       [slab.throwing, slab.aim] = alone ? soften(slab.throwing, slab.aim, throwing, seconds, DURATION.light) : [1, 1];
       if (alone && Math.abs(slab.throwing - throwing) > 0.01) invalidate();
       slab.room.show(slab.seen);
-      slab.room.place(slab.pose, carried ? 0 : slab.light);
+      slab.room.place(slab.pose, slab.light);
     }
-    return lampsOf(standing, turned(), (theme) => !!sampled[theme]);
+    return lampsOf(standing, (theme) => !!sampled[theme]);
   }
-
-  /** How far the room has turned from the shell's ground to the theme's: early in a flight,
-      before anything of the room is left beside the panel that is not yet the theme's. */
-  const turned = () => (way ? smooth(0, 0.8, way.lifted) : 0);
 
   /** Which previews play: those in view, nearest the middle first, as many as are held. */
   function choose() {
@@ -732,17 +711,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       if (now >= changing) changing = 0;
       invalidate();
     }
-    const turn = turned();
     const scenery = {
       distance: view.distance,
       focal: view.focal,
       centre: layout.centre,
-      // The ground and the mist turn to the ground of the theme flown into.
-      ground: (into ? ground.map((value, i) => lerp(value, into![i], turn)) : ground) as Rgb,
+      ground,
       accent,
-      accentShown: accentShown.value * (1 - turn),
+      accentShown: accentShown.value,
       light: mix,
-      shade: 1 - turn,
       time: (now - started) / 1000,
       fog: { x: layout.pitch.x * zoom.value, y: layout.pitch.y * zoom.value },
       lamps,
@@ -759,6 +735,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (!ready && (front ? mediaOf(front.theme).texture() : gathered?.slugs.length === 0)) {
       ready = true;
       options.onReady?.();
+      if (asleep) listen(false);
     }
     scripts.push(performance.now() - before);
     if (scripts.length > 600) scripts = scripts.slice(-300);
@@ -801,7 +778,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     judged = now;
     if (!trial) watch(now);
     advance(seconds, delta / 1000, now);
-    if (way?.done) fly_on(way, now, delta);
+    if (way?.done) fly_on(way, delta);
     if (pointer && !drag && isMoving()) point();
     // Where nothing can be pointed at, the slab that rests in the middle is the one that answers;
     // in flight, the one flown into.
@@ -1200,69 +1177,52 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return slug;
   }
 
-  /** The face of `slab` as a flight lifts it, with the canvas at `home`, and what follows from it. */
-  function wayOf(slab: Standing, home: Point, clock: FlightClock, carried: boolean): Way {
-    const focal = focalOf(layout);
-    const distance = focal * zoom.value;
-    const bent = bend(slab.at.x - home.x, slab.at.y - home.y, radiusOf(layout), 1, 1 - calm.value);
-    const flat: Pose = { x: bent.x, y: bent.y, z: LIFT_Z, rx: 0, ry: 0 };
-    const box = boxOf(quadOf(flat, layout.slab, { focal, distance, width: layout.width, centre: layout.centre }));
-    const face = { x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top };
+  /** The way towards `slab` from where the canvas stands, not yet set out on. */
+  function wayOf(slab: Standing, home: Point): Way {
+    const { width, height, slab: size } = layout;
+    const near = nearness({ width: size.width / zoom.value, height: size.height / zoom.value }, { width, height });
     return {
       slab,
       home: { ...home },
-      face,
-      scale: focal / (distance - LIFT_Z),
-      err: { x: home.x - (slab.at.x - bent.x), y: home.y - (slab.at.y + bent.y) },
-      shape: shapeOf(face, { width: layout.width, height: layout.height }, RADIUS),
-      clock,
-      shown: 0,
-      carried,
-      lifted: 0,
-      flat,
-      distance,
+      off: { x: slab.at.x - home.x, y: slab.at.y - home.y },
+      near,
+      towards: 1,
+      leg: createLeg({ now: 0, from: 0, to: 0, duration: 1, curve: settling }),
+      t: 0,
+      distance: focalOf(layout) * zoom.value,
+      over: Promise.resolve(true),
     };
   }
 
-  /** Where the flight has the room at `flight.shown`: the panel, the camera, and the place,
-      which goes to the panel's while the camera comes nearer, one movement. */
+  /** Where the way has the camera at `flight.t`: it goes nearer as the panel comes straight to
+      the middle of the window, one movement, and all about it comes along. */
   function steer(flight: Way) {
-    const { lift, grow, curve } = flight.clock;
-    flight.lifted = lift ? Math.min(1, flight.shown / lift) : 1;
-    const p = curve(Math.max(0, flight.shown - lift) / grow);
+    const p = flight.leg.at(flight.t);
     dive.e = p;
-    const { film } = flight.shape(p);
-    const scale = flight.scale * film.scale;
-    const x = (film.x + (flight.face.width * film.scale) / 2 - layout.width / 2) / scale;
-    const y = (layout.centre - film.y - (flight.face.height * film.scale) / 2) / scale;
-    flight.flat = { x, y, z: LIFT_Z, rx: 0, ry: 0 };
-    flight.distance = LIFT_Z + focalOf(layout) / scale;
-    place.x = last.x = flight.slab.at.x - x + (1 - p) * flight.err.x;
-    place.y = last.y = flight.slab.at.y + y + (1 - p) * flight.err.y;
+    const nearer = flight.near ** p;
+    flight.distance = (focalOf(layout) * zoom.value) / nearer;
+    place.x = last.x = flight.slab.at.x - (flight.off.x * (1 - p)) / nearer;
+    place.y = last.y = flight.slab.at.y - (flight.off.y * (1 - p)) / nearer;
     invalidate();
   }
 
-  /** The most of the flight that one frame goes through, in ms, after the frame before it. */
+  /** The most of the way that one frame goes through, in ms, after the frame before it. */
   let before = 16;
-  /** One frame of a flight. What a halt of the thread has left behind is caught up over the
-      frames after it, at no more than two and a half times the pace, and not in one jump. On the
-      way back out of the carrier, which halts for nothing, the canvas is at once where that is:
-      the place it leaves empty under the carrier would be seen beside it. */
-  function fly_on(flight: Way, now: number, delta: number) {
-    const most = flight.carried && flight.clock.towards === -1 ? Infinity : Math.max(40, 2.5 * Math.min(before, delta));
+  /** One frame of the way. What a halt of the thread has left behind is caught up over the frames
+      after it, at no more than two and a half times the pace, and not in one jump. */
+  function fly_on(flight: Way, delta: number) {
+    const most = Math.max(40, 2.5 * Math.min(before, delta));
     before = delta;
-    const want = flight.clock.state(now).at;
-    flight.shown += clamp(want - flight.shown, -most, most);
+    flight.t += Math.min(delta, most);
     steer(flight);
-    const end = flight.clock.towards === 1 ? flight.clock.lift + flight.clock.grow : 0;
-    if (flight.shown === end && want === end) arrive(flight);
+    if (flight.leg.done(flight.t)) arrive(flight);
   }
 
-  /** The flight is over, in the panel or out of it. */
+  /** The leg is over, at the panel or back. */
   function arrive(flight: Way) {
     const { done } = flight;
     flight.done = undefined;
-    if (flight.clock.towards === 1) {
+    if (flight.towards === 1) {
       root.dataset.inside = "";
       choose();
     } else {
@@ -1281,41 +1241,39 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     done?.(true);
   }
 
-  /** A flight under way is over without having arrived. */
+  /** A leg under way is over without having arrived. */
   function land() {
     const done = way?.done;
     if (way) way.done = undefined;
     done?.(false);
   }
 
-  /** Flies on into the panel of `way`, or out of it, along `clock`, else along its own. */
-  function fly(towards: 0 | 1, clock?: FlightClock): Promise<boolean> {
+  /** Sets out towards the panel of `way`, or away from it, from where the camera is. */
+  function fly(towards: 0 | 1): Promise<boolean> {
     const flight = way!;
-    const under = !!flight.done;
+    const speed = flight.done ? flight.leg.speed(flight.t) : 0;
     land();
-    if (clock) {
-      flight.clock = clock;
-      flight.carried = true;
-    } else if (under) flight.clock.turn(towards ? 1 : -1, performance.now());
-    else flight.clock = ownClock(towards ? 1 : -1);
-    return new Promise((resolve) => {
+    flight.towards = towards ? 1 : -1;
+    const duration = speed ? TURNED : towards ? NEARER : AWAY;
+    flight.leg = createLeg({ now: 0, from: dive.e, speed: speed / 2, to: towards, duration, curve: towards ? travelling : settling });
+    flight.t = 0;
+    flight.over = new Promise((resolve) => {
       flight.done = resolve;
       if (!reduced) return invalidate();
-      fade(() => {
-        flight.shown = towards ? flight.clock.lift + flight.clock.grow : 0;
-        steer(flight);
-      });
+      flight.t = duration;
+      steer(flight);
       arrive(flight);
     });
+    return flight.over;
   }
 
-  function enter(slug?: string, clock?: FlightClock): Promise<boolean> {
+  function enter(slug?: string): Promise<boolean> {
     const theme = slug === undefined ? front?.theme : indexOf(slug);
     if (theme === undefined || theme < 0) return Promise.resolve(false);
     // Into one panel at a time: another is entered from the canvas, after the way back.
     if (way) {
       if (way.slab.theme !== theme) return Promise.resolve(false);
-      return way.clock.towards === 1 && !way.done ? Promise.resolve(true) : fly(1, clock);
+      return way.towards === 1 ? way.over : fly(1);
     }
     stop();
     drag = null;
@@ -1325,9 +1283,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     target = slab;
     // It answers at once: it lifts and lights up.
     answer(slab);
-    way = wayOf(slab, place, clock ?? ownClock(1), !!clock);
+    way = wayOf(slab, place);
     scheduled = 0;
-    return fly(1, clock ?? way.clock);
+    return fly(1);
   }
 
   /** The slab of a theme that stands, the canvas brought to it where none is in sight. */
@@ -1344,46 +1302,17 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     return slab;
   }
 
-  /** The face of a panel as a flight lifts it, and its picture: of the one flown into, where
-      it was pressed. */
-  function face(slug?: string): Face | null {
-    let at = way;
-    if (!at) {
-      const theme = slug === undefined ? front?.theme : indexOf(slug);
-      const slab = theme === undefined || theme < 0 ? null : bring(theme);
-      if (!slab) return null;
-      stop();
-      at = wayOf(slab, place, ownClock(1), false);
-    }
-    const theme = at.slab.theme;
-    return { slug: panels[theme].slug, box: at.face, radius: RADIUS, still: panels[theme][layout.view].still, video: mediaOf(theme).video };
-  }
-
-  function resurface(atOnce = false): Promise<void> {
+  function back(): Promise<boolean> {
     wake();
-    gsap.killTweensOf(root);
-    tweened.add(root);
-    root.style.pointerEvents = "";
-    if (atOnce) root.style.opacity = "1";
-    if (root.style.opacity === "" || root.style.opacity === "1") return Promise.resolve();
-    return new Promise((resolve) => {
-      gsap.to(root, { opacity: 1, duration: reduced ? DURATION.fade : DURATION.small, ease: "none", onComplete: () => resolve(), onInterrupt: () => resolve() });
-    });
-  }
-
-  /** The flight out, once one is under way: asked for again, it keeps its pace. */
-  let outbound: Promise<boolean> = Promise.resolve(false);
-  function back(clock?: FlightClock): Promise<boolean> {
-    void resurface();
     touched = performance.now();
-    if (!clock && way?.done && way.clock.towards === -1) return outbound;
     if (!way) return Promise.resolve(false);
+    if (way.towards === -1) return way.over;
     scheduled = 0;
-    return (outbound = fly(0, clock));
+    return fly(0);
   }
 
   function rest() {
-    void resurface(true);
+    wake();
     if (!way) return;
     land();
     Object.assign(place, way.home);
@@ -1394,34 +1323,6 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     delete root.dataset.inside;
     answer(null);
     invalidate();
-  }
-
-  function reveal(): Promise<void> {
-    // The page covers the window by now: what a slow device has yet to draw of the way in is
-    // over, not left wherever sleep finds it.
-    if (way?.done && way.clock.towards === 1) {
-      way.shown = way.clock.lift + way.clock.grow;
-      steer(way);
-      // No frame may come before the sleep: the panels are set where the end has them.
-      arrange(camera(), 0);
-      arrive(way);
-    }
-    return new Promise((resolve) => {
-      tweened.add(root);
-      root.style.pointerEvents = "none";
-      gsap.to(root, {
-        opacity: 0,
-        duration: reduced ? DURATION.fade : DURATION.small,
-        ease: "none",
-        overwrite: true,
-        onComplete: () => {
-          sleep();
-          resolve();
-        },
-        // Turned back before it was gone: the promise still settles.
-        onInterrupt: () => resolve(),
-      });
-    });
   }
 
   /* -------------------------------------------------------------- the rest */
@@ -1436,9 +1337,16 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   function sleep() {
+    // Unseen from now: a way in is over at its panel, where the way back sets out from.
+    if (way?.done && way.towards === 1) {
+      way.t = NEARER;
+      steer(way);
+      arrive(way);
+    }
     asleep = true;
     readout?.hide(true);
-    listen(false);
+    // Its first picture is still drawn, which the gallery waits for.
+    if (ready) listen(false);
     choose();
   }
 
@@ -1470,9 +1378,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     if (width === layout.width && height === layout.height) return;
     const cells = placeInCells();
     const matches = gathered?.slugs ?? null;
-    // A flight under way lands at once: in the panel on the way in, out of it on the way out.
+    // A way under way ends at once: at the panel on the way there, back on the way out.
     const flight = way;
-    const inside_ = flight && flight.clock.towards === 1 ? flight.slab.theme : null;
+    const inside_ = flight && flight.towards === 1 ? flight.slab.theme : null;
     land();
     way = null;
     target = null;
@@ -1502,17 +1410,17 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     fit();
     fill();
     if (matches) collect(matches, 0);
-    if (inside_ !== null) settle(inside_, flight!.carried);
+    if (inside_ !== null) settle(inside_);
     scheduled = 0;
   });
 
-  /** The canvas stands in the panel of `theme`, as after a flight into it. */
-  function settle(theme: number, carried: boolean) {
+  /** The canvas stands at the panel of `theme`, as after the way to it. */
+  function settle(theme: number) {
     arrange(camera(), 0);
     target = standingOf(theme);
     if (!target) return;
-    way = wayOf(target, place, ownClock(1), carried);
-    way.shown = way.clock.lift + way.clock.grow;
+    way = wayOf(target, place);
+    way.leg = createLeg({ now: 0, from: 1, to: 1, duration: 1, curve: settling });
     steer(way);
     arrange(camera(), 0);
     root.dataset.inside = "";
@@ -1528,15 +1436,14 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   Object.assign(last, place);
   fill();
   if (options.matches) collect(options.matches, 0);
-  // The slab is the canvas's own to draw until a flight with a carrier takes it.
-  if (options.entered) settle(indexOf(options.entered), false);
+  if (options.entered) settle(indexOf(options.entered));
   watcher.observe(root);
 
   /** The room opens with its pictures in place, or after a moment without them. */
   async function begin() {
     await room.compile();
     if (gone) return;
-    listen(!document.hidden && !asleep);
+    listen(!document.hidden && (!asleep || !ready));
     if (opened) return;
     const since = performance.now();
     const wait = window.setInterval(() => {
@@ -1623,16 +1530,9 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
     },
     flyTo: (slug) => flyTo(slug),
     pick,
-    face,
     enter,
     back,
     rest,
-    setInto(colour) {
-      into = rgbOf(colour);
-      invalidate();
-    },
-    reveal,
-    resurface,
     setChanged(slugs) {
       const changed = new Set(slugs);
       named = panels.map((panel) => ({ ...panel, changed: changed.has(panel.slug) }));
@@ -1695,7 +1595,7 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
         },
         slabs: [...slabs.values()]
           .filter((slab) => slab.seen)
-          .map((slab) => ({ slug: panels[slab.theme].slug, quad: slab.quad, ghost: slab.ghost, light: slab.light, opacity: slab.room.uniforms.uOpacity.value })),
+          .map((slab) => ({ slug: panels[slab.theme].slug, quad: slab.quad, ghost: slab.ghost, light: slab.light })),
         draws: report.draws,
         triangles: report.triangles,
         frames,

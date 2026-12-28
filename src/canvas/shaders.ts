@@ -130,9 +130,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
   uniform vec3 uGround;
   uniform float uLight;
   uniform float uShown;
-  uniform float uOpacity;
   uniform float uAnswer;
-  uniform float uFlat;
   uniform vec2 uFog;
   uniform float uSheen;
   uniform float uTime;
@@ -165,7 +163,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
     presence *= mix(1.0, mix(0.55, 0.7, uLight), smoothstep(1.15, 2.2, uMiddle));
     presence *= mix(1.0, mix(0.68, 0.8, uLight), smoothstep(0.66, 1.55, reach));
     presence = mix(presence, 1.0, uAnswer * (1.0 - uLight * 0.3));
-    presence = mix(presence * uShown, 1.0, uFlat);
+    presence *= uShown;
 
     vec3 colour;
     float alpha = 1.0;
@@ -194,8 +192,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
         colour = mix(uGround, vec3(mix(1.0, 0.0, uLight)), 0.07 + glint * 0.06);
       }
 
-      float rest = 1.0 - uFlat;
-      float much = min(vSpilt.x * mix(0.34, 0.12, uLight), mix(0.3, 0.1, uLight)) * rest;
+      float much = min(vSpilt.x * mix(0.34, 0.12, uLight), mix(0.3, 0.1, uLight));
       // Less than this would not change a pixel by one step.
       if (much > 0.004) {
         vec3 tint = vSpill / vSpilt.y;
@@ -216,9 +213,9 @@ export const SLAB_FRAGMENT = /* glsl */ `
         catching += flash * 0.75;
         colour += flash * 0.05;
       }
-      colour = mix(colour, vec3(1.0), rim * catching * rest);
+      colour = mix(colour, vec3(1.0), rim * catching);
       // In the white studio the lower edge is in the slab's own shade.
-      colour *= 1.0 - rim * (1.0 - above) * 0.22 * uLight * rest;
+      colour *= 1.0 - rim * (1.0 - above) * 0.22 * uLight;
     }
 
     // What is far is greyer before it is gone.
@@ -227,7 +224,7 @@ export const SLAB_FRAGMENT = /* glsl */ `
     // A slab that is dimmed is dithered; one in full is its preview, untouched.
     float dimmed = 1.0 - step(0.999, presence);
     vec3 seen = mix(uGround, colour, presence) + noise(gl_FragCoord.xy) * dimmed / 255.0;
-    outColour = vec4(seen, alpha * uOpacity);
+    outColour = vec4(seen, alpha);
   }
 `;
 
@@ -362,8 +359,6 @@ const ROOM = /* glsl */ `
 export const MIST_FRAGMENT = /* glsl */ `
   precision highp float;
 
-  uniform float uShade;
-
   in vec2 vUv;
   out vec4 outColour;
 
@@ -377,7 +372,7 @@ export const MIST_FRAGMENT = /* glsl */ `
     vec3 colour = lit(uGround, light);
     // The corners of the room fall away.
     vec2 edge = (vUv - vec2(0.5, 0.55)) * vec2(1.7, 1.55);
-    colour *= 1.0 - smoothstep(0.35, 1.45, length(edge)) * mix(0.42, 0.07, uLight) * uShade;
+    colour *= 1.0 - smoothstep(0.35, 1.45, length(edge)) * mix(0.42, 0.07, uLight);
     outColour = vec4(colour, 1.0);
   }
 `;
