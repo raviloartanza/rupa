@@ -25,6 +25,8 @@ export type Found = {
   stations?: number;
   /** Whether the graphics card can be timed. */
   timer: boolean;
+  /** Whether the theme names what is pressed on its page (Theme.run), which also scrolls its guide. */
+  pressed?: boolean;
 };
 
 export type Config = {
@@ -43,6 +45,10 @@ export type Config = {
   draws?: number;
   /** Take every step of the judge. */
   steps?: boolean;
+  /** Press what the theme names, one after another, while it is timed. */
+  press?: boolean;
+  /** Scroll down through the guide while it is timed. */
+  guide?: boolean;
   /** Build the scene anew with this many samples: on its passes where it has them, else on the screen. */
   fresh?: { samples: number };
   /** Why the figure is not the shipped scene's own. */
@@ -64,6 +70,8 @@ export function plan(found: Found): Config[] {
     turns && found.shadows && { id: "turning-old-shadow", name: "Turning, shadow not redrawn", turning: true, oldShadow: true, standIn: "the scene redraws the shadow whenever it turns. At rest it redraws none, in any row" },
     found.timer && { id: "four", name: "As shipped, 4 drawings a frame", draws: 4 },
     { id: "again", name: "As shipped, again" },
+    !!found.pressed && { id: "pressed", name: "While the page is pressed, as the theme says", press: true },
+    !!found.pressed && { id: "guide", name: "The guide scrolled, a window a second", guide: true },
     found.steps > 0 && { id: "steps", name: "After all the judge's steps", steps: true },
     // Last, because each of these builds the scene anew.
     renderer && passes && !found.samples && { id: "msaa", name: "4 samples of multisampling", fresh: { samples: 4 }, standIn: "the shipped passes, built with multisampling on the scene's own, which the scene does not ask for" },

@@ -26,6 +26,10 @@ describe("what is measured", () => {
     expect(ids(phone)).toEqual(["shipped", "ratio-1", "ratio-1.5", "ratio-2.5", "turning", "turning-old-shadow", "four", "again", "steps", "no-msaa"]);
   });
 
+  it("presses what a theme names, and scrolls its guide, where the theme names it", () => {
+    expect(ids({ ...phone, pressed: true })).toEqual(["shipped", "ratio-1", "ratio-1.5", "ratio-2.5", "turning", "turning-old-shadow", "four", "again", "pressed", "guide", "steps", "no-msaa"]);
+  });
+
   it("measures the pixel ratios 1, 1.5, and the screen's own up to 2 and to 2.5, each once and not the shipped one again", () => {
     const ratios = (found: Found) => plan(found).flatMap((each) => each.ratio ?? []);
     expect(ratios({ ...full, ratio: 1, screen: 1 })).toEqual([1.5]);

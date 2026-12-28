@@ -80,7 +80,8 @@ export type Theme = {
   tokens: Tokens;
   loop: Loop;
   /** For a look without a scene: what its measuring run does on its page, the element the
-      pointer moves over, and what is pressed, in turn. */
+      pointer moves over, and what is pressed, in turn. A look with a scene that gives it has a
+      row for the pressing and one down its guide. */
   run?: { point: string; press: string[] };
 };
 

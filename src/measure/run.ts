@@ -161,8 +161,9 @@ export async function travel(tops: number[], each: number, halt: AbortSignal, pa
   }
 }
 
-/** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken. */
-export async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, page: ReturnType<typeof watchSurroundings>, progress: (done: number, what: string) => void) {
+/** Every row, each drawn by the scene's own `seek`: the judge is not at work, so no step is taken.
+    `used`: what a theme names to be pressed, and its page's own script, which moves only meanwhile. */
+export async function measureRows(container: HTMLElement, load: () => Promise<SceneModule>, files: string, probe: Probe, pace: Pace, idle: number, halt: AbortSignal, page: ReturnType<typeof watchSurroundings>, progress: (done: number, what: string) => void, used?: { run: NonNullable<Theme["run"]>; rest: (still: boolean) => void }) {
   let scene: Scene | undefined;
   let card: Device | undefined;
   let clock = 0;
@@ -209,6 +210,7 @@ export async function measureRows(container: HTMLElement, load: () => Promise<Sc
       steps: scene!.steps?.length ?? 0,
       stations: tops.length || 1,
       timer: !!card?.timer,
+      pressed: !!used,
     };
     /** Takes the page to a screen of the story, waits until it stands there, and gives the camera
         the time to come. False where the page never got there. */
@@ -245,8 +247,22 @@ export async function measureRows(container: HTMLElement, load: () => Promise<Sc
       const times: number[] = [];
       const pending: Promise<void>[] = [];
       let calls: number | undefined;
+      // A press each second and a half, or a window of the guide each second, at sixty frames of one.
+      let frame = 0;
+      const act = (counted: boolean) => {
+        if (!counted) return;
+        if (config.press && frame % 90 === 0) document.querySelector<HTMLElement>(used!.run.press[(frame / 90) % used!.run.press.length])?.click();
+        if (config.guide) page.scroll(page.where() + window.innerHeight / 60);
+        frame++;
+      };
+      const guide = config.guide ? document.querySelector("#guide") : undefined;
+      if (guide === null) return { name: config.name, canvas: "", standIn: false, failed: "the page has no guide" };
+      if (guide) await page.stand(guide.getBoundingClientRect().top + window.scrollY);
+      if (config.press) used!.rest(false);
+
       const frames = (draws: number, shorter = 1) =>
         sample({ ...pace, settle: pace.settle * shorter, length: pace.length * shorter }, halt, (counted) => {
+          act(counted);
           const timed = counted ? timer : undefined;
           timed?.begin();
           try {
@@ -290,6 +306,8 @@ export async function measureRows(container: HTMLElement, load: () => Promise<Sc
         release?.();
         if (config.ratio) renderer!.setPixelRatio(ratio);
         Object.assign(probe.switches, { off: undefined, direct: false });
+        if (config.press) used!.rest(true);
+        if (config.guide) await page.stand(tops[0] ?? 0);
         if (config.turning) {
           // Home again before the next row, or its shadow would still be redrawn: a tenth of a
           // second of the scene's time a frame.
@@ -347,7 +365,8 @@ function explain(idle: number, timed: boolean, standIns: Config[]) {
   ];
 }
 
-/** `run` and `rest` are for a theme without a scene, whose page is measured instead. */
+/** `run` and `rest` are for a theme without a scene, whose page is measured instead; a theme with
+    a scene that gives `run` has two rows more, one as its page is pressed and one down its guide. */
 export async function measure(container: HTMLElement | null, load: (() => Promise<SceneModule>) | undefined, { slug, files, signal, run, rest }: { slug: string; files: string; signal: AbortSignal; run?: Theme["run"]; rest?: (still: boolean) => void }) {
   if (signal.aborted) return;
   if (!load && run) return measurePage(run, { slug, signal, rest: rest ?? (() => {}) });
@@ -377,7 +396,7 @@ export async function measure(container: HTMLElement | null, load: (() => Promis
     const software = drawnInSoftware(webglName());
     const { rows, journey, scroll, device, standIns } = software
       ? { rows: [], journey: undefined, scroll: undefined, device: undefined, standIns: [] }
-      : await measureRows(container, load, files, probe, pace, idle, halt.signal, watcher, (done, what) => panel.progress(0.3 + done * 0.65, what));
+      : await measureRows(container, load, files, probe, pace, idle, halt.signal, watcher, (done, what) => panel.progress(0.3 + done * 0.65, what), run && rest && { run, rest });
     const report: Report = {
       title: `${slug}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
       device: await sceneDevice(idle, device),
