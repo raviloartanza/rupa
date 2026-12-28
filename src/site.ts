@@ -1,3 +1,6 @@
+/** The application's name. */
+export const NAME = "Rupa";
+
 /** The production address. */
 export const SITE_URL = "https://rupa.piloo.site";
 
