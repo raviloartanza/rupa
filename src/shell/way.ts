@@ -31,9 +31,8 @@ const DUSK = DIVE / 2;
 const BACK = 400;
 /** To the dark and from it, under reduced motion. */
 const FADE = 120;
-/** The dark is never so short that it blinks: before a theme, and before the gallery. */
-const DARK_IN = 200;
-const DARK_OUT = 150;
+/** The dark is never so short that it blinks, either way. */
+const DARK = 200;
 /** Turned while it walks towards a panel of the flat page: how long it takes to be back. */
 const TURNED = 500;
 /** A frame is late once it has taken half as long again as one of sixty a second. */
@@ -185,7 +184,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     if (!mine()) return;
     clock?.ready();
     await theVeil().seen();
-    await until(dusk + DARK_IN);
+    await until(dusk + DARK);
     if (!mine()) return;
     carrier().tell({ type: "rupa:pause", paused: false });
     carrier().stand();
@@ -236,7 +235,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     room?.wake();
     await drawn();
     await drawn();
-    await until(dusk + DARK_OUT);
+    await until(dusk + DARK);
     await theVeil().seen();
     if (!mine()) return false;
     const lifted = theVeil().open(still ? FADE : LIGHT);
