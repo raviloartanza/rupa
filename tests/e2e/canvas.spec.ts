@@ -287,6 +287,20 @@ test("sleeps under a page, and comes back", async ({ page }) => {
   expect(await report(page)).toMatchObject({ asleep: false, inside: 0, front: "sample-aurora" });
 });
 
+// The theme's page may land while a slow device's canvas is still short of its own end: under
+// the page the flight is over, not left wherever sleep finds it.
+test("ends a flight into a panel before it sleeps under the page", async ({ page }) => {
+  once(page);
+  await open(page);
+  await page.evaluate(async () => {
+    void window.__rupaCanvas!.enter("sample-aurora");
+    await window.__rupaCanvas!.reveal();
+  });
+  expect(await report(page)).toMatchObject({ asleep: true, inside: 1 });
+  const box = await frontBox(page);
+  expect(box.width).toBeGreaterThan(page.viewportSize()!.width);
+});
+
 test("settles a fade that is turned back, and enters one panel at a time", async ({ page }) => {
   once(page);
   await open(page);

@@ -1399,6 +1399,15 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   }
 
   function reveal(): Promise<void> {
+    // The page covers the window by now: what a slow device has yet to draw of the way in is
+    // over, not left wherever sleep finds it.
+    if (way?.done && way.clock.towards === 1) {
+      way.shown = way.clock.lift + way.clock.grow;
+      steer(way);
+      // No frame may come before the sleep: the panels are set where the end has them.
+      arrange(camera(), 0);
+      arrive(way);
+    }
     return new Promise((resolve) => {
       tweened.add(root);
       root.style.pointerEvents = "none";
