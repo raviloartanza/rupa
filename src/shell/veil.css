@@ -2,7 +2,9 @@
 
 .veil {
   position: fixed;
-  inset: 0;
+  /* Past the window on every side: Safari on an iPhone shows the page under its status bar and
+     its toolbar, which the dark has to cover as it closes. A fixed box scrolls nothing. */
+  inset: -150px;
   z-index: 30;
   display: grid;
   place-items: center;
