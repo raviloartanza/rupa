@@ -31,6 +31,11 @@
   opacity: 1;
   transition: opacity var(--transition-duration-breathe) var(--ease-settle);
 }
+/* Gone before the dark is, so that it does not lie across what the theme opens with. */
+.veil[data-named][data-opening] .veil-middle {
+  opacity: 0;
+  transition-duration: var(--transition-duration-small);
+}
 
 /* A short thin line with a light that travels slowly along it: something is on its way. */
 .veil-line {

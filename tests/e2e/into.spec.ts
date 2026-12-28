@@ -186,7 +186,24 @@ test("never lifts the dark before the page is whole, and says the theme's name a
   await expect(page.getByRole("link", { name: "Back to the gallery" })).toBeHidden();
   await page.waitForTimeout(1000);
   expect(await dark(page)).toBe(1);
+  // It goes before the dark does, so that it does not lie across the theme's opening.
+  const leaving = page.evaluate(
+    () =>
+      new Promise<number[]>((done) => {
+        const veil = document.querySelector<HTMLElement>(".veil")!;
+        const watch = new MutationObserver(() => {
+          if (!veil.hasAttribute("data-opening")) return;
+          watch.disconnect();
+          const middle = veil.querySelector(".veil-middle")!;
+          const to = Number(getComputedStyle(middle).opacity);
+          done([to, ...middle.getAnimations().map((one) => Number(one.effect!.getTiming().duration))]);
+        });
+        watch.observe(veil, { attributes: true });
+      }),
+  );
   release();
+  const [, duration] = await leaving;
+  expect(duration).toBeLessThan(450);
   await landed(page);
 });
 
