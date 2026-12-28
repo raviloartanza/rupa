@@ -746,8 +746,8 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 @media (max-width: 767px) and (min-height: 541px), (max-width: 599px), (orientation: portrait) {
 	.drop {
 		--stack: min(100%, 34rem); --body-h: min(31rem, 62svh); --play: 7.5rem; --time-h: 11rem; --queue-h: 19rem; --gap: var(--space-md);
-		/* The cover gives way first: what stands under it needs 15.5rem of the body at any size. */
-		--cover: min(13rem, 30svh, var(--body-h) - 15.5rem);
+		/* The cover gives way first: what stands under it, a title of two lines too, needs 17rem of the body. */
+		--cover: min(13rem, 30svh, var(--body-h) - 17rem);
 		height: calc(var(--time-h) + var(--play) + var(--queue-h) + var(--gap) * 2);
 	}
 	/* On a short window it stands higher than the middle, so that it ends inside the window. */
@@ -782,6 +782,12 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 	.brand { padding: 0 var(--space-md); font-size: var(--text-body); }
 	.place, [role="tab"] { padding: 0 var(--space-sm); }
 	.segment { padding: 0 var(--space-xs); }
+}
+/* The narrowest phones: parted, the cover gives the title and the line under it their width. */
+@media (max-width: 359px) {
+	.drop[data-state="open"] .cover { width: 3.5rem; height: 3.5rem; }
+	.drop[data-state="open"] .titles { left: 5.75rem; right: var(--space-md); }
+	.drop[data-state="open"] .drop-title { font-size: var(--text-lead); }
 }
 
 @media (prefers-reduced-motion: reduce) {
