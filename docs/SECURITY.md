@@ -19,7 +19,7 @@ Rupa holds no data about anyone. What is worth protecting is **the prompt**: peo
 | Boundary | Check |
 | --- | --- |
 | Address to shell, address to frame | `parseLook`, and the gallery's own parser |
-| `localStorage` to shell | The same parser: storage is as untrusted as an address |
+| `localStorage` to shell | The same parser: storage is as untrusted as an address; a kept colour (`rupa.ground.<slug>`, `rupa.dark.<slug>`) is used only in the form the engine writes |
 | `sessionStorage` (`rupa.left`) to shell | The search is read by the gallery's parser, and the place on the canvas must be two finite numbers within the lattice's range |
 | Shell to frame, frame to shell | `postMessage` names the shell's own origin as target; the receiver checks `event.origin` and `event.source`, then the shape; the frame parses the look again |
 | Shell to clipboard and file | Only the text `prompt()` and `designDocument()` made |
