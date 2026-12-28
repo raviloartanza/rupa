@@ -120,6 +120,8 @@ test("goes to the panel, darkens the whole window, and comes out of the dark in 
   // The one frame there ever is, and the theme's page makes none of its own.
   await expect(page.locator("iframe")).toHaveCount(1);
   await expect(page.locator(".theme-page iframe")).toHaveCount(0);
+  // The keys are the theme's from the first of the light.
+  await expect(page.locator(".carrier iframe")).toBeFocused();
   const { width, height } = page.viewportSize()!;
   expect(await page.locator(".carrier iframe").boundingBox()).toEqual({ x: 0, y: 0, width, height });
 });
@@ -392,6 +394,24 @@ for (const [by, back] of [
     expect(Math.abs(after.width - box.width)).toBeLessThan(2);
   });
 }
+
+// Among the panels a search has gathered, the way is the same, and leads back to them.
+test("goes in from among gathered panels, and comes back to them where they stood", async ({ page }) => {
+  await openCanvas(page, { address: "/?q=northlight" });
+  await quick(page);
+  const box = await press(page);
+  await landed(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page).toHaveURL(/\/\?q=northlight$/, SLOW);
+  await expect(page.locator(".carrier iframe")).toHaveCount(0, SLOW);
+  await expect(page.locator(".veil")).toBeHidden(SLOW);
+  await expect.poll(async () => (await report(page)).inside, SLOW).toBe(0);
+  await still(page);
+  const after = await frontBox(page);
+  expect(Math.abs(after.left - box.left)).toBeLessThan(2);
+  expect(Math.abs(after.top - box.top)).toBeLessThan(2);
+  expect(Math.abs(after.width - box.width)).toBeLessThan(2);
+});
 
 test("stands in the gallery at once where the browser drew a transition of its own", async ({ page }) => {
   // As for a swipe on an iPhone.
