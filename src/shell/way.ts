@@ -97,6 +97,8 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
   let turning: { under: HTMLElement; animation: Animation } | null = null;
   /** The flat page that has been hidden behind its copy, or set flying. */
   let flat: HTMLElement | null = null;
+  /** How far down the flat page was left. */
+  let left: number | null = null;
   /** Stops waiting for a frame loaded ahead, to set it to rest. */
   let unwatch = () => {};
 
@@ -161,6 +163,14 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
         finish(done);
       }),
     );
+  }
+
+  /** The flat page back where it was left, before its panel is looked for: the browser scrolls
+      it there only after. Never left from here, the panel is brought into the window. */
+  function bringBack(panel: HTMLElement) {
+    if (left !== null) window.scrollTo({ top: left, behavior: "instant" });
+    const { top, bottom } = panel.getBoundingClientRect();
+    if (bottom <= 0 || top >= window.innerHeight) panel.scrollIntoView({ block: "center", behavior: "instant" });
   }
 
   /** Resolves once the flight under way, if any, has arrived. */
@@ -271,6 +281,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
       return routed();
     }
     unwatch();
+    if (theme.panel) left = window.scrollY;
     const room = theme.panel ? null : canvas();
     ground = theme.ground;
     if (carrier().slug && carrier().slug !== theme.slug) carrier().drop();
@@ -344,6 +355,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     home(panel?: HTMLElement | null, page?: HTMLElement | null): Promise<void> | null {
       if (waiting) waiting();
       if (!held()?.slug) return null;
+      if (panel) bringBack(panel);
       if (trip) {
         // A copy of the page as it was left is in flight: the page that has come stays under it.
         if (trip.copy && page) {

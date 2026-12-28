@@ -569,6 +569,39 @@ test("keeps the grid about the panel while the theme's page comes under it", asy
   expect(seen.filter((one) => !one.startsWith("fixed true"))).toEqual([]);
 });
 
+// The way back into the grid's last panel, which stands below the window at the top of the page:
+// come to from there, and come to by the theme's address. All of the shape is in the window at
+// every frame, down to the panel.
+for (const byAddress of [false, true]) {
+  test(`goes back into a panel far down the grid, the theme ${byAddress ? "opened by its address" : "pressed there"}`, async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+    await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
+    const link = page.locator(".gallery:not(.around) .themes a[data-slug]").last();
+    const panel = link.locator(".picture-box");
+    let left: number | null = null;
+    if (byAddress) await page.goto((await link.getAttribute("href"))!);
+    else {
+      await panel.evaluate((box) => box.scrollIntoView({ block: "center", behavior: "instant" }));
+      left = (await panel.boundingBox())!.y;
+      await link.click();
+    }
+    await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+    await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+    await watch(page);
+    await page.getByRole("link", { name: "Back to the gallery" }).click();
+    await expect(page).toHaveURL(/\/$/, SLOW);
+    await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
+    await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+    const at = (await panel.boundingBox())!;
+    const seen = await sightings(page);
+    for (const one of seen) expect(one.bottom - one.top, JSON.stringify(one)).toBeGreaterThan(at.height - 2);
+    expect(Math.abs(seen.at(-1)!.top - at.y)).toBeLessThan(24);
+    // Where it was left, to the pixel.
+    if (left !== null) expect(Math.abs(at.y - left)).toBeLessThan(2);
+  });
+}
+
 // The panel keeps its own shape while the carrier passes from the window's to it: seen under the
 // carrier, its picture stands out above and below as a second page.
 test("shows no second picture of the theme about the carrier in the grid", async ({ page }) => {

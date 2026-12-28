@@ -114,3 +114,9 @@ body > .around {
   z-index: 1;
   margin: 0;
 }
+/* Back, the flat page itself flies, larger than the window at first. A phone takes what overflows
+   to the side as a wider page, shows more of it, and scrolls the grid from where it was left. */
+:root:has(.gallery[data-flying]),
+:root:has(.gallery[data-flying]) body {
+  overflow-x: clip;
+}
