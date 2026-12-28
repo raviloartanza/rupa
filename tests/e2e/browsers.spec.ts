@@ -4,12 +4,35 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
+import { SLOW, up } from "./gallery-page";
 
 test("opens the gallery without an error", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The way in is a box that clips and moves (docs/ARCHITECTURE.md, Flight): in every engine the
+// page grows out of its panel to the whole window, and goes back with nothing left over.
+test("goes into a theme from its panel in the gallery, and back", async ({ page }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const [{ slug }] = themes;
+  await page.goto("/");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", /^(grid|canvas)$/, SLOW);
+  // By the keyboard, which reaches a panel on the canvas and on the flat page alike.
+  await page.locator(`a[data-slug="${slug}"]`).press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/themes/${slug}$`), SLOW);
+  await expect(page.locator(".carrier")).toHaveAttribute("data-state", "full", SLOW);
+  await up(page, 60_000);
+  expect(await page.locator(".carrier iframe").boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page).toHaveURL(/\/$/, SLOW);
+  await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+  await expect(page.locator(".gallery")).not.toHaveAttribute("data-flying", /.*/, SLOW);
   expect(errors).toEqual([]);
 });
 
