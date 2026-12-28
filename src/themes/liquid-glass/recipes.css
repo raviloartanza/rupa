@@ -670,6 +670,14 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 }
 /* The words, one line after another, over the liquid alone, each on a shade of its own. */
 .inside { position: relative; height: 340vh; }
+/* Where no scene is drawn, the story's openings keep the liquid's colours, at rest, fading at head
+   and foot as the basins do. */
+.sea:not([data-lit]) ~ :is(.screen[data-basin], .inside) {
+	background: linear-gradient(var(--color-ground), transparent 16% 84%, var(--color-ground)),
+		radial-gradient(40% 30% at 18% 34%, color-mix(in oklab, var(--liquid-glass-flame) 40%, transparent), transparent 70%),
+		radial-gradient(46% 34% at 82% 66%, color-mix(in oklab, var(--liquid-glass-bloom) 36%, transparent), transparent 70%),
+		radial-gradient(60% 46% at 58% 48%, var(--liquid-glass-deep), transparent 74%);
+}
 .inside-stage { position: sticky; top: 0; display: grid; place-items: center; height: 100vh; height: 100svh; padding: var(--layout-side); }
 .verse { display: grid; justify-items: center; gap: var(--space-lg); text-align: center; }
 .verse li {
@@ -798,8 +806,15 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 @media (forced-colors: active) {
 	[data-glass], .button, .segments, .panel, .field, .input, .search, .select, .menu-list, .dialog, .message, .places, [role="tablist"], [role="tooltip"], .sheet, .switch-track, .checkbox, .radio, .progress { border: var(--border-width) solid CanvasText; }
 	.vein i, .orb-mark::before, .orb-mark::after, .switch-drop, .checkbox-box i, .message > i, .badge::before, .sort::after, .accordion summary::after { background: CanvasText; forced-color-adjust: none; }
+	/* Drawings take the system's ink, and the channel is the system's own. */
+	.step svg, .search svg { fill: CanvasText; stroke: CanvasText; }
+	input[type="range"] { appearance: auto; }
+	input[type="range"]::-webkit-slider-thumb { appearance: auto; }
 	.progress::-webkit-progress-value { background: Highlight; }
 	.progress::-moz-progress-bar { background: Highlight; }
 	:is(.segment[aria-pressed="true"], [role="tab"][aria-selected="true"], .place[aria-current="page"], .track[aria-current="true"], .table tr[aria-current="true"]), .switch input:checked + .switch-track, .checkbox:checked, .radio:checked { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 	.mark { display: none; }
+	/* The system's ground stands alone: a moving picture behind forced words only gets in their way,
+	   and the loose drop of the pull would be a bare dot. */
+	.sea, .drop-tail { display: none; }
 }
