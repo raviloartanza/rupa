@@ -188,7 +188,7 @@ void main() {
   // How densely a pane holds what is read is that of the largest shape it is one with.
   float thick = clamp((max(size, uMain) - 24.0) / 150.0, 0.0, 1.0); float bevel = min(mix(22.0, 42.0, thick), size * 0.92); float x = clamp(-d / bevel, 0.0, 1.0); float bend = pow(1.0 - x, 2.4) * (1.0 - uFlat);
   // Words make the glass dense where they stand, and it passes softly into the clear around them.
-  float veil = uVeils == 0 ? 1.0 : 0.0; for (int i = 0; i < uVeils; i++) veil = max(veil, uVeilOn[i] * (1.0 - smoothstep(0.0, 52.0, box(p, uVeil[i], 20.0) - 6.0))); veil *= smoothstep(0.0, 0.45, x);
+  float veil = uVeils == 0 ? 1.0 : 0.0; for (int i = 0; i < uVeils; i++) veil = max(veil, uVeilOn[i] * (1.0 - smoothstep(0.0, 80.0, box(p, uVeil[i], 32.0) - 4.0))); veil *= smoothstep(0.0, 0.45, x);
   // The rim gathers what stands around the pane and turns it over; the middle only draws it nearer.
   vec2 off = n * bend * bevel * 2.3 - (p - centre) * 0.085 * (1.0 - uFlat); float lod = mix(0.0, 0.15 + 0.75 * thick, smoothstep(0.2, 0.9, x)) + veil * (0.35 + 0.6 * thick) + uFlat * 1.6; vec3 col = under(p + off, lod);
   if (uSplit > 0.0 && bend > 0.04) { col.r = mix(col.r, seen(p + off + n * bend * bevel * 0.11).r, 0.6); col.b = mix(col.b, seen(p + off - n * bend * bevel * 0.11).b, 0.6); }
@@ -260,24 +260,24 @@ export function light(parts) {
   };
 }
 
+/** A pane's corner in px: read once for each size, so that a change and back between two frames is seen; a script's own is taken at once. */
+export const corners = (read, known = new WeakMap()) => (element, width, height) => {
+  const written = element.style.borderRadius, size = `${width} ${height}`; let corner = written ? { value: written } : known.get(element);
+  if (!written && corner?.size !== size) known.set(element, (corner = { value: read(element), size }));
+  const round = parseFloat(corner.value) || 0; return Math.min(corner.value.endsWith("%") ? (round / 100) * Math.min(width, height) : round, width / 2, height / 2);
+};
+
 /** The panes and openings of the page: which stand near the window, how large and round each is. */
 function panes(most, signal) {
-  const all = new Set(), near = new Set(), rounds = new WeakMap(), words = document.createRange(); let drawn = new Set(), basins = 0;
+  const all = new Set(), near = new Set(), roundOf = corners((element) => getComputedStyle(element).borderTopLeftRadius), words = document.createRange(); let drawn = new Set(), basins = 0;
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => (entry.isIntersecting ? near.add(entry.target) : near.delete(entry.target))), { rootMargin: "30% 0px" });
-  const sized = new ResizeObserver((entries) => entries.forEach((entry) => rounds.delete(entry.target)));
   const look = () => {
     const found = new Set(document.querySelectorAll("[data-glass], [data-basin]")); basins = document.querySelectorAll("[data-basin]").length;
-    for (const one of found) if (!all.has(one)) { all.add(one); seen.observe(one); sized.observe(one); }
-    for (const one of all) if (!found.has(one)) { all.delete(one); near.delete(one); seen.unobserve(one); sized.unobserve(one); }
+    for (const one of found) if (!all.has(one)) { all.add(one); seen.observe(one); }
+    for (const one of all) if (!found.has(one)) { all.delete(one); near.delete(one); seen.unobserve(one); }
   };
   const watch = new MutationObserver(look); watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ["data-glass", "data-basin"] }); look();
-  signal.addEventListener("abort", () => (seen.disconnect(), sized.disconnect(), watch.disconnect(), drawn.forEach((one) => one.removeAttribute("data-lens"))));
-  const roundOf = (element, width, height) => {
-    // A script that reshapes a pane writes its corner on the element: that is read at once.
-    const written = element.style.borderRadius; let round = written ? [parseFloat(written) || 0, written.endsWith("%")] : rounds.get(element);
-    if (round === undefined) { const value = getComputedStyle(element).borderTopLeftRadius; rounds.set(element, (round = [parseFloat(value) || 0, value.endsWith("%")])); }
-    return Math.min(round[1] ? (round[0] / 100) * Math.min(width, height) : round[0], width / 2, height / 2);
-  };
+  signal.addEventListener("abort", () => (seen.disconnect(), watch.disconnect(), drawn.forEach((one) => one.removeAttribute("data-lens"))));
   /** How much of an element is seen: its opacity and that of what holds it, up to its pane. */
   const shown = (element, pane) => {
     let seenAs = 1;

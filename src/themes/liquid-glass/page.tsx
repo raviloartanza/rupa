@@ -9,9 +9,9 @@ import { clock, Cover, SONGS } from "./songs";
 // Take them again after a change of the liquid or the default colours (npm run stills), and name
 // each by the first 8 hex digits of its SHA-256.
 const STILLS = {
-  wide: "/previews/liquid-glass-still-wide.235c3046.avif",
-  mid: "/previews/liquid-glass-still-mid.d4096926.avif",
-  tall: "/previews/liquid-glass-still-tall.5e0c9f66.avif",
+  wide: "/previews/liquid-glass-still-wide.2dff62fc.avif",
+  mid: "/previews/liquid-glass-still-mid.1cecc8fa.avif",
+  tall: "/previews/liquid-glass-still-tall.e87aaa84.avif",
 };
 
 const ICON = {
@@ -72,9 +72,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
               <div className="vein" data-rest="" data-veil="" aria-hidden="true">
                 <i />
               </div>
-              <p className="hint" data-rest="" data-veil="words">
-                Touch the drop to open it. Pull it and let go.
-              </p>
+              <p className="hint" data-rest="" data-veil="words">Touch the drop to open it. <span>Pull it and let go.</span></p>
               <div className="transport" data-later="" data-veil="">
                 <button type="button" className="step" data-step="-1" aria-label="The song before">
                   <svg viewBox="0 0 24 24" aria-hidden="true">

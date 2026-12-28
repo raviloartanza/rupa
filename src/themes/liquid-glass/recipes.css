@@ -406,24 +406,38 @@ input[type="range"] {
 @media (min-width: 768px) and (max-width: 1179px) {
 	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: 27rem; --queue-w: 17.5rem; --gap: var(--space-md); }
 }
+/* A phone lying on its side: wide enough for the three side by side, too low for their full size. */
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 540px) {
+	.drop { --body-w: min(40rem, 100%); --body-h: 15rem; --play: 5.5rem; --time-w: 18rem; --queue-w: 17.75rem; --queue-h: min(18rem, 100svh - 6.75rem); --gap: var(--space-sm); }
+	.cover { left: 2rem; top: calc(50% - 5rem); width: 10rem; height: 10rem; }
+	.song { left: 13.5rem; }
+	.vein, .hint { left: 13.5rem; right: 3rem; }
+	.track-cover { width: 2.5rem; height: 2.5rem; }
+}
 /* A phone and a tablet held upright: the body is tall, and the three stand under each other. */
 @media (max-width: 767px), (orientation: portrait) {
 	.drop {
 		--stack: min(100%, 34rem); --body-h: min(31rem, 62svh); --play: 7.5rem; --time-h: 11rem; --queue-h: 19rem; --gap: var(--space-md);
+		/* The cover gives way first: what stands under it needs 15.5rem of the body at any size. */
+		--cover: min(13rem, 30svh, var(--body-h) - 15.5rem);
 		height: calc(var(--time-h) + var(--play) + var(--queue-h) + var(--gap) * 2);
 	}
-	.drop-body { left: calc(50% - var(--stack) / 2); width: var(--stack); border-radius: min(calc(var(--radius-large) * 2.9), 28vw); }
+	/* On a short window it stands higher than the middle, so that it ends inside the window. */
+	.drop-body { left: calc(50% - var(--stack) / 2); top: min(50% - var(--body-h) / 2, 100svh - var(--body-h) - 6.5rem); width: var(--stack); border-radius: min(calc(var(--radius-large) * 2.9), 28vw); }
 	.drop[data-state="open"] .drop-body { left: calc(50% - var(--stack) / 2); top: 0; width: var(--stack); }
 	.drop-play { left: calc(50% - var(--play) / 2); top: calc(var(--time-h) + var(--gap)); }
 	.drop-queue { left: calc(50% - var(--stack) / 2); top: calc(var(--time-h) + var(--play) + var(--gap) * 2); width: var(--stack); }
-	.cover { left: calc(50% - min(6.5rem, 15svh)); top: 2.75rem; width: min(13rem, 30svh); height: min(13rem, 30svh); }
-	.song { left: var(--space-lg); right: var(--space-lg); top: calc(min(13rem, 30svh) + 3.75rem); bottom: auto; text-align: center; }
+	.cover { left: calc(50% - var(--cover) / 2); top: 2.75rem; width: var(--cover); height: var(--cover); }
+	.song { left: var(--space-lg); right: var(--space-lg); top: calc(var(--cover) + 3.75rem); bottom: auto; text-align: center; }
 	/* Parted, the title stands left beside the cover, as on a wide window. */
 	.drop[data-state="open"] .song { text-align: start; }
 	/* A short window gives it less. */
 	.song-title { font-size: min(var(--text-display), var(--fit), 8svh); }
-	.vein { left: 3.5rem; right: 3.5rem; bottom: 4.75rem; }
-	.hint { left: var(--space-xl); right: var(--space-xl); bottom: 1.75rem; text-align: center; }
+	.vein { left: 3.5rem; right: 3.5rem; bottom: 5rem; }
+	/* A sentence a line, so that a body which narrows under the hand never rewraps them. */
+	.hint { left: var(--space-lg); right: var(--space-lg); bottom: 1.5rem; text-align: center; }
+	/* No wider than its words: the glass is dense under a line's own box. */
+	.hint span { display: block; width: fit-content; margin-inline: auto; }
 }
 @media (max-width: 479px) {
 	.bar { padding-top: var(--space-md); }

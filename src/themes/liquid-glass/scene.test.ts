@@ -1,6 +1,6 @@
-// What the scene works out without a graphics card: how tall its canvas is.
+// What the scene works out without a graphics card: how tall its canvas is, and how round a pane.
 import { describe, expect, it } from "vitest";
-import { steady } from "./scene.js";
+import { corners, steady } from "./scene.js";
 
 describe("the height the canvas is sized by", () => {
   it("keeps its height while a phone's browser bar comes and goes", () => {
@@ -17,5 +17,32 @@ describe("the height the canvas is sized by", () => {
     const tall = steady(undefined, { width: 1440, height: 900 });
     expect(steady(tall, { width: 900, height: 700 })).toEqual({ width: 900, height: 700 });
     expect(steady(tall, { width: 1440, height: 500 })).toEqual({ width: 1440, height: 500 });
+  });
+});
+
+describe("the corner a pane is drawn with", () => {
+  const pane = (corner: string) => ({ style: { borderRadius: "" }, corner });
+  const roundOf = () => corners((element: ReturnType<typeof pane>) => element.corner);
+
+  // A drop opened and closed between two frames has its old size again, and no observer saw the other.
+  it("is read again for another size, though the size in between was never reported", () => {
+    const read = roundOf(), body = pane("120px");
+    expect(read(body, 390, 500)).toBe(120);
+    body.corner = "44px";
+    expect(read(body, 390, 176)).toBe(44);
+    body.corner = "120px";
+    expect(read(body, 390, 500)).toBe(120);
+  });
+
+  it("is what a script has written on the pane, at once", () => {
+    const read = roundOf(), body = pane("120px");
+    read(body, 390, 500);
+    body.style.borderRadius = "60px";
+    expect(read(body, 390, 500)).toBe(60);
+  });
+
+  it("is never more than half of a side, and a share of the shorter one when given in percent", () => {
+    expect(roundOf()(pane("999px"), 200, 48)).toBe(24);
+    expect(roundOf()(pane("50%"), 80, 80)).toBe(40);
   });
 });
