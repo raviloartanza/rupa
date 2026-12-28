@@ -41,8 +41,12 @@ export function story(signal: AbortSignal) {
   let frame = 0;
   const lay = () => {
     frame = 0;
-    const box = string.getBoundingClientRect();
+    // Everything is read before anything is written, so that the page is laid out once.
+    const box = string.getBoundingClientRect(), stage = inside.getBoundingClientRect();
+    // The last section whose head has passed the middle of the window is where the reader is.
+    const here = places.findLast((place) => place.hash !== "#top" && find(place.getAttribute("href")!).getBoundingClientRect().top < innerHeight / 2) ?? places[0];
     const apart = calm.matches ? 1 : drawnApart(box.top + box.height / 2, innerHeight);
+    const at = lineAt(stage.top, stage.height, innerHeight, lines.length);
     string.style.setProperty("--apart", apart.toFixed(3));
     // Close together they run into one another; apart, each is itself.
     const all = beads();
@@ -50,14 +54,10 @@ export function story(signal: AbortSignal) {
       bead.dataset.melt = String(Math.round(130 - 112 * apart));
       bead.style.setProperty("--from", String((all.length - 1) / 2 - i));
     });
-    const stage = inside.getBoundingClientRect();
-    const at = lineAt(stage.top, stage.height, innerHeight, lines.length);
     lines.forEach((line, i) => {
       line.toggleAttribute("data-on", i === at);
       line.toggleAttribute("data-past", i < at);
     });
-    // The last section whose head has passed the middle of the window is where the reader is.
-    const here = places.findLast((place) => place.hash !== "#top" && find(place.getAttribute("href")!).getBoundingClientRect().top < innerHeight / 2) ?? places[0];
     if (here.getAttribute("aria-current") !== "page")
       for (const place of places) {
         if (place === here) place.setAttribute("aria-current", "page");
