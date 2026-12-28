@@ -18,7 +18,7 @@ const Acting = ({ d, ...rest }: { d: string; "data-how"?: string; stroke?: strin
 );
 
 const Drawing = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 88 60" width="88" height="60" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
+  <svg data-drawing="" viewBox="0 0 88 60" width="88" height="60" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
     {children}
   </svg>
 );

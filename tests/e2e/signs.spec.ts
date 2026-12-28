@@ -43,8 +43,8 @@ test("draws every icon of the gallery and of a theme's page itself", async ({ pa
     await page.goto(address);
     await expect(page.locator(address === "/" ? ".navbar svg[data-icon]" : ".dock svg[data-icon]").first()).toBeAttached();
     expect(await page.locator("svg.lucide").count(), address).toBe(0);
-    // Each svg of the shell is one of the family.
-    expect(await page.locator("body svg:not([data-icon])").count(), address).toBe(0);
+    // Each svg of the shell is one of the family, or one of the drawings of "How it works".
+    expect(await page.locator("body svg:not([data-icon], [data-drawing])").count(), address).toBe(0);
   }
 });
 
