@@ -118,6 +118,31 @@ async function held(page: Page) {
   return page.frames()[1];
 }
 
+// Flown into from the gallery, the page is built in the dark and seen afterwards: what it
+// opens with must not have been spent by then.
+test("builds its scene when told to, and opens only once told that it is seen", async ({ page }) => {
+  test.slow(); // a scene built in software
+  await withGraphics(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    const said: unknown[] = [];
+    Object.assign(window, { said });
+    window.addEventListener("message", (event) => said.push(event.data));
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    iframe.src = "/frame/toy-world";
+  });
+  await expect.poll(() => said(page)).toContain("rupa:words");
+  await tell(page, { type: "rupa:go" });
+  await expect.poll(() => said(page), { timeout: 60_000 }).toContain("rupa:ready");
+  // Its world is built, and no sign of it is laid: they are, a second into the opening.
+  const laid = page.frames()[1].locator("[data-pin][data-laid]");
+  await page.waitForTimeout(3000);
+  await expect(laid).toHaveCount(0);
+  await tell(page, { type: "rupa:open" });
+  await expect(laid).toHaveCount(4, { timeout: 60_000 });
+});
+
 // Come to from the gallery, what arrives is already whole (DESIGN.md, Into the theme).
 test("come to from the gallery, stands at the end of its opening before it says it has its words", async ({ page }) => {
   await page.goto("/");

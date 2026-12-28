@@ -91,8 +91,12 @@ export function createCarrier(host: HTMLElement) {
     if (message.type === "rupa:words" || message.type === "rupa:ready") {
       const first = !held.words;
       held.words = true;
-      // The scene is built at once: nothing that the visitor follows waits for this thread.
-      if (first) tell({ type: "rupa:go" });
+      // The scene is built at once, and opens: nothing that the visitor follows waits for this
+      // thread.
+      if (first) {
+        tell({ type: "rupa:go" });
+        tell({ type: "rupa:open" });
+      }
       if (message.type === "rupa:ready") held.ready = true;
       // Bare, the frame is shown with its words; a film gives way to the whole page, or to
       // the words where the visitor has asked for the page.

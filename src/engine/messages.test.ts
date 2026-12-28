@@ -17,13 +17,14 @@ describe("who a message is from", () => {
 });
 
 describe("what a frame takes from the shell", () => {
-  it("is a look, parsed again, whether to pause, or that its scene may start", () => {
+  it("is a look, parsed again, whether to pause, that its scene may build, or that it is seen", () => {
     expect(readToFrame(theme, { type: "rupa:look", look: { palette: "night", pair: "buoy" }, spread: true })).toEqual({ type: "rupa:look", look: { palette: "night", pair: "buoy" }, spread: true });
     expect(readToFrame(theme, { type: "rupa:look", look: { palette: "</style>", pair: 4 }, spread: "yes" })).toEqual({ type: "rupa:look", look: { palette: "chalk", pair: "plain" }, spread: false });
     expect(readToFrame(theme, { type: "rupa:pause", paused: true })).toEqual({ type: "rupa:pause", paused: true });
     expect(readToFrame(theme, { type: "rupa:pause", paused: "true" })).toEqual({ type: "rupa:pause", paused: false });
     expect(readToFrame(theme, { type: "rupa:guide", shown: "anything" })).toEqual({ type: "rupa:guide" });
     expect(readToFrame(theme, { type: "rupa:go", at: "once" })).toEqual({ type: "rupa:go" });
+    expect(readToFrame(theme, { type: "rupa:open", at: "once" })).toEqual({ type: "rupa:open" });
     for (const data of [{}, { type: "rupa:ready" }, { type: "rupa:words" }, { type: "eval", code: "alert(1)" }]) expect(readToFrame(theme, data)).toBeUndefined();
   });
 });

@@ -32,6 +32,10 @@ const FACES_WAIT = 8000;
 /** As long as a scene waits, once the words stand, to be told to start by the page that
     holds the frame: longer than any way in. */
 const GO_WAITS = 4000;
+/** A message that comes back sooner than this, in ms, waited for nothing. */
+const PROMPT = 1.5;
+/** As long as a page waits for its thread to be quiet before it says it is ready. */
+const QUIET_WAITS = 8000;
 /** Longer than any opening takes: where a theme's clock is moved on to, in seconds, when it is
     to stand as it does once it has opened. */
 const OPENED = 8;
@@ -58,6 +62,28 @@ function fetched(tokens: Tokens) {
   ].map(([role, weight]) => document.fonts.load(`${tokens[weight]} 16px ${tokens[`font-${role}`].split(",")[0]}`, text));
   return Promise.race([Promise.all(faces).catch(() => {}), new Promise((done) => setTimeout(done, FACES_WAIT))]);
 }
+
+/** Resolves once the thread takes a message as soon as it is sent, four times running: what a
+    theme sets up in small steps, as measuring a typeface letter by letter, is then done. */
+const quiet = () =>
+  new Promise<void>((done) => {
+    const { port1, port2 } = new MessageChannel();
+    const from = performance.now();
+    let sent = 0;
+    let calm = 0;
+    const ask = () => {
+      sent = performance.now();
+      port2.postMessage(null);
+    };
+    port1.onmessage = () => {
+      const now = performance.now();
+      calm = now - sent < PROMPT ? calm + 1 : 0;
+      if (calm < 4 && now - from < QUIET_WAITS) return void setTimeout(ask, 16);
+      port1.close();
+      done();
+    };
+    ask();
+  });
 
 /** Two frames on, what was drawn is on the screen. */
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -122,20 +148,22 @@ function live(theme: Theme) {
     const awake = open && !held && !paused && !document.hidden;
     if (awake) motion?.start();
     else motion?.stop();
-    view?.rest(held || paused);
+    view?.rest(!open || held || paused);
   };
 
   // In a page that holds this frame the scene waits to be told: the page may be flown into
-  // while it loads, and a scene builds in the same thread as that flight.
+  // while it loads, and a scene builds in the same thread as that flight. And it is seen
+  // later still, which is said apart.
   let clear = () => {};
   const cleared = new Promise<void>((done) => {
     clear = done;
     if (!shell || held) done();
   });
-  void cleared.then(() => {
+  const begin = () => {
     open = true;
     settle();
-  });
+  };
+  if (!shell || held) begin();
 
   const { motion: loadMotion, scene: loadScene } = modules[theme.slug];
   const moving = loadMotion().then(({ mount }) => {
@@ -155,7 +183,7 @@ function live(theme: Theme) {
     void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: theme.run, rest }));
   } else if (container && loadScene) {
     view = startScene(container, () => cleared.then(loadScene), { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
-    view.rest(held);
+    view.rest(!open || held);
   }
   const drawn = view?.ready.then((made: Scene | undefined) => {
     scene = made;
@@ -164,7 +192,7 @@ function live(theme: Theme) {
     if (settled) {
       // Moved on, a scene stops to draw that moment: it goes on from there.
       made.seek(OPENED);
-      view!.rest(held || paused);
+      view!.rest(!open || held || paused);
     }
   });
 
@@ -186,6 +214,7 @@ function live(theme: Theme) {
 
   void Promise.all([words, drawn])
     .then(() => (settled ? finished() : undefined))
+    .then(() => (shell && !held ? quiet() : undefined))
     .then(painted)
     .then(() => (held ? arrived() : undefined))
     .then(() => {
@@ -232,6 +261,7 @@ function live(theme: Theme) {
       if (!message) return;
       if (message.type === "rupa:guide") toGuide();
       else if (message.type === "rupa:go") clear();
+      else if (message.type === "rupa:open") begin();
       else if (message.type === "rupa:pause") {
         paused = message.paused;
         root.toggleAttribute("data-paused", paused);

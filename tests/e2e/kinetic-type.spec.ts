@@ -97,7 +97,12 @@ test("keeps the opening until the page that holds it lets the page be seen", asy
   const inside = page.frames()[1];
   await page.waitForTimeout(2000);
   expect(await inside.evaluate(() => "first" in window), "set before anyone looks").toBe(false);
-  await page.evaluate(() => document.querySelector("iframe")!.contentWindow!.postMessage({ type: "rupa:go" }, location.origin));
+  const tell = (type: string) => page.evaluate((type) => document.querySelector("iframe")!.contentWindow!.postMessage({ type }, location.origin), type);
+  await tell("rupa:go");
+  await expect.poll(said, { timeout: 30_000 }).toContain("rupa:ready");
+  await page.waitForTimeout(1000);
+  expect(await inside.evaluate(() => "first" in window), "set before it is seen").toBe(false);
+  await tell("rupa:open");
   await inside.waitForFunction(() => "first" in window, null, { timeout: 30_000 });
   await page.waitForTimeout(2500);
   const shares = await inside.evaluate(() => {
@@ -105,6 +110,30 @@ test("keeps the opening until the page that holds it lets the page be seen", asy
     return letters.map((one, i) => (window as unknown as { first: number[] }).first[i] / one.getBoundingClientRect().height);
   });
   expect(Math.min(...shares), shares.join(" ")).toBeLessThan(0.3);
+});
+
+// The face the word is set in is measured in small steps, which on a slow device go on well
+// after the page stands. Told it is seen before that, the word would stand in a stand-in, fold
+// away, and only then rise.
+test("has its word measured before it says it is ready, so that its letters rise at once", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "the slow device is Chromium's to play");
+  test.slow();
+  await page.goto("/");
+  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await page.evaluate(() => {
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    window.addEventListener("message", (event) => {
+      if (event.data?.type === "rupa:words") iframe.contentWindow!.postMessage({ type: "rupa:go" }, location.origin);
+      if (event.data?.type !== "rupa:ready") return;
+      iframe.contentWindow!.postMessage({ type: "rupa:open" }, location.origin);
+      // A quarter of a second on, which is less than the measuring takes on such a device.
+      window.setTimeout(() => Object.assign(window, { drawn: !!iframe.contentDocument!.querySelector("[data-drawn]") }), 250);
+    });
+    iframe.src = "/frame/kinetic-type";
+  });
+  await page.waitForFunction(() => "drawn" in window, null, { timeout: 60_000 });
+  expect(await page.evaluate(() => (window as unknown as { drawn: boolean }).drawn)).toBe(true);
 });
 
 test("shows the word standing under reduced motion, without an opening", async ({ page }) => {

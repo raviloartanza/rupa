@@ -5,9 +5,9 @@ import { checkLook } from "./look";
 import type { Look, Theme } from "./types";
 
 /** `spread`: the new look comes in from the lower edge, where the dock is. `rupa:guide`: go
-    to the guide, and the keyboard with it. `rupa:go`: the page is still, and the scene may
-    start to build. */
-export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { type: "rupa:pause"; paused: boolean } | { type: "rupa:guide" } | { type: "rupa:go" };
+    to the guide, and the keyboard with it. `rupa:go`: the scene may start to build, unseen.
+    `rupa:open`: the page is being seen, and what moves may begin. */
+export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { type: "rupa:pause"; paused: boolean } | { type: "rupa:guide" } | { type: "rupa:go" } | { type: "rupa:open" };
 
 /** A key pressed inside the frame that the theme's page answers. */
 export type FrameKey = "h" | "Escape";
@@ -29,6 +29,7 @@ export function readToFrame(theme: Theme, data: Record<string, unknown>): ToFram
   if (data.type === "rupa:pause") return { type: "rupa:pause", paused: data.paused === true };
   if (data.type === "rupa:guide") return { type: "rupa:guide" };
   if (data.type === "rupa:go") return { type: "rupa:go" };
+  if (data.type === "rupa:open") return { type: "rupa:open" };
 }
 
 export function readFromFrame(data: Record<string, unknown>): FromFrame | undefined {
