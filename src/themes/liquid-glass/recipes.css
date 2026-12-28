@@ -708,7 +708,8 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 	.verse[data-run] li { grid-area: auto; opacity: 1; translate: none; }
 }
 @media (min-width: 768px) and (max-width: 1179px) {
-	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: 27rem; --queue-w: 17.5rem; --gap: var(--space-md); }
+	/* The list keeps room for its names; the channel gives way first. */
+	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: clamp(18rem, 100vw - 34rem, 26rem); --queue-w: clamp(15rem, 100vw - 41rem, 19rem); --gap: var(--space-md); }
 }
 /* A phone lying on its side, or a low window: wide enough for the three side by side, too low for
    their full size. */
@@ -721,12 +722,14 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 }
 @media (min-width: 600px) and (max-width: 767px) and (orientation: landscape) and (max-height: 540px) {
 	.drop { --time-w: 17rem; --queue-w: 15.5rem; }
-	/* The figures give their room to the names and to the channel. */
-	.track .time, .transport .time { display: none; }
 	.song-by { white-space: normal; }
 	.cover { left: 1.5rem; }
 	.song { left: 12.5rem; right: var(--space-lg); }
 	.vein, .hint { left: 12.5rem; right: 1.5rem; }
+}
+/* On a narrow window held wide, the figures give their room to the names and to the channel. */
+@media (min-width: 600px) and (max-width: 879px) and (orientation: landscape) {
+	.track .time, .transport .time { display: none; }
 }
 /* A phone and a tablet held upright, and a narrow window: the body is tall, and the three stand
    under each other. */
