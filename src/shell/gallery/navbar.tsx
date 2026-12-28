@@ -11,6 +11,7 @@ import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
 import { Icon, ModeSign, PlayPause } from "../icon";
 import { Popover } from "../popover";
+import { dropTip } from "../tip";
 import { useMode } from "../use-mode";
 import { useSlide } from "../use-slide";
 import type { Breath } from "./breath";
@@ -217,7 +218,7 @@ export function Navbar({
         )}
 
         <i className="nav-rule" data-item aria-hidden="true" />
-        <div className="nav-actions">
+        <div className="nav-actions" onClick={dropTip}>
           {!empty && (
             <button
               type="button"

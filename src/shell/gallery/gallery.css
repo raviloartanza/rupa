@@ -767,33 +767,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   box-shadow: none;
 }
 
-/* The names of the icons, which come on pointing and on focus; an open menu needs none. */
 @media (min-width: 1024px) {
-  .nav-actions [data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + 14px);
-    left: 50%;
-    translate: -50% 0;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--color-raised);
-    box-shadow:
-      0 0 0 1px var(--color-line),
-      var(--shadow-tip);
-    color: var(--color-ink);
-    font: 500 0.875rem/1.3 var(--face-instrument);
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--transition-duration-press);
-  }
-  .nav-actions [data-tip]:is(:hover, :focus-visible)::after {
-    opacity: 1;
-  }
-  .navbar:has(:popover-open) .nav-actions [data-tip]::after {
-    opacity: 0;
-  }
   /* The served page, before the script places the capsule: the open bar on a laptop. */
   .navbar[data-open="served"] .nav-full {
     border-radius: 999px;

@@ -262,45 +262,10 @@
   opacity: 0;
 }
 
-/* The name of a control, over it, for a pointer and for the keyboard. */
-[data-tip]::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 14px);
-  left: 50%;
-  z-index: 1;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-ground);
-  font: 500 0.875rem/1.4 var(--face-instrument);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  translate: -50% 4px;
-  transition:
-    opacity var(--transition-duration-press),
-    translate var(--transition-duration-small) var(--ease-settle);
-}
-[data-tip]:focus-visible::after,
-[data-tip]:has(:focus-visible)::after {
-  opacity: 1;
-  translate: -50% 0;
-}
-@media (hover: hover) {
-  [data-tip]:hover::after {
-    opacity: 1;
-    translate: -50% 0;
-  }
-}
-/* A name goes with the press, and comes again with the pointer (dock.tsx). */
-[data-tip]:active::after,
-[data-tip][data-told]::after {
-  opacity: 0;
-}
-/* Its menu says it better than its name. */
-[data-tip]:has(+ :popover-open)::after,
-.show[inert]::after {
+/* A control whose menu is open needs no name (the menu says it better), and what only opens the
+   dock again has none while the dock is open. */
+.dock [data-tip]:has(+ :popover-open)::after,
+.dock .show[inert]::after {
   display: none;
 }
 
@@ -702,7 +667,7 @@
   .dock-name,
   .row-break,
   .divide,
-  [data-tip]::after {
+  .dock [data-tip]::after {
     display: none;
   }
   .theme-page .popover {

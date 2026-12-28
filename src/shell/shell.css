@@ -211,6 +211,60 @@ textarea {
   }
 }
 
+/* The name of an icon (DESIGN.md, Tooltip): one capsule that fits its words, for a pointer and
+   for the keyboard, of `raised` with an edge. `data-tip` holds the words. Over its control, as
+   in the dock; under it in the navbar, which stands at the top of the window. */
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  z-index: 1;
+  padding: 4px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-tip);
+  color: var(--color-ink);
+  font: 500 0.875rem/1.4 var(--face-instrument);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 4px;
+  transition:
+    opacity var(--transition-duration-press),
+    translate var(--transition-duration-small) var(--ease-settle);
+}
+.navbar [data-tip]::after {
+  top: calc(100% + 14px);
+  bottom: auto;
+  translate: -50% -4px;
+}
+[data-tip]:focus-visible::after,
+[data-tip]:has(:focus-visible)::after {
+  opacity: 1;
+  translate: -50% 0;
+}
+@media (hover: hover) {
+  [data-tip]:hover::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+/* It goes with a press, and comes again with the pointer (shell/tip.ts). An open menu of the
+   navbar needs none. */
+[data-tip]:active::after,
+[data-tip][data-told]::after,
+.navbar:has(:popover-open) [data-tip]::after {
+  opacity: 0;
+}
+/* On a tablet and a phone the navbar writes its icons' names out. */
+@media (max-width: 1023px) {
+  .navbar [data-tip]::after {
+    display: none;
+  }
+}
+
 /* A menu out of its button (shell/popover.tsx): the dock's lie above the dock
    (theme-page.css), the navbar's below their buttons. */
 .popover {

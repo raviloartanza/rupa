@@ -13,6 +13,7 @@ import { Arrow, CopySign, Icon, PlayPause } from "../icon";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
 import { Popover } from "../popover";
+import { dropTip } from "../tip";
 import { useCapsule } from "./use-capsule";
 
 /** `wide`: the palettes stand in the dock. `upright` and `lying`: a phone's controls. */
@@ -61,15 +62,6 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
   );
   const divide = <i className="divide" data-item="" aria-hidden="true" />;
 
-  /** A pressed control's name has been read: it stays away until the pointer has left and come
-      again, or it would lie over the theme while the hand rests. A key's press is not counted. */
-  const told = (event: MouseEvent) => {
-    const tip = event.detail && (event.target as Element).closest("[data-tip]");
-    if (!tip) return;
-    tip.setAttribute("data-told", "");
-    tip.addEventListener("pointerleave", () => tip.removeAttribute("data-told"), { once: true });
-  };
-
   // Keyed: upright they change places, and each must stay itself as it moves.
   const close = (
     <div key="close" className="part part-last">
@@ -93,7 +85,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
 
   return (
     <>
-      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined} onClick={told}>
+      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined} onClick={dropTip}>
         <i className="capsule" aria-hidden="true" />
         <div className="dock-row" inert={hidden}>
           <div className="part">
