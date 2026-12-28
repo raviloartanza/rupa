@@ -3,7 +3,7 @@
 // step of the frame's history instead of the page's, and left the canvas over the theme, with
 // nothing to hear a press.
 import { expect, test, type Page } from "@playwright/test";
-import { frontBox, openCanvas, report, SLOW, still, up } from "./gallery-page";
+import { frontBox, openBar, openCanvas, report, SLOW, still, up } from "./gallery-page";
 
 /** The first of the gallery, in front as it opens. */
 const THEME = "sample-aurora";
@@ -212,3 +212,39 @@ test("comes back to a grid that takes presses when the gallery's picture was los
   await page.locator(`.themes a[data-slug="${THEME}"]`).click();
   await arrive(page);
 });
+
+// What is open in the navbar is shut as a theme is entered, however it is entered: the browser's
+// Forward presses beside nothing, so nothing else would shut it over the growing page.
+for (const [what, button] of [
+  ["the menu of Mode", "Mode"],
+  ['the pop-up of "How it works"', "How it works"],
+] as const) {
+  test(`shuts ${what} as Forward goes into a theme, and comes back with nothing open`, async ({ page }) => {
+    await openCanvas(page);
+    await enter(page);
+    await arrive(page);
+    await page.getByRole("link", { name: "Back to the gallery" }).click();
+    await whole(page);
+    await still(page);
+    await openBar(page);
+    await page.locator(".navbar").getByRole("button", { name: button, exact: true }).click();
+    const open = page.locator(":popover-open, dialog[open]");
+    await expect(open).toHaveCount(1);
+    // How many frames had something open over the carrier.
+    await page.evaluate(() => {
+      const seen = window as unknown as { over: number };
+      seen.over = 0;
+      const look = () => {
+        if (document.querySelector(".carrier[data-state]") && document.querySelector(":popover-open, dialog[open]")) seen.over++;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      history.forward();
+    });
+    await arrive(page);
+    expect(await page.evaluate(() => (window as unknown as { over: number }).over)).toBe(0);
+    await page.evaluate(() => history.back());
+    await whole(page);
+    await expect(open).toHaveCount(0);
+  });
+}
