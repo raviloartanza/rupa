@@ -44,6 +44,8 @@ async function names(page: Page, icons: Locator[], side: "under" | "over") {
     await expect.poll(async () => (await tip(icon)).shown).toBe(1);
     const seen = await tip(icon);
     const name = (await icon.getAttribute("data-tip"))!;
+    // A control that rests is dimmed, and its name is not: it is a capsule like any other.
+    await expect(icon, `${name} is drawn whole`).toHaveCSS("opacity", "1");
     // 10 px on each side of the words and 4 over and under them, and an edge of 1.
     expect(seen.width, `${name}: as wide as its words`).toBeGreaterThanOrEqual(seen.words + 21);
     expect(seen.width, `${name}: and no wider`).toBeLessThanOrEqual(seen.words + 24);

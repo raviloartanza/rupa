@@ -147,8 +147,14 @@
 }
 .quiet:disabled {
   color: var(--color-ink-soft);
-  opacity: 0.45;
   cursor: default;
+}
+/* Its icon alone is dimmed, so that its name is a capsule like any other. */
+.quiet > svg {
+  transition: opacity var(--transition-duration-small);
+}
+.quiet:disabled > svg {
+  opacity: 0.45;
 }
 /* After .quiet, which gives a display of its own: where the palettes stand in the dock, the
    button for them is not there. */
