@@ -4,6 +4,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
+import { ready, withGraphics } from "./frame-page";
 import { openBar, SLOW, up } from "./gallery-page";
 
 test("opens the gallery without an error", async ({ page }) => {
@@ -315,4 +316,29 @@ test("says an icon's name, moves the drawings of How it works, and blurs behind 
   expect(await footer.evaluate((element) => getComputedStyle(element).backdropFilter || getComputedStyle(element).getPropertyValue("-webkit-backdrop-filter"))).toContain("blur");
   await picture("footer");
   expect(errors).toEqual([]);
+});
+
+// Liquid Glass draws its panes on a canvas that scrolls with the page, so that the glass never lags
+// its element, not even in a frame for which no script ran: with the page's timers and frames held,
+// a drawn pane and its element stay at the same place through a scroll.
+test("keeps a drawn pane of Liquid Glass with its element while no script runs", async ({ page }) => {
+  test.slow();
+  await withGraphics(page);
+  await page.clock.install();
+  await page.goto("/frame/liquid-glass?settled");
+  test.skip(!(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))), "no WebGL 2 here, so nothing is drawn");
+  await ready(page);
+  const pane = page.locator(".drop-body[data-lens]");
+  await expect(pane).toBeAttached({ timeout: 60_000 });
+  await page.clock.pauseAt(Date.now() + 3_600_000);
+  const apart = () =>
+    page.evaluate(() => {
+      const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+      return { pane: top(".drop-body"), canvas: top("[data-scene] canvas") };
+    });
+  const before = await apart();
+  await page.evaluate(() => window.scrollBy({ top: 150, behavior: "instant" }));
+  const after = await apart();
+  expect(before.pane - after.pane).toBeCloseTo(150, 0);
+  expect(before.canvas - after.canvas).toBeCloseTo(150, 0);
 });
