@@ -1,18 +1,14 @@
-// What the canvas draws, with three.js: the mist and the light in it, the slabs, their
-// shadows, and the floor with its mirror. It holds no state of the gallery: it is told
-// where everything stands, and draws it. Only the slabs are drawn pixel for pixel: what is
-// soft, the mist and the floor, is worked out small and laid large (shaders.ts), as a phone
-// cannot work out each of its millions of pixels in time.
+// What the canvas draws, with three.js: the mist and the light in it, the slabs, and their
+// shadows. It holds no state of the gallery: it is told where everything stands, and draws
+// it. Only the slabs are drawn pixel for pixel: the mist is soft, and is worked out small and
+// laid large (shaders.ts), as a phone cannot work out each of its millions of pixels in time.
 
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
   GLSL3,
-  Group,
   HalfFloatType,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
   Mesh,
   OrthographicCamera,
@@ -33,8 +29,6 @@ import type { Pose } from "./projection";
 import type { Trial } from "./types";
 import {
   FIELD_FRAGMENT,
-  FLOOR_FRAGMENT,
-  FLOOR_COLOUR_FRAGMENT,
   LAY_FRAGMENT,
   MIST_FRAGMENT,
   SAMPLE_FRAGMENT,
@@ -60,15 +54,11 @@ export type Scenery = {
   distance: number;
   focal: number;
   centre: number;
-  floorTop: number;
   ground: Rgb;
   accent: Rgb;
   accentShown: number;
   /** 0 in the dark room, 1 in the white studio. */
   light: number;
-  /** 1 while the floor is there; it fades as the camera flies into a panel. */
-  floor: number;
-  mirrored: boolean;
   shade: number;
   time: number;
   /** One place of the lattice, by which the mist is measured. */
@@ -175,21 +165,12 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
   // What is dithered only as it is laid keeps its finer steps until then, where the browser
   // can draw into numbers that fine.
   const fineType = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float") ? HalfFloatType : UnsignedByteType;
-  const target = (mipmaps: boolean, depth: boolean, fine = false) =>
-    new WebGLRenderTarget(1, 1, {
-      depthBuffer: depth,
-      generateMipmaps: mipmaps,
-      minFilter: mipmaps ? LinearMipmapLinearFilter : LinearFilter,
-      type: fine ? fineType : UnsignedByteType,
-    });
-  const field = target(false, false);
-  const mirror = target(true, true);
-  const atlas = target(false, false);
+  const target = (fine = false) => new WebGLRenderTarget(1, 1, { depthBuffer: false, type: fine ? fineType : UnsignedByteType });
+  const field = target();
+  const atlas = target();
   atlas.setSize(SAMPLES.x, SAMPLES.y * rows);
   /** The mist, at a quarter of the window's size in CSS pixels. */
-  const mist = target(false, false, true);
-  /** The floor's colour, over the floor's own lines, at half that size. */
-  const floorColour = target(false, false, true);
+  const mist = target(true);
 
   // Uniforms every slab reads alike.
   const shared = {
@@ -198,13 +179,11 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     uGround: { value: new Vector3() },
     uLight: { value: 0 },
     uFog: { value: new Vector2(1, 1) },
-    uFogMiddle: { value: new Vector2() },
     uTime: { value: 0 },
   } satisfies Record<string, IUniform>;
 
   const room = {
     uField: { value: field.texture },
-    uSize: { value: size },
     uGround: shared.uGround,
     uLight: shared.uLight,
     uAccent: { value: new Vector3() },
@@ -235,28 +214,19 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
   const fieldPass = pass(FIELD_FRAGMENT, {
     uAtlas: shared.uAtlas,
     uRows: shared.uRows,
-    uSize: room.uSize,
+    uSize: { value: size },
     uRects: { value: rects },
     uLamps: { value: lamps },
     uCount: count,
   });
   const mistPass = pass(MIST_FRAGMENT, { ...room, uShade: { value: 1 } });
   const layPass = pass(LAY_FRAGMENT, { uMap: { value: mist.texture } });
-  const floorLines = { uTop: { value: 0 }, uDepth: { value: 1 } };
-  const floorColourPass = pass(FLOOR_COLOUR_FRAGMENT, { ...room, ...floorLines, uMirror: { value: mirror.texture }, uMirrored: { value: 1 } });
-  const floorPass = pass(
-    FLOOR_FRAGMENT,
-    { ...floorLines, uMap: { value: floorColour.texture }, uField: room.uField, uSize: room.uSize, uLight: room.uLight, uShown: { value: 1 } },
-    true,
-  );
   const sampleUniforms = { uMap: { value: null as Texture | null }, uCrop: { value: new Vector4(1, 1, 0, 0) } };
   const samplePass = pass(SAMPLE_FRAGMENT, sampleUniforms);
   /** What is drawn over a whole picture, without a camera. */
-  const screens = [fieldPass, mistPass, layPass, floorColourPass, floorPass, samplePass];
+  const screens = [fieldPass, mistPass, layPass, samplePass];
 
   const slabs = new Scene();
-  const group = new Group();
-  slabs.add(group);
 
   let box: BufferGeometry = new BufferGeometry();
   let plate: PlaneGeometry = new PlaneGeometry();
@@ -303,7 +273,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       }),
     );
     shadow.frustumCulled = false;
-    group.add(mesh, shadow);
+    slabs.add(mesh, shadow);
     const made = {
       mesh,
       shadow,
@@ -332,7 +302,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
   const clearColour = new Color();
   const clearTo = (ground: Rgb) => renderer.setClearColor(clearColour.setRGB(ground[0], ground[1], ground[2]), 1);
   let ratio = 1;
-  let mirrorBand = 0;
 
   return {
     slab: makeSlab,
@@ -358,7 +327,6 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       camera.setViewOffset(width, height, 0, height / 2 - centre, width, height);
       camera.updateProjectionMatrix();
       field.setSize(Math.ceil(width / fieldShrink), Math.ceil(height / fieldShrink));
-      mirror.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
       mist.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
     },
     /** Reads a preview's picture down to its few points of colour, into its row. */
@@ -380,7 +348,7 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
     },
     /** @param trial parts the measuring page leaves out; a visitor's canvas has none. */
     draw(scenery: Scenery, trial?: Trial) {
-      const { distance, focal, centre, floorTop, ground, accent, light, floor } = scenery;
+      const { distance, ground, accent, light } = scenery;
       renderer.info.reset();
       camera.position.set(0, 0, distance);
       camera.updateMatrixWorld();
@@ -403,64 +371,21 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         renderer.render(fieldPass.scene, screen);
       }
 
-      const mirrored = scenery.mirrored && trial?.mirror !== false && floor > 0.01;
-      if (mirrored) {
-        // The floor is at this height of the room, at the plane of the slab in front.
-        const level = ((centre - floorTop) * distance) / focal;
-        group.scale.y = -1;
-        group.position.y = 2 * level;
-        // Fog is judged where a slab stands, not where its image lies.
-        shared.uFogMiddle.value.set(0, 2 * level);
-        for (const { shadow } of all) (shadow.material as ShaderMaterial).visible = false;
-        clearTo(ground);
-        mirror.scissorTest = false;
-        renderer.setRenderTarget(mirror);
-        renderer.clear(true, true, false);
-        mirrorBand = Math.ceil(((size.y - floorTop) / size.y) * mirror.height) + 8;
-        mirror.scissor.set(0, 0, mirror.width, Math.min(mirror.height, mirrorBand));
-        mirror.scissorTest = true;
-        renderer.setRenderTarget(mirror);
-        renderer.render(slabs, camera);
-        group.scale.y = 1;
-        group.position.y = 0;
-        shared.uFogMiddle.value.set(0, 0);
-      }
       for (const { shadow } of all) (shadow.material as ShaderMaterial).visible = light > 0.01;
 
-      // The soft parts, small.
+      // The soft part, small.
       const misty = trial?.mist !== false;
       if (misty) {
         mistPass.material.uniforms.uShade.value = scenery.shade;
         renderer.setRenderTarget(mist);
         renderer.render(mistPass.scene, screen);
       }
-      if (floor > 0.01) {
-        const depth = Math.max(size.y - floorTop, 1);
-        floorLines.uTop.value = floorTop;
-        floorLines.uDepth.value = depth;
-        floorColourPass.material.uniforms.uMirrored.value = mirrored ? 1 : 0;
-        floorColour.setSize(Math.ceil(size.x / 2), Math.ceil(depth / 2));
-        renderer.setRenderTarget(floorColour);
-        renderer.render(floorColourPass.scene, screen);
-      }
 
       renderer.setRenderTarget(null);
       clearTo(ground);
       renderer.clear(true, true, false);
-      // What a whole floor will lie over is not drawn.
-      renderer.setScissor(0, size.y - floorTop - 1, size.x, floorTop + 1);
-      renderer.setScissorTest(floor >= 1);
       if (misty) renderer.render(layPass.scene, screen);
       renderer.render(slabs, camera);
-      if (floor > 0.01) {
-        floorPass.material.uniforms.uShown.value = floor;
-        // The floor's own lines and no others: elsewhere the whole window would only be
-        // gone through to be discarded.
-        renderer.setScissor(0, 0, size.x, size.y - floorTop + 2);
-        renderer.setScissorTest(true);
-        renderer.render(floorPass.scene, screen);
-      }
-      renderer.setScissorTest(false);
     },
     report() {
       const bytes = (t: WebGLRenderTarget) => t.width * t.height * 4;
@@ -469,8 +394,8 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
         frame: Math.round(size.x * ratio * size.y * ratio * (antialias ? 36 : 8)),
         draws: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
-        // The two soft pictures hold 8 bytes a pixel where they are fine.
-        targets: Math.round(bytes(field) + bytes(mirror) * 1.34 + bytes(atlas) + (bytes(mist) + bytes(floorColour)) * (fineType === HalfFloatType ? 2 : 1)),
+        // The mist holds 8 bytes a pixel where it is fine.
+        targets: Math.round(bytes(field) + bytes(atlas) + bytes(mist) * (fineType === HalfFloatType ? 2 : 1)),
         ratio,
       };
     },
@@ -484,10 +409,8 @@ export function createRoom(canvas: HTMLCanvasElement, rows: number) {
       plate.dispose();
       fullScreen.dispose();
       field.dispose();
-      mirror.dispose();
       atlas.dispose();
       mist.dispose();
-      floorColour.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

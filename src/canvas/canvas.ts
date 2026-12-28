@@ -24,10 +24,10 @@ import type { CanvasHandle, CanvasOptions, Direction, Face, Mode, Place, Trial }
 
 /** The steps of quality, from the highest: each gives up something for the frame rate. */
 const QUALITY = [
-  { ratio: 2, videos: { laptop: 6, tablet: 3, phone: 1 }, field: 6, mirrored: true },
-  { ratio: 1.5, videos: { laptop: 5, tablet: 3, phone: 1 }, field: 6, mirrored: true },
-  { ratio: 1.25, videos: { laptop: 4, tablet: 2, phone: 1 }, field: 10, mirrored: true },
-  { ratio: 1, videos: { laptop: 4, tablet: 2, phone: 1 }, field: 14, mirrored: false },
+  { ratio: 2, videos: { laptop: 6, tablet: 3, phone: 1 }, field: 6 },
+  { ratio: 1.5, videos: { laptop: 5, tablet: 3, phone: 1 }, field: 6 },
+  { ratio: 1.25, videos: { laptop: 4, tablet: 2, phone: 1 }, field: 10 },
+  { ratio: 1, videos: { laptop: 4, tablet: 2, phone: 1 }, field: 14 },
 ];
 
 const flat: Pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
@@ -737,14 +737,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
       distance: view.distance,
       focal: view.focal,
       centre: layout.centre,
-      floorTop: layout.floorTop,
-      // The ground, the mist, and the floor turn to the ground of the theme flown into.
+      // The ground and the mist turn to the ground of the theme flown into.
       ground: (into ? ground.map((value, i) => lerp(value, into![i], turn)) : ground) as Rgb,
       accent,
       accentShown: accentShown.value * (1 - turn),
       light: mix,
-      floor: 1 - turn,
-      mirrored: QUALITY[step].mirrored,
       shade: 1 - turn,
       time: (now - started) / 1000,
       fog: { x: layout.pitch.x * zoom.value, y: layout.pitch.y * zoom.value },
@@ -849,7 +846,6 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
 
   /** The slab at a point of the window: of those there, the one that stands nearest. */
   function slabAt(x: number, y: number): Standing | null {
-    if (y > layout.floorTop) return null;
     let best: Standing | null = null;
     for (const slab of slabs.values()) {
       // One still dark takes no press; one held behind the sentence does.

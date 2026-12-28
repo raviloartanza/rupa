@@ -1,5 +1,5 @@
 // What a window of a given size shows: the size of a slab, the places of the lattice and
-// where the floor begins (DESIGN.md, Layout, Gallery canvas). Widths follow the
+// where the panel in front stands (DESIGN.md, Layout, Gallery canvas). Widths follow the
 // workspace's three: a phone below 768 px, a tablet below 1024 px, then a laptop.
 // Everything is in CSS pixels at the plane of the slab in front.
 
@@ -23,8 +23,8 @@ export type Layout = {
   shift: number;
   /** The centre of the slab in front, from the top of the window. */
   centre: number;
-  /** Where the floor begins, from the top of the window. */
-  floorTop: number;
+  /** The upper edge of the footer's row, from the top of the window (DESIGN.md, Footer). */
+  foot: number;
 };
 
 /** A preview's width over its height. */
@@ -33,34 +33,43 @@ export const ASPECT: Record<View, number> = {
   mobile: PREVIEWS.mobile.width / PREVIEWS.mobile.height,
 };
 
+/** The line of a panel's name under it. */
+export const NAME = 28;
+
+/** The footer's row and the space under it: 48 px and 20 on a laptop, and 12 on the others. */
+const FOOTER = { laptop: 68, tablet: 60, phone: 60 };
+
+/** How far down the navbar reaches: open on a laptop, small on a tablet and a phone. */
+const NAVBAR = { laptop: 76, tablet: 64, phone: 64 };
+
 /** What stands under the front panel of a tablet and a phone: its name and kinds, and the
-    footer's row along the lower edge (DESIGN.md, Footer). */
-const UNDER = 56 + 60;
+    footer's row along the lower edge. */
+const UNDER = 56 + FOOTER.phone;
 
 export function layoutFor(width: number, height: number): Layout {
   const device: Device = width < 768 ? "phone" : width < 1024 ? "tablet" : "laptop";
   const view: View = device === "phone" ? "mobile" : "desktop";
-  const floorTop = Math.round(height * (device === "phone" ? 0.92 : 0.86));
 
   let slabWidth: number;
   if (device === "laptop") slabWidth = Math.min(width * 0.5, height * 0.5 * ASPECT.desktop);
   else if (device === "tablet") slabWidth = Math.min(width * 0.7, height * 0.55 * ASPECT.desktop);
-  else slabWidth = Math.min(width * 0.65, (floorTop - 72) * ASPECT.mobile);
+  else slabWidth = width * 0.65;
   slabWidth = Math.round(slabWidth);
   const slab = { width: slabWidth, height: Math.round(slabWidth / ASPECT[view]) };
   /** As low as the foot of the front panel may stand. */
   const low = device === "laptop" ? height : height - UNDER;
-  // In a window too low for both, the panel is smaller, an even number of px high so that its
-  // middle falls on one.
-  const tallest = (low - 8) & ~1;
-  if (device !== "laptop" && slab.height > tallest) Object.assign(slab, { width: Math.round(tallest * ASPECT[view]), height: tallest });
+  // In a window too low for all of it, the panel is smaller, an even number of px high so that
+  // its middle falls on one.
+  const tallest = (low - NAVBAR[device]) & ~1;
+  if (slab.height > tallest) Object.assign(slab, { width: Math.round(tallest * ASPECT[view]), height: tallest });
 
   // Room under a slab for its name, and on a phone for a sliver of the row below.
   const gap =
     device === "laptop" ? { x: 48, y: 48 } : device === "tablet" ? { x: 32, y: 44 } : { x: 16, y: 40 };
   if (device === "laptop") gap.x = gap.y = Math.max(32, Math.round(slabWidth * 0.06));
 
-  const middle = device === "phone" ? floorTop / 2 + 2 : height * (device === "laptop" ? 0.435 : 0.45);
+  // The panel and its name in the middle of the window, clear of the navbar and of the footer.
+  const centre = Math.max(NAVBAR[device] + slab.height / 2, Math.min(Math.round((height - NAME) / 2), Math.floor(low - slab.height / 2)));
   return {
     device,
     view,
@@ -69,8 +78,8 @@ export function layoutFor(width: number, height: number): Layout {
     slab,
     pitch: { x: slab.width + gap.x, y: slab.height + gap.y },
     shift: device === "phone" ? 0.38 : 0.27,
-    centre: Math.min(Math.round(middle), Math.floor(low - slab.height / 2)),
-    floorTop,
+    centre,
+    foot: height - FOOTER[device],
   };
 }
 

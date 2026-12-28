@@ -11,7 +11,7 @@ export const measuring = (host: string, search: string) => onStaging(host) && ne
 /** Whether this address asks for the trace: `?trace` on a staging address only. */
 export const tracing = (host: string, search: string) => onStaging(host) && new URLSearchParams(search).has("trace");
 
-// The top left corner is under no dock, navbar, or name of the floor. It is read on any ground.
+// The top left corner is under no dock, navbar, or footer. It is read on any ground.
 const CORNER = "position:fixed;left:4px;top:2px;z-index:2147483647;padding:0 4px;border-radius:3px;background:#000b;color:#fff;font:11px/14px ui-monospace,monospace;pointer-events:none";
 
 export function meter(host: string, page: Document = document) {

@@ -62,7 +62,7 @@ test("opens on the first theme, at its size, with its name under it", async ({ p
 
 test("takes a hand on the room, not on the page that stands over it", async ({ page }) => {
   await open(page);
-  // The middle of the window and a corner of the floor.
+  // The middle of the window and a lower corner.
   const hit = await page.evaluate(() =>
     [
       [innerWidth / 2, innerHeight / 2],
@@ -354,11 +354,23 @@ test("turns the lights of the room up and down with the mode", async ({ page }) 
   once(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await open(page);
-  // A spot of bare floor, at the lower corner.
+  // A spot of the room between the panels, clear of their shadows.
   const spot = async () => {
-    const { height } = page.viewportSize()!;
-    const buffer = await page.screenshot({ clip: { x: 4, y: height - 6, width: 2, height: 2 } });
-    return (await sharp(buffer).removeAlpha().raw().toBuffer())[0];
+    const { width, height } = page.viewportSize()!;
+    const boxes = (await report(page)).slabs.map(({ quad }) => {
+      const xs = quad.map((point) => point.x);
+      const ys = quad.map((point) => point.y);
+      return { left: Math.min(...xs) - 12, right: Math.max(...xs) + 12, top: Math.min(...ys) - 12, bottom: Math.max(...ys) + 12 };
+    });
+    const clear = (x: number, y: number) => boxes.every((box) => x < box.left || x > box.right || y < box.top || y > box.bottom);
+    for (let y = height - 6; y > 100; y -= 6) {
+      for (let x = 4; x < width; x += 6) {
+        if (!clear(x, y)) continue;
+        const buffer = await page.screenshot({ clip: { x, y, width: 2, height: 2 } });
+        return (await sharp(buffer).removeAlpha().raw().toBuffer())[0];
+      }
+    }
+    throw new Error("the panels leave no room between them");
   };
   expect(await spot()).toBeLessThan(60);
   await page.emulateMedia({ colorScheme: "light" });
@@ -392,28 +404,22 @@ test("takes a press on the panel the sentence stands over", async ({ page }) => 
   await expect(page).toHaveURL(/\/themes\/sample-aurora$/, SLOW);
 });
 
-test("blurs what the floor mirrors right up to its edge", async ({ page }) => {
-  // The previews wait here, so the same stills stand above the floor in every run.
-  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-  await openCanvas(page);
-  await page.addStyleTag({ content: ".navbar, .foot { visibility: hidden }" });
-  await page.waitForTimeout(3000);
+test("goes on down to the lower edge, where a panel takes a press as elsewhere", async ({ page }) => {
+  once(page);
+  await open(page);
   const { width, height } = page.viewportSize()!;
-  // The floor takes the lowest 14% of the window, 8% on a phone; its edge has a hairline.
-  const top = Math.round(height * (width < 768 ? 0.92 : 0.86));
-  const shot = await page.screenshot({ clip: { x: 0, y: top + 3, width, height: 14 }, scale: "css" });
-  const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  // A sharp mirror, or its points showing as stairs, steps hard from one pixel to the next.
-  let hardest = 0;
-  for (let y = 0; y < info.height - 1; y++) {
-    for (let x = 0; x < info.width - 1; x++) {
-      for (let channel = 0; channel < 3; channel++) {
-        const at = (y * info.width + x) * 3 + channel;
-        hardest = Math.max(hardest, Math.abs(data[at] - data[at + 3]), Math.abs(data[at] - data[at + info.width * 3]));
-      }
-    }
-  }
-  expect(hardest).toBeLessThanOrEqual(5);
+  // A point just above the edge, on a panel of the row that the window cuts.
+  const y = height - 4;
+  const under = (await report(page)).slabs
+    .map(({ slug, quad }) => {
+      const xs = quad.map((point) => point.x);
+      const ys = quad.map((point) => point.y);
+      return { slug, x: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...ys), bottom: Math.max(...ys) };
+    })
+    .find((box) => box.x > 40 && box.x < width - 340 && box.top < y - 30 && box.bottom > y + 2)!;
+  expect(under, "a panel runs over the lower edge").toBeDefined();
+  await page.mouse.click(under.x, y);
+  await expect(page).toHaveURL(new RegExp(`/themes/${under.slug}$`), SLOW);
 });
 
 test("opens at the place it is given back", async ({ page }) => {

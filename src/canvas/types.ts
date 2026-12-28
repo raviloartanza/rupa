@@ -17,7 +17,7 @@ export type CanvasPanel = {
   name: string;
   /** What it suits, as written under the panel. */
   kinds: readonly string[];
-  /** Any CSS colour: the tint of mist and floor while this panel is in front. */
+  /** Any CSS colour: the tint of the mist while this panel is in front. */
   accent: string;
   /** The visitor has changed its look: a pencil stands beside the name. */
   changed?: boolean;
@@ -39,7 +39,6 @@ export type Trial = {
   hand?(): Place;
   videos?: false;
   ratio?: number;
-  mirror?: false;
   /** The previews' colours are not read anew and the light field is not drawn again. */
   light?: false;
   mist?: false;

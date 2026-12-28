@@ -54,7 +54,10 @@ describe("gather", () => {
     }
   });
 
-  it("shows up to four matches whole on a phone, below the bar and above the floor", () => {
+  // The line of a name under a panel.
+  const NAME = 28;
+
+  it("shows up to four matches whole on a phone, below the bar and above the footer's line", () => {
     for (const layout of [phone, layoutFor(360, 640), layoutFor(430, 932)]) {
       for (const count of [2, 3, 4]) {
         const { offsets, zoom, reach } = gather(count, layout);
@@ -62,7 +65,7 @@ describe("gather", () => {
         for (const at of offsets) {
           // The floating bar is 56 px high and lies over the top.
           expect(layout.centre + (at.y - layout.slab.height / 2) / zoom, where).toBeGreaterThanOrEqual(64);
-          expect(layout.centre + (at.y + layout.slab.height / 2) / zoom, where).toBeLessThanOrEqual(layout.floorTop);
+          expect(layout.centre + (at.y + layout.slab.height / 2) / zoom + NAME, where).toBeLessThanOrEqual(layout.foot);
           expect(Math.abs(at.x / zoom) + layout.slab.width / zoom / 2, where).toBeLessThanOrEqual(layout.width / 2);
         }
         expect(reach.x, where).toBeCloseTo(0);
@@ -83,7 +86,7 @@ describe("gather", () => {
     }));
   };
 
-  it("stands up to fifteen matches whole on a laptop, and twelve on a tablet, between the bar and the floor", () => {
+  it("stands up to fifteen matches whole on a laptop, and twelve on a tablet, between the bar and the footer's line", () => {
     for (const [most, layouts] of [
       [15, [laptop, layoutFor(1280, 720), layoutFor(1920, 1080)]],
       [12, [layoutFor(820, 1180), layoutFor(768, 1024)]],
@@ -96,7 +99,7 @@ describe("gather", () => {
           expect(reach.y, where).toBeCloseTo(0);
           for (const panel of seen(count, layout)) {
             expect(panel.top, where).toBeGreaterThanOrEqual(bar(layout) - 1);
-            expect(panel.bottom, where).toBeLessThanOrEqual(layout.floorTop);
+            expect(panel.bottom + NAME, where).toBeLessThanOrEqual(layout.foot);
             expect(panel.side, where).toBeLessThanOrEqual(layout.width / 2);
           }
         }
@@ -104,9 +107,9 @@ describe("gather", () => {
     }
   });
 
-  // Too many to stand at once: the first are whole, and a row that the floor cuts says that
-  // there are more.
-  it("starts at the first where there are too many, with a row cut by the floor", () => {
+  // Too many to stand at once: the first are whole, and a row that the window's lower edge
+  // cuts says that there are more. Moved to its end, the last row stands clear of the footer.
+  it("starts at the first where there are too many, with a row cut by the window's edge", () => {
     for (const [layout, counts] of [
       [laptop, [16, 30]],
       [layoutFor(1920, 1080), [24, 30]],
@@ -118,17 +121,19 @@ describe("gather", () => {
       for (const count of counts) {
         const where = `${count} at ${layout.width}x${layout.height}`;
         const panels = seen(count, layout);
-        const { reach } = gather(count, layout);
+        const { offsets, zoom, reach } = gather(count, layout);
         expect(reach.y, where).toBeGreaterThan(0);
         expect(reach.x, where).toBeCloseTo(0);
         expect(panels[0].top, where).toBeGreaterThanOrEqual(bar(layout) - 1);
-        expect(panels[0].bottom, where).toBeLessThanOrEqual(layout.floorTop);
+        expect(panels[0].bottom, where).toBeLessThanOrEqual(layout.foot);
         for (const panel of panels) expect(panel.side, where).toBeLessThanOrEqual(layout.width / 2);
-        const cut = panels.find((panel) => panel.top < layout.floorTop && panel.bottom > layout.floorTop);
+        const cut = panels.find((panel) => panel.top < layout.height && panel.bottom > layout.height);
         expect(cut, where).toBeDefined();
-        const shown = (layout.floorTop - cut!.top) / (cut!.bottom - cut!.top);
+        const shown = (layout.height - cut!.top) / (cut!.bottom - cut!.top);
         expect(shown, where).toBeGreaterThan(0.25);
         expect(shown, where).toBeLessThan(0.85);
+        const last = layout.centre + (offsets.at(-1)!.y - reach.y + layout.slab.height / 2) / zoom;
+        expect(last + NAME, where).toBeLessThanOrEqual(layout.foot);
       }
     }
   });

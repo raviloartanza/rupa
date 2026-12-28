@@ -33,7 +33,7 @@ describe("the rows of the gallery's run", () => {
 
   it("has every row the question needs", () => {
     expect(ids(phone)).toEqual([
-      "shipped", "held", "no-videos", "no-upload", "no-mirror", "no-light", "no-mist", "no-shadow", "ratio-1.5", "ratio-1", "asleep", "draws-2", "draws-4",
+      "shipped", "held", "no-videos", "no-upload", "no-light", "no-mist", "no-shadow", "ratio-1.5", "ratio-1", "asleep", "draws-2", "draws-4",
       "glide", "glide-no-videos", "glide-no-upload", "glide-ratio-1",
       "again", "glide-again",
     ]);

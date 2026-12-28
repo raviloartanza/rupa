@@ -34,7 +34,6 @@ export function galleryPlan({ ratio }: { ratio: number }): GalleryRow[] {
     rest("held", "At rest, drift held", { drift: false }),
     rest("no-videos", "Videos stopped", { videos: false }, { needsVideo: true, note: STOPPED }),
     rest("no-upload", "Videos play, pictures not uploaded", {}, { noUpload: true, needsVideo: true, note: HELD_BACK }),
-    rest("no-mirror", "Without the floor's mirror", { mirror: false }),
     rest("no-light", "Without the light targets", { light: false }, { note: NO_LIGHT }),
     rest("no-mist", "Without the mist", { mist: false }, { note: "the plain ground shows where the mist was" }),
     rest("no-shadow", "Without the navbar's shadow", {}, { noShadow: true }),
