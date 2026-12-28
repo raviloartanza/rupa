@@ -29,8 +29,8 @@ declare global {
 
 /** As long as a typeface is waited for; after that the theme is shown in what there is. */
 const FACES_WAIT = 8000;
-/** As long as a scene waits, once the words stand, to be told to start by the page that
-    holds the frame: longer than any way in. */
+/** As long as a framed page waits, once its words stand, to hear from the page that frames
+    it; Rupa's shell answers at once. */
 const GO_WAITS = 4000;
 /** A message that comes back sooner than this, in ms, waited for nothing. */
 const PROMPT = 1.5;
@@ -143,6 +143,7 @@ function live(theme: Theme) {
   // In a page that holds this frame the scene waits to be told: the camera may be on its way
   // to it while it loads, and a scene builds in the same thread as that movement. And it is
   // seen later still, which is said apart.
+  let told = false;
   let clear = () => {};
   const cleared = new Promise<void>((done) => {
     clear = done;
@@ -184,7 +185,9 @@ function live(theme: Theme) {
   void words.then(() => {
     if (signal.aborted) return;
     say({ type: "rupa:words" });
-    window.setTimeout(clear, GO_WAITS);
+    // A page that frames this one and says nothing, as another than the shell would, is not
+    // waited for. The shell says at once that the scene may build, and later that it is seen.
+    window.setTimeout(() => !told && (clear(), begin()), GO_WAITS);
   });
 
   void Promise.all([words, drawn])
@@ -234,7 +237,10 @@ function live(theme: Theme) {
       const message = data && readToFrame(theme, data);
       if (!message) return;
       if (message.type === "rupa:guide") toGuide();
-      else if (message.type === "rupa:go") clear();
+      else if (message.type === "rupa:go") {
+        told = true;
+        clear();
+      }
       else if (message.type === "rupa:open") begin();
       else if (message.type === "rupa:pause") {
         paused = message.paused;

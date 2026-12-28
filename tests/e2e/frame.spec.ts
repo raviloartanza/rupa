@@ -143,6 +143,22 @@ test("builds its scene when told to, and opens only once told that it is seen", 
   await expect(laid).toHaveCount(4, { timeout: 60_000 });
 });
 
+// A page that is not Rupa's shell may frame a theme and say nothing to it: the theme still
+// builds and opens, a little after its words.
+test("opens by itself in a page that frames it and tells it nothing", async ({ page }) => {
+  test.slow(); // a scene built in software
+  await withGraphics(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    iframe.src = "/frame/toy-world";
+  });
+  await expect.poll(() => page.frames().length).toBe(2);
+  // The signs are laid a second into the opening.
+  await expect(page.frames()[1].locator("[data-pin][data-laid]")).toHaveCount(4, { timeout: 60_000 });
+});
+
 const tell = (page: Page, message: unknown) => page.evaluate((message) => document.querySelector("iframe")!.contentWindow!.postMessage(message, window.location.origin), message);
 
 test("takes its look and its rest from the page that holds it, and from nobody else", async ({ page }) => {
