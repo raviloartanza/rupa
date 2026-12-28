@@ -380,6 +380,8 @@ async function thereAndBack(slug: string) {
   const card = `a[href="/themes/${slug}"]`;
   await phone.open(SITE);
   await until("the gallery", `return document.readyState === "complete" && !!document.querySelector('${card}')`);
+  // Built, so that the recording shows the way a visitor takes, with the room about the panel.
+  await until("the gallery built", `return !!document.querySelector('.gallery[data-view="grid"], .gallery[data-view="canvas"][data-ready]')`);
   await pause(1000);
   const film = `${OUT}/there-and-back.mov`;
   const video = await record(udid, film);
