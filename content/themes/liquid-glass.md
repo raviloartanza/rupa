@@ -177,7 +177,7 @@ One shader on one canvas of its own, WebGL 2, no library. It draws the liquid in
 
 **On a weak device** the liquid's resolution goes first, then the bending, which becomes frosted glass; words, the rim, and the page's resolution last.
 
-**Without a script or WebGL** the styles' glass stands, dense and lit, over the still; write `data-state="open"` on the drop in a project without script. Under reduced transparency the panes turn solid; under more contrast the liquid is gone and each pane has a border.
+**Without a script or WebGL** the styles' glass stands, dense and lit, over the still; write `data-state="open"` on the drop in a project without script. No control depends on the scene: where none starts, each answers as it does with it, over the still. Under reduced transparency the panes turn solid; under more contrast the liquid is gone and each pane has a border.
 
 ### Techniques
 

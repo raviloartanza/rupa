@@ -62,9 +62,10 @@ const ART: ReactNode[] = [
   </>,
 ];
 
+// Marked as a picture of the invented album: a prompt's outline names the drawing without its shapes.
 export function Cover({ song }: { song: number }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
+    <svg viewBox="0 0 100 100" aria-hidden="true" data-still="">
       {ART[song % ART.length]}
     </svg>
   );

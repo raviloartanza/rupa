@@ -125,7 +125,8 @@ export function Page({ guide }: { guide?: ReactNode }) {
 
         {guide}
       </main>
-      <div hidden data-covers="">
+      {/* The invented songs' pictures, for the script to show a song with: not a part of the outline. */}
+      <div hidden data-covers="" data-still="">
         {SONGS.map((song, i) => (
           <Cover song={i} key={song.title} />
         ))}
