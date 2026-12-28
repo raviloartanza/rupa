@@ -1,28 +1,39 @@
-// What moves and what answers. mount(root) wires the controls, and the drop: one body of glass that
-// parts into its controls and runs together again, and that can be pulled and thrown.
+// What moves and what answers. mount(root) wires a whole page: every control under root, and the drop,
+// one body of glass that parts into its controls and runs together again, and that can be pulled and
+// thrown. Each piece is exported too, for a project that keeps its own state: press, mark, choose,
+// toggle, raise, lower, sort, dismiss, fill, judge, wire(root) for all the controls at once, and
+// parting(element) for a drop.
 //
-// The controls. A .button lights up from where it is touched (--touch-x and --touch-y). In .segments with a .segments-mark, the mark is a drop that flows to the chosen
-// .segment, its leading side first (data-way). A range fills to its value (--value), its thumb is
-// drawn out while it moves (--stretch), and an <output> in the same .dial says the value, with
-// data-unit after it. An .input is called wrong (aria-invalid) once it is left wrong.
+// What a press does. A .button lights up from where it is touched (--touch-x and --touch-y). A
+// .segment, a [role="tab"], a .place of a bar, or anything marked data-choose becomes the chosen one
+// of its row (aria-pressed, aria-selected with its panel, or aria-current). Where the row is marked
+// data-marks and holds a .mark, the mark is a drop that flows to the chosen item, its leading side
+// first (data-way); it follows the row's own attributes, whoever writes them. A summary of a .menu
+// lets its list flow out, and whatever closes leaves the way it came (data-closing); [data-opens="x"]
+// raises dialog[data-name="x"], [data-closes] and a press beside it lower it. A .sort flips its
+// column's aria-sort and orders the rows, [data-dismiss] sends its .message away, [data-clear]
+// empties the field beside it, and a summary of an .accordion opens its fold. A range fills to its
+// value (--value), its thumb is drawn out while it moves (--stretch), and an <output> in the same
+// .dial says the value, with data-unit after it. An .input is called wrong (aria-invalid) once it is
+// left wrong. A .tip's words and a menu's list are held inside the window (--shift).
 //
-// The drop's markup. [data-drop] holds the body and the parts that come out of it. The style sheet draws two
-// layouts of it, data-state="closed" and data-state="open", and the script only goes between them:
-// every size is the style sheet's. data-morph="box" is a part whose place and size travel, "place"
-// one whose height stays its own, "type" a line of words whose size travels, and whose start does
-// where one layout centres it. data-beside marks the two that go from one above the other to side by
-// side (a cover and its title, in that order): the cover shrinks and moves across ahead of its way
-// down, and the title stays by it, going across under it and only then up beside it, so that they
-// travel as one and neither crosses the other. [data-later] stands only in the open drop, [data-rest]
-// only in the closed one, [data-drop-open] is the button the whole closed drop is, [data-first] the
-// control the keyboard goes to once it is open, and [data-tail] a pane with nothing in it: the finger,
-// to the glass.
-// data-open="0..1", written from outside, holds the drop at that point of its way.
+// The drop's markup. [data-drop] holds the body and the parts that come out of it. The style sheet
+// draws two layouts of it, data-state="closed" and data-state="open", and the script only goes
+// between them: every size is the style sheet's. data-morph="box" is a part whose place and size
+// travel, "place" one whose height stays its own, "type" a line of words whose size travels, and
+// whose start does where one layout centres it. [data-later] stands only in the open drop,
+// [data-rest] only in the closed one, [data-drop-open] is the button the whole closed drop is,
+// [data-first] the control the keyboard goes to once it is open, and [data-tail] a pane with nothing
+// in it: the finger, to the glass. data-open="0..1", written from outside, holds the drop at that
+// point of its way. After every frame in which it is laid the drop says so (the event "drop:laid",
+// with how far it is open, how far it has gathered, and where each part stands in both layouts): a
+// page with a path of its own for a part listens, and places it again.
 //
 // The opening waits for light: a scene writes data-lit on [data-scene] once its liquid has risen
 // (data-stilled says none will come). The words stand from the first frame; the glass gathers round
 // them. data-gathering on [data-drop], in the markup from the start, keeps the styles' own glass
 // back until then.
+import { move } from "../../frame/move.js";
 
 const RATE = 6; // how fast the liquid takes its new form, per second, never passing it
 const FOLLOW = 9; // how fast the body follows the finger
@@ -40,42 +51,15 @@ const FASTEST = 2200; // pixels a second, the hardest throw
 const CSS = { left: "left", top: "top", width: "width", height: "height", radius: "borderRadius", type: "fontSize", indent: "translate" };
 const TRAVELS = { box: ["left", "top", "width", "height", "radius"], place: ["left", "top", "width"], type: ["type", "indent"] };
 
-const clamp = (value, least = 0, most = 1) => Math.min(most, Math.max(least, value));
-const mix = (from, to, share) => from + (to - from) * share;
-const soft = (share) => share * share * (3 - 2 * share);
+export const clamp = (value, least = 0, most = 1) => Math.min(most, Math.max(least, value));
+export const mix = (from, to, share) => from + (to - from) * share;
+export const soft = (share) => share * share * (3 - 2 * share);
 
 /** The opening: how far it is, a step on. It waits for light to rise in the liquid, not for ever. */
 export function gathering({ gathered, waited, lit, passed }) {
   if (gathered >= 1) return 1;
   if (!gathered && !lit && waited < WAIT) return 0;
   return Math.min(1, gathered + passed / GATHER);
-}
-
-const ahead = (p) => 1 - (1 - p) ** 3; // the way across, of two parts that change sides
-const shrunk = (p) => 1 - (1 - p) ** 2.4; // and the way their sizes go
-
-/** Where one of two parts that change sides stands at p of the way: across and in size ahead of its
-    way down. */
-export function between(from, to, p) {
-  const across = ahead(p), size = shrunk(p);
-  const share = { left: across, top: p, indent: across };
-  return Object.fromEntries(Object.keys(from).map((name) => [name, mix(from[name], to[name], share[name] ?? size)]));
-}
-
-/** Where the second of the two stands at p: held to the first as the first stands now, so that they
-    travel as one and arrive together. One that starts under the first goes across and only then up
-    beside it, round the first and not through it; one already beside it is held by its middle, and
-    draws in toward it as the first grows smaller. */
-export function beside([began, ends], from, to, p) {
-  const first = between(began, ends, p);
-  const middle = (box) => box.left + box.width / 2, under = from.top >= began.top + began.height;
-  const hold = (box) => box.top + box.height * (under ? 1 : 0.5); // the first's foot, or its middle
-  const down = under ? soft(clamp((p - 0.35) / 0.55)) : shrunk(p);
-  return {
-    ...between(from, to, p),
-    left: middle(first) + mix(from.left - middle(began), to.left - middle(ends), ahead(p)),
-    top: hold(first) + mix(from.top - hold(began), to.top - hold(ends), down),
-  };
 }
 
 /** How far a body may be put, from where it stands, before it leaves the window less the page's
@@ -101,49 +85,217 @@ export function gel(stretch, moved, passed) {
 /** Whether a field is called wrong: not before it is left, and no longer once it is right. */
 export const judged = ({ marked, valid, leaving }) => !valid && (marked || leaving);
 
-/** The controls' answers to a hand. Returns what undoes what no signal does. */
-function answer(root, signal) {
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), :has(input:checked)';
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Light rises in a control from where it is touched. */
+export function press(control, { clientX, clientY }) {
+  const box = control.getBoundingClientRect();
+  control.style.setProperty("--touch-x", `${clientX - box.left}px`);
+  control.style.setProperty("--touch-y", `${clientY - box.top}px`);
+}
+
+/** Lays the drop of choice (.mark) of a row under its chosen item: how far it stands from each edge
+    (--at-left and so on), and which way it went (data-way), so that the side that leads is quick. */
+export function mark(rail) {
+  const item = [...rail.children].find((one) => !one.matches(".mark") && one.matches(CHOSEN));
+  if (!item?.offsetWidth) return rail.removeAttribute("data-marked");
+  const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = item;
+  const across = left - parseFloat(rail.style.getPropertyValue("--at-left")), down = top - parseFloat(rail.style.getPropertyValue("--at-top"));
+  if (across || down) rail.dataset.way = Math.abs(across) >= Math.abs(down) ? (across > 0 ? "right" : "left") : down > 0 ? "down" : "up";
+  const at = { left, top, right: rail.clientWidth - left - width, bottom: rail.clientHeight - top - height };
+  for (const [side, value] of Object.entries(at)) rail.style.setProperty(`--at-${side}`, `${value}px`);
+  rail.setAttribute("data-marked", "");
+}
+
+/** Makes an item the chosen one of its row: a segment is pressed, a tab selected with its panel
+    shown, a place or anything else current. */
+export function choose(item) {
+  const tab = item.getAttribute("role") === "tab";
+  const name = tab ? "aria-selected" : item.hasAttribute("aria-pressed") ? "aria-pressed" : "aria-current";
+  const row = item.closest('[data-marks], [role="tablist"], [role="group"], nav, ul, tbody') ?? item.parentElement;
+  for (const other of row.querySelectorAll(tab ? '[role="tab"]' : name === "aria-pressed" ? "[aria-pressed]" : ".place, [data-choose]")) {
+    if (name !== "aria-current") other.setAttribute(name, String(other === item));
+    else if (other === item) other.setAttribute(name, other.matches(".place") ? "page" : "true");
+    else other.removeAttribute(name);
+    if (!tab) continue;
+    other.tabIndex = other === item ? 0 : -1;
+    const panel = document.getElementById(other.getAttribute("aria-controls"));
+    if (panel) panel.hidden = panel.inert = other !== item;
+  }
+}
+
+/** What closes leaves the way it came: the styles draw the way out while data-closing stands, and
+    close() is called once it is drawn. */
+export function leave(element, close) {
+  if (element.hasAttribute("data-closing")) return;
+  element.setAttribute("data-closing", "");
+  const drawn = element.getAnimations({ subtree: true }).filter((one) => one.effect?.getTiming().iterations !== Infinity);
+  Promise.all(drawn.map((one) => one.finished))
+    .catch(() => {})
+    .then(() => {
+      // Opened again on the way out, it stays.
+      if (!element.hasAttribute("data-closing")) return;
+      element.removeAttribute("data-closing");
+      close();
+    });
+}
+
+/** Keeps what hangs from a control, a tooltip's words or a menu's list, inside the window. */
+export function keep(box, edge = 8) {
+  box.style.setProperty("--shift", "0px");
+  const { left, right } = box.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+  box.style.setProperty("--shift", `${left < edge ? edge - left : right > wide - edge ? wide - edge - right : 0}px`);
+}
+
+/** Opens a menu (a details) or shuts it. */
+export function toggle(menu, open = !menu.open || menu.hasAttribute("data-closing")) {
+  if (open) {
+    menu.removeAttribute("data-closing");
+    menu.open = true;
+    const list = menu.querySelector(".menu-list");
+    if (list) keep(list);
+  } else if (menu.open) leave(menu, () => (menu.open = false));
+}
+
+/** Raises a dialog over the page, and lowers it the way it came. */
+export function raise(dialog) {
+  dialog.removeAttribute("data-closing");
+  if (!dialog.open) dialog.showModal();
+  // Never on the button that destroys.
+  if (!dialog.querySelector("input, select, textarea, [autofocus]")) dialog.querySelector('.button:not([data-status="danger"])')?.focus();
+}
+export const lower = (dialog) => leave(dialog, () => dialog.close());
+
+/** Sorts a table by the column of its button, the other way at each press. */
+export function sort(button) {
+  const head = button.closest("th"), body = head.closest("table").tBodies[0], at = head.cellIndex;
+  const way = head.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+  for (const other of head.parentElement.cells) other.removeAttribute("aria-sort");
+  head.setAttribute("aria-sort", way);
+  const rows = [...body.rows].sort((one, two) => one.cells[at].textContent.localeCompare(two.cells[at].textContent, undefined, { numeric: true }));
+  move(() => body.append(...(way === "ascending" ? rows : rows.reverse())));
+}
+
+/** Sends a message away. */
+export function dismiss(message) {
+  message.inert = true;
+  leave(message, () => {
+    move(() => (message.hidden = true));
+    message.inert = false;
+  });
+}
+
+/** The value of a range, to the styles (--value, its share of the run) and to the <output> of its
+    .dial. Returns the share. */
+export function fill(range) {
+  const share = (range.value - (range.min || 0)) / ((range.max || 100) - (range.min || 0));
+  range.style.setProperty("--value", String(share));
+  const said = range.closest(".dial")?.querySelector("output");
+  if (said) said.textContent = range.value + (said.dataset.unit ?? "");
+  return share;
+}
+
+/** Calls a field wrong, or takes it back. */
+export function judge(field, leaving) {
+  if (judged({ marked: field.getAttribute("aria-invalid") === "true", valid: field.checkValidity(), leaving })) field.setAttribute("aria-invalid", "true");
+  else field.removeAttribute("aria-invalid");
+}
+
+/** The controls' answers to a hand and to the keyboard, under root. Returns what undoes them. */
+export function wire(root) {
+  const listening = new AbortController(), { signal } = listening;
+  const on = (type, hear, options) => root.addEventListener(type, hear, { signal, ...options });
   const at = (event, selector) => (event.target instanceof Element ? event.target.closest(selector) : null);
 
-  // The light rises where a control is touched.
   const light = (event) => {
     const control = at(event, ".button");
-    if (!control) return;
-    const box = control.getBoundingClientRect();
-    control.style.setProperty("--touch-x", `${event.clientX - box.left}px`);
-    control.style.setProperty("--touch-y", `${event.clientY - box.top}px`);
+    if (control) press(control, event);
   };
-  for (const type of ["pointermove", "pointerdown"]) root.addEventListener(type, light, { passive: true, signal });
+  for (const type of ["pointermove", "pointerdown"]) on(type, light, { passive: true });
 
-  /** Lays the mark of a row of segments under the chosen one. */
-  const mark = (rail) => {
-    const chosen = rail.querySelector('.segment[aria-pressed="true"]');
-    if (!chosen?.offsetWidth) return;
-    const from = chosen.offsetLeft, held = parseFloat(rail.style.getPropertyValue("--from"));
-    if (Number.isFinite(held) && held !== from) rail.dataset.way = from > held ? "on" : "back";
-    rail.style.setProperty("--from", `${from}px`);
-    rail.style.setProperty("--to", `${rail.clientWidth - from - chosen.offsetWidth}px`);
-    rail.setAttribute("data-marked", "");
-  };
+  // The drop of choice follows its row, whoever changes it, and a row that changes its size.
+  const rails = [...root.querySelectorAll("[data-marks]")];
   const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => mark(target)));
-  for (const rail of root.querySelectorAll(".segments")) if (rail.querySelector(".segments-mark")) sized.observe(rail);
+  const chosen = new MutationObserver((changes) => new Set(changes.map(({ target }) => target.closest("[data-marks]"))).forEach(mark));
+  for (const rail of rails) {
+    sized.observe(rail);
+    chosen.observe(rail, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current"] });
+  }
 
-  root.addEventListener(
-    "click",
-    (event) => {
-      const segment = at(event, ".segment");
-      if (!segment || segment.disabled) return;
-      const rail = segment.closest(".segments");
-      for (const other of rail.querySelectorAll(".segment")) other.setAttribute("aria-pressed", String(other === segment));
-      if (rail.querySelector(".segments-mark")) mark(rail);
-    },
-    { signal },
-  );
+  const menus = (but) => root.querySelectorAll(".menu[open]").forEach((menu) => menu !== but && toggle(menu, false));
+  on("click", (event) => {
+    const summary = at(event, "summary");
+    if (summary) {
+      // The script opens and shuts, so that both are drawn.
+      event.preventDefault();
+      if (summary.getAttribute("aria-disabled") === "true") return;
+      const fold = summary.parentElement;
+      if (fold.matches(".menu")) toggle(fold);
+      else move(() => (fold.open = !fold.open));
+      return;
+    }
+    // A press on the dimmed page beside a dialog lowers it.
+    if (event.target.matches?.("dialog:modal")) {
+      const box = event.target.getBoundingClientRect();
+      const within = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (!within) return lower(event.target);
+    }
+    const control = at(event, "button, a, [data-choose]");
+    if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
+    const { dataset } = control;
+    // Its menu shuts before an entry's own work, and the keyboard goes back to the summary.
+    if (control.matches(".menu-item")) {
+      const menu = control.closest(".menu");
+      menu.querySelector("summary").focus({ preventScroll: true });
+      toggle(menu, false);
+    }
+    if (control.matches('.segment, [role="tab"], .place, [data-choose]')) choose(control);
+    else if (control.matches(".sort")) sort(control);
+    if (dataset.opens) raise(root.querySelector(`dialog[data-name="${dataset.opens}"]`));
+    else if (dataset.closes !== undefined) lower(control.closest("dialog"));
+    else if (dataset.dismiss !== undefined) dismiss(control.closest(".message"));
+    else if (dataset.clear !== undefined) {
+      const field = control.parentElement.querySelector("input");
+      field.value = "";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
+    }
+  });
+  document.addEventListener("click", (event) => menus(event.target.closest?.(".menu")), { signal });
+  // Escape lowers a dialog by its own event.
+  on("cancel", (event) => (event.preventDefault(), lower(event.target)), { capture: true });
 
-  const share = (range) => (range.value - (range.min || 0)) / ((range.max || 100) - (range.min || 0));
-  for (const range of root.querySelectorAll('input[type="range"]')) if (!range.style.getPropertyValue("--value")) range.style.setProperty("--value", String(share(range)));
+  const ROWS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  on("keydown", (event) => {
+    const tab = at(event, '[role="tab"]'), item = at(event, ".menu summary, .menu-item"), step = ROWS[event.key];
+    if (tab && step) {
+      const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]:not(:disabled)')], next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+      choose(next);
+      next.focus();
+      event.preventDefault();
+    } else if (item && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      const menu = item.closest(".menu");
+      toggle(menu, true);
+      const entries = [...menu.querySelectorAll(".menu-item:not(:disabled)")];
+      entries[(entries.indexOf(item) + step + (entries.indexOf(item) < 0 && step < 0 ? 1 : 0) + entries.length) % entries.length]?.focus();
+      event.preventDefault();
+    } else if (event.key === "Escape") {
+      const menu = at(event, ".menu[open]"), tip = at(event, ".tip");
+      tip?.setAttribute("data-dismissed", "");
+      if (!menu) return;
+      menu.querySelector("summary").focus();
+      toggle(menu, false);
+      event.preventDefault();
+    }
+  });
+  for (const tip of root.querySelectorAll(".tip")) {
+    const words = tip.querySelector('[role="tooltip"]');
+    for (const type of ["pointerenter", "focusin"]) tip.addEventListener(type, () => keep(words), { signal });
+    for (const type of ["pointerleave", "focusout"]) tip.addEventListener(type, () => tip.removeAttribute("data-dismissed"), { signal });
+  }
 
+  for (const range of root.querySelectorAll('input[type="range"]')) if (!range.style.getPropertyValue("--value")) fill(range);
   // Each moved slider's drop comes round again after the hand.
   const drawn = new Map();
   let frame = 0, last;
@@ -159,33 +311,24 @@ function answer(root, signal) {
     frame = drawn.size ? requestAnimationFrame(settle) : 0;
     if (!frame) last = undefined;
   };
-
-  const judge = (input, leaving) => {
-    const wrong = judged({ marked: input.getAttribute("aria-invalid") === "true", valid: input.checkValidity(), leaving });
-    if (wrong) input.setAttribute("aria-invalid", "true");
-    else input.removeAttribute("aria-invalid");
-  };
-
-  root.addEventListener(
-    "input",
-    (event) => {
-      const field = event.target;
-      if (field.matches?.(".input")) judge(field, false);
-      if (!field.matches?.('input[type="range"]')) return;
-      const value = share(field), held = parseFloat(field.style.getPropertyValue("--value"));
-      field.style.setProperty("--value", String(value));
-      const said = field.closest(".dial")?.querySelector("output");
-      if (said) said.textContent = field.value + (said.dataset.unit ?? "");
-      if (calm.matches) return;
-      drawn.set(field, gel(drawn.get(field) ?? 0, value - (Number.isFinite(held) ? held : value), 0));
-      frame ||= requestAnimationFrame(settle);
-    },
-    { signal },
-  );
-  root.addEventListener("focusout", (event) => event.target.matches?.(".input") && judge(event.target, true), { signal });
+  on("input", ({ target }) => {
+    if (target.matches?.(".input")) judge(target, false);
+    if (!target.matches?.('input[type="range"]')) return;
+    const held = parseFloat(target.style.getPropertyValue("--value")), value = fill(target);
+    if (calm()) return;
+    drawn.set(target, gel(drawn.get(target) ?? 0, value - (Number.isFinite(held) ? held : value), 0));
+    frame ||= requestAnimationFrame(settle);
+  });
+  on("change", ({ target }) => {
+    const rail = target.closest?.("[data-marks]");
+    if (rail) mark(rail);
+  });
+  on("focusout", ({ target }) => target.matches?.(".input") && judge(target, true));
 
   return () => {
+    listening.abort();
     sized.disconnect();
+    chosen.disconnect();
     cancelAnimationFrame(frame);
   };
 }
@@ -196,21 +339,15 @@ function spring(at, speed, goal, rate, passed) {
   return [goal + (off + push) * fade, (speed - rate * push) * fade];
 }
 
-export function mount(root) {
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+/** A drop of glass that parts and runs together: the element marked data-drop. Returns
+    { open(yes), start, stop, seek, dispose }. */
+export function parting(drop) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listening = new AbortController(), { signal } = listening;
-  const unanswer = answer(root, signal);
-  const done = () => {
-    listening.abort();
-    unanswer();
-  };
-  const drop = root.querySelector("[data-drop]");
-  if (!drop) return { start() {}, stop() {}, seek() {}, dispose: done };
 
   const body = drop.querySelector('[data-morph="box"]:not([data-later])');
   const sides = [...drop.querySelectorAll('[data-morph="box"][data-later]')];
   const parts = [...drop.querySelectorAll("[data-morph]")];
-  const [lead, held] = drop.querySelectorAll("[data-beside]"); // the cover, and the title that stays by it
   const tail = drop.querySelector("[data-tail]");
   const opener = drop.querySelector("[data-drop-open]");
   const travellers = [body, ...sides];
@@ -218,9 +355,9 @@ export function mount(root) {
   let running = false, frame = 0, last, plan;
   let to = 0, aim = 0, p = 0, speed = 0; // where the drop is going, and how far it is on the way
   let x = 0, y = 0, vx = 0, vy = 0, homing = false; // where it has been put
-  let press, finger, walls, dragged = false;
-  const sea = root.querySelector("[data-scene]");
-  let gathered = calm.matches || !sea ? 1 : 0, waited = 0, idle = 0, over = false, driven = 0;
+  let grip, finger, walls, dragged = false;
+  const sea = document.querySelector("[data-scene]");
+  let gathered = still.matches || !sea ? 1 : 0, waited = 0, idle = 0, over = false, driven = 0;
   let lift = 0, rise = 0; // how far a body that fills the window has gathered itself in, and how fast
 
   /** The closed place of a part that comes out of the body: inside it, on the side it will leave by. */
@@ -299,9 +436,7 @@ export function mount(root) {
       for (const part of parts) {
         const from = closed.get(part), towards = open.get(part);
         const share = sides.includes(part) ? soft(clamp(p * 1.06 - 0.03)) * 0.35 + p * 0.65 : p;
-        if (part === held) place(part, beside([closed.get(lead), open.get(lead)], from, towards, p));
-        else if (part.closest("[data-beside]")) place(part, between(from, towards, p));
-        else place(part, Object.fromEntries(TRAVELS[part.dataset.morph].map((name) => [name, mix(from[name], towards[name], share)])));
+        place(part, Object.fromEntries(TRAVELS[part.dataset.morph].map((name) => [name, mix(from[name], towards[name], share)])));
       }
     } else {
       parts.forEach(bare);
@@ -314,26 +449,12 @@ export function mount(root) {
       }
     }
 
-    // The opening: the glass swells from a bead round the words, and the parts fly in to it as drops.
-    if (gathered < 1) {
-      if (!plan) measure();
-      const whole = plan.closed.get(body), in_ = soft(gathered);
-      body.dataset.grow = mix(0.42, 1, in_).toFixed(3);
-      sides.forEach((side, i) => {
-        const from = plan.closed.get(side), size = from.width * mix(0.3, 0.7, in_);
-        const angle = i * 2.6 + 2.4, far = (1 - in_) * whole.width * 0.62;
-        place(side, {
-          left: from.left + from.width / 2 - size / 2 + Math.cos(angle) * far,
-          top: from.top + from.height / 2 - size / 2 + Math.sin(angle) * far * 0.7,
-          width: size,
-          height: size,
-          radius: size / 2,
-        });
-      });
-    } else delete body.dataset.grow;
+    // The opening: the glass swells from a bead round the words.
+    if (gathered < 1) body.dataset.grow = mix(0.42, 1, soft(gathered)).toFixed(3);
+    else delete body.dataset.grow;
 
     // Before the light there is no glass; at rest the closed drop is one pane.
-    const out = (p > 0.02 || gathered < 1) && gathered > 0;
+    const out = p > 0.02;
     for (const side of sides) {
       if (out) side.style.removeProperty("--glass");
       else side.style.setProperty("--glass", "0");
@@ -348,11 +469,18 @@ export function mount(root) {
     for (const part of travellers) part.style.translate = x || y ? `${x.toFixed(2)}px ${y.toFixed(2)}px` : "";
     body.style.scale = Math.abs(give) > 0.002 ? `${1 + give} ${1 - give * 0.7}` : "";
 
-    if (!tail) return;
-    if (finger) {
+    if (tail && finger) {
       Object.assign(tail.style, { left: `${finger.x - finger.r}px`, top: `${finger.y - finger.r}px`, width: `${finger.r * 2}px`, height: `${finger.r * 2}px` });
       tail.style.removeProperty("--glass");
-    } else tail.style.setProperty("--glass", "0");
+    } else tail?.style.setProperty("--glass", "0");
+
+    drop.dispatchEvent(new CustomEvent("drop:laid", { bubbles: true, detail: { p, gathered, moving, of, place } }));
+  };
+
+  /** Where a part stands in both layouts. */
+  const of = (part) => {
+    if (!plan) measure();
+    return { closed: plan.closed.get(part), open: plan.open.get(part) };
   };
 
   const centre = () => ({ x: body.offsetLeft + body.offsetWidth / 2 + x, y: body.offsetTop + body.offsetHeight / 2 + y });
@@ -392,13 +520,13 @@ export function mount(root) {
     [p, speed] = spring(p, speed, aim, RATE, passed);
     if (Math.abs(p - to) < 0.001 && Math.abs(speed) < 0.01) [p, speed, aim] = [to, 0, to];
 
-    if (press?.pulling) {
+    if (grip?.pulling) {
       // The body comes after the finger, further behind the nearer it started.
-      const share = Math.hypot(press.dx, press.dy) / (Math.hypot(press.dx, press.dy) + 220);
-      [x, vx] = spring(x, vx, walled(press.x + press.dx * share, press.walls.left, press.walls.right), FOLLOW, passed);
-      [y, vy] = spring(y, vy, walled(press.y + press.dy * share, press.walls.top, press.walls.bottom), FOLLOW, passed);
+      const share = Math.hypot(grip.dx, grip.dy) / (Math.hypot(grip.dx, grip.dy) + 220);
+      [x, vx] = spring(x, vx, walled(grip.x + grip.dx * share, grip.walls.left, grip.walls.right), FOLLOW, passed);
+      [y, vy] = spring(y, vy, walled(grip.y + grip.dy * share, grip.walls.top, grip.walls.bottom), FOLLOW, passed);
       // The side toward the finger is drawn out after it, the further the more the body lags behind.
-      const lagX = press.dx - (x - press.x), lagY = press.dy - (y - press.y), lag = Math.hypot(lagX, lagY);
+      const lagX = grip.dx - (x - grip.x), lagY = grip.dy - (y - grip.y), lag = Math.hypot(lagX, lagY);
       if (lag > 1) {
         const at = centre(), r = clamp(body.offsetHeight * 0.2, 36, 72);
         const edge = Math.min(body.offsetWidth / 2 / Math.abs(lagX / lag), body.offsetHeight / 2 / Math.abs(lagY / lag));
@@ -429,12 +557,12 @@ export function mount(root) {
       }
     }
 
-    const lifted = filling() && p === 0 && (press?.pulling || Boolean(walls?.lifted));
+    const lifted = filling() && p === 0 && (grip?.pulling || Boolean(walls?.lifted));
     [lift, rise] = spring(lift, rise, lifted ? 1 : 0, 9, passed);
     if (!lifted && lift < 0.002 && Math.abs(rise) < 0.02) [lift, rise] = [0, 0];
 
     // Left alone, an open drop flows together again, and a thrown one comes home.
-    const waits = running && !press && !over && (to === 1 ? p === 1 : Boolean(x || y)) && !drop.querySelector(":focus-visible, :active");
+    const waits = running && !grip && !over && (to === 1 ? p === 1 : Boolean(x || y)) && !drop.querySelector(":focus-visible, :active");
     idle = waits ? idle + passed : 0;
     if (idle > hold()) {
       if (to === 1) set(false);
@@ -443,7 +571,7 @@ export function mount(root) {
     }
   };
 
-  const busy = () => p !== to || (running && (gathered < 1 || to === 1 || x !== 0 || y !== 0)) || press?.pulling || finger || homing || walls || vx !== 0 || vy !== 0 || lift !== 0;
+  const busy = () => p !== to || (running && (gathered < 1 || to === 1 || x !== 0 || y !== 0)) || grip?.pulling || finger || homing || walls || vx !== 0 || vy !== 0 || lift !== 0;
 
   // While the page runs, the frame is kept: asked for first, it is answered first, so that the drop
   // is laid before whatever draws glass over it reads where it stands.
@@ -477,7 +605,7 @@ export function mount(root) {
     walls = undefined;
     [lift, rise] = [0, 0];
     reach();
-    if (calm.matches) {
+    if (still.matches) {
       [p, aim, speed, x, y, vx, vy] = [to, to, 0, 0, 0, 0, 0];
       lay();
       drop.animate({ opacity: [0.3, 1] }, { duration: 240, easing: "ease" });
@@ -509,7 +637,7 @@ export function mount(root) {
     (event) => {
       dragged = false;
       if (event.button || p > 0.01) return;
-      press = { id: event.pointerId, fromX: event.clientX, fromY: event.clientY, x, y, dx: 0, dy: 0, trail: [] };
+      grip = { id: event.pointerId, fromX: event.clientX, fromY: event.clientY, x, y, dx: 0, dy: 0, trail: [] };
     },
     { signal },
   );
@@ -517,38 +645,38 @@ export function mount(root) {
     "pointermove",
     (event) => {
       if (event.pointerType === "mouse") over = drop.contains(event.target);
-      if (press?.id !== event.pointerId) return;
-      const dx = event.clientX - press.fromX, dy = event.clientY - press.fromY;
-      if (!press.pulling && Math.hypot(dx, dy) < PULL) return;
-      if (!press.pulling) {
+      if (grip?.id !== event.pointerId) return;
+      const dx = event.clientX - grip.fromX, dy = event.clientY - grip.fromY;
+      if (!grip.pulling && Math.hypot(dx, dy) < PULL) return;
+      if (!grip.pulling) {
         opener.setPointerCapture?.(event.pointerId);
         drop.setAttribute("data-pulling", "");
-        press.walls = wall(true);
-        [press.pulling, homing, walls, gathered] = [true, false, undefined, 1];
+        grip.walls = wall(true);
+        [grip.pulling, homing, walls, gathered] = [true, false, undefined, 1];
       }
-      Object.assign(press, { dx, dy });
-      press.trail.push([event.timeStamp, dx, dy]);
-      if (press.trail.length > 8) press.trail.shift();
+      Object.assign(grip, { dx, dy });
+      grip.trail.push([event.timeStamp, dx, dy]);
+      if (grip.trail.length > 8) grip.trail.shift();
       wake();
     },
     { passive: true, signal },
   );
   const release = (event) => {
-    if (press?.id !== event.pointerId) return;
-    if (press.pulling) {
+    if (grip?.id !== event.pointerId) return;
+    if (grip.pulling) {
       dragged = true;
       drop.removeAttribute("data-pulling");
-      const since = press.trail.find(([at]) => event.timeStamp - at < 100);
+      const since = grip.trail.find(([at]) => event.timeStamp - at < 100);
       // A scroll that takes the finger over throws nothing.
-      if (since && event.type === "pointerup" && !calm.matches) {
+      if (since && event.type === "pointerup" && !still.matches) {
         const seconds = Math.max(0.016, (event.timeStamp - since[0]) / 1000);
-        vx = clamp((press.dx - since[1]) / seconds, -FASTEST, FASTEST);
-        vy = clamp((press.dy - since[2]) / seconds, -FASTEST, FASTEST);
+        vx = clamp((grip.dx - since[1]) / seconds, -FASTEST, FASTEST);
+        vy = clamp((grip.dy - since[2]) / seconds, -FASTEST, FASTEST);
       }
       walls = { ...wall(true), lifted: filling() };
       wake();
     }
-    press = undefined;
+    grip = undefined;
   };
   for (const name of ["pointerup", "pointercancel"]) window.addEventListener(name, release, { signal });
 
@@ -578,7 +706,7 @@ export function mount(root) {
       // The arrow keys push the drop, and Home brings it back.
       const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
       if (event.key === "Home") homing = true;
-      else if (way && !calm.matches) {
+      else if (way && !still.matches) {
         walls = { ...wall(false), lifted: false };
         vx += way[0] * 520;
         vy += way[1] * 520;
@@ -602,6 +730,7 @@ export function mount(root) {
   lay();
 
   return {
+    open: (yes) => set(yes),
     start() {
       running = true;
       wake();
@@ -620,9 +749,24 @@ export function mount(root) {
       lay();
     },
     dispose() {
-      done();
+      listening.abort();
       outside.disconnect();
       cancelAnimationFrame(frame);
+    },
+  };
+}
+
+export function mount(root) {
+  const unwire = wire(root);
+  const element = root.querySelector("[data-drop]");
+  const drop = element && parting(element);
+  return {
+    start: () => drop?.start(),
+    stop: () => drop?.stop(),
+    seek: () => drop?.seek(),
+    dispose() {
+      unwire();
+      drop?.dispose();
     },
   };
 }

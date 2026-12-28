@@ -39,8 +39,21 @@
 .room-stage > .basin { min-height: 100%; }
 .room-states .room-pose { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
 .room-states .basin { min-height: 5.5rem; }
-.room-states .button { padding: 0 var(--space-md); }
-#guide-segmented .room-states, #guide-input .room-states { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.room-states .button { padding: 0 var(--space-sm); }
+/* More liquid round a pane on a wide window, so that the glass is seen to lie over something. */
+@media (min-width: 768px) {
+	.room-stage > .basin { padding: var(--space-2xl); }
+	.room-stage .panel { max-width: 19rem; }
+}
+/* What hangs below its control has the room for it. */
+#guide-menu .room-stage > .basin, #guide-select .room-stage > .basin { align-content: start; min-height: 24rem; }
+#guide-menu .room-states .basin { align-content: start; min-height: 9rem; }
+#guide-tooltip .room-stage > .basin { min-height: 16rem; }
+.room-states .menu-list { min-width: 0; }
+.room-states .dialog { padding: var(--space-md) var(--space-sm); gap: var(--space-sm); }
+.room-states .badge { justify-self: center; }
+.room-pose .select[data-state~="open"] { box-shadow: var(--edge-light), 0 0 0 4px var(--fill-press); }
+#guide-segmented .room-states, #guide-input .room-states, #guide-search .room-states, #guide-textarea .room-states, #guide-card .room-states, #guide-list .room-states, #guide-table .room-states, #guide-message .room-states, #guide-accordion .room-states, #guide-dialog .room-states { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
 .room-replay {
 	padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-pill); background: var(--fill-hover); box-shadow: var(--edge-light);

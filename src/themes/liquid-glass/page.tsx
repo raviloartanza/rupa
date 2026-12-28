@@ -35,7 +35,8 @@ export function Page({ guide }: { guide?: ReactNode }) {
         <a className="brand" href="#top" data-brand="" data-glass="">
           Rill
         </a>
-        <nav className="places" data-glass="" aria-label="Places">
+        <nav className="places" data-glass="" data-marks="" aria-label="Places">
+          <i className="mark" aria-hidden="true" />
           <a className="place" href="#top" aria-current="page">
             Listening
           </a>

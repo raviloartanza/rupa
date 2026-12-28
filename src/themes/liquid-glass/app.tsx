@@ -1,9 +1,11 @@
 "use client";
 
-// What Rill does: its songs, their time, and the queue. The look's own script (motion.js) moves
-// the drop and answers every component; it goes into a prompt and none of this does. The liquid
-// reads the song from the attributes of the element that holds it.
+// What Rill does: its songs, their time, the queue, and its own way for the drop's parts
+// (path.ts). The look's script (motion.js) moves the drop and answers every component; it goes into
+// a prompt and none of this does. The liquid reads the song from the attributes of the element that
+// holds it.
 import { useEffect } from "react";
+import { compose, type Laid } from "./path";
 import { clock, SONGS } from "./songs";
 
 function wire() {
@@ -109,6 +111,8 @@ function wire() {
     });
   };
 
+  // Rill's own way for the drop's parts, placed after the look's script has laid them.
+  document.addEventListener("drop:laid", (event) => compose(event.target as HTMLElement, (event as CustomEvent<Laid>).detail), { signal });
   window.addEventListener(
     "click",
     (event) => {
