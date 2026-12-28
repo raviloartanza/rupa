@@ -268,9 +268,9 @@ export const corners = (read, known = new WeakMap()) => (element, width, height)
 };
 
 /** The panes and openings of the page: which stand near the window, how large and round each is. */
-function panes(most, signal) {
+function panes(most, signal, moved) {
   const all = new Set(), near = new Set(), roundOf = corners((element) => getComputedStyle(element).borderTopLeftRadius), words = document.createRange(); let drawn = new Set(), basins = 0;
-  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => (entry.isIntersecting ? near.add(entry.target) : near.delete(entry.target))), { rootMargin: "30% 0px" });
+  const seen = new IntersectionObserver((entries) => (entries.forEach((entry) => (entry.isIntersecting ? near.add(entry.target) : near.delete(entry.target))), moved()), { rootMargin: "30% 0px" }); // what comes near after a scroll was heard is drawn too
   const look = () => {
     const found = new Set(document.querySelectorAll("[data-glass], [data-basin]")); basins = document.querySelectorAll("[data-basin]").length;
     for (const one of found) if (!all.has(one)) { all.add(one); seen.observe(one); }
@@ -336,7 +336,7 @@ export async function mount(container, tokens) {
   const quality = { soft: 1, each: 0, flat: 0, ratio: 2 }; const stir = Array.from({ length: 6 }, () => [-4000, -4000, 0, 0]);
   const drift = [[0, 0], [0, 0], [0, 0]]; const pointer = { x: 0, y: 0, at: -10, lx: undefined, ly: undefined }; const lamp = { x: undefined, y: 0 }; const focus = [0, 0];
   const touched = { element: null, x: 0, y: 0, amount: 0, aim: 0 }; const mood = { form: null, next: null, tone: null, nextTone: null, turn: 0 };
-  const panel = panes(() => (narrow() ? 6 : MOST_SHAPES), signal); let ratio = 1, width = 0, height = 0, place = 0, step = 0, tallest;
+  const panel = panes(() => (narrow() ? 6 : MOST_SHAPES), signal, () => again()); let ratio = 1, width = 0, height = 0, place = 0, step = 0, tallest;
   let time = 0, flow = 0, beats = 0, beat = 0, pace = 1, rise = 0, level = 0, painted = -1, shown = "", frame = 0, began, scrolled = -1;
 
   const size = () => {

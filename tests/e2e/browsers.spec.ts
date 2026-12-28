@@ -342,3 +342,23 @@ test("keeps a drawn pane of Liquid Glass with its element while no script runs",
   expect(before.pane - after.pane).toBeCloseTo(150, 0);
   expect(before.canvas - after.canvas).toBeCloseTo(150, 0);
 });
+
+// With no loop running, the canvas draws when something moves or changes. A pane that a jump brings
+// near after the scroll has been heard is drawn all the same.
+test("draws a Liquid Glass pane that a jump brings near while nothing moves", async ({ page }) => {
+  test.slow();
+  await withGraphics(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/frame/liquid-glass?settled");
+  test.skip(!(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))), "no WebGL 2 here, so nothing is drawn");
+  await ready(page);
+  await expect(page.locator(".drop-body[data-lens]")).toBeAttached({ timeout: 60_000 });
+  // The page comes to rest first: what still arrives after ready, the typefaces among it, redraws by itself.
+  await page.waitForTimeout(4000);
+  // And each jump is read at rest, once a mark left by the draw of the scroll itself has gone.
+  for (const room of ["dialog", "button", "dialog"]) {
+    await page.evaluate((room) => document.querySelector(`#guide-${room} .room-stage`)!.scrollIntoView({ behavior: "instant", block: "center" }), room);
+    await page.waitForTimeout(1500);
+    await expect(page.locator(`#guide-${room} .room-stage [data-glass]`).first()).toHaveAttribute("data-lens", "", { timeout: 30_000 });
+  }
+});
