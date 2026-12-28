@@ -1,7 +1,12 @@
-// What moves and what answers. mount(root) wires the drop: one body of glass that parts into its
-// controls and runs together again, and that can be pulled and thrown.
+// What moves and what answers. mount(root) wires the controls, and the drop: one body of glass that
+// parts into its controls and runs together again, and that can be pulled and thrown.
 //
-// The markup. [data-drop] holds the body and the parts that come out of it. The style sheet draws two
+// The controls. A .button lights up from where it is touched (--touch-x and --touch-y). In .segments with a .segments-mark, the mark is a drop that flows to the chosen
+// .segment, its leading side first (data-way). A range fills to its value (--value), its thumb is
+// drawn out while it moves (--stretch), and an <output> in the same .dial says the value, with
+// data-unit after it. An .input is called wrong (aria-invalid) once it is left wrong.
+//
+// The drop's markup. [data-drop] holds the body and the parts that come out of it. The style sheet draws two
 // layouts of it, data-state="closed" and data-state="open", and the script only goes between them:
 // every size is the style sheet's. data-morph="box" is a part whose place and size travel, "place"
 // one whose height stays its own, "type" a line of words whose size travels, and whose start does
@@ -25,6 +30,9 @@ const WAIT = 3; // seconds the opening waits for light before it goes on without
 const LIFT = 0.2; // how much of its width a body that fills the window gathers in once lifted
 const GIVE = 14; // pixels a thrown body may pass a wall on its way
 const PULL = 8; // pixels a press moves before it is a pull
+const STRETCH = 14; // pixels a slider's drop is drawn out, at the most
+const DRAWN = 220; // pixels of stretch for the whole run of a slider, moved at once
+const BACK = 9; // how fast it comes round again, per second
 const FASTEST = 2200; // pixels a second, the hardest throw
 
 const CSS = { left: "left", top: "top", width: "width", height: "height", radius: "borderRadius", type: "fontSize", indent: "translate" };
@@ -63,6 +71,104 @@ export function bounds({ body, window: room, margin, under, at }) {
 /** A place held inside its walls, but for a little give. */
 export const walled = (value, least, most) => clamp(value, least - GIVE, most + GIVE);
 
+/** A slider's drop, a step on: drawn out by how far it was moved (a share of its run), and back. */
+export function gel(stretch, moved, passed) {
+  const next = Math.min(STRETCH, stretch * Math.exp(-BACK * passed) + Math.abs(moved) * DRAWN);
+  return next < 0.05 ? 0 : next;
+}
+
+/** Whether a field is called wrong: not before it is left, and no longer once it is right. */
+export const judged = ({ marked, valid, leaving }) => !valid && (marked || leaving);
+
+/** The controls' answers to a hand. Returns what undoes what no signal does. */
+function answer(root, signal) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const at = (event, selector) => (event.target instanceof Element ? event.target.closest(selector) : null);
+
+  // The light rises where a control is touched.
+  const light = (event) => {
+    const control = at(event, ".button");
+    if (!control) return;
+    const box = control.getBoundingClientRect();
+    control.style.setProperty("--touch-x", `${event.clientX - box.left}px`);
+    control.style.setProperty("--touch-y", `${event.clientY - box.top}px`);
+  };
+  for (const type of ["pointermove", "pointerdown"]) root.addEventListener(type, light, { passive: true, signal });
+
+  /** Lays the mark of a row of segments under the chosen one. */
+  const mark = (rail) => {
+    const chosen = rail.querySelector('.segment[aria-pressed="true"]');
+    if (!chosen?.offsetWidth) return;
+    const from = chosen.offsetLeft, held = parseFloat(rail.style.getPropertyValue("--from"));
+    if (Number.isFinite(held) && held !== from) rail.dataset.way = from > held ? "on" : "back";
+    rail.style.setProperty("--from", `${from}px`);
+    rail.style.setProperty("--to", `${rail.clientWidth - from - chosen.offsetWidth}px`);
+    rail.setAttribute("data-marked", "");
+  };
+  const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => mark(target)));
+  for (const rail of root.querySelectorAll(".segments")) if (rail.querySelector(".segments-mark")) sized.observe(rail);
+
+  root.addEventListener(
+    "click",
+    (event) => {
+      const segment = at(event, ".segment");
+      if (!segment || segment.disabled) return;
+      const rail = segment.closest(".segments");
+      for (const other of rail.querySelectorAll(".segment")) other.setAttribute("aria-pressed", String(other === segment));
+      if (rail.querySelector(".segments-mark")) mark(rail);
+    },
+    { signal },
+  );
+
+  const share = (range) => (range.value - (range.min || 0)) / ((range.max || 100) - (range.min || 0));
+  for (const range of root.querySelectorAll('input[type="range"]')) if (!range.style.getPropertyValue("--value")) range.style.setProperty("--value", String(share(range)));
+
+  // Each moved slider's drop comes round again after the hand.
+  const drawn = new Map();
+  let frame = 0, last;
+  const settle = (now) => {
+    const passed = last === undefined ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
+    last = now;
+    for (const [range, stretch] of drawn) {
+      const next = gel(stretch, 0, passed);
+      range.style.setProperty("--stretch", `${next.toFixed(2)}px`);
+      if (next) drawn.set(range, next);
+      else drawn.delete(range);
+    }
+    frame = drawn.size ? requestAnimationFrame(settle) : 0;
+    if (!frame) last = undefined;
+  };
+
+  const judge = (input, leaving) => {
+    const wrong = judged({ marked: input.getAttribute("aria-invalid") === "true", valid: input.checkValidity(), leaving });
+    if (wrong) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  };
+
+  root.addEventListener(
+    "input",
+    (event) => {
+      const field = event.target;
+      if (field.matches?.(".input")) judge(field, false);
+      if (!field.matches?.('input[type="range"]')) return;
+      const value = share(field), held = parseFloat(field.style.getPropertyValue("--value"));
+      field.style.setProperty("--value", String(value));
+      const said = field.closest(".dial")?.querySelector("output");
+      if (said) said.textContent = field.value + (said.dataset.unit ?? "");
+      if (calm.matches) return;
+      drawn.set(field, gel(drawn.get(field) ?? 0, value - (Number.isFinite(held) ? held : value), 0));
+      frame ||= requestAnimationFrame(settle);
+    },
+    { signal },
+  );
+  root.addEventListener("focusout", (event) => event.target.matches?.(".input") && judge(event.target, true), { signal });
+
+  return () => {
+    sized.disconnect();
+    cancelAnimationFrame(frame);
+  };
+}
+
 /** One moment of a spring that comes to `goal` and never passes it: [where, how fast]. */
 function spring(at, speed, goal, rate, passed) {
   const off = at - goal, push = (speed + rate * off) * passed, fade = Math.exp(-rate * passed);
@@ -72,8 +178,13 @@ function spring(at, speed, goal, rate, passed) {
 export function mount(root) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listening = new AbortController(), { signal } = listening;
+  const unanswer = answer(root, signal);
+  const done = () => {
+    listening.abort();
+    unanswer();
+  };
   const drop = root.querySelector("[data-drop]");
-  if (!drop) return { start() {}, stop() {}, seek() {}, dispose() {} };
+  if (!drop) return { start() {}, stop() {}, seek() {}, dispose: done };
 
   const body = drop.querySelector('[data-morph="box"]:not([data-later])');
   const sides = [...drop.querySelectorAll('[data-morph="box"][data-later]')];
@@ -486,7 +597,7 @@ export function mount(root) {
       lay();
     },
     dispose() {
-      listening.abort();
+      done();
       outside.disconnect();
       cancelAnimationFrame(frame);
     },

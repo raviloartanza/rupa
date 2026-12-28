@@ -84,7 +84,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
                 <span className="time" data-at="">
                   1:12
                 </span>
-                <input className="seek" type="range" min="0" max={now.seconds} step="1" defaultValue="72" aria-label="Place in the song" data-seek="" />
+                <input type="range" min="0" max={now.seconds} step="1" defaultValue="72" aria-label="Place in the song" data-seek="" />
                 <span className="time" data-length="">
                   {clock(now.seconds)}
                 </span>

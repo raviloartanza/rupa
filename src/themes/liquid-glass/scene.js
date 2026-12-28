@@ -444,11 +444,11 @@ export async function mount(container, tokens) {
   /** One frame: the liquid as often as it needs, the panes whenever they or the light have moved. */
   const draw = (seconds, looped, forced) => {
     advance(seconds, looped); const moved = follow(); const box = canvas.getBoundingClientRect();
-    // The light stands where the pointer is, and drifts up and to the left when it has gone.
+    // The lamp is where the pointer is, or drifts; the glow is under what the page is about, in the window.
     const idle = seconds - pointer.at > 3 || looped; const around = looped ? (seconds / looped) * Math.PI * 2 : seconds * 0.23; const ax = idle ? width * (0.26 + 0.1 * Math.cos(around)) : pointer.x - box.left;
     const ay = idle ? window.innerHeight * (0.08 + 0.06 * Math.sin(around)) - box.top : pointer.y - box.top; const ease = lamp.x === undefined || looped || calm() ? 1 : 0.09;
     lamp.x = (lamp.x ?? ax) + (ax - (lamp.x ?? ax)) * ease; lamp.y = lamp.y + (ay - lamp.y) * ease; const about = document.querySelector("[data-glass-focus]")?.getBoundingClientRect();
-    focus[0] = about ? about.left - box.left + about.width / 2 : width / 2; focus[1] = about ? about.top - box.top + about.height / 2 : window.innerHeight * 0.46 - box.top; const read = panel.read(canvas); panel.mark(read.taken);
+    focus[0] = about ? about.left - box.left + about.width / 2 : width / 2; focus[1] = Math.min(window.innerHeight * 0.75, Math.max(window.innerHeight * 0.25, about ? about.top + about.height / 2 : window.innerHeight * 0.46)) - box.top; const read = panel.read(canvas); panel.mark(read.taken);
     const now = JSON.stringify([read.groups.map((group) => [group.shapes.map((s) => s.map(Math.round)), group.veils.map((v) => Math.round(v[4] * 20)), group.alpha]), read.holes.map((hole) => hole.box.map(Math.round)), Math.round(lamp.x / 3), Math.round(lamp.y / 3), Math.round(touched.amount * 30)]);
     // A resting liquid is poured 20 times a second and no more; a running one at most 60.
     const due = forced || moved || looped || song.turn > 0 || seconds - painted >= Math.max(quality.each, pace > 0.6 ? 1 / 62 : 1 / 21) - 0.002; if (due) { pour(); painted = seconds; } else if (now === shown) return;

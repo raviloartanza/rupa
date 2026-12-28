@@ -1,0 +1,81 @@
+/* What Liquid Glass's guide is made of: a calm dark page. Words stand on the deep ground; each
+   specimen of glass stands in a basin, an opening through which the one liquid is seen. */
+.guide-head h2 { font-size: var(--text-display); font-weight: var(--weight-display); line-height: var(--leading-display); }
+.guide-head p { color: var(--color-ink-soft); font-size: var(--text-lead); }
+
+.guide-contents p { color: var(--color-ink); font-family: var(--font-display); font-weight: var(--weight-heading); font-size: var(--text-body); }
+.guide-contents a { font-size: var(--text-small); }
+@media (max-width: 1023px) {
+	.guide-contents { box-shadow: 0 1px 0 color-mix(in oklab, var(--color-ink) 14%, transparent); }
+}
+
+/* Between the entries a rod of clear glass, bright along its upper edge, with the liquid's colours
+   in it where they pass; within one, a line of light as fine as the edge of a pane. */
+.guide { --guide-thick: 10px; --guide-thin: 1px; }
+.found::before, .room::before {
+	border-radius: var(--radius-pill);
+	background:
+		linear-gradient(color-mix(in oklab, var(--color-ink) 82%, transparent) 0 1px, color-mix(in oklab, var(--color-ink) 22%, transparent) 2px, transparent 58%, color-mix(in oklab, var(--color-ink) 10%, transparent) 84%, color-mix(in oklab, var(--color-ink) 34%, transparent)),
+		linear-gradient(94deg, color-mix(in oklab, var(--color-ink) 7%, transparent) 6%, var(--liquid-glass-flame) 19%, var(--liquid-glass-bloom) 27%, color-mix(in oklab, var(--color-ink) 6%, transparent) 40% 66%, var(--liquid-glass-cold) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 88%);
+}
+.found:nth-of-type(3n+2)::before, .room:nth-of-type(3n+2)::before {
+	background:
+		linear-gradient(color-mix(in oklab, var(--color-ink) 82%, transparent) 0 1px, color-mix(in oklab, var(--color-ink) 22%, transparent) 2px, transparent 58%, color-mix(in oklab, var(--color-ink) 10%, transparent) 84%, color-mix(in oklab, var(--color-ink) 34%, transparent)),
+		linear-gradient(86deg, color-mix(in oklab, var(--color-ink) 7%, transparent) 30%, var(--liquid-glass-bloom) 52%, var(--liquid-glass-flame) 61%, color-mix(in oklab, var(--color-ink) 6%, transparent) 78%, var(--liquid-glass-deep) 94%);
+}
+.found:nth-of-type(3n)::before, .room:nth-of-type(3n)::before {
+	background:
+		linear-gradient(color-mix(in oklab, var(--color-ink) 82%, transparent) 0 1px, color-mix(in oklab, var(--color-ink) 22%, transparent) 2px, transparent 58%, color-mix(in oklab, var(--color-ink) 10%, transparent) 84%, color-mix(in oklab, var(--color-ink) 34%, transparent)),
+		linear-gradient(100deg, var(--liquid-glass-cold), color-mix(in oklab, var(--color-ink) 6%, transparent) 14% 46%, var(--liquid-glass-flame) 70%, var(--liquid-glass-bloom) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 90%);
+}
+.guide [data-parted]::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-ink) 30%, transparent) 14%, color-mix(in oklab, var(--color-ink) 56%, transparent) 40%, color-mix(in oklab, var(--color-ink) 16%, transparent) 70%, transparent); }
+
+.found > h3, .room-head h3 { font-size: var(--text-title); }
+.room-head p { color: var(--color-ink-soft); }
+.guide-group-name { padding-top: var(--space-2xl); color: var(--color-ink-soft); font-family: var(--font-display); font-weight: var(--weight-heading); font-size: var(--text-lead); }
+
+/* The large example's basin is the whole stage; each state has a small one of its own. */
+.room-stage { align-content: stretch; justify-items: stretch; padding: 0; }
+.room-stage > .basin { min-height: 100%; }
+.room-states .room-pose { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+.room-states .basin { min-height: 5.5rem; }
+.room-states .button { padding: 0 var(--space-md); }
+#guide-segmented .room-states, #guide-input .room-states { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.room-state-name { color: var(--color-ink-soft); font-size: var(--text-small); }
+.room-replay {
+	padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-pill); background: var(--fill-hover); box-shadow: var(--edge-light);
+	color: var(--color-ink); font-size: var(--text-small); font-weight: var(--weight-strong); cursor: pointer; transition: background-color var(--quick), scale var(--quick);
+}
+.room-replay:hover { background: var(--fill-press); }
+.room-replay:active { scale: 0.96; transition-duration: var(--duration-press); }
+
+/* Colours are drops. */
+.colour-group h4 { font-size: var(--text-heading); }
+.swatch-disc { width: var(--space-xl); height: var(--space-xl); border-radius: 50%; box-shadow: var(--edge-light), var(--shadow-control); background: radial-gradient(60% 45% at 36% 24%, color-mix(in oklab, var(--color-ink) 46%, transparent), transparent), var(--c); }
+.swatch-name { font-weight: var(--weight-strong); }
+
+.face-glyphs { display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-size: calc(var(--text-display) * 1.3); line-height: 1; }
+.face[data-face="body"] .face-glyphs { font-family: var(--font-body); font-weight: var(--weight-body); }
+.level-figures, .space-name, .rails li > span { color: var(--color-ink-soft); font-size: var(--text-small); }
+
+/* Distances are veins of the liquid. */
+.space-bar { height: var(--space-sm); border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--liquid-glass-flame), var(--liquid-glass-bloom)); box-shadow: var(--edge-light); }
+.corner-shape, .shadow-piece { width: var(--space-2xl); height: var(--space-2xl); background: var(--sheen), var(--color-surface); box-shadow: var(--edge-light); }
+.corner-shape { border-radius: var(--r); }
+.shadow-piece { border-radius: var(--radius-card); box-shadow: var(--edge-light), var(--shadow-control); }
+.shadow-piece[data-shadow="raised"] { box-shadow: var(--edge-light), var(--shadow-raised); }
+.shadow-piece[data-shadow="floating"] { box-shadow: var(--edge-light), var(--shadow-floating); }
+.shadow-piece[data-shadow="sunken"] { box-shadow: var(--shadow-sunken); }
+.shadow-piece[data-shadow="pressed"] { box-shadow: var(--shadow-pressed); }
+
+/* A drop runs along a channel. */
+.rail { border-radius: var(--radius-pill); background: var(--color-sunken); box-shadow: var(--shadow-sunken); }
+.bead { border-radius: 50%; background: radial-gradient(60% 46% at 36% 26%, var(--color-ink), transparent), color-mix(in oklab, var(--color-ink) 80%, transparent); box-shadow: var(--shadow-control); }
+.curve-frame { fill: none; stroke: var(--color-line); }
+.curve { fill: none; stroke: var(--color-ink); stroke-width: 4; stroke-linecap: round; }
+.icons svg { fill: currentColor; }
+.icons li span { color: var(--color-ink-soft); font-size: var(--text-small); }
+
+@media (prefers-reduced-motion: reduce) {
+	.room-replay { transition: none; scale: none; }
+}

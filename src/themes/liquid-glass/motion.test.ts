@@ -1,7 +1,7 @@
 // The drop's behaviour, as numbers: when it gathers, how cover and title travel, and how far a
 // thrown body may go.
 import { describe, expect, it } from "vitest";
-import { between, bounds, gathering, walled } from "./motion.js";
+import { between, bounds, gathering, gel, judged, walled } from "./motion.js";
 
 describe("the opening", () => {
   it("waits for the light: nothing gathers while the liquid is still dark", () => {
@@ -60,5 +60,40 @@ describe("a thrown body", () => {
     expect(walled(500, -3, 3)).toBe(3 + 14);
     expect(walled(-500, -3, 3)).toBe(-3 - 14);
     expect(walled(1, -3, 3)).toBe(1);
+  });
+});
+
+describe("a slider's drop, stretched by the hand that moves it", () => {
+  it("is drawn out as it is moved, either way, and never past its length", () => {
+    const moved = gel(0, 0.1, 1 / 60);
+    expect(moved).toBeGreaterThan(0);
+    expect(gel(0, -0.1, 1 / 60)).toBe(moved);
+    expect(gel(0, 1, 1 / 60)).toBe(gel(moved, 1, 1 / 60));
+  });
+
+  it("comes back round when it rests, without passing", () => {
+    let stretch = gel(0, 0.3, 1 / 60);
+    for (let frame = 0; frame < 120; frame++) {
+      const next = gel(stretch, 0, 1 / 60);
+      expect(next).toBeLessThanOrEqual(stretch);
+      expect(next).toBeGreaterThanOrEqual(0);
+      stretch = next;
+    }
+    expect(stretch).toBe(0);
+  });
+});
+
+describe("whether a field is called wrong", () => {
+  it("is not, while its first words are typed", () => {
+    expect(judged({ marked: false, valid: false, leaving: false })).toBe(false);
+  });
+
+  it("is, once it is left wrong", () => {
+    expect(judged({ marked: false, valid: false, leaving: true })).toBe(true);
+  });
+
+  it("stays so while it is put right, and is cleared the moment it is", () => {
+    expect(judged({ marked: true, valid: false, leaving: false })).toBe(true);
+    expect(judged({ marked: true, valid: true, leaving: false })).toBe(false);
   });
 });
