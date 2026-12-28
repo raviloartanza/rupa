@@ -21,6 +21,19 @@ const PATIENCE = 30_000;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const px = (value: number) => `${value}px`;
 
+/** Puts an animation of a flight where it is on the flight's clock, standing or running as the
+    clock does. */
+export function drive(animation: Animation, clock: FlightClock, now: number) {
+  const { at } = clock.state(now);
+  if (clock.held) {
+    animation.pause();
+    animation.currentTime = at;
+  } else {
+    animation.playbackRate = clock.towards;
+    animation.startTime = now - at / clock.towards;
+  }
+}
+
 export type Carrier = ReturnType<typeof createCarrier>;
 
 export function createCarrier(host: HTMLElement) {
@@ -172,12 +185,10 @@ export function createCarrier(host: HTMLElement) {
     if (!flight) return;
     const { clock, animations } = flight;
     const now = performance.now();
-    const at = clock.state(now).at;
-    for (const animation of animations) {
-      animation.playbackRate = clock.towards;
-      animation.startTime = now - at / clock.towards;
-    }
+    for (const animation of animations) drive(animation, clock, now);
     window.clearTimeout(timer);
+    // A held flight comes to no end: it is turned to anew once its clock goes.
+    if (clock.held) return;
     const arrive = () => {
       if (!flight) return;
       const left = flight.clock.end(performance.now()) - performance.now();

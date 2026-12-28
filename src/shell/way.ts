@@ -5,7 +5,7 @@ import type { CanvasHandle } from "../canvas/types";
 import { createFlightClock, curveOf, type FlightClock } from "../motion/flight";
 import { CURVE, DURATION } from "../motion/names";
 import { trace, tracing } from "../meter";
-import type { Carrier, Face } from "./carrier";
+import { drive, type Carrier, type Face } from "./carrier";
 
 export type Entering = {
   slug: string;
@@ -42,8 +42,8 @@ const PATIENCE = 30_000;
 /** A frame is late once it has taken half as long again as one of sixty a second. */
 const LATE = 25;
 
-const clockFrom = (towards: 1 | -1) =>
-  createFlightClock({ now: performance.now(), lift: DURATION.press * 1000, grow: DURATION.fly * 1000, curve: travel, towards });
+const clockFrom = (towards: 1 | -1, held = false) =>
+  createFlightClock({ now: performance.now(), lift: DURATION.press * 1000, grow: DURATION.fly * 1000, curve: travel, towards, held });
 
 /** A panel of the flat page as the carrier takes its place. */
 function faceOfPanel(panel: HTMLElement): Face {
@@ -103,12 +103,25 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
   /** Stops waiting for a frame loaded ahead, to set it to rest. */
   let unwatch = () => {};
 
-  /** Where the animation is on the clock of the flight, and which way it runs. */
+  /** The room of the flat page goes along the clock of the flight. */
   function follow(clock: FlightClock) {
-    if (!turning) return;
-    const now = performance.now();
-    turning.animation.playbackRate = clock.towards;
-    turning.animation.startTime = now - clock.state(now).at / clock.towards;
+    if (turning) drive(turning.animation, clock, performance.now());
+  }
+
+  /**
+   * The way back sets out once the gallery has drawn itself: woken, it may be long over its first
+   * picture, and the carrier, which the compositor carries on meanwhile, would be at its panel
+   * before the gallery had made the place for it.
+   */
+  function setOut(clock: FlightClock) {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (trip?.clock !== clock) return;
+        clock.go(performance.now());
+        follow(clock);
+        carrier().turn(arrived);
+      }),
+    );
   }
 
   function turnGround(colour: string, clock: FlightClock) {
@@ -322,7 +335,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
       room?.rest();
       return false;
     }
-    const clock = clockFrom(-1);
+    const clock = clockFrom(-1, true);
     if (ground) room?.setInto(ground);
     void room?.resurface(true);
     carrier().tell({ type: "rupa:pause", paused: true });
@@ -332,6 +345,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
       flat = page;
     }
     carrier().fly(face, clock, ground, arrived, page);
+    setOut(clock);
     return true;
   }
 

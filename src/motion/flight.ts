@@ -80,18 +80,27 @@ export type FlightClock = ReturnType<typeof createFlightClock>;
  * (`lift`), then it grows (`grow`, along `curve`). It runs towards the window or back, and can
  * be turned at any moment, going on from where it is.
  */
-export function createFlightClock({ now, lift, grow, curve, towards = 1 }: { now: number; lift: number; grow: number; curve: (t: number) => number; towards?: 1 | -1 }) {
+export function createFlightClock({ now, lift, grow, curve, towards = 1, held = false }: { now: number; lift: number; grow: number; curve: (t: number) => number; towards?: 1 | -1; held?: boolean }) {
   const total = lift + grow;
   let way = towards;
   let base = towards === 1 ? 0 : total;
   let since = now;
-  const at = (time: number) => Math.min(total, Math.max(0, base + way * (time - since)));
+  let still = held;
+  const at = (time: number) => (still ? base : Math.min(total, Math.max(0, base + way * (time - since))));
   return {
     lift,
     grow,
     curve,
     get towards() {
       return way;
+    },
+    /** Made held, it stands where it starts until `go`. */
+    get held() {
+      return still;
+    },
+    go(time: number) {
+      since = time;
+      still = false;
     },
     state(time: number) {
       const here = at(time);

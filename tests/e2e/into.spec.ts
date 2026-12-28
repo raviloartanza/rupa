@@ -172,6 +172,75 @@ test("goes back into its panel, to where the gallery was left", async ({ page })
   expect(Math.abs(after.width - box.width)).toBeLessThan(2);
 });
 
+// On a slow device the gallery, woken, is long over its first picture, and may halt again on the
+// way. The carrier's flight runs on by itself all the while: it must not set out before that
+// picture is drawn, and the panel's place, which the canvas leaves empty under the carrier, is
+// where the carrier is, or has its panel.
+test("leaves no place empty on the way back, though the gallery is slow to draw", async ({ page }) => {
+  await openCanvas(page);
+  await press(page);
+  await landed(page);
+  await page.evaluate((theme) => {
+    type Slab = { slug: string; ghost: boolean; opacity: number; quad: { x: number; y: number }[] };
+    const canvas = (window as unknown as { __rupaCanvas: { inspect(): { inside: number; slabs: Slab[] } } }).__rupaCanvas;
+    const seen = ((window as unknown as { back: { first: number; empty: string[]; apart: number[] } }).back = { first: 0, empty: [] as string[], apart: [] as number[] });
+    const hold = (ms: number) => {
+      const until = performance.now() + ms;
+      while (performance.now() < until);
+    };
+    new MutationObserver((_, watch) => {
+      const host = document.querySelector<HTMLElement>('.carrier[data-state="flying"]');
+      if (!host) return;
+      watch.disconnect();
+      // Longer than the whole flight, in the first frame the woken canvas draws.
+      requestAnimationFrame(() => hold(2000));
+      let [frames, held] = [0, false];
+      const look = () => {
+        if (!host.dataset.state) return;
+        const { inside, slabs } = canvas.inspect();
+        const slab = slabs.find((one) => one.slug === theme && !one.ghost);
+        const shown = Number(getComputedStyle(host).opacity) > 0.5;
+        const boxes = [...host.querySelectorAll(".carrier-box")].map((box) => box.getBoundingClientRect());
+        const [left, top] = [Math.max(...boxes.map((box) => box.left)), Math.max(...boxes.map((box) => box.top))];
+        const [right, bottom] = [Math.min(...boxes.map((box) => box.right)), Math.min(...boxes.map((box) => box.bottom))];
+        // The panel is as the film over it: it covers the carrier's shape, edge to edge one way.
+        const off = (key: "x" | "y", from: number, to: number) => {
+          const all = slab!.quad.map((point) => point[key]);
+          const [low, high] = [Math.min(...all), Math.max(...all)];
+          return { middle: Math.abs((low + high) / 2 - (from + to) / 2), size: Math.abs(high - low - (to - from)) };
+        };
+        // The frame after the one that was held is the first to tell the time.
+        if (++frames === 2) seen.first = (Math.min(right, innerWidth) - Math.max(left, 0)) / innerWidth;
+        if (slab && slab.opacity === 0) {
+          if (!shown) seen.empty.push(`frame ${frames}, inside ${inside.toFixed(2)}`);
+          else if (held) {
+            const [across, down] = [off("x", left, right), off("y", top, bottom)];
+            seen.apart.push(Math.max(across.middle, down.middle, Math.min(across.size, down.size)));
+          }
+        }
+        // And half a second once more, early on the way.
+        if (!held && frames > 2 && inside < 0.95) {
+          held = true;
+          requestAnimationFrame(() => {
+            hold(500);
+            requestAnimationFrame(look);
+          });
+          return;
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }).observe(document.body, { subtree: true, attributes: true });
+  }, THEME);
+  await page.keyboard.press("Escape");
+  await gallery(page);
+  const back = await page.evaluate(() => (window as unknown as { back: { first: number; empty: string[]; apart: number[] } }).back);
+  // Still about the window when the gallery had drawn itself, and not at its panel already.
+  expect(back.first, "how much of the window the carrier has after the first picture").toBeGreaterThan(0.9);
+  expect(back.empty).toEqual([]);
+  expect(Math.max(0, ...back.apart), `the carrier and its place, apart by ${back.apart.map((one) => Math.round(one)).join(" ")}`).toBeLessThan(12);
+});
+
 test("turned back half way in, goes back from where it is, and leaves no theme's page behind", async ({ page }) => {
   await openCanvas(page);
   await watch(page);
@@ -450,7 +519,7 @@ test.describe("the room goes along", () => {
               const canvas = window.__rupaCanvas!;
               canvas.rest();
               canvas.setPlace(place);
-              const held = { at: 0, lift: 160, grow: 1300, curve: (t: number) => t, towards: 1 as const, turn() {}, end: () => 0, state: () => ({ at: held.at, lift: 0, p: 0 }) };
+              const held = { at: 0, lift: 160, grow: 1300, curve: (t: number) => t, towards: 1 as const, held: false, go() {}, turn() {}, end: () => 0, state: () => ({ at: held.at, lift: 0, p: 0 }) };
               (window as unknown as { held: typeof held }).held = held;
               canvas.setInto("#ff00ff");
               void canvas.enter(slug, held);

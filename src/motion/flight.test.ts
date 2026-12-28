@@ -164,4 +164,17 @@ describe("the clock of a flight", () => {
     expect(clock.state(0)).toEqual({ at: 500, lift: 1, p: 1 });
     expect(clock.end(0)).toBe(500);
   });
+
+  it("made held, stands until it is told to go, and can be turned meanwhile", () => {
+    const clock = createFlightClock({ now: 0, lift: 100, grow: 400, curve: (t) => t, towards: -1, held: true });
+    expect(clock.held).toBe(true);
+    expect(clock.state(9000).at).toBe(500);
+    clock.turn(1, 1000);
+    clock.turn(-1, 2000);
+    expect(clock.state(2000).at).toBe(500);
+    clock.go(3000);
+    expect(clock.held).toBe(false);
+    expect(clock.state(3100).at).toBe(400);
+    expect(clock.end(3100)).toBe(3500);
+  });
 });

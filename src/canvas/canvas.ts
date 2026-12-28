@@ -1249,9 +1249,11 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   /** The most of the flight that one frame goes through, in ms, after the frame before it. */
   let before = 16;
   /** One frame of a flight. What a halt of the thread has left behind is caught up over the
-      frames after it, at no more than two and a half times the pace, and not in one jump. */
+      frames after it, at no more than two and a half times the pace, and not in one jump. On the
+      way back out of the carrier, which halts for nothing, the canvas is at once where that is:
+      the place it leaves empty under the carrier would be seen beside it. */
   function fly_on(flight: Way, now: number, delta: number) {
-    const most = Math.max(40, 2.5 * Math.min(before, delta));
+    const most = flight.carried && flight.clock.towards === -1 ? Infinity : Math.max(40, 2.5 * Math.min(before, delta));
     before = delta;
     const want = flight.clock.state(now).at;
     flight.shown += clamp(want - flight.shown, -most, most);
