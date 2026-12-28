@@ -1,7 +1,7 @@
 // The drop's behaviour, as numbers: when it gathers, how cover and title travel, and how far a
 // thrown body may go.
 import { describe, expect, it } from "vitest";
-import { between, bounds, gathering, gel, judged, walled } from "./motion.js";
+import { beside, between, bounds, gathering, gel, judged, walled } from "./motion.js";
 
 describe("the opening", () => {
   it("waits for the light: nothing gathers while the liquid is still dark", () => {
@@ -28,12 +28,48 @@ describe("the way between the two forms", () => {
     expect(between(cover.closed, cover.open, 1)).toEqual(cover.open);
   });
 
-  it("never lets the cover and the title cross, as they go from one above the other to side by side", () => {
+  // How far the words' box stands from the round cover at p of the way; under nought, they cross.
+  const gap = (p: number) => {
+    const round = between(cover.closed, cover.open, p), words = beside([cover.closed, cover.open], title.closed, title.open, p) as typeof title.open;
+    const r = round.width / 2, cx = round.left + r, cy = round.top + r;
+    const dx = Math.max(words.left - cx, 0, cx - words.left - words.width), dy = Math.max(words.top - cy, 0, cy - words.top - words.height);
+    return Math.hypot(dx, dy) - r;
+  };
+
+  it("starts the title in the closed layout and arrives with it in the open one", () => {
+    expect(beside([cover.closed, cover.open], title.closed, title.open, 0)).toEqual(title.closed);
+    expect(beside([cover.closed, cover.open], title.closed, title.open, 1)).toEqual(title.open);
+  });
+
+  it("keeps the title by its cover all the way, never through it, as they go from a column to a row", () => {
     for (let p = 0; p <= 1; p += 0.02) {
-      const round = between(cover.closed, cover.open, p), words = between(title.closed, title.open, p);
-      const r = round.width / 2, cx = round.left + r, cy = round.top + r;
-      const dx = Math.max(words.left - cx, 0, cx - words.left - words.width), dy = Math.max(words.top - cy, 0, cy - words.top - words.height);
-      expect(Math.hypot(dx, dy), `at ${p.toFixed(2)}`).toBeGreaterThanOrEqual(r - 0.5);
+      expect(gap(p), `at ${p.toFixed(2)}`).toBeGreaterThanOrEqual(0);
+      expect(gap(p), `at ${p.toFixed(2)}`).toBeLessThanOrEqual(24);
+    }
+  });
+
+  it("brings both home together: near the end, neither has more than a little way left", () => {
+    const round = between(cover.closed, cover.open, 0.9), words = beside([cover.closed, cover.open], title.closed, title.open, 0.9);
+    for (const [now, home] of [[round, cover.open], [words, title.open]] as const) {
+      expect(Math.abs(now.left - home.left)).toBeLessThan(3);
+      expect(Math.abs(now.top - home.top)).toBeLessThan(3);
+    }
+  });
+});
+
+describe("the way of a cover and a title that are side by side in both forms", () => {
+  // The laptop's two layouts, as the styles draw them.
+  const cover = { closed: { left: 32, top: 24, width: 192, height: 192 }, open: { left: 24, top: 24, width: 72, height: 72 } };
+  const title = { closed: { left: 312, top: 30, width: 300, height: 120 }, open: { left: 116, top: 32, width: 120, height: 29 } };
+
+  it("keeps the title beside its cover all the way", () => {
+    for (let p = 0; p <= 1; p += 0.02) {
+      const round = between(cover.closed, cover.open, p), words = beside([cover.closed, cover.open], title.closed, title.open, p) as typeof title.open;
+      const clear = words.left - (round.left + round.width);
+      expect(clear, `across at ${p.toFixed(2)}`).toBeGreaterThanOrEqual(0);
+      expect(clear, `across at ${p.toFixed(2)}`).toBeLessThanOrEqual(title.closed.left - (cover.closed.left + cover.closed.width));
+      expect(words.top, `down at ${p.toFixed(2)}`).toBeGreaterThanOrEqual(round.top);
+      expect(words.top, `down at ${p.toFixed(2)}`).toBeLessThanOrEqual(round.top + round.height);
     }
   });
 });

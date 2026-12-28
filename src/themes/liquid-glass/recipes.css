@@ -439,6 +439,15 @@ input[type="range"] {
 	/* No wider than its words: the glass is dense under a line's own box. */
 	.hint span { display: block; width: fit-content; margin-inline: auto; }
 }
+/* A short phone held upright: the three draw together, so that all of them stand inside the window.
+   The list takes what is left of it: 22rem is what stands above and between. */
+@media (max-width: 767px) and (max-height: 740px) and (orientation: portrait) {
+	.drop { --time-h: 9.75rem; --play: 5rem; --gap: var(--space-sm); --queue-h: clamp(13rem, 100svh - 22rem, 19rem); }
+	.orb-mark { width: 1.75rem; height: 2rem; }
+	.queue { gap: var(--space-xs); padding-top: var(--space-md); }
+	.track { gap: var(--space-sm); padding-block: var(--space-xs); }
+	.track-cover { width: 2.5rem; height: 2.5rem; }
+}
 @media (max-width: 479px) {
 	.bar { padding-top: var(--space-md); }
 	.brand { padding: 0 var(--space-md); font-size: var(--text-body); }

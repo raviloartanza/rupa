@@ -11,10 +11,12 @@
 // every size is the style sheet's. data-morph="box" is a part whose place and size travel, "place"
 // one whose height stays its own, "type" a line of words whose size travels, and whose start does
 // where one layout centres it. data-beside marks the two that go from one above the other to side by
-// side (a cover and its title): they shrink and move across ahead of their way down, so that neither
-// crosses the other. [data-later] stands only in the open drop, [data-rest] only in the closed one,
-// [data-drop-open] is the button the whole closed drop is, [data-first] the control the keyboard goes
-// to once it is open, and [data-tail] a pane with nothing in it: the finger, to the glass.
+// side (a cover and its title, in that order): the cover shrinks and moves across ahead of its way
+// down, and the title stays by it, going across under it and only then up beside it, so that they
+// travel as one and neither crosses the other. [data-later] stands only in the open drop, [data-rest]
+// only in the closed one, [data-drop-open] is the button the whole closed drop is, [data-first] the
+// control the keyboard goes to once it is open, and [data-tail] a pane with nothing in it: the finger,
+// to the glass.
 // data-open="0..1", written from outside, holds the drop at that point of its way.
 //
 // The opening waits for light: a scene writes data-lit on [data-scene] once its liquid has risen
@@ -49,12 +51,31 @@ export function gathering({ gathered, waited, lit, passed }) {
   return Math.min(1, gathered + passed / GATHER);
 }
 
+const ahead = (p) => 1 - (1 - p) ** 3; // the way across, of two parts that change sides
+const shrunk = (p) => 1 - (1 - p) ** 2.4; // and the way their sizes go
+
 /** Where one of two parts that change sides stands at p of the way: across and in size ahead of its
     way down. */
 export function between(from, to, p) {
-  const across = 1 - (1 - p) ** 3, size = 1 - (1 - p) ** 2.4;
+  const across = ahead(p), size = shrunk(p);
   const share = { left: across, top: p, indent: across };
   return Object.fromEntries(Object.keys(from).map((name) => [name, mix(from[name], to[name], share[name] ?? size)]));
+}
+
+/** Where the second of the two stands at p: held to the first as the first stands now, so that they
+    travel as one and arrive together. One that starts under the first goes across and only then up
+    beside it, round the first and not through it; one already beside it is held by its middle, and
+    draws in toward it as the first grows smaller. */
+export function beside([began, ends], from, to, p) {
+  const first = between(began, ends, p);
+  const middle = (box) => box.left + box.width / 2, under = from.top >= began.top + began.height;
+  const hold = (box) => box.top + box.height * (under ? 1 : 0.5); // the first's foot, or its middle
+  const down = under ? soft(clamp((p - 0.35) / 0.55)) : shrunk(p);
+  return {
+    ...between(from, to, p),
+    left: middle(first) + mix(from.left - middle(began), to.left - middle(ends), ahead(p)),
+    top: hold(first) + mix(from.top - hold(began), to.top - hold(ends), down),
+  };
 }
 
 /** How far a body may be put, from where it stands, before it leaves the window less the page's
@@ -189,6 +210,7 @@ export function mount(root) {
   const body = drop.querySelector('[data-morph="box"]:not([data-later])');
   const sides = [...drop.querySelectorAll('[data-morph="box"][data-later]')];
   const parts = [...drop.querySelectorAll("[data-morph]")];
+  const [lead, held] = drop.querySelectorAll("[data-beside]"); // the cover, and the title that stays by it
   const tail = drop.querySelector("[data-tail]");
   const opener = drop.querySelector("[data-drop-open]");
   const travellers = [body, ...sides];
@@ -277,7 +299,8 @@ export function mount(root) {
       for (const part of parts) {
         const from = closed.get(part), towards = open.get(part);
         const share = sides.includes(part) ? soft(clamp(p * 1.06 - 0.03)) * 0.35 + p * 0.65 : p;
-        if (part.closest("[data-beside]")) place(part, between(from, towards, p));
+        if (part === held) place(part, beside([closed.get(lead), open.get(lead)], from, towards, p));
+        else if (part.closest("[data-beside]")) place(part, between(from, towards, p));
         else place(part, Object.fromEntries(TRAVELS[part.dataset.morph].map((name) => [name, mix(from[name], towards[name], share)])));
       }
     } else {
