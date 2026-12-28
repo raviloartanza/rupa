@@ -78,6 +78,7 @@ export const theme: Theme = {
   traits: ["type", "variable font", "light", "poster", "grid", "bold", "flat", "Swiss", "interactive letters"],
   application: "The programme of a festival for type and print",
   turn: 0.3,
+  dark: "ink",
   palettes: [
     { id: "signal", name: "Signal red", tone: "light", colours: poster([0.97, 0.004, 100], [0.16, 0.005, 270], [0.57, 0.225, 28]) },
     { id: "cobalt", name: "Cobalt on butter", tone: "light", colours: poster([0.93, 0.085, 95], [0.2, 0.07, 265], [0.47, 0.205, 264]) },

@@ -32,7 +32,7 @@ export const PAIRS: [on: Name, under: Name, least: number][] = [
 ];
 
 /** The colour as it will be written, so that contrast is measured on the value in use. */
-function written(colour: Oklch): Oklch {
+export function written(colour: Oklch): Oklch {
   let out = parseOklch(formatOklch(toGamut(colour)));
   // Rounding to three places can step a hair outside what a screen shows.
   while (!inGamut(out) && out[1] > 0) {

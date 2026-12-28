@@ -73,6 +73,9 @@ export type Theme = {
   pairs: Pair[];
   /** The share of the way by which an own colour turns the hue of the other colours: 0 to 1. */
   turn: number;
+  /** The colour role that gives the hue of the theme's dark where its ground is light
+      (dark.ts); without one, the ground. */
+  dark?: ColourName;
   /** The tokens no look changes: sizes, spaces, corners, shadows, durations, and the theme's own. */
   tokens: Tokens;
   loop: Loop;

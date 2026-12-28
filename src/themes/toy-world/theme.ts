@@ -146,6 +146,7 @@ export const theme: Theme = {
   traits: ["3D", "light", "planet", "toy", "illustrated", "outlines", "day and night", "scroll camera", "playful", "rounded"],
   application: "A small planet to learn by going around",
   turn: 0.5,
+  dark: "ink",
   palettes,
   pairs: [
     pair("bun", "Bun", "Bagel Fat One", "Figtree", "sans-serif"),
