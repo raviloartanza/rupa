@@ -55,6 +55,7 @@ function faceOfPanel(panel: HTMLElement): Face {
     radius: parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0,
     still: image?.currentSrc || image?.src || "",
     video: box.querySelector<HTMLVideoElement>("video[data-moving]"),
+    under: box,
   };
 }
 
@@ -273,7 +274,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
     const room = theme.panel ? null : canvas();
     ground = theme.ground;
     if (carrier().slug && carrier().slug !== theme.slug) carrier().drop();
-    const face = calm() ? null : theme.panel ? faceOfPanel(theme.panel) : (room?.face(theme.slug) ?? null);
+    const face: Face | null = calm() ? null : theme.panel ? faceOfPanel(theme.panel) : (room?.face(theme.slug) ?? null);
     if (!face) return fadeIn(theme);
     const clock = clockFrom(1);
     room?.setInto(theme.ground);
@@ -282,6 +283,7 @@ export function createWay({ carrier, held, canvas }: { carrier: () => Carrier; h
       turnGround(theme.ground, clock);
       flat = theme.page;
       trip.copy = copyOf(theme.page);
+      face.under = trip.copy.querySelector(`a[data-slug="${CSS.escape(theme.slug)}"] .picture-box`);
     }
     carrier().fly(face, clock, theme.ground, arrived, trip.copy);
     time(theme.slug);

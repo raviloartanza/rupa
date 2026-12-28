@@ -568,3 +568,37 @@ test("keeps the grid about the panel while the theme's page comes under it", asy
   expect(seen).toContain("fixed true with the page");
   expect(seen.filter((one) => !one.startsWith("fixed true"))).toEqual([]);
 });
+
+// The panel keeps its own shape while the carrier passes from the window's to it: seen under the
+// carrier, its picture stands out above and below as a second page.
+test("shows no second picture of the theme about the carrier in the grid", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".gallery")).toHaveAttribute("data-view", "grid", SLOW);
+  await expect(page.locator(".themes")).toHaveCSS("opacity", "1");
+  const link = page.locator(`.themes a[data-slug="${THEME}"]`);
+  // At every frame on which the carrier is seen on its way: how much of the panel's picture is.
+  await page.evaluate((slug) => {
+    const seen: string[] = ((window as unknown as { under: string[] }).under = []);
+    const look = () => {
+      const host = document.querySelector('.carrier[data-state="flying"]');
+      const flying = document.querySelector(".around") ?? document.querySelector(".gallery");
+      const picture = flying?.querySelector(`a[data-slug="${slug}"] .picture-box`);
+      if (host && picture && getComputedStyle(host).opacity === "1") seen.push(getComputedStyle(picture).opacity);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, THEME);
+  const taken = () => page.evaluate(() => (window as unknown as { under: string[] }).under.splice(0));
+  await link.click();
+  await landed(page);
+  const into = await taken();
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await expect(page.locator(".theme-page")).toHaveCount(0, SLOW);
+  await expect(page.locator(".carrier[data-state]")).toHaveCount(0, SLOW);
+  const out = await taken();
+  for (const seen of [into, out]) {
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((opacity) => opacity !== "0")).toEqual([]);
+  }
+  await expect(link.locator(".picture-box")).toHaveCSS("opacity", "1");
+});

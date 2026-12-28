@@ -7,8 +7,9 @@ import { readFromFrame, sentBy, type FromFrame, type ToFrame } from "../engine/m
 import { shapeOf, type Box, type FlightClock } from "../motion/flight";
 import "./carrier.css";
 
-/** A panel's face, where the carrier starts or ends, and the picture it shows there. */
-export type Face = { box: Box; radius: number; still: string; video: HTMLVideoElement | null };
+/** A panel's face, where the carrier starts or ends, and the picture it shows there. `under` is
+    that picture in the flat page that flies along, which gives its place to the carrier. */
+export type Face = { box: Box; radius: number; still: string; video: HTMLVideoElement | null; under?: Element | null };
 
 /** As many steps as the path of a flight is given in: enough that no corner of it is seen. */
 const STEPS = 48;
@@ -324,6 +325,16 @@ export function createCarrier(host: HTMLElement) {
           ),
         );
       }
+      // The panel keeps its own shape on the way: seen under the carrier, it would be a second page.
+      if (face.under)
+        animations.push(
+          moves(face.under, [
+            { offset: 0, opacity: 1 },
+            { offset: lift / total, opacity: 1 },
+            { offset: lift / total, opacity: 0 },
+            { offset: 1, opacity: 0 },
+          ]),
+        );
       if (!out) animations.push(takeOver());
       flight = { clock, animations, done, takeOver: out ? takeOver : undefined };
       follow();
