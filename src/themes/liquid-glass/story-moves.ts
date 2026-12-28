@@ -8,7 +8,7 @@ import { clamp, soft } from "./motion.js";
 
 /** How far the drops of the string are drawn apart, from one body (0) to each by itself (1), for the
     string's middle at `middle` pixels down a window `high` pixels high. */
-export const drawnApart = (middle: number, high: number) => soft(clamp((high * 0.95 - middle) / (high * 0.4)));
+export const drawnApart = (middle: number, high: number) => soft(clamp((high * 0.95 - middle) / (high * 0.3)));
 
 /** Which of `count` lines is up, `top` pixels scrolled past the start of a screen `long` pixels long
     in a window `high` pixels high. */
