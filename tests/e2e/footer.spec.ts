@@ -169,9 +169,9 @@ test("lets colours through, and no word", async ({ page }) => {
   const red = (await ground(page)).pixels[0];
   await behind(page, "background:#0000e0");
   const blue = (await ground(page)).pixels[0];
-  // The colour of what is behind is seen in it.
-  expect(red[0] - blue[0]).toBeGreaterThan(30);
-  expect(blue[2] - red[2]).toBeGreaterThan(30);
+  // The colour of what is behind is seen in it, strongly: it is a pane of glass, not a plate.
+  expect(red[0] - blue[0]).toBeGreaterThan(90);
+  expect(blue[2] - red[2]).toBeGreaterThan(90);
   for (const mode of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: mode });
     // Lines of a name, in the size the names of panels are written in and larger.
@@ -191,11 +191,25 @@ test("lets colours through, and no word", async ({ page }) => {
   }
 });
 
+test("has a lit edge on top, and lowers what lies behind in the dark", async ({ page }) => {
+  await flat(page);
+  const read = () => footer(page).evaluate((element) => [getComputedStyle(element).backdropFilter, getComputedStyle(element).boxShadow]);
+  expect((await read())[1]).toContain("0px 1px 0px 0px inset");
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect((await read())[0]).toBe("blur(14px) saturate(1.8) contrast(0.9) brightness(0.58)");
+  // A mode chosen by hand is heeded over the system's.
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.scheme;
+    document.documentElement.dataset.mode = "light";
+  });
+  expect((await read())[0]).toBe("blur(14px) saturate(1.8) contrast(0.6) brightness(1.2)");
+});
+
 test("is whole where less transparency is asked for", async ({ page }) => {
   await flat(page);
   const session = await page.context().newCDPSession(page);
   const ground_ = () => footer(page).evaluate((element) => [getComputedStyle(element).backdropFilter, getComputedStyle(element).backgroundColor]);
-  expect((await ground_())[0]).toBe("blur(20px)");
+  expect((await ground_())[0]).toBe("blur(14px) saturate(1.8) contrast(0.6) brightness(1.2)");
   await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
   const [filter, background] = await ground_();
   expect(filter).toBe("none");

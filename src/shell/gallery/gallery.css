@@ -522,7 +522,7 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
 /* --- The footer ----------------------------------------------------------------------- */
 /* A slim capsule with the navbar's corners and shadow, over whatever is behind it: one row, in
    the middle of the lower edge of a tablet and a phone, in the lower right corner of a laptop.
-   Its ground is glass, through which colours come and words do not. */
+   Its ground is glass, through which colours and soft shapes come and words do not. */
 .foot {
   position: fixed;
   z-index: 2;
@@ -546,17 +546,33 @@ html:is([data-canvas="coming"], [data-asked]) .gallery[data-view="served"] .them
   pointer-events: auto;
   transition: opacity var(--transition-duration-small) var(--ease-settle);
 }
-/* Where the browser cannot blur, the ground is whole: words behind would be read through it. */
+/* Where the browser cannot blur, the ground is whole: words behind would be read through it.
+   Else it is a thin pane with a lit edge on top. What lies behind is blurred and its extremes are
+   drawn together before the fill goes over it, lifted in the light and lowered in the dark, so
+   that over a white and over a black panel the words keep their 4.5:1. The filters are written
+   out, as Safari before 18 takes no custom property in its own. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .foot {
-    background: color-mix(in srgb, var(--color-raised) 70%, transparent);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    background: color-mix(in srgb, var(--color-raised) 35%, transparent);
+    box-shadow: inset 0 1px 0 var(--color-lit), var(--shadow-bar);
+    -webkit-backdrop-filter: blur(14px) saturate(1.8) contrast(0.6) brightness(1.2);
+    backdrop-filter: blur(14px) saturate(1.8) contrast(0.6) brightness(1.2);
+  }
+  :where(:root:is([data-mode="dark"], [data-scheme="dark"])) .foot {
+    -webkit-backdrop-filter: blur(14px) saturate(1.8) contrast(0.9) brightness(0.58);
+    backdrop-filter: blur(14px) saturate(1.8) contrast(0.9) brightness(0.58);
+  }
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-mode="light"], [data-scheme="light"])) .foot {
+      -webkit-backdrop-filter: blur(14px) saturate(1.8) contrast(0.9) brightness(0.58);
+      backdrop-filter: blur(14px) saturate(1.8) contrast(0.9) brightness(0.58);
+    }
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .foot {
     background: var(--color-raised);
+    box-shadow: var(--shadow-bar);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

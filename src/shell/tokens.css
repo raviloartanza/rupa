@@ -27,6 +27,8 @@
   --color-line: light-dark(oklch(0.84 0.012 85), oklch(0.33 0.008 60));
   --color-edge: light-dark(oklch(0.57 0.012 70), oklch(0.58 0.01 70));
   --color-danger: light-dark(oklch(0.5 0.17 27), oklch(0.74 0.14 27));
+  /* The lit upper edge of a pane of glass, as of the footer's. */
+  --color-lit: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.24));
   /* The main action under the pointer and under the finger: ink, moved by 0.04 and 0.08. */
   --color-ink-hover: light-dark(oklch(0.21 0.008 50), oklch(0.89 0.012 85));
   --color-ink-active: light-dark(oklch(0.25 0.008 50), oklch(0.85 0.012 85));
