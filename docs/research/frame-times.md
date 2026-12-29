@@ -187,5 +187,5 @@ The same devices (staging as c519bd4), the laptop charging at 72%. The scene is 
 
 - **NFR-03 holds on the laptop,** pressed too, with room to spare.
 - **The phone misses 60 wherever the liquid stands behind glass:** the hero, the stations 1 and 2, and most of all while pressed. Where it is dark behind the page it holds 60. The liquid has to cost about half there.
-- **The run is not right on the phone:** the page stood up to 7029 px from where it was asked to be, so its slow scroll is not to be relied on.
+- **The run is not right on the phone:** the page stood up to 7029 px from where it was asked to be, so its slow scroll is not to be relied on. The figure counted the run's own jump home from the foot of the guide, which then stood on the measured page, as a browser that scrolls in another process tells of it late; the measure no longer counts the way of its own jumps.
 - The PO found the look of the liquid, not its speed, at fault: "terlalu banyak motion", too many colours, and a tremble in every scroll.

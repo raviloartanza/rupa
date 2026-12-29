@@ -18,11 +18,10 @@
 | Tone | Whether a palette is light or dark; a theme's native tone is that of its default look | Base tone |
 | Navbar | The one floating bar of the gallery, small at rest | Header, top bar |
 | Dock | The one floating bar of a theme's page | Toolbar, sidebar |
-| Theme page | The part of Rupa where one theme fills the screen, on one of its three pages, with the dock over it | Detail page, fitting room |
-| Landing page | The first of a theme's three pages: its hero, its story, and its close | Home, hero page |
-| Dashboard | The second of a theme's three pages, where the invented application is worked with | CMS, admin, application screen |
-| Docs | The third of a theme's three pages, which holds the guide | Documentation, components page |
-| Object | What of a theme's own does part of the work in its dashboard, in 3D where the style carries it | Widget, visual |
+| Theme page | The part of Rupa where one theme fills the screen, on one of its two pages, with the dock over it | Detail page, fitting room |
+| Landing page | The first of a theme's two pages, called "Demo" in the dock: its hero, its story, and its close | Home, hero page |
+| Application screen | A plain screen of a theme's components that a prompt outlines and pictures, and no page shows | Dashboard, sample screen |
+| Docs | The second of a theme's two pages, which holds the guide | Documentation, components page |
 | Frame | The page inside the theme page that holds the theme itself, apart from the shell | Preview window, iframe |
 | View | Which of a theme's two previews is meant: Desktop (wide) or Mobile (upright) | Screen, device |
 | Hero | The first screen of a theme's landing page, which can be used | Header |
