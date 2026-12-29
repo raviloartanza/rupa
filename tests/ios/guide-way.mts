@@ -9,11 +9,11 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import ffmpeg from "ffmpeg-static";
 import sharp from "sharp";
-import { boot, pause, record, safari, screenshot, warm } from "./simulator.mts";
+import { boot, evidence, memory, pause, record, safari, screenshot, warm } from "./simulator.mts";
+import { FRAME, PRESS, toPage, until, up } from "./theme-page.mts";
 
 const OUT = "test-results/ios";
 const SITE = "http://127.0.0.1:3100";
-const FRAME = ".carrier iframe";
 
 /** One frame of the page: how far the place stands from where it is meant to, where the contents
     are, and how strongly the place is drawn. */
@@ -88,17 +88,7 @@ const CLOCK = `
   hand.animate({ transform: ["translateX(0)", "translateX(24px)"] }, { duration: 300, iterations: Infinity, direction: "alternate" });
 `;
 
-/** In a page: presses what the selector names, and says what was in the way of it, if anything.
-    By script: safaridriver's own finger, in this simulator, goes down and does not come up, which
-    is a long press and no click. */
-const PRESS = `
-  const link = document.querySelector(arguments[0]), box = link.getBoundingClientRect();
-  const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  const covered = at && link.contains(at) ? "" : "covered by " + (at ? at.tagName + " " + at.getAttribute("class") : "nothing");
-  link.click();
-  return covered;
-`;
-
+const began = Date.now();
 mkdirSync(OUT, { recursive: true });
 const server = spawn("node", ["scripts/serve.mts"], { stdio: "inherit" });
 for (let turn = 0; turn < 60; turn++) {
@@ -116,16 +106,6 @@ async function picture(path: string) {
   await sharp(`${path}.png`).resize({ width: 428 }).jpeg({ quality: 80 }).toFile(`${path}.jpg`);
   rmSync(`${path}.png`);
 }
-
-async function until(what: string, script: string) {
-  for (let turn = 0; turn < 120; turn++) {
-    if (await phone.run<boolean>(script)) return;
-    await pause(500);
-  }
-  throw new Error(`${what} did not come`);
-}
-
-const up = () => until("the theme", `return !!document.querySelector("${FRAME}")?.contentDocument?.documentElement.hasAttribute("data-ready") && !!document.querySelector(".carrier[data-up]") && !document.querySelector(".veil:not([hidden])")`);
 
 /** In the gallery's window, from here on: how dark it has been at the most, frame by frame. */
 const WATCH_DARK = `
@@ -241,10 +221,10 @@ async function theme(slug: string) {
   const folder = `${OUT}/${slug}`;
   mkdirSync(folder, { recursive: true });
   // How long each step of the way in takes: where a run stops, it says at which one.
-  const began = Date.now(), since = () => `after ${Math.round((Date.now() - began) / 1000)} s`;
+  const from = Date.now(), since = () => `after ${Math.round((Date.now() - from) / 1000)} s`;
   await phone.open(`${SITE}/themes/${slug}`);
   console.log(slug, "opened", since());
-  await up();
+  await up(phone);
   console.log(slug, "up", since());
   await pause(1000);
   console.log(slug, await phone.run<string>(`const w = document.querySelector("${FRAME}").contentWindow; return w.innerWidth + "x" + w.innerHeight + ", " + navigator.userAgent`));
@@ -269,18 +249,8 @@ async function theme(slug: string) {
 
   /** By the dock's icon to another of the theme's pages, and a picture of it as it stands. */
   async function turn(to: string) {
-    // Drawn together, the dock shows the page in view alone: its icon opens it again.
-    if (await phone.run<boolean>(`return !!document.querySelector(".dock[data-slim]")`)) {
-      await phone.run(PRESS, ".dock .page-icon[aria-current]");
-      await pause(1200);
-    }
-    const address = `/themes/${slug}${to === "landing" ? "" : `/${to}`}`;
-    const covered = await phone.run<string>(PRESS, `.dock .page-icon[href="${address}"]`);
-    await until(`the ${to} page of ${slug}`, `const inside = document.querySelector("${FRAME}").contentDocument;
-      return location.pathname === "${address}" && !inside.querySelector('[data-page="${to}"]').hidden && !inside.documentElement.dataset.moving
-        && document.querySelector('.dock .page-icon[aria-current]')?.getAttribute("href") === "${address}"`);
-    await pause(1500);
-    console.log(`${slug} page ${to}: ${covered ? `what was pressed was ${covered}` : "well"}`, since());
+    const covered = await toPage(phone, slug, to);
+    console.log(`${slug} page ${to}: ${covered ? `what was pressed was ${covered}` : "well"}`, since(), `[${memory()}]`);
     if (covered) faults.push(`${slug} page ${to}: what was pressed was ${covered}`);
     await picture(`${folder}/page-${to}`);
   }
@@ -295,7 +265,7 @@ async function theme(slug: string) {
     await phone.run(FOLLOW, id);
     const covered = await phone.run<string>(PRESS, css);
     await pause(2000);
-    await until("the way's end", `return window.__walk.done`);
+    await until(phone, "the way's end", `return window.__walk.done`);
     const frames = await phone.run<Seen[]>(`return window.__walk.frames`);
     const moves = await phone.run<string[]>(`return window.__walk.moves`);
     const wrong = judge(frames, how);
@@ -307,7 +277,7 @@ async function theme(slug: string) {
     if (label === "recorded") console.log(`${slug} recorded ${id}: the page had it unseen ${account.unseen} ms, ${account.turns} frames of its own, its thread standing for ${account.stood} ms of it`);
     if (!moves.some((one) => / (click|message)$/.test(one))) wrong.unshift("the press was never heard");
     if (covered) wrong.unshift(`what was pressed was ${covered}`);
-    console.log(`${slug} ${label} ${id}: ${wrong.join("; ") || "well"} (${frames.length} frames)`);
+    console.log(`${slug} ${label} ${id}: ${wrong.join("; ") || "well"} (${frames.length} frames) [${memory()}]`);
     count++;
     if (wrong.length) {
       faults.push(`${slug} ${label} ${id}: ${wrong.join("; ")}`);
@@ -419,9 +389,9 @@ async function theme(slug: string) {
 async function thereAndBack(slug: string) {
   const card = `a[href="/themes/${slug}"]`;
   await phone.open(SITE);
-  await until("the gallery", `return document.readyState === "complete" && !!document.querySelector('${card}')`);
+  await until(phone, "the gallery", `return document.readyState === "complete" && !!document.querySelector('${card}')`);
   // Built, so that the recording shows the way a visitor takes, with the room about the panel.
-  await until("the gallery built", `return !!document.querySelector('.gallery[data-view="grid"], .gallery[data-view="canvas"][data-ready]')`);
+  await until(phone, "the gallery built", `return !!document.querySelector('.gallery[data-view="grid"], .gallery[data-view="canvas"][data-ready]')`);
   await pause(1000);
   const film = `${OUT}/there-and-back.mov`;
   const video = await record(udid, film);
@@ -430,12 +400,12 @@ async function thereAndBack(slug: string) {
   try {
     await phone.run(WATCH_DARK);
     await phone.run(PRESS, card);
-    await up();
+    await up(phone);
     const inward = await darkest();
     if (inward < 0.99) faults.push(`into ${slug}: the window was dark only to ${inward}`);
     await pause(1000);
     await phone.run(PRESS, `.dock a[aria-label="Back to the gallery"]`);
-    await until("the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !document.querySelector(".carrier iframe") && !document.querySelector(".veil:not([hidden])") && !!document.querySelector('${card}')`);
+    await until(phone, "the gallery again", `return location.pathname === "/" && !document.querySelector(".theme-page") && !document.querySelector(".carrier iframe") && !document.querySelector(".veil:not([hidden])") && !!document.querySelector('${card}')`);
     const outward = await darkest();
     if (outward < 0.99) faults.push(`back from ${slug}: the window was dark only to ${outward}`);
     await pause(2000);
@@ -459,7 +429,7 @@ async function menus() {
   const folder = `${OUT}/menus`;
   mkdirSync(folder, { recursive: true });
   await phone.open(SITE);
-  await until("the gallery", `return document.readyState === "complete" && !!document.querySelector(".nav-small")`);
+  await until(phone, "the gallery", `return document.readyState === "complete" && !!document.querySelector(".nav-small")`);
   await pause(2000);
   /** Presses, says what did not come of it, and takes a picture. */
   async function step(label: string, css: string, well: string) {
@@ -483,7 +453,7 @@ async function menus() {
   }
   // The footer's glass over a panel of the flat page.
   await phone.open(SITE);
-  await until("the flat page", `return !!document.querySelector('.gallery[data-view="grid"]')`);
+  await until(phone, "the flat page", `return !!document.querySelector('.gallery[data-view="grid"]')`);
   await pause(1000);
   const glass = await phone.run<string>(`
     const foot = document.querySelector(".foot");
@@ -521,6 +491,8 @@ async function walk(name: string, way: () => Promise<void>) {
     console.log(`${name}: ${error instanceof Error ? error.stack : error}`);
     faults.push(`${name}: ${error instanceof Error ? error.message : error}`);
     screenshot(udid, `${OUT}/${name}-stopped.png`);
+    // Who ended which process, and why, where it is Safari or a page that was lost.
+    evidence(udid, `${OUT}/${name}-evidence`, began);
     await phone.leave().catch(() => {});
   });
 }

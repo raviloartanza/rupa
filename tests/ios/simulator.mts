@@ -1,6 +1,8 @@
 // Apple's iOS Simulator and its Safari, driven over plain WebDriver (safaridriver), with nothing
 // installed: what tests/ios/guide-way.mts walks on. macOS only.
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { closeSync, cpSync, mkdirSync, openSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 
 // By its name: the driver listens on IPv6's loopback alone on some runners.
 const DRIVER = "http://localhost:4444";
@@ -47,6 +49,70 @@ export async function warm(udid: string, url: string) {
     }
   }
   await pause(30_000);
+}
+
+/** Ends Safari, and with it the processes WebKit runs for it. */
+export function closeSafari(udid: string) {
+  try {
+    simctl("terminate", udid, "com.apple.mobilesafari");
+  } catch {
+    // Safari was not running.
+  }
+}
+
+/** What each process WebKit runs in the simulator holds of the memory now, as macOS counts it
+    against a limit (top's MEM). By its number, so that one replaced is seen. */
+export function memory() {
+  const running = execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8", maxBuffer: 1 << 26 }).split("\n");
+  const held = running.flatMap((line) => {
+    const found = line.match(/^\s*(\d+)\s+.*(?:CoreSimulator|simruntime).*\/com\.apple\.WebKit\.(WebContent|GPU)\b/);
+    if (!found) return [];
+    const [, pid, name] = found;
+    const told = spawnSync("top", ["-l", "1", "-pid", pid, "-stats", "mem"], { encoding: "utf8", timeout: 30_000 }).stdout ?? "";
+    return [`${name} ${pid} ${told.trim().split("\n").at(-1) ?? "?"}`];
+  });
+  return held.join(", ") || "no WebKit process running";
+}
+
+/** Of the simulator's log: Safari, the processes WebKit runs, and what the system says of them. */
+const OF_SAFARI = `process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit" OR process == "ReportCrash"
+  OR (process IN {"runningboardd", "SpringBoard", "launchd_sim", "backboardd"} AND (eventMessage CONTAINS[c] "webkit"
+  OR eventMessage CONTAINS[c] "safari" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "jetsam"
+  OR eventMessage CONTAINS[c] "watchdog"))`;
+/** Of the machine's own log: what draws for the simulator, and what ends a process. */
+const OF_MACHINE = `process == "ReportCrash" OR process CONTAINS "MTLSim" OR process CONTAINS "SimMetal" OR process CONTAINS "SimRender"
+  OR (process == "kernel" AND (eventMessage CONTAINS[c] "memorystatus" OR eventMessage CONTAINS[c] "gpu"))
+  OR eventMessage CONTAINS "com.apple.WebKit"`;
+
+/** What is known of a Safari or a page that was lost, kept for whoever reads the run: the crash
+    reports written since `since`, the simulator's own logs, and the last minutes of its log and
+    of the machine's. */
+export function evidence(udid: string, folder: string, since: number) {
+  mkdirSync(folder, { recursive: true });
+  const home = homedir();
+  for (const [name, from] of [
+    ["reports-of-the-user", `${home}/Library/Logs/DiagnosticReports`],
+    ["reports-of-the-machine", "/Library/Logs/DiagnosticReports"],
+    ["coresimulator", `${home}/Library/Logs/CoreSimulator/${udid}`],
+    ["device", `${home}/Library/Developer/CoreSimulator/Devices/${udid}/data/Library/Logs`],
+  ]) {
+    try {
+      cpSync(from, `${folder}/${name}`, { recursive: true, filter: (one) => statSync(one).isDirectory() || statSync(one).mtimeMs >= since });
+    } catch (error) {
+      console.log(`${name}: not to be had, ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+    }
+  }
+  const keep = (file: string, command: string, args: string[]) => {
+    const out = openSync(`${folder}/${file}`, "w");
+    const made = spawnSync(command, args, { stdio: ["ignore", out, out], timeout: 240_000 });
+    closeSync(out);
+    console.log(`${file}: ${made.error?.message ?? `${Math.round(statSync(`${folder}/${file}`).size / 1024)} KB`}`);
+  };
+  const last = ["show", "--last", "5m", "--style", "compact", "--predicate"];
+  keep("simulator.log", "xcrun", ["simctl", "spawn", udid, "log", ...last, OF_SAFARI, "--info"]);
+  keep("machine.log", "log", [...last, OF_MACHINE]);
+  keep("processes.txt", "ps", ["-axo", "pid,ppid,rss,etime,stat,command"]);
+  keep("memory.txt", "vm_stat", []);
 }
 
 /** The whole screen, as the phone shows it. */
@@ -113,11 +179,7 @@ export async function safari(udid: string) {
       if (error instanceof Error && error.message !== "fetch failed") {
         driver.kill();
         driver = undefined;
-        try {
-          simctl("terminate", udid, "com.apple.mobilesafari");
-        } catch {
-          // Safari was not running.
-        }
+        closeSafari(udid);
       }
     }
   }
