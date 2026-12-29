@@ -388,3 +388,14 @@ test("cuts no choice of Liquid Glass on a tablet, and lays no long title over it
     await expect.poll(room).toBeGreaterThan(0);
   }
 });
+
+test("begins the search of Liquid Glass's library on its heading's left edge", async ({ page }) => {
+  await page.goto("/frame/liquid-glass?settled");
+  await ready(page);
+  const apart = () =>
+    page.evaluate(() => {
+      const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+      return Math.abs(left("#library > .search") - left("#library > h2"));
+    });
+  await expect.poll(apart).toBeLessThan(1);
+});

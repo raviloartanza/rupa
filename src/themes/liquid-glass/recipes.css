@@ -694,7 +694,7 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .library { justify-items: stretch; text-align: start; }
 .library > h2 { justify-self: start; }
 .floating { position: sticky; z-index: 2; }
-.library > .search { top: var(--space-md); justify-self: center; }
+.library > .search { top: var(--space-md); justify-self: start; }
 .shelf .card { max-width: none; }
 .shelf .card-art { aspect-ratio: 1; overflow: hidden; }
 .card-art svg { width: 100%; height: 100%; }
