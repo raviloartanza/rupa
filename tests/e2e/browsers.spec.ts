@@ -363,6 +363,32 @@ test("draws a Liquid Glass pane that a jump brings near while nothing moves", as
   }
 });
 
+// The opening is not spent behind the dark over a theme being entered: framed, Liquid Glass's drop
+// waits to gather until the page that holds it says it is seen.
+test("begins Liquid Glass's opening when it is told it is seen", async ({ page }) => {
+  test.slow();
+  await page.goto("/");
+  await page.evaluate(() => {
+    const said: unknown[] = [];
+    Object.assign(window, { said });
+    window.addEventListener("message", (event) => said.push(event.data));
+    const iframe = document.body.appendChild(document.createElement("iframe"));
+    iframe.dataset.probe = "";
+    iframe.style.cssText = "position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:0";
+    iframe.src = "/frame/liquid-glass";
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: { type: string }[] }).said.map((message) => message.type));
+  const tell = (type: string) => page.evaluate((type) => document.querySelector<HTMLIFrameElement>("iframe[data-probe]")!.contentWindow!.postMessage({ type }, location.origin), type);
+  await expect.poll(said, { timeout: 60_000 }).toContain("rupa:words");
+  await tell("rupa:go");
+  await expect.poll(said, { timeout: 60_000 }).toContain("rupa:ready");
+  const drop = page.frameLocator("iframe[data-probe]").locator("[data-drop]");
+  await page.waitForTimeout(2000);
+  await expect(drop, "gathered before anyone looks").toHaveAttribute("data-gathering", "");
+  await tell("rupa:open");
+  await expect(drop).not.toHaveAttribute("data-gathering", "", { timeout: 30_000 });
+});
+
 // Two of Liquid Glass's smallest places: a tablet's guide, whose stage is no wider than a phone's, and
 // the closed drop of a small phone under a song whose title takes two lines.
 test("cuts no choice of Liquid Glass on a tablet, and lays no long title over its progress", async ({ page }) => {
