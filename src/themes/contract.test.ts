@@ -570,7 +570,9 @@ describe.each(all)("$name", (theme) => {
   });
 
   it.runIf(scene !== "")("keeps its scene within its length, its parts in order, its files named", async () => {
-    expect(scene.trimEnd().split("\n").length).toBeLessThanOrEqual(500);
+    // A theme with a dashboard has one scene for both its pages, and the data that drives the
+    // second: what stands where (docs/ARCHITECTURE.md, A scene).
+    expect(scene.trimEnd().split("\n").length).toBeLessThanOrEqual(source("dashboard.tsx") ? 560 : 500);
     const found = ["export const files", "export const tokenNames", "export function stage(", "export function light(", "export async function mount(container, tokens"].map((part) => scene.indexOf(part));
     expect(found.every((position) => position >= 0)).toBe(true);
     expect([...found].sort((a, b) => a - b)).toEqual(found);

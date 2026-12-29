@@ -453,6 +453,111 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 /* [/wiring] */
 .foot { padding: var(--space-xl) var(--layout-side); color: var(--color-ink-soft); font-size: var(--text-small); }
 
+/* A desk: the work in front, the world behind it as the map of that work. The scene draws the world in
+   the box .orbit; between two views the box moves, and the world with it. */
+.desk { --bar: 5.5rem; --sheet: min(38rem, 44vw); --strip: 8.5rem; --draw: 0; --dusk: calc(var(--globe-night) * 1%); --globe-night: 0; --control-height: 2.75rem; position: relative; min-height: 100svh; }
+.desk > .view { position: fixed; inset: 0; z-index: 0; height: auto; }
+.desk-bar { position: relative; z-index: 6; display: flex; align-items: center; gap: var(--space-md); min-height: var(--bar); padding: var(--space-xs) var(--layout-side); }
+.desk-bar .avatar { zoom: 0.8; }
+.orbit { position: absolute; pointer-events: none; transition: left var(--duration-scene) var(--ease-out), top var(--duration-scene) var(--ease-out), width var(--duration-scene) var(--ease-out), height var(--duration-scene) var(--ease-out); }
+.desk .orbit { left: calc(var(--layout-side) + 11rem); top: calc(var(--bar) + var(--space-md)); width: calc(100vw - var(--sheet) - 11rem - var(--layout-side) * 2 - var(--space-lg)); height: calc(100svh - var(--bar) - var(--space-xl)); }
+.desk[data-view="lessons"] .orbit { left: calc(var(--layout-side) / 3); top: 9rem; width: 22vw; height: 22vw; }
+.desk .signs { display: contents; }
+.desk .sign { min-height: 2.25rem; padding: 0 var(--space-sm); gap: var(--space-xs); transition: scale var(--spring), transform var(--press), box-shadow var(--press), opacity var(--quick), background-color var(--quick); }
+.desk .sign[aria-current="true"] { background: var(--color-accent); color: var(--color-on-accent); scale: 1.12; z-index: 3; }
+.desk .sign[data-pointed] { background: var(--color-accent-soft); scale: 1.12; z-index: 3; }
+.desk .sign[data-far]:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.week { font: var(--small); }
+.desk:has(.stage:not([data-stilled])) .sign:not([data-laid]) { position: absolute; &:not(:focus-visible) { scale: 0; } }
+.sign .tip-tag { color: var(--color-ink); }
+.sign[data-under] .tip-tag { bottom: auto; top: calc(100% + var(--space-md)); transform-origin: top center; &::after { display: none; } }
+.mark-icon { width: 1em; height: 1em; fill: var(--color-accent); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.sign:not([data-built]) .mark-icon { fill: var(--gold); }
+.desk-main { position: relative; z-index: 2; padding: 0 var(--layout-side) max(var(--space-md), var(--room-below)); pointer-events: none; }
+.desk-main :is(.desk-tray, .desk-sheet, .board) { pointer-events: auto; }
+.desk-world { display: grid; grid-template-columns: 11rem minmax(0, 1fr) var(--sheet); gap: var(--space-md); height: calc(100svh - var(--bar) - max(var(--space-md), var(--room-below))); }
+/* The box itself, the drafts standing in it. */
+.desk-tray { grid-column: 1; align-self: end; display: grid; gap: var(--space-sm); max-height: 100%; overflow: auto; padding: var(--space-md) var(--space-sm) var(--space-sm); border: var(--line); border-radius: var(--radius-card); background: color-mix(in oklab, var(--toy-world-wood) 30%, var(--color-surface)); box-shadow: var(--shadow-raised); }
+.tray-title { font-size: var(--text-heading); }
+.drafts { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.card.draft { position: relative; padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md); border-radius: var(--radius-control); box-shadow: var(--raised); font: var(--small); cursor: grab; -webkit-user-select: none; user-select: none; }
+.draft .grip { position: absolute; inset: 0 0 0 auto; width: 2rem; touch-action: none; background: radial-gradient(circle, var(--ink) 2px, transparent 3px) 50% 50% / 8px 8px; -webkit-mask: linear-gradient(transparent 0 0) 0 0, linear-gradient(var(--ink) 0 0) 50% 50% / 16px 24px no-repeat; mask: linear-gradient(var(--ink) 0 0) 50% 50% / 16px 24px no-repeat; }
+.draft-name { display: block; min-height: 2rem; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-heading) var(--text-body) / 1.2 var(--font-display); text-align: left; }
+.card.ghost { position: fixed; z-index: 20; width: 11rem; translate: -50% -115%; rotate: -4deg; pointer-events: none; }
+.desk-sheet { grid-column: 3; min-height: 0; display: flex; flex-direction: column; }
+.card.sheet { display: flex; flex-direction: column; gap: var(--space-md); max-height: calc(100% - var(--space-sm)); overflow: auto; padding: var(--space-md) var(--space-lg) 0; }
+.sheet-head { display: flex; align-items: center; gap: var(--space-md); }
+.sheet-name { flex: 1; min-width: 0; }
+.sheet-name .input { font: var(--weight-display) var(--text-heading) var(--font-display); }
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-lg); }
+.sheet-body > div { display: grid; gap: var(--space-md); align-content: start; min-width: 0; }
+fieldset.field { min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset.field legend { margin-bottom: var(--space-xs); padding: 0; }
+.field-line { display: flex; justify-content: space-between; & output { font-variant-numeric: tabular-nums; } }
+.hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-sm); }
+.sheet .check { min-height: 2.5rem; gap: var(--space-sm); font: var(--small); }
+.sheet .field { gap: var(--space-xs); }
+.sheet :is(.checkbox, .radio) { width: 1.75rem; height: 1.75rem; }
+.checks { display: grid; gap: var(--space-xs); margin: 0; & li { display: flex; align-items: center; gap: var(--space-sm); min-height: 2.5rem; font: var(--small); }
+	& li:not(:has(input))::before { content: ""; width: 1.25rem; height: 1.25rem; margin-inline: var(--space-xs); border: var(--line); border-radius: 50%; background: var(--color-sunken); }
+	& li[data-done]::before { background: var(--color-positive); } }
+.sheet-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: var(--space-md); padding-block: var(--space-xs) var(--space-md); background: var(--color-surface); }
+.sheet-head .avatar { zoom: 0.8; }
+.sheet-foot .accordion { flex: 1 1 15rem; & summary .status { margin-right: var(--space-xs); color: var(--color-ink-soft); font-weight: var(--weight-body); } }
+.lately { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; padding: 0; & .entry { min-height: 2.25rem; padding-block: 0; font: var(--small); } & .status { color: var(--color-ink-soft); font-weight: var(--weight-body); } }
+.sheet-foot .link { margin-right: auto; align-self: center; }
+.nobody { color: var(--color-ink-soft); font: var(--small); }
+.desk-board { margin-left: 24vw; }
+.card.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding: var(--space-md) var(--space-md) var(--space-lg); }
+.board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); & .search { flex: 1 1 11rem; } & .select { width: auto; } & .segments { max-width: 100%; } & .segment { padding-inline: var(--space-sm); } }
+.board .table-wrap { overflow: visible; }
+.board .table { box-shadow: none; }
+.board .table :is(th, td) { padding: var(--space-xs) var(--space-sm); }
+.board .table .sort { padding-inline: var(--space-xs); white-space: nowrap; }
+.row-name { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-strong) var(--text-small) / 1.25 var(--font-body); text-align: left; &:hover { text-decoration: underline; } }
+.maker { display: flex; align-items: center; gap: var(--space-xs); font: var(--small); }
+.avatar.avatar-small { zoom: 0.6; }
+.board .menu > summary.button-round::after { content: none; }
+.board .menu-list { left: auto; right: 0; }
+.board tbody tr:nth-last-child(-n + 3) .menu-list { top: auto; bottom: calc(100% + var(--space-sm)); }
+/* Beside the sheet, under the world, clear of the sheet's buttons. */
+.desk-note { position: fixed; z-index: 8; left: calc((100vw - var(--sheet) + 11rem) / 2); bottom: max(var(--space-md), var(--room-below)); width: min(26rem, calc(100vw - var(--space-xl))); translate: -50% 0; pointer-events: none; & .message { pointer-events: auto; } }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+	.desk { --orbit-h: 45svh; }
+	.desk-bar { position: sticky; top: 0; z-index: 7; background: color-mix(in oklab, var(--toy-world-night-sky) var(--dusk), var(--toy-world-sky)); border-bottom: var(--line); border-color: color-mix(in oklab, var(--ink) calc(var(--draw) * 100%), transparent); }
+	.desk > .view { position: sticky; top: calc(var(--strip) + var(--bar) - var(--orbit-h)); z-index: 5; height: var(--orbit-h); border-bottom: var(--line); }
+	.desk .orbit, .desk[data-view] .orbit { --size: calc((var(--orbit-h) - var(--space-md)) * (1 - var(--draw)) + 135vw * var(--draw)); left: calc(50% - var(--size) / 2); top: calc(var(--space-sm) + var(--draw) * (var(--orbit-h) - var(--strip) + var(--space-2xl))); width: var(--size); height: var(--size); transition: none; }
+	.desk-main { padding-top: var(--space-md); pointer-events: auto; }
+	.desk-world { display: flex; flex-direction: column; height: auto; gap: var(--space-lg); }
+	.desk-sheet { order: 1; }
+	.desk-tray { order: 2; align-self: stretch; overflow: visible; }
+	.drafts { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+	.card.sheet { overflow: visible; max-height: none; }
+	/* What is done with the lesson stays under the thumb while its fields scroll. */
+	.sheet-foot { bottom: var(--room-below); margin: 0 calc(var(--space-lg) * -1); padding: var(--space-sm) var(--space-lg) var(--space-md); border-top: var(--line); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+	/* At the foot of the world's window, where it covers nothing that is pressed. */
+	.desk-note { left: 50%; top: calc(var(--bar) + var(--orbit-h) - var(--space-2xl) - var(--space-lg)); bottom: auto; }
+	.desk-board { margin-left: 0; }
+}
+@media (max-width: 599px) {
+	.desk { --bar: 4.25rem; }
+	.desk-bar { gap: var(--space-sm); padding: var(--space-xs) var(--space-md); }
+	.desk-bar .brand { padding: 0 var(--space-sm); & [data-brand] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+	.desk-bar .track { width: auto; padding-inline: var(--space-md); &::before, & .train { display: none; } & output { display: block; } }
+	.desk-bar .avatar { display: none; }
+	.sheet-body { grid-template-columns: minmax(0, 1fr); }
+	.sheet-head { flex-wrap: wrap; justify-content: space-between; row-gap: var(--space-sm); & .sheet-name { order: 1; flex-basis: 100%; } }
+	.desk-bar .week { display: none; }
+	.sheet-foot { gap: var(--space-sm); & .link { font: var(--small); } }
+	.board-tools .segments { flex: 1 1 100%; }
+	.board .table :is(th, td):nth-child(2), .board .table :is(th, td):nth-child(3), .board .table :is(th, td):nth-child(4), .board .table :is(th, td):nth-child(5) { display: none; }
+	.board .table :is(th, td) { padding-inline: var(--space-xs); &:first-child { width: 100%; } }
+	.board .table .sort { white-space: normal; text-align: left; }
+	.board { padding-inline: var(--space-sm); }
+}
+@media (max-width: 379px) {
+	.board .table :is(th, td):nth-child(6) { display: none; }
+}
 @media (max-aspect-ratio: 9/10) {
 	.step-first { justify-content: flex-start; padding-block: calc(var(--control-height) * 2) calc(var(--control-height) + max(var(--space-xl), var(--room-below))); }
 	.say { gap: var(--space-md); }

@@ -5,7 +5,7 @@ import { theme as toy } from "../themes/toy-world/theme";
 import { carried, codeOf, filesOf, unwired } from "./build";
 
 const BROWSER = Object.fromEntries(
-  "window document performance requestAnimationFrame cancelAnimationFrame getComputedStyle setTimeout AbortController ResizeObserver MutationObserver Animation MessageChannel Event Image"
+  "window document performance requestAnimationFrame cancelAnimationFrame getComputedStyle setTimeout AbortController ResizeObserver MutationObserver Animation MessageChannel Event CustomEvent Image"
     .split(" ")
     .map((name) => [name, "readonly" as const]),
 );
