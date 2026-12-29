@@ -422,6 +422,13 @@ describe.each(all)("$name", (theme) => {
     expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain("An application screen, of a table and a form:");
   });
 
+  it.runIf(!isFixture(theme.slug))("lets the keyboard reach a table that may scroll, under a name", async () => {
+    for (const markup of [drawn("table"), await screenOf(theme.slug)]) {
+      const [wrap] = /<div[^>]*class="table-wrap[^"]*"[^>]*>/.exec(markup) ?? [""];
+      for (const attribute of [/role="region"/, /aria-label="[^"]+"/, /tabindex="0"/]) expect(wrap).toMatch(attribute);
+    }
+  });
+
   // An agent writes what the file asks for, and the prompt says to write nothing into it.
   it("gives a script that is whole, asking for nothing to be written into it", () => {
     expect(script).toMatch(/^export function mount\(/m);

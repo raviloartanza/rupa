@@ -35,7 +35,7 @@ export function Screen() {
               </button>
             </div>
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Talks and their seats" tabIndex={0}>
             <table className="table">
               <caption className="sr">Talks and the seats left in each</caption>
               <thead>

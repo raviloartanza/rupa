@@ -118,7 +118,7 @@ Ruled rows with a large figure at the head. An action stands beside its entry: `
 
 ### Table
 
-Ruled columns, small capital heads, a selected row in reverse. It stands in a `.table-wrap`, which scrolls a wide one.
+Ruled columns, small capital heads, a selected row in reverse. It stands in a named `.table-wrap[role=region][tabindex=0]`, which scrolls a wide one.
 
 ### Badge
 

@@ -43,7 +43,8 @@ test("opens each place, finishes its activity, and plants a flag that stays", as
 
 test("reaches the places by keyboard in their order, and puts one down with Escape", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Turn it to the right" }).focus();
+  // No scene comes here, so there is nothing to turn: the signs follow the hero's main button.
+  await page.getByRole("button", { name: "Go to the harbour" }).focus();
   for (const [name] of WAYS) {
     await page.keyboard.press("Tab");
     await expect(sign(page, name)).toBeFocused();

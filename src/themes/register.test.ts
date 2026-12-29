@@ -150,6 +150,15 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "src/app/frame/(themes)/sample-two-2"))).toBe(false);
   });
 
+  it("leave what a build wrote beside the fixture's files, as a test run registers again", () => {
+    run(true);
+    write("public/files/fixture/motion.0a1b2c3d.js");
+    run(true);
+    expect(existsSync(join(root, "public/files/fixture/motion.0a1b2c3d.js"))).toBe(true);
+    run(false);
+    expect(existsSync(join(root, "public/files/fixture"))).toBe(false);
+  });
+
   it("hold the fixture, its files, and its previews only when asked", () => {
     run(true);
     expect(read("src/themes/list.gen.ts")).toContain('from "../../tests/fixtures/theme/theme"');

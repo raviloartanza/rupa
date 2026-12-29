@@ -569,7 +569,7 @@ export const specimens: Specimens = {
     table: {
       about: "A ledger ruled with two fine lines, sorted by pressing a heading.",
       example: (
-        <div className="table-wrap" data-part="table">
+        <div className="table-wrap" role="region" aria-label="Lamps on the bench" tabIndex={0} data-part="table">
           <table className="table">
             <caption className="sr">Lamps on the bench</caption>
             <thead>

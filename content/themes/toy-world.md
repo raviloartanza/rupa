@@ -110,7 +110,7 @@ Rows with a coloured stud each. An action stands beside its entry: `.list > .row
 
 ### Table
 
-A score board; its headings are keys that sort. It stands in a `.table-wrap`, which scrolls a wide one.
+A score board; its headings are keys that sort. It stands in a named `.table-wrap[role=region][tabindex=0]`, which scrolls a wide one.
 
 ### Badge
 

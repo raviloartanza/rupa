@@ -58,7 +58,8 @@ test("keeps the words as the clock drew them when the story leaves the view", as
 });
 
 test("keeps a first screen taller than the window readable to its end", async ({ page }) => {
-  const { seek, scroll, settle } = await open(page, 640, 320);
+  // Lower than any phone lies, so that the screen runs past it however its words draw together.
+  const { seek, scroll, settle } = await open(page, 640, 220);
   const first = page.locator("[data-story] > section").first();
   const beyond = await first.evaluate((screen) => screen.getBoundingClientRect().height - window.innerHeight);
   expect(beyond).toBeGreaterThan(100);

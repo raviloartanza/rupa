@@ -13,6 +13,10 @@ test.describe("on an upright phone", () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== "phone", "the phone's own layout"));
 
   test("has the turning keys in the two lower corners", async ({ page }) => {
+    // The keys stand only where a planet comes to be turned.
+    test.slow();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await withGraphics(page);
     await open(page);
     const { left, right, leftFoot, rightFoot } = await turningKeys(page);
     for (const gap of [left, right, leftFoot, rightFoot]) expect(gap).toBeLessThan(32);

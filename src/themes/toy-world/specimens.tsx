@@ -531,7 +531,7 @@ export const specimens: Specimens = {
       about: "A score board whose headings are keys, and whose rows hop into their new order.",
       size: "wide",
       example: (
-        <div className="table-wrap" data-part="table">
+        <div className="table-wrap" role="region" aria-label="Scores on the planet" tabIndex={0} data-part="table">
           <table className="table">
             <thead>
               <tr>

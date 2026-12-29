@@ -108,7 +108,7 @@ Numbers struck on brass plates. An action stands beside its entry: `li.row > a.e
 
 ### Table
 
-A ledger under a double rule, in a `.table-wrap` that scrolls a wide one.
+A ledger under a double rule, in a named `.table-wrap[role=region][tabindex=0]` that scrolls a wide one.
 
 ### Badge
 

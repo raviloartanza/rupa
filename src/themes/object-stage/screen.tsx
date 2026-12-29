@@ -52,7 +52,7 @@ export function Screen() {
                 ))}
               </div>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="Orders on the bench" tabIndex={0}>
               <table className="table">
                 <caption className="sr">Orders on the bench</caption>
                 <thead>

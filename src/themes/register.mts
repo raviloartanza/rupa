@@ -169,7 +169,9 @@ export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE
     }
   };
   const theirs = [FIXTURE.slug, ...samplesOf(root, MOST).map(({ slug }) => slug)];
-  for (const slug of theirs) rmSync(new URL(`public/files/${slug}`, root), { recursive: true, force: true });
+  // Their files are taken away only where no build asked for them: the build writes its code
+  // files beside these, and registering again, as a test run does, must leave them.
+  if (!fixture) for (const slug of theirs) rmSync(new URL(`public/files/${slug}`, root), { recursive: true, force: true });
   for (const name of names(served)) if (theirs.includes(name.match(PREVIEW)?.[1] ?? "")) rmSync(new URL(name, served));
   if (fixture) {
     const files = new URL("files/", own);

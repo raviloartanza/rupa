@@ -552,7 +552,7 @@ export const specimens: Specimens = {
       about: "Ruled columns of figures that line up, under small capitals.",
       size: "wide",
       example: (
-        <div className="table-wrap" data-part="table">
+        <div className="table-wrap" role="region" aria-label="Talks of the day" tabIndex={0} data-part="table">
           <table className="table">
             <thead>
               <tr>
