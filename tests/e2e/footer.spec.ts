@@ -196,7 +196,8 @@ test("has a lit edge on top, and lowers what lies behind in the dark", async ({ 
   const read = () => footer(page).evaluate((element) => [getComputedStyle(element).backdropFilter, getComputedStyle(element).boxShadow]);
   expect((await read())[1]).toContain("0px 1px 0px 0px inset");
   await page.emulateMedia({ colorScheme: "dark" });
-  expect((await read())[0]).toBe("blur(14px) saturate(1.8) contrast(0.9) brightness(0.58)");
+  // The page hears of the system's light a moment later.
+  await expect.poll(async () => (await read())[0]).toBe("blur(14px) saturate(1.8) contrast(0.9) brightness(0.58)");
   // A mode chosen by hand is heeded over the system's.
   await page.evaluate(() => {
     delete document.documentElement.dataset.scheme;
