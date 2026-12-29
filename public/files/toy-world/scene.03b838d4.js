@@ -540,4 +540,5 @@ export async function mount(container, tokens) {
 		start() {held=false; if (calm()) render(time); else frame ||= requestAnimationFrame(loop);},
 		stop() {stop(); if (!held) away();}, dispose() {
 			stop(); listening.abort(); watch.disconnect(); changes.disconnect(); away(); delete container.spotAt; scene.traverse((node) => node.geometry?.dispose());
-			[...set.materials,set.atlas,set.map,renderer].forEach((each) => each.dispose()); renderer.domElement.remove();},};}
+			[...set.materials,set.atlas,set.map,renderer].forEach((each) => each.dispose()); renderer.domElement.remove();
+			renderer.forceContextLoss();},};} // else it stays, with all it holds, until the browser clears it away

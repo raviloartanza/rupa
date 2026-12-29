@@ -3,7 +3,9 @@
 // run it with the rest.
 import { expect, test, type Locator } from "@playwright/test";
 import { pagesOfTheme, themes } from "../../src/themes";
+import { found as modules } from "../../src/themes/modules.gen";
 import { theme as fixture } from "../fixtures/theme/theme";
+import { toPage } from "./dock-page";
 import { ready, withGraphics } from "./frame-page";
 import { openBar, SLOW, up } from "./gallery-page";
 
@@ -434,3 +436,56 @@ test("begins the search of Liquid Glass's library on its heading's left edge", a
     });
   await expect.poll(apart).toBeLessThan(1);
 });
+
+// docs/ARCHITECTURE.md, A theme: a page that is left gives its scene up, and the graphics context
+// goes with it. One that is only left to the browser to clear away stays with all it holds, one
+// more for every way there and back, and Safari on iOS ends a page that holds too much.
+for (const { slug, name } of themes.filter((one) => modules[one.slug].scene)) {
+  test(`holds no graphics context of a page of ${name} that was left`, async ({ page }, info) => {
+    // The size does not matter here, and these engines build a scene by the processor.
+    test.skip(!["laptop", "firefox", "webkit"].includes(info.project.name), "once in each engine");
+    test.setTimeout(600_000);
+    await page.setViewportSize({ width: 700, height: 600 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await withGraphics(page);
+    await page.addInitScript(() => {
+      // Held here, so that the browser cannot clear one away before it is counted.
+      const made = new Set<WebGLRenderingContext>();
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...asked: Parameters<typeof get>) {
+        const context = get.apply(this, asked);
+        if (context && String(asked[0]).startsWith("webgl")) made.add(context as WebGLRenderingContext);
+        return context;
+      } as typeof get;
+      Object.assign(window, { liveContexts: () => [...made].filter((context) => !context.isContextLost()).length });
+    });
+    await page.goto(`/themes/${slug}`);
+    const frame = (await (await page.waitForSelector("iframe")).contentFrame())!;
+    await ready(frame);
+    const live = () => frame.evaluate(() => (window as unknown as { liveContexts(): number }).liveContexts());
+    const drawn = frame.locator('[data-page="landing"] [data-scene] canvas');
+    await expect(drawn).toBeAttached({ timeout: 180_000 });
+    // Once a way has ended, the page in view is the only one that stands.
+    const ended = async (left: string) => {
+      await expect(frame.locator(`[data-page="${left}"]`)).toBeHidden({ timeout: 60_000 });
+      await expect(frame.locator("html[data-moving]")).toHaveCount(0, { timeout: 60_000 });
+    };
+    // A page with a scene holds one context, that of its canvas; a page without holds none.
+    const owed = async (at: string) => (await live()) - (await frame.locator(`[data-page="${at}"] [data-scene] canvas`).count());
+    // Ten ways there and back, or as many as a minute holds: one says what is left behind, and
+    // the others that nothing gathers.
+    const counted: number[] = [];
+    const began = Date.now();
+    for (let way = 1; way <= 10 && (way === 1 || Date.now() - began < 60_000); way++) {
+      await toPage(page, "Docs");
+      await ended("landing");
+      await expect.poll(() => owed("docs"), { message: `left behind on the docs, way ${way}; before it: ${counted}`, timeout: 60_000 }).toBe(0);
+      counted.push(await live());
+      await toPage(page, "Landing");
+      await ended("docs");
+      await expect(drawn).toBeAttached({ timeout: 180_000 });
+      await expect.poll(() => owed("landing"), { message: `left behind on the landing page, way ${way}`, timeout: 60_000 }).toBe(0);
+    }
+    console.log(`${name} in ${info.project.name}: contexts alive on the docs after each of ${counted.length} ways: ${counted.join(" ")}`);
+  });
+}
