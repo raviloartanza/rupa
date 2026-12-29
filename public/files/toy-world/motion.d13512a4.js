@@ -269,6 +269,22 @@ export function mount(root) {
   if (flap && stage) looks.observe(stage, { attributeFilter: ["data-nightly"] });
   undo.push(() => looks.disconnect());
 
+  // The bar stays with the window (data-stays); past the top it is told (data-scrolled), and words
+  // that come up to it melt over the last 32 px: never seen in pieces between its parts.
+  const bar=find("[data-stays]"), words=bar ? all(".step .say > *, .step .sign") : [];
+  const scrolled=() => {
+    if (!bar?.getClientRects().length) return;
+    const past=window.scrollY > 8, under=Math.max(...all(".brand, .bar-end > *", bar).map((piece) => piece.getBoundingClientRect().bottom));
+    bar.toggleAttribute("data-scrolled", past);
+    for (const word of words) {
+      const room=word.getBoundingClientRect().top - under;
+      word.style.filter=past && room < 32 ? `opacity(${Math.max(0, room) / 32})` : "";
+    }
+  };
+  on(window, "scroll", scrolled, { passive: true });
+  on(window, "resize", scrolled, { passive: true });
+  scrolled();
+
   return {
     start() {}, stop() {}, seek() {},
     dispose() {

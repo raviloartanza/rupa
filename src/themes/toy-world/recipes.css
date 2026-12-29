@@ -361,6 +361,15 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 
 .bar { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--layout-side); }
 .bar-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-md); margin-left: auto; }
+/* A bar that stays (data-stays) is held to the window by the browser, its pieces floating by
+   themselves. Past the top (data-scrolled) they are drawn closer to it, and smaller. */
+.bar[data-stays] {
+	position: fixed; pointer-events: none; transition: padding var(--duration-move) var(--ease-out);
+	& > * { pointer-events: auto; transition: scale var(--duration-move) var(--ease-out); transform-origin: 0 0; }
+	& > .bar-end { transform-origin: 100% 0; pointer-events: none; & > * { pointer-events: auto; } }
+	&[data-scrolled] { padding-block: var(--space-sm); & > * { scale: 0.85; } }
+}
+html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--control-height) + var(--space-xl)); }
 @media (min-width: 481px) and (max-width: 820px) { .bar:has(.menu) { gap: var(--space-sm); & .bar-end { gap: var(--space-sm); } & .track { width: 8rem; --run: 2.6rem; } } }
 .night { display: inline-flex; }
 .brand {
@@ -472,6 +481,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 }
 @media (max-width: 480px) {
 	.bar { padding-inline: var(--space-md); gap: var(--space-sm); }
+	.bar[data-stays][data-scrolled] { padding-block: var(--space-xs); }
 	:is(.segments, [role="tablist"]):has(> button:nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); justify-self: stretch; border-radius: var(--radius-card); & > * { padding-inline: var(--space-xs); } }
 	:is(.segments, [role="tablist"]):has(> button:nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
 	.bar-end { gap: var(--space-sm); }
@@ -490,6 +500,8 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	.actions { gap: var(--space-sm); }
 	.actions .button-main { padding-inline: var(--space-md); }
 }
+/* A phone lying on its side. */
+@media (orientation: landscape) and (max-height: 500px) { .bar[data-stays][data-scrolled] { padding-block: var(--space-xs); } }
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after, ::backdrop { transition-duration: 0s !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 	/* a rule each: one unknown selector drops a whole list */

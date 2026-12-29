@@ -682,8 +682,10 @@ export function mount(root) {
       void sheet.offsetWidth;
       // The keyboard goes with the page: to the same key on the sheet that comes.
       const focused = old.contains(document.activeElement) ? document.activeElement : null;
-      for (const each of sheets) {
-        each.inert = each !== sheet;
+      for (const each of sheets) each.inert = each !== sheet;
+      // The poster's days are pressed on the masts further down too.
+      const masts = element.matches("[data-poster]") ? [...root.querySelectorAll("[data-stays]")].filter((mast) => !element.contains(mast)) : [];
+      for (const each of [...sheets, ...masts]) {
         for (const key of each.querySelectorAll("[data-to]")) key.setAttribute("aria-pressed", String(Number(key.dataset.to) === next));
       }
       const length = calm.matches || !box ? 0 : beat();
@@ -692,7 +694,8 @@ export function mount(root) {
       // A sheet that lies below is uncovered by what ran over it drawing back.
       else if (index >= 0) stack.forEach((entry, depth) => depth >= index && Object.assign(entry, { from: entry.columns ?? entry.from, to: depth === index ? 1 : 0, start: moment, length }));
       else stack.push({ sheet, from: Array(COLUMNS).fill(0), columns: Array(COLUMNS).fill(0), to: 1, start: moment, length });
-      for (const each of sheets) for (const group of each.querySelectorAll(MARKED)) lay(group);
+      for (const each of [...sheets, ...masts]) for (const group of each.querySelectorAll(MARKED)) lay(group);
+      stays();
       box = read(sheet);
       arrange(length);
       setLines(length);
@@ -995,6 +998,34 @@ export function mount(root) {
   on(root, "pointerover", keep);
   on(root, "focusin", keep);
 
+  // --- A mast that stays (data-stays): every sheet and further screen has its own, held to the
+  // window by the browser and cut to its own by the style sheet. Only the one at the window's head
+  // answers, and each is told once the page is scrolled (data-scrolled).
+  function stays() {
+    const masts = [...root.querySelectorAll(".masthead[data-stays]")];
+    if (!masts.some((mast) => mast.getClientRects().length)) return;
+    const live = masts.find((mast) => {
+      const box = mast.parentElement.getBoundingClientRect();
+      return !mast.parentElement.inert && box.top <= 32 && box.bottom > 32;
+    });
+    const had = masts.find((mast) => mast.contains(document.activeElement)), to = had && document.activeElement.dataset.to;
+    for (const mast of masts) {
+      mast.toggleAttribute("data-scrolled", window.scrollY > 8);
+      if (live) mast.inert = mast !== live;
+    }
+    // The keyboard stays on the same key.
+    if (to !== undefined && live && had !== live) live.querySelector(`[data-to="${to}"]`)?.focus({ preventScroll: true });
+  }
+  on(window, "scroll", stays, { passive: true });
+  on(window, "resize", stays, { passive: true });
+  // A day pressed further down turns the poster and goes back up to it.
+  on(root, "click", (event) => {
+    const key = event.target.closest(".masthead[data-stays] [data-to]"), poster = root.querySelector("[data-poster]");
+    if (!key || !poster || poster.contains(key)) return;
+    poster.dataset.at = key.dataset.to;
+    poster.scrollIntoView({ behavior: calm.matches ? "instant" : "smooth" });
+  });
+
   // --- What is on the page now and later: a framework adds and removes views.
   const STAGES = `${POSTERS}, [data-word]`;
   const WANTED = `${STAGES}, [data-view], [data-through], .slider-field, .progress, ${MARKED}`;
@@ -1051,6 +1082,7 @@ export function mount(root) {
         read(one);
       }
     }
+    stays();
     // The face is measured once for every word there is.
     if (fresh.length) face.load([...new Set(fresh.flatMap((one) => one.letters()))]).then(() => signal.aborted || stand(fresh));
   }

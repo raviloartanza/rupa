@@ -71,6 +71,7 @@ const BADGE = "Make ready";
 function Badge() {
   return (
     <section className="hang" aria-labelledby="story-badge">
+      <Mast />
       <h2 className="sr" id="story-badge">
         Your festival badge
       </h2>
@@ -111,6 +112,7 @@ function Story() {
     <div className="story">
       <Badge />
       <section className="setting" data-through="" aria-labelledby="story-setting">
+        <Mast />
         <h2 className="sr" id="story-setting">
           Wood type, very large
         </h2>
@@ -127,26 +129,34 @@ function Story() {
   );
 }
 
+/** The mast: the name, the days, the count of seats. Every sheet and further screen has its own,
+    and the style sheet holds them to the window as one. */
+function Mast({ at = 0 }: { at?: number }) {
+  return (
+    <header className="masthead" data-stays="">
+      <p className="brand">
+        <span data-brand="">Makeready</span>
+        <span data-venue="">Festival of type and print, Antwerp</span>
+      </p>
+      <div className="segments" role="group" aria-label="Day">
+        {DAYS.map((each, index) => (
+          <button type="button" className="segment" data-to={index} data-label={`${each.short} ${each.date}`} aria-pressed={index === at} key={each.id}>
+            {each.short} {each.date}
+          </button>
+        ))}
+      </div>
+      <p className="count">
+        <span>Your seats</span>
+        <b data-seats="">0</b>
+      </p>
+    </header>
+  );
+}
+
 function Sheet({ day, at }: { day: Day; at: number }) {
   return (
     <section className="sheet" data-view={day.id} data-field={day.field} data-layout={day.layout} data-off={at > 0 ? "" : undefined} inert={at > 0} aria-labelledby={`word-${day.id}`}>
-      <header className="masthead">
-        <p className="brand">
-          <span data-brand="">Makeready</span>
-          <span data-venue="">Festival of type and print, Antwerp</span>
-        </p>
-        <div className="segments" role="group" aria-label="Day">
-          {DAYS.map((each, index) => (
-            <button type="button" className="segment" data-to={index} data-label={`${each.short} ${each.date}`} aria-pressed={index === at} key={each.id}>
-              {each.short} {each.date}
-            </button>
-          ))}
-        </div>
-        <p className="count">
-          <span>Your seats</span>
-          <b data-seats="">0</b>
-        </p>
-      </header>
+      <Mast at={at} />
 
       <h2 className="word" data-word={day.word} id={`word-${day.id}`}>
         <span className="sr">{day.said}</span>

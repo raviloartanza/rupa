@@ -73,7 +73,7 @@ const PLAYED = `
 export function Page() {
   return (
     <div className="page">
-      <header className="bar" data-part="navigation">
+      <header className="bar" data-part="navigation" data-stays="">
         <a className="brand" href="#top">
           <svg className="spinner" viewBox="0 0 32 32" aria-hidden="true">
             <path d="M3 13c0-4 6-6 13-6s13 2 13 6c0 3-9 10-13 16C12 23 3 16 3 13Z" />

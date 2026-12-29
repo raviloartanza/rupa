@@ -119,27 +119,32 @@ export function mount(root) {
 		play(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
 	};
 
+	// The lamp is one for the document: every dial and reading in it turns with it, those of
+	// another page of the application mounted beside this one too.
+	const everywhere = (selector) => document.querySelectorAll(selector);
+	const held = () => document.documentElement.style.getPropertyValue("--level");
+
 	// Marked: the preset headed for, else the nearest.
 	const light = (value, heading) => {
 		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
 		lit = level;
-		if (stage) stage.dataset.level = String(level);
-		for (const dimmer of all("[data-dimmer]")) dimmer.value = String(level);
-		for (const shown of all("[data-shown]")) shown.textContent = `${level}%`;
+		for (const scene of everywhere("[data-scene]")) scene.dataset.level = String(level);
+		for (const dimmer of everywhere("[data-dimmer]")) dimmer.value = String(level);
+		for (const shown of everywhere("[data-shown]")) shown.textContent = `${level}%`;
 		page.style.setProperty("--level", String(level / 100));
 		page.toggleAttribute("data-ember", level < 8);
-		const presets = [...all("[data-level-set]")], away = (preset) => Math.abs(preset - level);
+		const presets = [...everywhere("[data-level-set]")], away = (preset) => Math.abs(preset - level);
 		for (const { dataset } of presets) if (nearest === undefined || away(dataset.levelSet) < away(nearest) - 4) nearest = Number(dataset.levelSet);
 		nearest = heading ?? nearest;
 		for (const preset of presets) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === nearest));
 	};
 	// Only the end of a run is read out.
 	const run = (preset) => {
-		const from = lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
+		const from = held() ? Math.round(held() * 100) : lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
 		let began;
 		const step = (now) => {
 			const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
-			for (const shown of all("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
+			for (const shown of everywhere("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
 			light(Math.round(from + (to - from) * way * way * (3 - 2 * way)), to);
 			if (way < 1) frame = requestAnimationFrame(step);
 		};
@@ -272,7 +277,7 @@ export function mount(root) {
 	// Where a press found a dialog, it leaves from.
 	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
 	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
-	const marked = [...all('.segments, .swatches, .places, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
+	const marked = [...all('.segments, .swatches, .places, .bar nav, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
 	const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target.closest("[data-marked]"))));
 	for (const group of marked) {
 		group.dataset.marked = "";
@@ -310,8 +315,24 @@ export function mount(root) {
 
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
-	light(find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70);
+	light(held() ? Math.round(held() * 100) : (find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70));
 	fit();
+
+	// The bar stays with the window. Past the top it is told (data-scrolled), and its mark goes to
+	// the place in view: the last whose part has passed the middle of the window, at the end the last.
+	const bar = find("[data-stays]"), places = bar ? [...bar.querySelectorAll('nav a[href^="#"]')] : [];
+	const scrolled = () => {
+		if (!bar?.getClientRects().length) return;
+		bar.toggleAttribute("data-scrolled", window.scrollY > 8);
+		const end = window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 2;
+		const here = end ? places.at(-1) : places.findLast((place) => find(place.hash)?.getBoundingClientRect().top <= window.innerHeight / 2);
+		if (!here || here.getAttribute("aria-current") === "page") return;
+		for (const place of places) place.removeAttribute("aria-current");
+		here.setAttribute("aria-current", "page");
+	};
+	window.addEventListener("scroll", scrolled, { passive: true, signal });
+	window.addEventListener("resize", scrolled, { passive: true, signal });
+	scrolled();
 
 	return {
 		start() {},

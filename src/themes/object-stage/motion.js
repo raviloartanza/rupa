@@ -200,7 +200,7 @@ export function mount(root) {
 	// Where a press found a dialog, it leaves from.
 	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
 	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
-	const marked = [...all('.segments, .swatches, .places, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
+	const marked = [...all('.segments, .swatches, .places, .bar nav, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
 	const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target.closest("[data-marked]"))));
 	for (const group of marked) {
 		group.dataset.marked = "";
@@ -240,6 +240,22 @@ export function mount(root) {
 	document.fonts.ready.then(() => !signal.aborted && fit());
 	light(held() ? Math.round(held() * 100) : (find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70));
 	fit();
+
+	// The bar stays with the window. Past the top it is told (data-scrolled), and its mark goes to
+	// the place in view: the last whose part has passed the middle of the window, at the end the last.
+	const bar = find("[data-stays]"), places = bar ? [...bar.querySelectorAll('nav a[href^="#"]')] : [];
+	const scrolled = () => {
+		if (!bar?.getClientRects().length) return;
+		bar.toggleAttribute("data-scrolled", window.scrollY > 8);
+		const end = window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 2;
+		const here = end ? places.at(-1) : places.findLast((place) => find(place.hash)?.getBoundingClientRect().top <= window.innerHeight / 2);
+		if (!here || here.getAttribute("aria-current") === "page") return;
+		for (const place of places) place.removeAttribute("aria-current");
+		here.setAttribute("aria-current", "page");
+	};
+	window.addEventListener("scroll", scrolled, { passive: true, signal });
+	window.addEventListener("resize", scrolled, { passive: true, signal });
+	scrolled();
 
 	return {
 		start() {},

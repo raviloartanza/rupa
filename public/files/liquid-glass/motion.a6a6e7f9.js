@@ -345,6 +345,21 @@ export function wire(root) {
     const left = new IntersectionObserver(([{ isIntersecting }]) => bars.forEach((bar) => bar.toggleAttribute("data-scrolled", !isIntersecting)));
     left.observe(top);
     watching.push(left, { disconnect: () => top.remove() });
+
+    // Once the top is left, what is written on the page melts before it reaches the bar: each
+    // part near the window's head is told how far down it the bar's lower edge stands (--under).
+    const parts = [...root.querySelectorAll("[data-story] > section")];
+    const melt = () => {
+      const edge = bars[0].getBoundingClientRect().bottom;
+      for (const part of parts) {
+        const box = part.getBoundingClientRect(), near = window.scrollY > 8 && box.top < edge * 2 && box.bottom > 0;
+        part.toggleAttribute("data-melting", near);
+        if (near) part.style.setProperty("--under", `${edge - box.top}px`);
+      }
+    };
+    addEventListener("scroll", melt, { passive: true, signal });
+    addEventListener("resize", melt, { passive: true, signal });
+    melt();
   }
 
   const menus = (but) => root.querySelectorAll(".menu[open]").forEach((menu) => menu !== but && toggle(menu, false));

@@ -44,6 +44,22 @@ p, dl, dd, ul { margin: 0; padding: 0; list-style: none; }
 	gap: var(--space-lg); padding: var(--space-md) var(--layout-side);
 	& nav { display: flex; gap: var(--space-xl); }
 }
+/* A bar that stays (data-stays) is held to the window by the browser. At the top it lies on the
+   stage; once the page is scrolled (data-scrolled) it draws together, and the dark of the room
+   gathers behind it from above, with no edge. The hairline is under the place in view alone. */
+.bar[data-stays] {
+	position: fixed; pointer-events: none; transition: padding var(--slow);
+	& > * { pointer-events: auto; }
+	& nav > .mark::after { content: ""; position: absolute; inset: auto 0 calc(50% - 16px); height: 1px; background: var(--color-accent); box-shadow: 0 0 10px 1px var(--heat); }
+	&::before {
+		content: ""; position: absolute; inset: 0 0 calc(var(--space-xl) * -1); z-index: -1; pointer-events: none; opacity: 0;
+		background: linear-gradient(var(--color-ground) calc(100% - var(--space-xl)), transparent);
+		transition: opacity var(--slow);
+	}
+	&[data-scrolled] { padding-block: var(--space-sm); &::before { opacity: 1; } }
+}
+/* A link brings its part to rest below the bar, and what takes the focus is never under it. */
+html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--control-height) + var(--space-md)); }
 .brand, .link {
 	position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-height); min-height: var(--control-height);
 	color: var(--color-ink); text-decoration: none; transition: color var(--quick);
@@ -745,6 +761,7 @@ textarea.input {
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }
+	.bar[data-stays][data-scrolled] { padding-block: var(--space-xs); }
 	.bar nav, .levels { display: none; }
 	.step { padding-inline: var(--space-md); }
 	.say { gap: var(--space-sm); justify-self: stretch; }
@@ -757,6 +774,8 @@ textarea.input {
 /* A phone held lying, and a short one held upright: the words draw together, so that the object is seen and the button stays in the first screen. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
 	.bar { padding-block: var(--space-sm); }
+	.bar[data-stays][data-scrolled] { padding-block: 0; }
+	html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: var(--control-height); }
 	.step-first { padding-block: var(--space-sm) max(var(--space-sm), var(--room-below)); }
 	.name { --size: min(var(--text-display), 16svh); }
 	.say > p { max-width: min(26rem, 46vw); }

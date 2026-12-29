@@ -546,6 +546,12 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 		& > .brand, & .place { min-height: calc(var(--control-height) - var(--space-xs)); }
 	}
 }
+/* What is written on the page melts into the liquid's dark before it reaches the bar, over about the
+   bar's height; the liquid itself goes on behind it. --under is how far down a part that edge stands. */
+[data-melting] {
+	-webkit-mask-image: linear-gradient(transparent var(--under), var(--color-ink) calc(var(--under) + var(--bar-room)));
+	mask-image: linear-gradient(transparent var(--under), var(--color-ink) calc(var(--under) + var(--bar-room)));
+}
 /* A link brings its part to rest below the bar, and what takes the focus is never under it. */
 html:has(.bar[data-stays]:not([hidden] *)) { --bar-room: 4rem; scroll-padding-top: var(--bar-room); }
 @media (max-width: 479px) {

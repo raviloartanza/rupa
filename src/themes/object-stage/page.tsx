@@ -96,7 +96,7 @@ function Still() {
 export function Page() {
   return (
     <div>
-      <header className="bar">
+      <header className="bar" data-stays="">
         <a className="brand" href="#top" data-brand="">
           Holm &amp; Ash
         </a>

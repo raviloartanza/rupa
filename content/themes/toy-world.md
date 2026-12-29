@@ -16,6 +16,8 @@ A chunky round face for few large words on the sky; a soft geometric sans for th
 
 **Further steps** move the camera round the planet or to a place, large words on the sky beside it (above, on a phone). A card holds something to do, never plain text. Asked for no story, leave them out.
 
+**The bar stays:** its pieces float with no ground; scrolled, they draw closer and smaller, and words melt before them.
+
 **The planet is the menu:** a project's three to six main things are places on it, each known by its silhouette (tall, round, long), with a sign, a task, and a flag. The task is what the owner already does there and no other (where there is nothing, keys in its card that move something in the world); the flag stays while the project's own data says it is done, and the script stores nothing. No map or list; signs are buttons in order, and the planet turns to the one in focus.
 
 **An application screen** follows from the first screen with the planet put away: the `.bar`, the `ground`, a heading in the display face at title size, then `.card`s, each holding one thing. Wide: a list or table beside a form, about seven columns to five; one column on a phone, the form after the list. A table has above it, in one row, those of search, segments, and select that the project searches or filters by; a column's head shares its edge with what stands under it, figures to the right; on a phone it keeps the name and the state, the rest in a line under the name. Dense, never crowded: one main action, at its card's foot, stuck to the window's foot while a long form scrolls; a message says what was done and offers undo. Several figures: an even grid of cards, then the table. An empty part takes the small island.
