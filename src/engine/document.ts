@@ -103,7 +103,7 @@ export function designDocument(pattern: Pattern, tokens: Tokens): string {
     section("Overview", prose.Overview),
     section("Colors", prose.Colors),
     section("Typography", prose.Typography),
-    section("Layout", prose.Layout, shared.outline, code("", outlines.page), outlines.screen && `An application screen, of a table and a form:\n\n${code("", outlines.screen)}`),
+    section("Layout", prose.Layout, shared.outline, code("", outlines.page), outlines.screen && `${pattern.dashboard ? "The dashboard:" : "An application screen, of a table and a form:"}\n\n${code("", outlines.screen)}`),
     section("Elevation & Depth", prose["Elevation & Depth"]),
     section("Shapes", prose.Shapes),
     section("Motion", prose.Motion, shared.motion),

@@ -159,7 +159,7 @@ describe.each(all)("$name", (theme) => {
   const scene = source("scene.js");
   const code = [["recipes.css", recipes], ["motion.js", motion], ["scene.js", scene]] as const;
   // What only the guide is drawn with: never in a prompt, and held to the look's values all the same.
-  const dressed = [["dress.css", source("dress.css")], ["specimens.tsx", source("specimens.tsx")], ["drawings.tsx", source("drawings.tsx")], ["screen.tsx", source("screen.tsx")]] as const;
+  const dressed = [["dress.css", source("dress.css")], ["specimens.tsx", source("specimens.tsx")], ["drawings.tsx", source("drawings.tsx")], ["screen.tsx", source("screen.tsx")], ["dashboard.tsx", source("dashboard.tsx")]] as const;
   let markup: string;
   let pattern: Pattern;
   let specimens: Specimens;
@@ -387,13 +387,17 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
-  it.runIf(!isFixture(theme.slug))("carries four pictures of every palette, at the sizes an agent compares at: npm run pictures", async () => {
+  // A theme with a dashboard shows it on a laptop and a phone; one without, its application screen.
+  const work = existsSync(at(`${home.code}/dashboard.tsx`)) ? ["picture-dashboard.jpg", "picture-dashboard-phone.jpg"] : ["picture-screen.jpg"];
+
+  it.runIf(!isFixture(theme.slug))("carries the pictures of every palette, at the sizes an agent compares at: npm run pictures", async () => {
     expect(pattern.pictures.map(({ palette }) => palette)).toEqual(theme.palettes.map(({ id }) => id));
     for (const { palette, files } of pattern.pictures) {
-      expect(files.map(({ name }) => name)).toEqual(["picture-laptop.jpg", "picture-phone.jpg", "picture-components.jpg", "picture-screen.jpg"]);
+      expect(files.map(({ name }) => name)).toEqual(["picture-laptop.jpg", "picture-phone.jpg", "picture-components.jpg", ...work]);
       const sizes = await Promise.all(files.map(async ({ at: file }) => sharp(`public/files/${theme.slug}/${file}`).metadata()));
-      expect(sizes.map(({ format }) => format)).toEqual(["jpeg", "jpeg", "jpeg", "jpeg"]);
-      expect([0, 1, 3].map((i) => `${sizes[i].width}x${sizes[i].height}`), palette).toEqual(["1440x900", "390x844", "1440x900"]);
+      expect(sizes.map(({ format }) => format)).toEqual(files.map(() => "jpeg"));
+      // All but the sheet of components are windows: a laptop's, and for a dashboard a phone's too.
+      expect(sizes.filter((_, i) => i !== 2).map(({ width, height }) => `${width}x${height}`), palette).toEqual(["1440x900", "390x844", "1440x900", ...(work.length > 1 ? ["390x844"] : [])]);
     }
   });
 
@@ -429,11 +433,13 @@ describe.each(all)("$name", (theme) => {
     expect(pattern.notes.list, "an action in a row of a list").toContain("button");
   });
 
-  it.runIf(!isFixture(theme.slug))("outlines an application screen of its own, with a table and a form", () => {
-    expect(pattern.outlines.screen).toMatch(/table\.table/);
-    expect(pattern.outlines.screen).toMatch(/\.field\b/);
-    expect(pattern.outlines.screen).toContain(".button");
-    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain("An application screen, of a table and a form:");
+  it.runIf(!isFixture(theme.slug))("outlines an application screen of its own, with a table and a form", async () => {
+    // A dashboard is that screen where a theme has one; its parts are outlined under Components.
+    const dashboard = work.length > 1;
+    const markup = await screenOf(theme.slug);
+    for (const needed of [/class="table\b/, /class="field\b/, /class="button\b/]) expect(markup).toMatch(needed);
+    expect(pattern.outlines.screen).toMatch(dashboard ? /<card>/ : /table\.table/);
+    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain(dashboard ? "The dashboard:" : "An application screen, of a table and a form:");
   });
 
   it.runIf(!isFixture(theme.slug))("lets the keyboard reach a table that may scroll, under a name", async () => {
