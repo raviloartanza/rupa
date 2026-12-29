@@ -336,7 +336,7 @@ export async function mount(container, tokens) {
   const focus = { x: undefined, y: 0, wide: 600, high: 320 }; const pointer = { x: 0, y: 0, at: -10, much: 0 };
   const touched = { element: null, x: 0, y: 0, amount: 0, aim: 0 }; const mood = { form: null, next: null, tone: null, nextTone: null, turn: 0 };
   const panel = panes(() => (narrow() ? 6 : MOST_SHAPES), signal, () => again()); let ratio = 1, width = 0, height = 0, texel = 4, place = 0, tallest;
-  let time = 0, flow = 0, pace = 1, tempo, rise = 0, level = 0, painted = -1, under = "", shown = "", frame = 0, began, scrolled = -1;
+  let time = 0, flow = 0, pace = 1, tempo, rise = 0, level = 0, painted = -1, under = "", shown = "", frame = 0, began, scrolled = -1, lap = 0;
 
   const size = () => {
     ratio = Math.min(window.devicePixelRatio, quality.ratio); tallest = steady(tallest, { width: container.clientWidth, height: window.innerHeight });
@@ -363,7 +363,7 @@ export async function mount(container, tokens) {
 
   /** Moves everything on by a step of time. */
   const advance = (seconds, looped) => {
-    const passed = Math.min(0.1, Math.max(0, seconds - time)); time = seconds; const said = listen(), still = calm() || looped;
+    const passed = Math.min(0.1, Math.max(0, seconds - time)); time = seconds; lap = looped; const said = listen(), still = calm() || looped;
     const near = (speed) => (still ? 1 : 1 - Math.exp(-passed * speed));
     // Play and pause change the flow, and the light, over two and a half seconds.
     const goal = said.playing ? 1 : 0.25; pace = still ? goal : pace + clamp(goal - pace, -passed * 0.3, passed * 0.3);
@@ -424,7 +424,7 @@ export async function mount(container, tokens) {
     gl.uniform3fv(u.uDeep, parts.colours.deep); gl.uniform3fv(u.uInk, parts.colours.ink); gl.uniform1f(u.uHigh, canvas.height); gl.uniform1f(u.uRatio, ratio);
     // Dispersion is a trace of colour at the rim on a large screen, and none on a phone.
     gl.uniform1f(u.uFlat, quality.flat); gl.uniform1f(u.uSplit, narrow() ? 0 : 1);
-    const mouse = [pointer.x, pointer.y - place], around = time * 0.15;
+    const mouse = [pointer.x, pointer.y - place], around = lap ? (time / lap) * Math.PI * 2 : time * 0.15; // in a loop, once round
     for (const group of groups) {
       const shapes = group.shapes.slice(0, MOST_SHAPES); const largest = Math.max(...shapes.map(([, , w, h]) => Math.min(w, h))), melt = Math.max(1, group.melt);
       // The quad holds the pane, its neck, and its shadow, and no more.
@@ -479,19 +479,19 @@ export async function mount(container, tokens) {
   });
   for (const type of ["pointerup", "pointercancel"]) hear(type, () => ((touched.aim = 0), wake.lift()));
   // While no loop runs, the panes are drawn again when one is moved or reshaped, over the liquid as it is.
-  const again = () => !frame && draw(time, 0, false); hear("scroll", () => ((scrolled = time), again()));
+  const again = () => !frame && draw(time, lap, false); hear("scroll", () => ((scrolled = time), again()));
 
   canvas.setAttribute("aria-hidden", "true"); Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", width: "100%" }); container.prepend(canvas);
   const reshaped = new MutationObserver((records) => records.some(({ target }) => target.matches("[data-glass]")) && again()); reshaped.observe(document.body, { subtree: true, attributeFilter: ["style", "data-grow"] });
-  const resized = new ResizeObserver(() => (size(), draw(time, 0, !frame))); resized.observe(container); hear("resize", () => (size(), draw(time, 0, !frame)));
+  const resized = new ResizeObserver(() => (size(), draw(time, lap, !frame))); resized.observe(container); hear("resize", () => (size(), draw(time, lap, !frame)));
   size(); draw(0, 0, true);
   const stop = () => { cancelAnimationFrame(frame); frame = 0; began = undefined; };
-  const loop = (milliseconds) => { began ??= milliseconds - time * 1000; draw((milliseconds - began) / 1000); frame = requestAnimationFrame(loop); }; const resize = () => { canvas.width = 0; size(); draw(time, 0, true); };
+  const loop = (milliseconds) => { began ??= milliseconds - time * 1000; draw((milliseconds - began) / 1000); frame = requestAnimationFrame(loop); }; const resize = () => { canvas.width = 0; size(); draw(time, lap, true); };
   const takes = (key, to) => { const full = quality[key]; return { take: () => ((quality[key] = to), resize()), undo: () => ((quality[key] = full), resize()) }; };
   return {
-    update(next) { relight(next); draw(time, 0, true); },
+    update(next) { relight(next); draw(time, lap, true); },
     seek(seconds) { stop(); if (seconds < time) time = seconds; rise = 1; draw(seconds, 8, true); },
-    start() { if (frame) return; if (calm()) draw(time, 0, true); else frame = requestAnimationFrame(loop); },
+    start() { if (frame) return; if (calm()) draw(time, lap, true); else frame = requestAnimationFrame(loop); },
     stop,
     dispose() { stop(); listening.abort(); resized.disconnect(); reshaped.disconnect(); delete container.dataset.lit; gl.getExtension("WEBGL_lose_context")?.loseContext(); canvas.remove(); },
     // Nobody sees the soft liquid go small; then poured half as often; then the glass only frosts; then fewer pixels.

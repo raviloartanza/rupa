@@ -42,6 +42,43 @@ test("holds Liquid Glass's liquid to the page: the same at every scroll, with th
   expect(apart(first, await piece(39)), "with the browser's bar in").toBeLessThan(0.001);
 });
 
+// The preview is a loop of eight seconds (theme.ts): what moves by itself has to come round in it.
+test("comes round in the loop its preview is recorded in", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "once");
+  test.setTimeout(600_000);
+  await withGraphics(page);
+  await page.addInitScript(() => Object.assign(window, { rupaHeld: true }));
+  await page.goto("/frame/liquid-glass");
+  await ready(page);
+  await expect(page.locator("[data-scene] canvas")).toBeAttached({ timeout: 180_000 });
+  await expect(page.locator("[data-page='landing'] .drop-body")).toHaveAttribute("data-lens", "", { timeout: 180_000 });
+  const at = async (seconds: number) => {
+    for (const time of [seconds, seconds]) {
+      await page.evaluate((t) => (window as unknown as { rupaClock: { seek(t: number): void } }).rupaClock.seek(t), time);
+      await settle(page);
+    }
+    return raw(await page.screenshot());
+  };
+  // The first take after the page began is not the loop's: the panes are still being laid.
+  await at(0);
+  await page.waitForTimeout(1500);
+  const [first, last] = [await at(0), await at(8)];
+  // As the recorder judges it: a point has jumped where a channel is more than 12 steps off.
+  const jumped = (one: Buffer, two: Buffer) => {
+    let count = 0;
+    for (let i = 0; i < one.length; i += 3) if (Math.max(Math.abs(one[i] - two[i]), Math.abs(one[i + 1] - two[i + 1]), Math.abs(one[i + 2] - two[i + 2])) > 12) count++;
+    return count / (one.length / 3);
+  };
+  expect(jumped(first, last), "from the loop's end to its start").toBeLessThan(0.001);
+  // A pane moved and put back between two takes is drawn again, at the same moment of the loop.
+  const moment = await at(3);
+  for (const by of ["4px", ""]) {
+    await page.locator("[data-page='landing'] .drop-body").evaluate((pane, by) => (pane.style.translate = by), by);
+    await settle(page);
+  }
+  expect(jumped(moment, await raw(await page.screenshot())), "after a pane was written to").toBeLessThan(0.001);
+});
+
 test.describe("Liquid Glass's bar", () => {
   const bar = (page: Page) => page.locator("[data-page='landing'] .bar");
   const places = (page: Page) => bar(page).locator(".places");
