@@ -113,6 +113,8 @@ a.brand { color: inherit; text-decoration: none; }
 	--cols: 12; /* its own: a further screen keeps twelve at every width */
 	position: fixed; inset: 0 0 auto; z-index: 3; min-height: var(--mast-open); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
 	padding-inline: var(--layout-side); background: var(--field); transition: translate var(--duration-move) var(--ease-out);
+	/* The field reaches both edges of the window; the rule stops at the page's, as in a sheet. */
+	border-image: linear-gradient(90deg, transparent var(--layout-side), var(--on) 0 calc(100% - var(--layout-side)), transparent 0) 1;
 	& > .segments { transition: translate var(--duration-move) var(--ease-out); }
 	&[data-scrolled] { translate: 0 calc(var(--mast) - 100%); }
 }
@@ -121,7 +123,7 @@ a.brand { color: inherit; text-decoration: none; }
 @media (max-width: 1023px) { .masthead[data-stays] { --cols: 6; } }
 @media (max-width: 767px) {
 	:root { --mast-open: calc(var(--control-height) * 2 + var(--space-sm)); --mast: calc(var(--control-height) + var(--space-sm)); }
-	.masthead[data-stays] { --cols: 4; column-gap: var(--space-sm); }
+	.masthead[data-stays] { --cols: 4; column-gap: var(--space-sm); min-height: 0; } /* as tall as its two rows, as in a sheet */
 }
 /* A phone lying on its side. */
 @media (orientation: landscape) and (max-height: 499px) {

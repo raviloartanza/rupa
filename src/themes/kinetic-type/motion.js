@@ -1004,9 +1004,14 @@ export function mount(root) {
   // A mast taller than its room (large text) is given as much in its sheet.
   const roomed = new ResizeObserver((entries) => entries.forEach(({ target }) => target.parentElement?.style.setProperty("--mast-tall", `${target.offsetHeight}px`)));
   watching.push(roomed);
+  const measured = new WeakSet(); // observed again, a mast would be measured again at every scroll
   function stays() {
     const masts = [...root.querySelectorAll(".masthead[data-stays]")];
-    for (const mast of masts) roomed.observe(mast);
+    for (const mast of masts) {
+      if (measured.has(mast)) continue;
+      measured.add(mast);
+      roomed.observe(mast);
+    }
     if (!masts.some((mast) => mast.getClientRects().length)) return;
     const live = masts.find((mast) => {
       const box = mast.parentElement.getBoundingClientRect();
