@@ -205,3 +205,28 @@ test("goes from page to page with no frame lighter or darker than both pages and
     expect(one, told).toBeLessThan(high);
   }
 });
+
+// What a visitor does on one page is found on the other, for the visit (Toy World, the first
+// theme with a dashboard).
+test("finds in the studio the flag planted on the landing page, and on its planet what the studio publishes", async ({ page }) => {
+  await page.goto("/themes/toy-world");
+  await up(page);
+  const landing = inside(page).locator('[data-page="landing"]');
+  // Load the boat level and plant the flag.
+  await landing.locator('.sign[data-open-place="harbour"]').click();
+  for (const side of ["left", "left", "right", "right"]) await landing.getByRole("button", { name: `Load ${side}` }).click();
+  await landing.getByRole("button", { name: "Plant your flag" }).click();
+
+  await toPage(page, "Dashboard");
+  const studio = inside(page).locator('[data-page="dashboard"]');
+  await expect(studio.locator('.sign[data-pin="harbour"]')).toContainText("just now");
+  await expect(studio.locator('.sign[data-pin="meadow"]')).not.toContainText("just now");
+  await studio.getByRole("button", { name: "Publish", exact: true }).click();
+
+  await toPage(page, "Landing");
+  await expect.poll(() => landing.locator("[data-scene]").getAttribute("data-stands")).toContain('"meadow"');
+  // A reload forgets it all.
+  await page.reload();
+  await up(page);
+  await expect(landing.locator("[data-scene]")).toHaveAttribute("data-stands", "{}");
+});

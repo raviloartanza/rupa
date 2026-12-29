@@ -889,7 +889,7 @@
   }
 }
 /* A narrow phone: the edges give their room to the words of the main action. */
-@media (min-width: 360px) and (max-width: 389px) {
+@media (max-width: 429px) {
   .theme-page {
     --gap: 4px;
   }
@@ -915,6 +915,11 @@
   }
   .part-actions {
     margin-inline: 6px;
+  }
+  /* The three words and the close button share the upper row. */
+  .dock-row > .part-pages > .page-word {
+    padding: 0 8px;
+    font-size: 0.875rem;
   }
   /* The main action keeps its sign alone, and its name for those who hear it. */
   .dock-row:has(.part-pages) > .part-actions {

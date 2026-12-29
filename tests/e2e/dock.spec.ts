@@ -153,6 +153,8 @@ for (const { name, width, height, rows } of SIZES) {
       expect(words.width).toBeGreaterThan(ground.width * 0.75);
       expect(copy.width).toBeGreaterThanOrEqual(width < 360 ? 44 : 96);
       expect(await prompt.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0);
+      // Its words stand on one line at the usual text size.
+      if (width >= 360) expect((await prompt.boundingBox())!.height).toBeLessThanOrEqual(48);
       expect(ground.height).toBeLessThanOrEqual(124);
     }
     // Palette and type come as a sheet that leaves the theme in sight.
