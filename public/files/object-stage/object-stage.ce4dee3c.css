@@ -657,7 +657,7 @@ textarea.input {
 .place:hover::after { opacity: 0.5; }
 .place[aria-current="page"]::before, .places > .mark::before { background: var(--metal-lit); box-shadow: 0 2px 0 var(--color-accent), 0 5px 14px var(--heat); }
 .place[aria-current="page"]::after, .places > .mark::after { opacity: 1; }
-.place[aria-current="page"]:hover { filter: drop-shadow(0 0 6px var(--halo)); }
+.place[aria-current="page"]:hover, [data-marked] > .link[aria-current="page"]:hover { filter: drop-shadow(0 0 6px var(--halo)); }
 [data-marked] > :is([aria-selected="true"], [aria-current="page"]) { &::before { opacity: 0; background: var(--metal-deep); box-shadow: none; } &::after { scale: 0; opacity: 0; } }
 
 .choices { display: grid; gap: var(--space-xs); justify-items: start; }
