@@ -460,6 +460,14 @@ for (const { slug, name } of themes.filter((one) => modules[one.slug].scene)) {
       Object.assign(window, { liveContexts: () => [...made].filter((context) => !context.isContextLost()).length });
     });
     await page.goto(`/themes/${slug}`);
+    // Firefox in CI draws no WebGL 2 at all: no scene starts there, and there is nothing to count.
+    // Asked of the gallery's own window, whose contexts are not the frame's.
+    const drawsGraphics = await page.evaluate(() => {
+      const context = document.createElement("canvas").getContext("webgl2");
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      return !!context;
+    });
+    test.skip(!drawsGraphics, "this engine draws no WebGL 2 here, so no scene starts");
     const frame = (await (await page.waitForSelector("iframe")).contentFrame())!;
     await ready(frame);
     const live = () => frame.evaluate(() => (window as unknown as { liveContexts(): number }).liveContexts());
