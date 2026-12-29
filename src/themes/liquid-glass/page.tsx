@@ -9,9 +9,9 @@ import { Story } from "./story";
 // Take them again after a change of the liquid or the default colours (npm run stills), and name
 // each by the first 8 hex digits of its SHA-256.
 export const STILLS = {
-  wide: "/previews/liquid-glass-still-wide.be8e80db.avif",
-  mid: "/previews/liquid-glass-still-mid.bf111058.avif",
-  tall: "/previews/liquid-glass-still-tall.18a8ece5.avif",
+  wide: "/previews/liquid-glass-still-wide.e63e2434.avif",
+  mid: "/previews/liquid-glass-still-mid.19e6e297.avif",
+  tall: "/previews/liquid-glass-still-tall.7fb027e7.avif",
 };
 
 const ICON = {
