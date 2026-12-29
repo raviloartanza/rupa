@@ -56,11 +56,6 @@ const DRAWN = {
   ],
   // The sheet, ticked: the tick is cut out of it.
   copied: [{ d: "M5 3h11l3 3v15H5zM8 12.5l1.5-1.5 2 2 4-4 1.5 1.5-5.5 5.5z", solid: true }],
-  download: [
-    { d: "M6.5 10.5h11L12 16z", solid: true },
-    { d: "M12 3v8" },
-    { d: "M4 16v3l2 2h12l2-2v-3" },
-  ],
   plus: [{ d: "M12 4v16M4 12h16" }],
   pencil: [{ d: "M3 21l1.5-5.5L15 5h1.5L19 7.5V9L8.5 19.5z", solid: true }],
 } satisfies Record<string, Part[]>;

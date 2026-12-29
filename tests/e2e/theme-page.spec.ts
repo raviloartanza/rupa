@@ -1,9 +1,7 @@
 // The page of a theme and its dock (PRD, FR-12 to FR-22), driven on the fixture.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { hexToOklch } from "../../src/engine/colour";
-import { designDocument } from "../../src/engine/document";
 import { prompt } from "../../src/engine/prompt";
 import { resolve } from "../../src/engine/resolve";
 import type { Look, Pattern } from "../../src/engine/types";
@@ -148,7 +146,7 @@ test("copies the prompt of the look on screen, and says what to do next", async 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await wearing(page, "palette=night&pair=buoy");
   await dock(page).getByRole("button", { name: "Copy prompt" }).click();
-  await expect(page.getByRole("status")).toContainText("Prompt copied. Paste it into your coding agent.");
+  await expect(page.getByRole("status")).toContainText("Paste it into your coding agent, which fetches the rest from Rupa.");
   await expect(dock(page).getByRole("button", { name: "Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(prompt(await pattern(page), resolve(theme, { palette: "night", pair: "buoy" })));
@@ -170,13 +168,20 @@ test("shows the prompt selected where the clipboard is refused", async ({ page }
   await expect(page).toHaveURL(address);
 });
 
-test("gives the design document as a file", async ({ page }) => {
-  await wearing(page, "palette=sage");
-  const download = page.waitForEvent("download");
-  await control(page, "button", "Download DESIGN.md").click();
-  const file = await download;
-  expect(file.suggestedFilename()).toBe("DESIGN.md");
-  expect(readFileSync(await file.path(), "utf8")).toBe(designDocument(await pattern(page), resolve(theme, { palette: "sage", pair: "plain" })));
+test("says it for about five seconds, longer while it is pointed at, and keeps no other action beside the copy", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.resolve() } }));
+  await open(page);
+  await expect(dock(page).getByRole("button", { name: /DESIGN/ })).toHaveCount(0);
+  await dock(page).getByRole("button", { name: "Copy prompt" }).click();
+  const note = page.locator(".note");
+  await expect(note).toHaveAttribute("data-shown");
+  await note.hover();
+  await page.waitForTimeout(6500);
+  await expect(note).toHaveAttribute("data-shown");
+  await page.mouse.move(1, 1);
+  await page.waitForTimeout(3500);
+  await expect(note).toHaveAttribute("data-shown");
+  await expect(note).not.toHaveAttribute("data-shown", { timeout: 4000 });
 });
 
 // Painted a pixel at a time, which was long on a phone: not while nothing shows it.

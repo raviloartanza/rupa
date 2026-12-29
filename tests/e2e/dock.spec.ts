@@ -138,22 +138,15 @@ for (const { name, width, height, rows } of SIZES) {
     const seen = await controls(page);
     expect(seen.astray).toEqual([]);
     expect(seen.rows).toBe(rows);
-    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Components", "Default look", "Pause", "Copy prompt", "Download DESIGN.md", "Close the dock"]));
+    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Components", "Default look", "Pause", "Copy prompt", "Close the dock"]));
     await expect(dock(page).getByRole("button", { name: "More" })).toHaveCount(0);
 
-    const copy = dock(page).getByRole("button", { name: "Copy prompt" });
-    const file = dock(page).getByRole("button", { name: "Download DESIGN.md" });
-    await expect(file).toHaveText("DESIGN.md");
-    const [a, b] = [(await copy.boundingBox())!, (await file.boundingBox())!];
-    expect(Math.abs(a.width - b.width)).toBeLessThan(1);
-    expect(a.height).toBe(b.height);
-    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
-    const fill = (element: Element) => getComputedStyle(element).backgroundColor;
-    expect(await file.evaluate(fill)).toBe(await copy.evaluate(fill));
-    // In two rows on a phone, each is half as wide as the dock.
+    // One main action: in two rows on a phone, it is as wide as the dock.
+    await expect(dock(page).getByRole("button", { name: /DESIGN/ })).toHaveCount(0);
+    const copy = (await dock(page).getByRole("button", { name: "Copy prompt" }).boundingBox())!;
     const ground = (await page.locator(".dock .capsule").boundingBox())!;
     if (width < 600) {
-      expect(a.width).toBeGreaterThan(ground.width * 0.4);
+      expect(copy.width).toBeGreaterThan(ground.width * 0.9);
       expect(ground.height).toBeLessThanOrEqual(124);
     }
     // Palette and type come as a sheet that leaves the theme in sight.

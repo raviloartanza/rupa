@@ -174,10 +174,12 @@ test.describe("what changes gives way", () => {
     await dock(page).getByRole("button", { name: "Copy prompt" }).click();
     const note = page.locator(".note");
     await expect(note).toHaveAttribute("data-shown");
-    await expect(note).toContainText("Prompt copied.");
-    const width = (await note.boundingBox())!.width;
+    await expect(note).toContainText("Paste it into your coding agent");
+    // The width it is laid out at: the sentence after a copy shrinks a little as it goes back into the dock.
+    const wide = () => note.evaluate((element: HTMLElement) => element.offsetWidth);
+    const width = await wide();
     await expect(note).not.toHaveAttribute("data-shown", { timeout: 15_000 });
-    expect((await note.boundingBox())!.width).toBeCloseTo(width, 0);
+    expect(await wide()).toBe(width);
     // Said once: there is no text left to be read again.
     await expect(note).toHaveText("");
   });

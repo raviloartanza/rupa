@@ -42,7 +42,6 @@ type Props = {
   onHide: (hidden: boolean) => void;
   onBack: (event: MouseEvent) => void;
   onCopy: () => void;
-  onDownload: () => void;
 };
 
 const COPYING = { ready: "Copy prompt", copying: "Copying", copied: "Copied" } as const;
@@ -75,10 +74,6 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
         <Swap value={copying.state}>{(state) => COPYING[state]}</Swap>
         {/* The light of the theme runs once around the button; a new copy runs it again. */}
         {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
-      </button>
-      <button type="button" className="action file" aria-label="Download DESIGN.md" data-item="" onClick={on.onDownload}>
-        <Icon name="download" size={16} />
-        DESIGN.md
       </button>
     </div>
   );
@@ -120,7 +115,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
             )}
           </div>
           {divide}
-          {/* Upright, the two actions have the lower row to themselves. */}
+          {/* Upright, the one main action has the lower row to itself. */}
           {shape === "upright" ? [close, actions] : [actions, <i key="rule" className="divide" data-item="" aria-hidden="true" />, close]}
         </div>
         <button type="button" className="show" inert={!hidden} aria-label="Open the dock" data-tip="Open the dock (H)" onClick={() => on.onHide(false)}>

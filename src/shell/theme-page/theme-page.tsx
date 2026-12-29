@@ -9,7 +9,6 @@
 // Data Flow).
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { designDocument } from "../../engine/document";
 import { defaultLook } from "../../engine/look";
 import { darkOf } from "../../engine/dark";
 import type { ToFrame } from "../../engine/messages";
@@ -43,6 +42,8 @@ const LYING = "(orientation: landscape) and (max-height: 500px) and (min-width: 
 const DOCK_WAITS = 5000;
 /** How long a message stays. */
 const STAYS = 4000;
+/** How long the sentence after a copy stands, where nothing points at it (DESIGN.md, Prompt taken). */
+const PASTE_STAYS = 5000;
 /** As long as a step back in the history is given to leave this page. */
 const STEPS_BACK = 600;
 
@@ -55,7 +56,8 @@ const kept = (slug: string) => {
 };
 
 /** What was said keeps its words as it fades. */
-type Note = { text: string; error?: boolean; times: number; shown: boolean };
+/** `paste`: the sentence after a copy, which stands a little longer and waits while it is pointed at. */
+type Note = { text: string; error?: boolean; paste?: boolean; times: number; shown: boolean };
 
 export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
   const router = useRouter();
@@ -299,19 +301,21 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
     runWidth(element, from, to);
   }, [note]);
 
-  const say = (text: string, error = false) => setNote((was) => ({ text, error, times: (was?.times ?? 0) + 1, shown: true }));
+  const [pointed, setPointed] = useState(false);
+  const say = (text: string, error = false, paste = false) => {
+    setPointed(false);
+    setNote((was) => ({ text, error, paste, times: (was?.times ?? 0) + 1, shown: true }));
+  };
   useEffect(() => {
-    if (!note?.shown || note.error) return;
-    const gone = window.setTimeout(() => setNote((was) => was && { ...was, shown: false }), STAYS);
+    if (!note?.shown || note.error || (note.paste && pointed)) return;
+    const gone = window.setTimeout(() => setNote((was) => was && { ...was, shown: false }), note.paste ? PASTE_STAYS : STAYS);
     return () => window.clearTimeout(gone);
-  }, [note]);
+  }, [note, pointed]);
   useEffect(() => {
     if (copying.state !== "copied") return;
     const gone = window.setTimeout(() => setCopying((was) => ({ ...was, state: "ready" })), STAYS);
     return () => window.clearTimeout(gone);
   }, [copying]);
-
-  const unloaded = (what: string) => say(`The ${what} did not load. Check your connection and press the button again.`, true);
 
   const copyPrompt = async () => {
     if (!tokens) return;
@@ -322,7 +326,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       text = prompt(pattern ?? (await fetchPattern()), tokens);
     } catch {
       setCopying((was) => ({ ...was, state: "ready" }));
-      return unloaded("prompt");
+      return say("The prompt did not load. Check your connection and press the button again.", true);
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -331,18 +335,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       return setByHand({ text });
     }
     setCopying((was) => ({ state: "copied", times: was.times + 1 }));
-    say("Prompt copied. Paste it into your coding agent.");
-  };
-  const download = async () => {
-    if (!tokens) return;
-    try {
-      const url = URL.createObjectURL(new Blob([designDocument(pattern ?? (await fetchPattern()), tokens)], { type: "text/markdown" }));
-      const link = Object.assign(document.createElement("a"), { href: url, download: "DESIGN.md" });
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch {
-      unloaded("design document");
-    }
+    say("Paste it into your coding agent, which fetches the rest from Rupa.", false, true);
   };
 
   useEffect(() => {
@@ -392,14 +385,23 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           onHide={setHidden}
           onBack={onBack}
           onCopy={copyPrompt}
-          onDownload={download}
         />
       )}
       {/* The ground of the look, under a frame that has not spoken yet: of an address opened
           directly, for one carried here brings its own. */}
       {!carried && <div className="stage" aria-hidden="true" />}
       {/* Said once: as it goes it holds its words for the eye alone, which the styles draw. */}
-      <p ref={line} className="note" role="status" data-error={note?.error || undefined} data-shown={note?.shown || undefined} data-said={note?.text}>
+      <p
+        ref={line}
+        className="note"
+        role="status"
+        data-error={note?.error || undefined}
+        data-paste={note?.paste || undefined}
+        data-shown={note?.shown || undefined}
+        data-said={note?.text}
+        onPointerEnter={() => setPointed(true)}
+        onPointerLeave={() => setPointed(false)}
+      >
         {note?.shown ? <Swap value={note.text}>{(text) => text}</Swap> : ""}
       </p>
       <div className="sr-only" aria-live="polite">

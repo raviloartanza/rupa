@@ -38,7 +38,7 @@ test("goes into a theme from its panel in the gallery, and back", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("opens a theme, changes its palette, and gives its prompt and its design document", async ({ page, context, browserName }) => {
+test("opens a theme, changes its palette, and gives its prompt", async ({ page, context, browserName }) => {
   // These engines draw without a graphics card in CI, and slowly.
   test.slow();
   const errors: string[] = [];
@@ -58,12 +58,8 @@ test("opens a theme, changes its palette, and gives its prompt and its design do
   // An engine that refuses the clipboard gets the prompt in a sheet, to copy by hand.
   await dock.getByRole("button", { name: "Copy prompt" }).click();
   const sheet = page.getByRole("dialog", { name: "Copy it by hand" });
-  await expect(page.getByRole("status").getByText("Prompt copied.").or(sheet)).toBeVisible();
+  await expect(page.getByRole("status").getByText("Paste it into your coding agent").or(sheet)).toBeVisible();
   if (await sheet.isVisible()) await page.keyboard.press("Escape");
-
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download DESIGN.md" }).click();
-  expect((await download).suggestedFilename()).toBe("DESIGN.md");
   expect(errors).toEqual([]);
 });
 
