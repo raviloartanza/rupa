@@ -26,6 +26,11 @@ describe("what is measured", () => {
     expect(ids(phone)).toEqual(["shipped", "ratio-1", "ratio-1.5", "ratio-2.5", "turning", "turning-old-shadow", "four", "again", "steps", "no-msaa"]);
   });
 
+  it("leaves the guide's row out where the guide is not on the page measured", () => {
+    expect(ids({ ...phone, pressed: true, guided: false })).toContain("pressed");
+    expect(ids({ ...phone, pressed: true, guided: false })).not.toContain("guide");
+  });
+
   it("presses what a theme names, and scrolls its guide, where the theme names it", () => {
     expect(ids({ ...phone, pressed: true })).toEqual(["shipped", "ratio-1", "ratio-1.5", "ratio-2.5", "turning", "turning-old-shadow", "four", "again", "pressed", "guide", "steps", "no-msaa"]);
   });

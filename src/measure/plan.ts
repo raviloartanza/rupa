@@ -27,6 +27,8 @@ export type Found = {
   timer: boolean;
   /** Whether the theme names what is pressed on its page (Theme.run), which also scrolls its guide. */
   pressed?: boolean;
+  /** False where the guide is not on the page in view, as beside a dashboard. */
+  guided?: boolean;
 };
 
 export type Config = {
@@ -71,7 +73,8 @@ export function plan(found: Found): Config[] {
     found.timer && { id: "four", name: "As shipped, 4 drawings a frame", draws: 4 },
     { id: "again", name: "As shipped, again" },
     !!found.pressed && { id: "pressed", name: "While the page is pressed, as the theme says", press: true },
-    !!found.pressed && { id: "guide", name: "The guide scrolled, a window a second", guide: true },
+    // Only where the guide stands on the page that is measured.
+    !!found.pressed && found.guided !== false && { id: "guide", name: "The guide scrolled, a window a second", guide: true },
     found.steps > 0 && { id: "steps", name: "After all the judge's steps", steps: true },
     // Last, because each of these builds the scene anew.
     renderer && passes && !found.samples && { id: "msaa", name: "4 samples of multisampling", fresh: { samples: 4 }, standIn: "the shipped passes, built with multisampling on the scene's own, which the scene does not ask for" },

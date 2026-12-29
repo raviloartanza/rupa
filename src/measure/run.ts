@@ -211,6 +211,7 @@ export async function measureRows(container: HTMLElement, load: () => Promise<Sc
       stations: tops.length || 1,
       timer: !!card?.timer,
       pressed: !!used,
+      guided: container.closest("[data-page]")?.querySelector("#guide") !== null,
     };
     /** Takes the page to a screen of the story, waits until it stands there, and gives the camera
         the time to come. False where the page never got there. */

@@ -274,7 +274,7 @@ function live(theme: Theme, entry: Page, has: Page[]) {
     // On a staging address the measuring page starts the scene itself; nothing else loads it.
     // A look without a scene is measured as its page stands, once its script has started.
     const rest = (still: boolean) => (still ? first.motion?.stop() : first.motion?.start());
-    void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: theme.run, rest }));
+    void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: entry === "dashboard" ? theme.dashboardRun : theme.run, rest }));
   } else {
     drawn = raise(entry, (rate, step) => readout?.show(rate, step))?.then(() => void (first.scene && (readout = meter(window.location.hostname))));
   }

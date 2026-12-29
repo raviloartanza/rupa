@@ -17,7 +17,7 @@ function story(reach: number) {
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("requestAnimationFrame", (done: (now: number) => void) => setTimeout(() => done(performance.now()), 0));
   const screens = [0, 800, 1600].map((top) => ({ getBoundingClientRect: () => ({ top: top - window.scrollY }) }));
-  const container = { clientWidth: 390, clientHeight: 800, dataset: {}, querySelector: () => null, closest: () => ({ querySelectorAll: () => screens }) };
+  const container = { clientWidth: 390, clientHeight: 800, dataset: {}, querySelector: () => null, closest: (of: string) => (of === "[data-story]" ? { querySelectorAll: () => screens } : null) };
   return container as unknown as HTMLElement;
 }
 
