@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { transform } from "lightningcss";
 import { Linter } from "eslint";
 import globals from "globals";
+import sharp from "sharp";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { contrast, hexToOklch } from "../engine/colour";
 import { designDocument } from "../engine/document";
@@ -380,6 +381,16 @@ describe.each(all)("$name", (theme) => {
       const path = `public/files/${theme.slug}/${file.at}`;
       expect(existsSync(at(path)), `${path}: npm run build writes it, and it is committed`).toBe(true);
       expect(sha256(readFileSync(at(path))), path).toBe(file.sha256);
+    }
+  });
+
+  it.runIf(!isFixture(theme.slug))("carries four pictures of every palette, at the sizes an agent compares at: npm run pictures", async () => {
+    expect(pattern.pictures.map(({ palette }) => palette)).toEqual(theme.palettes.map(({ id }) => id));
+    for (const { palette, files } of pattern.pictures) {
+      expect(files.map(({ name }) => name)).toEqual(["picture-laptop.jpg", "picture-phone.jpg", "picture-components.jpg", "picture-screen.jpg"]);
+      const sizes = await Promise.all(files.map(async ({ at: file }) => sharp(`public/files/${theme.slug}/${file}`).metadata()));
+      expect(sizes.map(({ format }) => format)).toEqual(["jpeg", "jpeg", "jpeg", "jpeg"]);
+      expect([0, 1, 3].map((i) => `${sizes[i].width}x${sizes[i].height}`), palette).toEqual(["1440x900", "390x844", "1440x900"]);
     }
   });
 

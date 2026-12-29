@@ -1,0 +1,152 @@
+{
+	"signal": [
+		{
+			"name": "picture-laptop.jpg",
+			"at": "picture-laptop.fbcde2e8.jpg",
+			"size": 101716,
+			"sha256": "fbcde2e8c7d889a8c8dd9eaf8d1c49e4891131cbb12be14355ecbfddd0d5c7d1",
+			"use": "the first screen, 1440 by 900"
+		},
+		{
+			"name": "picture-phone.jpg",
+			"at": "picture-phone.222917ef.jpg",
+			"size": 33495,
+			"sha256": "222917efc7e450454f27b43af5b80255088b018abe7f086b79eef3c683104cb4",
+			"use": "the first screen, 390 by 844"
+		},
+		{
+			"name": "picture-components.jpg",
+			"at": "picture-components.ea4c66c9.jpg",
+			"size": 249749,
+			"sha256": "ea4c66c9c2cf94fa6ba980165ea543ebd0f53ba5416cb9bbff1dd08f0076cf47",
+			"use": "every component on one sheet"
+		},
+		{
+			"name": "picture-screen.jpg",
+			"at": "picture-screen.bbd24013.jpg",
+			"size": 87478,
+			"sha256": "bbd24013238abc8bc3f49b341b1be306046dbc5ccfb1658b6a99708a0db40722",
+			"use": "an application screen, 1440 by 900"
+		}
+	],
+	"cobalt": [
+		{
+			"name": "picture-laptop.jpg",
+			"at": "picture-laptop.2e774d1b.jpg",
+			"size": 115037,
+			"sha256": "2e774d1b665a5a78db61025c38518c5cfeb8094f30f6a06df925648a41f833f9",
+			"use": "the first screen, 1440 by 900"
+		},
+		{
+			"name": "picture-phone.jpg",
+			"at": "picture-phone.fe909801.jpg",
+			"size": 36289,
+			"sha256": "fe909801118640b51e35a2e5e517365f39d7440f27243ddf9561d43c07ce2d30",
+			"use": "the first screen, 390 by 844"
+		},
+		{
+			"name": "picture-components.jpg",
+			"at": "picture-components.42b2de63.jpg",
+			"size": 272358,
+			"sha256": "42b2de630b16ad03dd8612523a1070f2311ad601f8d8b9f39b8c655d5c0a5d7e",
+			"use": "every component on one sheet"
+		},
+		{
+			"name": "picture-screen.jpg",
+			"at": "picture-screen.debe7c3c.jpg",
+			"size": 93899,
+			"sha256": "debe7c3c8fdf9bdcf6e0088f93204cd8b393ac8f34c34fa7092e327de357a142",
+			"use": "an application screen, 1440 by 900"
+		}
+	],
+	"clover": [
+		{
+			"name": "picture-laptop.jpg",
+			"at": "picture-laptop.586f53b9.jpg",
+			"size": 106391,
+			"sha256": "586f53b9f2bdc414549f01e5e5feba6ba3b89ddbfe39a197dc01247c103b18a2",
+			"use": "the first screen, 1440 by 900"
+		},
+		{
+			"name": "picture-phone.jpg",
+			"at": "picture-phone.a047dbfb.jpg",
+			"size": 34257,
+			"sha256": "a047dbfbb44dbd7b05ce054b96b0cd9afffa4f277ba655e061f5ff6391c6e9da",
+			"use": "the first screen, 390 by 844"
+		},
+		{
+			"name": "picture-components.jpg",
+			"at": "picture-components.dfd68b23.jpg",
+			"size": 255941,
+			"sha256": "dfd68b23d00e5a35448ab00e9b351b81f70a44b8441df8f055096e17ce5e3aa8",
+			"use": "every component on one sheet"
+		},
+		{
+			"name": "picture-screen.jpg",
+			"at": "picture-screen.a6ffd9aa.jpg",
+			"size": 89003,
+			"sha256": "a6ffd9aaccc6a5915f0981b96293d625ed079c0332b882f84b80b91ff1161065",
+			"use": "an application screen, 1440 by 900"
+		}
+	],
+	"newsprint": [
+		{
+			"name": "picture-laptop.jpg",
+			"at": "picture-laptop.bf5bea9f.jpg",
+			"size": 95367,
+			"sha256": "bf5bea9fc87ae95accbe772e4a0859bb104c75938a356413e2fa881351e7292a",
+			"use": "the first screen, 1440 by 900"
+		},
+		{
+			"name": "picture-phone.jpg",
+			"at": "picture-phone.74d2210d.jpg",
+			"size": 31776,
+			"sha256": "74d2210dda8bcf3006457796c988428fc472b2e85952ffb73e6a606162616a55",
+			"use": "the first screen, 390 by 844"
+		},
+		{
+			"name": "picture-components.jpg",
+			"at": "picture-components.d5880a5e.jpg",
+			"size": 236103,
+			"sha256": "d5880a5e07746d9cc585b07264f2080d96e6be37c1102fb77a1b0d5894c7cb03",
+			"use": "every component on one sheet"
+		},
+		{
+			"name": "picture-screen.jpg",
+			"at": "picture-screen.8fe15729.jpg",
+			"size": 82923,
+			"sha256": "8fe1572979bce2a42ac72025513c81dac06b9b9d2d83710f44d4300839c984a0",
+			"use": "an application screen, 1440 by 900"
+		}
+	],
+	"night": [
+		{
+			"name": "picture-laptop.jpg",
+			"at": "picture-laptop.40040f94.jpg",
+			"size": 108540,
+			"sha256": "40040f94817418b5166c3c89740073287dacec0bf86b9ed39f1a02537968e006",
+			"use": "the first screen, 1440 by 900"
+		},
+		{
+			"name": "picture-phone.jpg",
+			"at": "picture-phone.1fdd6d24.jpg",
+			"size": 34489,
+			"sha256": "1fdd6d24ef1b093ba110cf67e4258ee90bac1d34f9ddf609bbbac83794585af3",
+			"use": "the first screen, 390 by 844"
+		},
+		{
+			"name": "picture-components.jpg",
+			"at": "picture-components.7052dba4.jpg",
+			"size": 260012,
+			"sha256": "7052dba46b6d51aeb8e74a1d8be7de0597cabeb9d9012883576a505aabe3ca21",
+			"use": "every component on one sheet"
+		},
+		{
+			"name": "picture-screen.jpg",
+			"at": "picture-screen.91cef005.jpg",
+			"size": 89784,
+			"sha256": "91cef0053b03451128419bf19a847c45fb7fd98627c8897dc5bfcf2a9de984e8",
+			"use": "an application screen, 1440 by 900"
+		}
+	]
+}
