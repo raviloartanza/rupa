@@ -171,7 +171,7 @@ One shader on one canvas of its own, WebGL 2, no library. It draws the liquid in
 
 **Telling it of a pane:** `data-glass=""` on the element; panes with the same name (`data-glass="drop"`) run together, `data-melt` (px) says how readily. A pane has nothing of the page under it, only the liquid: what floats over content (menu, tooltip, dialog over a page, a bar over a list) keeps the styles' glass. At most eight are drawn (six on a narrow screen), the nearest the middle of the window first; the rest keep the styles' glass, so nothing is ever without it. `--glass` (0 to 1) fades a pane; `data-grow` scales it; `data-veil` on an element inside darkens the glass under it (`data-veil="words"` under its words only).
 
-**Openings:** the liquid is seen where `data-basin=""` (a rounded opening, such as `.basin` around a form) or `data-basin="soft"` (a band that fades at its top and foot, such as the first screen). With none on the page it fills the window.
+**Openings:** the liquid is seen where `data-basin=""` (a rounded opening, such as `.basin` around a form) or `data-basin="soft"` (a band that fades into the ground at its foot, and at its top where something stands above it, such as the first screen). With none on the page it fills the window.
 
 **What moves it:** on the scene's element, `data-playing="false"` slows and dims it; `data-tempo` (beats a minute), `data-form` (four numbers: scale, warp, stretch, angle), and `data-tones` (which of its colours lead) say how it flows; `data-level` (0 to 1) how strong its light is. A project ties one of its values to them (progress, saving, spending against a budget) so the liquid says something; where nothing plays, leave `data-tempo` at 60. The pointer or finger stirs it, and the scroll moves it on.
 

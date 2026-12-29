@@ -1,6 +1,6 @@
 // What the scene works out without a graphics card: how tall its canvas is, and how round a pane.
 import { describe, expect, it } from "vitest";
-import { corners, steady } from "./scene.js";
+import { corners, ends, steady } from "./scene.js";
 
 describe("the height the canvas is sized by", () => {
   it("keeps its height while a phone's browser bar comes and goes", () => {
@@ -44,5 +44,20 @@ describe("the corner a pane is drawn with", () => {
   it("is never more than half of a side, and a share of the shorter one when given in percent", () => {
     expect(roundOf()(pane("999px"), 200, 48)).toBe(24);
     expect(roundOf()(pane("50%"), 80, 80)).toBe(40);
+  });
+});
+
+describe("how far a soft opening fades, at its head and at its foot", () => {
+  // Its foot alone faded, the sharp head of the next one drew a line across the page.
+  it("is the same at both where something stands above it", () => {
+    expect(ends(1400, 900)).toEqual([220, 220]);
+  });
+
+  it("is nothing at the head of the page's first, which shows whole", () => {
+    expect(ends(900, 0)).toEqual([0, 220]);
+  });
+
+  it("is a share of the height of a low one", () => {
+    expect(ends(400, 900)).toEqual([120, 120]);
   });
 });

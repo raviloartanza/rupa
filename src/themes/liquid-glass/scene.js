@@ -4,7 +4,7 @@
 // (`data-melt`: how many px apart they still hold a neck; `data-grow`, 0 to 1: drawn smaller while it
 // forms). In a pane, `data-veil` marks where words stand: dense there, clear elsewhere ("words" takes
 // the text's own box). Where the page has `data-basin` elements, the liquid is seen in those openings
-// alone, on the ground; "soft" ends softly at its foot.
+// alone, on the ground; "soft" ends softly, at its foot and, below the page's top, at its head.
 //
 // The canvas is the window and half as much again, stands in the page like any block, and is moved in
 // the frame it is drawn: it scrolls with the text on the browser's own thread, so a pane never slips
@@ -144,10 +144,10 @@ float box(vec2 p, vec4 b, float r) {
 // in the margin that only a scroll brings into sight. It ends softly where the canvas does.
 const PRESENT = `#version 300 es
 #define KEEN
-${HEAD} uniform sampler2D uLiquid; uniform vec2 uRes, uWindow, uEnds; uniform float uHigh, uRatio, uRound, uSoft; uniform vec4 uHole; out vec4 o;
+${HEAD} uniform sampler2D uLiquid; uniform vec2 uRes, uWindow, uEnds; uniform float uHigh, uRatio, uRound; uniform vec2 uSoft; uniform vec4 uHole; out vec4 o;
 ${LIGHT}${SMOOTH}${BOX}
 void main() {
-  vec2 p = vec2(gl_FragCoord.x, uHigh - gl_FragCoord.y) / uRatio; float a = clamp(0.5 - box(p, uHole, uRound) * uRatio, 0.0, 1.0); if (uSoft > 0.0) a *= smoothstep(0.0, uSoft, uHole.y + uHole.w - p.y);
+  vec2 p = vec2(gl_FragCoord.x, uHigh - gl_FragCoord.y) / uRatio; float a = clamp(0.5 - box(p, uHole, uRound) * uRatio, 0.0, 1.0); if (uSoft.x > 0.0) a *= smoothstep(0.0, uSoft.x, p.y - uHole.y + uHole.w); if (uSoft.y > 0.0) a *= smoothstep(0.0, uSoft.y, uHole.y + uHole.w - p.y);
   a *= smoothstep(uEnds.x, uEnds.x + 90.0, p.y) * smoothstep(uEnds.y, uEnds.y - 90.0, p.y); if (a <= 0.0) discard; vec2 uv = gl_FragCoord.xy / uRes; vec3 col = textureLod(uLiquid, uv, 0.0).rgb;
   if (p.y > uWindow.x && p.y < uWindow.y) col = pow(liquid(vec2(uv.x, 1.0 - uv.y), smoothly(uField, uv).rgb - uMid, smoothly(uSlope, uv).rg - uMid), vec3(1.0 / 2.2)); o = vec4((col + ${DITHER}) * a, a);
 }`;
@@ -235,13 +235,10 @@ export function stage(gl) {
   const fine = Boolean(gl.getExtension("EXT_color_buffer_float")); const small = () => (fine ? picture(gl.RGBA16F, gl.HALF_FLOAT, false) : picture(gl.RGB10_A2, gl.UNSIGNED_INT_2_10_10_10_REV, false));
   return {
     mid: fine ? 0 : 0.5,
-    field: program(FULL, FIELD),
-    slope: program(FULL, SLOPE),
+    field: program(FULL, FIELD), slope: program(FULL, SLOPE),
     shade: program(FULL, SHADE),
-    present: program(QUAD, PRESENT),
-    glass: program(QUAD, GLASS),
-    shape: small(),
-    fall: small(),
+    present: program(QUAD, PRESENT), glass: program(QUAD, GLASS),
+    shape: small(), fall: small(),
     liquid: picture(gl.RGBA8, gl.UNSIGNED_BYTE, true),
     // The page's own picture, copied for the glass to bend.
     seen: { texture: gl.createTexture() },
@@ -266,6 +263,9 @@ export const corners = (read, known = new WeakMap()) => (element, width, height)
   if (!written && corner?.size !== size) known.set(element, (corner = { value: read(element), size }));
   const round = parseFloat(corner.value) || 0; return Math.min(corner.value.endsWith("%") ? (round / 100) * Math.min(width, height) : round, width / 2, height / 2);
 };
+
+/** How far a soft opening fades at its head and at its foot. The page's first has no head to fade. */
+export const ends = (height, top, far = Math.min(220, height * 0.3)) => [top < 1 ? 0 : far, far];
 
 /** The panes and openings of the page: which stand near the window, how large and round each is. */
 function panes(most, signal, moved) {
@@ -293,7 +293,7 @@ function panes(most, signal, moved) {
       for (const element of near) {
         // An opening stays when only its words are hidden, as in a picture of the liquid alone; a pane that is hidden is not drawn.
         const box = element.getBoundingClientRect(); if (box.width < 4 || box.height < 4 || element.dataset.gone !== undefined) continue; const basin = element.getAttribute("data-basin");
-        if (basin !== null) holes.push({ box: placed(box, from), round: roundOf(element, box.width, box.height), soft: basin === "soft" ? Math.min(220, box.height * 0.3) : 0 });
+        if (basin !== null) holes.push({ box: placed(box, from), round: roundOf(element, box.width, box.height), soft: basin === "soft" ? ends(box.height, box.top + window.scrollY) : [0, 0] });
         const name = element.getAttribute("data-glass"); if (name === null || element.checkVisibility?.({ visibilityProperty: true }) === false) continue; const faint = element.style.getPropertyValue("--glass");
         if (faint === "0") { unseen.push(element); continue; }
         found.push({ element, box, name, alpha: faint ? Number(faint) : 1, rank: box.bottom < 0 || box.top > window.innerHeight ? 1e6 : name ? -1 : Math.abs(box.top + box.height / 2 - middle) });
@@ -417,9 +417,9 @@ export async function mount(container, tokens) {
     gl.uniform1i(u.uLiquid, 2); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uHigh, canvas.height); gl.uniform1f(u.uRatio, ratio); gl.uniform2f(u.uWindow, -top - 2, window.innerHeight - top + 2);
     // Where the canvas ends and the page goes on, the liquid fades into the ground.
     gl.uniform2f(u.uEnds, place > 0 ? 0 : -1e4, place + height < container.clientHeight - 1 ? height : 1e5);
-    for (const hole of whole ? [{ box: [width / 2, height / 2, width / 2, height / 2], round: 0, soft: 0 }] : holes) {
+    for (const hole of whole ? [{ box: [width / 2, height / 2, width / 2, height / 2], round: 0, soft: [0, 0] }] : holes) {
       const [x, y, w, h] = hole.box; gl.uniform4f(u.uQuad, x - w - 1, y - h - 1, w * 2 + 2, h * 2 + 2); gl.uniform4f(u.uHole, x, y, w, h);
-      gl.uniform1f(u.uRound, hole.round); gl.uniform1f(u.uSoft, hole.soft); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform1f(u.uRound, hole.round); gl.uniform2f(u.uSoft, ...hole.soft); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     held(3, parts.seen); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, from, 0, from, canvas.width, rows);
     u = bound(parts.glass); gl.uniform1i(u.uLiquid, 2); gl.uniform1i(u.uSeen, 3); gl.uniform2f(u.uSize, width, height); gl.uniform3fv(u.uDeep, parts.colours.deep); gl.uniform3fv(u.uInk, parts.colours.ink);
