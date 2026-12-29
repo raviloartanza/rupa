@@ -242,10 +242,28 @@ function own(seen: Seen[]) {
 async function theme(slug: string) {
   const folder = `${OUT}/${slug}`;
   mkdirSync(folder, { recursive: true });
+  // How long each step of the way in takes: where a run stops, it says at which one.
+  const began = Date.now(), since = () => `after ${Math.round((Date.now() - began) / 1000)} s`;
   await phone.open(`${SITE}/themes/${slug}`);
+  console.log(slug, "opened", since());
   await up();
+  console.log(slug, "up", since());
   await pause(1000);
   console.log(slug, await phone.run<string>(`const w = document.querySelector("${FRAME}").contentWindow; return w.innerWidth + "x" + w.innerHeight + ", " + navigator.userAgent`));
+  // How far apart the frames of the page come with everything moving.
+  await phone.run(`
+    const w = document.querySelector("${FRAME}").contentWindow, gaps = w.__gaps = [];
+    let last = w.performance.now();
+    const look = () => {
+      const now = w.performance.now();
+      gaps.push(Math.round(now - last));
+      last = now;
+      if (gaps.length < 12) w.requestAnimationFrame(look);
+    };
+    w.requestAnimationFrame(look);
+  `);
+  await pause(3000);
+  console.log(slug, "ms between frames:", await phone.run<string>(`return document.querySelector("${FRAME}").contentWindow.__gaps.join(" ") || "none in 3 s"`), since());
   let count = 0, pictured = 0;
   // What moves by itself rests, as under the dock's Pause: the simulator draws a theme's scene in
   // software, which leaves a small runner no time for anything else. A way moves all the same.
