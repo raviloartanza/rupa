@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
-import { tokenizer } from "acorn";
+import { readFileSync } from "node:fs";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
-import { themes } from "../themes";
-import { carried, dense, unwired } from "./build";
+import { theme as toy } from "../themes/toy-world/theme";
+import { carried, codeOf, filesOf, unwired } from "./build";
 
 const BROWSER = Object.fromEntries(
   "window document performance requestAnimationFrame cancelAnimationFrame getComputedStyle setTimeout AbortController ResizeObserver MutationObserver Animation MessageChannel Event Image"
@@ -42,25 +41,24 @@ describe.each(["motion", "scene"])("the %s Toy World's prompt carries", (name) =
   });
 });
 
-/** A script's words and comments, each with whether a new line comes before it. */
-function words(script: string) {
-  const found: [number, number][] = [];
-  const reading = tokenizer(script, { ecmaVersion: "latest", sourceType: "module", onComment: (_block, _text, start, end) => found.push([start, end]) });
-  for (const { start, end } of reading) found.push([start, end]);
-  found.sort(([one], [two]) => one - two);
-  return found.map(([start, end], i) => [script.slice(start, end), script.slice(found[i - 1]?.[1] ?? 0, start).includes("\n")]);
-}
-
-describe("the spaces a prompt's script is given without", () => {
-  it("takes only those no word needs, and no comment, string, or line", () => {
-    const script = "const a = b + +c - -d; // why: this value\nconst r = x ? .5 : / a b /.test(s) ? 1 . toFixed(2) : `  ${ a }  ` + 'a  b';\nconst y = a / /x/.lastIndex\n[0].at( 0 )";
-    expect(dense(script)).toBe("const a=b+ +c- -d;// why: this value\nconst r=x?.5:/ a b /.test(s)?1 .toFixed(2):`  ${a}  `+'a  b';\nconst y=a/ /x/.lastIndex\n[0].at(0)");
+describe("the files of a theme its prompt has downloaded", () => {
+  it("is its code, whole, as the sources stand, then its textures", () => {
+    const code = codeOf(toy);
+    expect(code.map(({ name }) => name)).toEqual(["toy-world.css", "motion.js", "scene.js", "start-scene.js", "stills.mjs"]);
+    const [css, motion, scene, start] = code.map(({ text }) => text);
+    // As they stand: indented, and with their comments.
+    expect(css).toContain("\t");
+    expect(motion.startsWith(readFileSync("src/frame/move.js", "utf8"))).toBe(true);
+    expect(motion).not.toMatch(/^import /m);
+    expect(scene).toBe(carried(readFileSync("src/themes/toy-world/scene.js", "utf8")));
+    expect(start).not.toMatch(/^import |\/\*\*/m);
+    for (const { name, text } of code) expect(text.endsWith("\n"), name).toBe(true);
   });
 
-  it.each(themes.map((theme) => theme.slug))("leaves %s's scripts with the same words in the same lines", (slug) => {
-    for (const name of ["motion", "scene"].filter((name) => existsSync(`src/themes/${slug}/${name}.js`))) {
-      const script = readFileSync(`src/themes/${slug}/${name}.js`, "utf8");
-      expect(words(dense(script)), name).toEqual(words(script));
+  it("names each at an address with a hash of what it holds", () => {
+    for (const { file, data } of filesOf(toy)) {
+      expect(file.size, file.name).toBe(Buffer.byteLength(data));
+      expect(file.at, file.name).toContain(`.${file.sha256.slice(0, 8)}.`);
     }
   });
 });

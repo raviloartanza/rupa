@@ -66,17 +66,19 @@ for (const theme of [fixture, ...themes]) {
       expect(seen.errors).toEqual([]);
     });
 
-    // As a stranger pastes it: the prompt's tokens and its two modules on an empty page, three
-    // beside them, and a story of two screens, whatever the camera places the module carries.
+    // As a stranger takes it: the prompt's tokens and the two modules it has downloaded on an empty
+    // page, three beside them, and a story of two screens, whatever the camera places the module
+    // carries.
     test("runs the scene its prompt gives, as it stands", async ({ page }, info) => {
       test.skip(info.project.name !== "laptop", "one size is enough");
       test.slow();
       const pattern = (await (await page.request.get(`/patterns/${slug}.json`)).json()) as Pattern;
       test.skip(!pattern.scene, "has no scene");
       const text = prompt(pattern, resolve(theme, defaultLook(theme)));
-      const block = (head: string, lang: string, nth = 0) => {
-        const found = [...text.slice(text.indexOf(`\n${head}\n`)).matchAll(new RegExp("\\n```" + lang + "\\n([\\s\\S]*?)\\n```\\n", "g"))];
-        return found[nth][1];
+      const block = (head: string, lang: string) => new RegExp("\\n```" + lang + "\\n([\\s\\S]*?)\\n```\\n").exec(text.slice(text.indexOf(`\n${head}\n`)))![1];
+      const taken = async (name: string) => {
+        const file = pattern.files.find((one) => one.name === name)!;
+        return (await page.request.get(`/files/${slug}/${file.at}`)).text();
       };
       const served: Record<string, string> = {
         "index.html": `<!doctype html><html lang="en"><head><title>A stranger's page</title><style>${block("## Tokens", "css")}
@@ -85,8 +87,8 @@ for (const theme of [fixture, ...themes]) {
           <body><div data-story><div data-scene></div><section></section><section></section></div>
           <script type="module">import { startScene } from "./start-scene.js";
           startScene(document.querySelector("[data-scene]"), () => import("./scene.js"), { files: "/files/${slug}" });</script></body></html>`,
-        "scene.js": block("## The scene", "js"),
-        "start-scene.js": block("### Starting it", "js", 1),
+        "scene.js": await taken("scene.js"),
+        "start-scene.js": await taken("start-scene.js"),
       };
       await page.route("**/stranger/**", (route) => {
         const path = new URL(route.request().url()).pathname.split("/stranger/")[1];

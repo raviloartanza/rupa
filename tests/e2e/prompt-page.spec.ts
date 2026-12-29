@@ -1,10 +1,13 @@
-// What a stranger's agent gets: a page made only of a prompt's outline, stylesheet, tokens, and
-// script, with nothing of ours beside them. What makes the theme itself has to answer there.
+// What a stranger's agent gets: a page made only of a prompt's outline and tokens and of the
+// stylesheet and script it has downloaded, with nothing of ours beside them. What makes the theme
+// itself has to answer there.
+import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { defaultLook } from "../../src/engine/look";
 import { prompt } from "../../src/engine/prompt";
 import { resolve } from "../../src/engine/resolve";
 import { PART_TITLES, type Pattern } from "../../src/engine/types";
+import { SITE_URL } from "../../src/site";
 import { themes } from "../../src/themes";
 
 type Block = { language: string; section: string; title: string; body: string };
@@ -79,24 +82,40 @@ function markupOf(lines: Line[], parts: Record<string, string>): string {
   return lines.map((line) => written(line.text.split(" > "), line.kids)).join("");
 }
 
+/** Each row of the prompt's table: the name a file is saved under, where it is, its size and SHA-256. */
+const filesOf = (text: string) =>
+  [...text.matchAll(/^\| `([^`]+)` \| (\S+) \| (\d+) \| `([0-9a-f]{64})` \|/gm)].map(([, name, address, size, sha256]) => ({ name, path: address.replace(SITE_URL, ""), size: Number(size), sha256 }));
+
+/** A file as the agent downloads it, checked as the prompt says. */
+async function download(page: Page, file: ReturnType<typeof filesOf>[number]) {
+  const answer = await page.request.get(file.path);
+  expect(answer.status(), file.path).toBe(200);
+  const body = await answer.body();
+  expect([body.length, createHash("sha256").update(body).digest("hex")], file.path).toEqual([file.size, file.sha256]);
+  return body;
+}
+
 /** The words a user's project gives the hooks: what each sheet says, and which view each key turns to. */
 const WORDS = ["STOCK", "ARRIVE", "LEAVE"];
 
 async function build(page: Page, slug: string) {
   const theme = themes.find((one) => one.slug === slug)!;
   const pattern = (await (await page.request.get(`/patterns/${slug}.json`)).json()) as Pattern;
-  const blocks = blocksOf(prompt(pattern, resolve(theme, defaultLook(theme))));
-  const css = [...blocks.filter((block) => block.section === "Tokens" && block.language === "css"), blocks.find((block) => block.title === "The stylesheet")!];
-  const script = blocks.find((block) => block.section === "Motion" && block.language === "js")!.body;
+  const text = prompt(pattern, resolve(theme, defaultLook(theme)));
+  const blocks = blocksOf(text);
+  const files = filesOf(text);
+  const taken = async (name: string) => (await download(page, files.find((file) => file.name === name)!)).toString("utf8");
+  const css = [...blocks.filter((block) => block.section === "Tokens" && block.language === "css").map((block) => block.body), await taken(`${slug}.css`)];
+  const script = await taken("motion.js");
   const parts = Object.fromEntries(Object.entries(PART_TITLES).map(([part, name]) => [part, blocks.find((block) => block.section === "Components" && block.title === name && !block.language)?.body ?? ""]));
-  const outline = blocks.filter((block) => block.section === "Layout" && !block.language).at(-1)!.body;
+  const outline = blocks.find((block) => block.section === "Layout" && block.body === pattern.outlines.page)!.body;
 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   // Nothing outside is asked for: the typeface is the one thing that would be.
   await page.route(/^https?:/, (route) => route.abort());
-  await page.setContent(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css.map((block) => block.body).join("\n")}</style><body>${markupOf(treeOf(outline), parts)}</body>`);
+  await page.setContent(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css.join("\n")}</style><body>${markupOf(treeOf(outline), parts)}</body>`);
   await page.evaluate((words) => {
     for (const poster of document.querySelectorAll("[data-poster]")) {
       poster.setAttribute("data-at", "0");
@@ -117,12 +136,20 @@ const letters = (page: Page, holder: string) => page.locator(holder).evaluate((e
 const sorted = (word: string) => [...word].sort().join("");
 const shown = "[data-poster] [data-view]:not([inert])";
 
-test.describe("a page made of a prompt alone", () => {
+test.describe("a page made of a prompt and its files", () => {
   test.beforeEach(({ page }) => {
     test.skip(page.viewportSize()!.width !== 1440, "one size tells it");
   });
 
   for (const { slug } of themes) {
+    test(`${slug}: every file its prompt names is served, of the size and SHA-256 given`, async ({ page }) => {
+      const theme = themes.find((one) => one.slug === slug)!;
+      const pattern = (await (await page.request.get(`/patterns/${slug}.json`)).json()) as Pattern;
+      const files = filesOf(prompt(pattern, resolve(theme, defaultLook(theme))));
+      expect(files.length).toBeGreaterThanOrEqual(pattern.files.length);
+      for (const file of files) await download(page, file);
+    });
+
     test(`${slug}: its script loads and mounts without an error`, async ({ page }) => {
       const errors = await build(page, slug);
       await page.waitForTimeout(500);

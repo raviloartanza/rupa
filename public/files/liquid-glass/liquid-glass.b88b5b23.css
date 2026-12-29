@@ -1,0 +1,834 @@
+/* Glass floats and is pressed; content never sits on glass laid on glass. Where a shader draws a pane
+   (data-lens), the element keeps only what stands on it; everywhere else the styles' own glass stands,
+   a dense pane lit along its upper edge. What is only read stands on a calm dark surface (.sheet). */
+:root {
+	--room-below: 0px; /* what floats over the lower edge */
+	--quick: var(--duration-quick) var(--ease-out);
+	--fill: color-mix(in oklab, var(--color-surface) 74%, transparent);
+	--fill-hover: color-mix(in oklab, var(--color-ink) 9%, transparent);
+	--fill-press: color-mix(in oklab, var(--color-ink) 17%, transparent);
+	--fill-on: color-mix(in oklab, var(--color-ink) 8%, transparent);
+	--line: color-mix(in oklab, var(--color-ink) 14%, transparent);
+	--channel: color-mix(in oklab, var(--color-sunken) 62%, transparent);
+	--liquid: linear-gradient(90deg, var(--liquid-glass-flame), var(--liquid-glass-bloom));
+	--sheen: linear-gradient(168deg, color-mix(in oklab, var(--color-ink) 13%, transparent), transparent 30%, transparent 76%, color-mix(in oklab, var(--color-ink) 7%, transparent));
+	--edge-light: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 46%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), inset 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 13%, transparent);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--color-ground); color-scheme: var(--scheme); scroll-behavior: smooth; }
+::selection { background: var(--color-ink); color: var(--color-ground); }
+body {
+	margin: 0; overflow-x: clip; color: var(--color-ink); -webkit-font-smoothing: antialiased;
+	font: var(--weight-body) var(--text-body) / var(--leading-body) var(--font-body);
+}
+h1, h2, h3, h4 {
+	margin: 0; font-family: var(--font-display); font-weight: var(--weight-heading); text-wrap: balance;
+	line-height: var(--leading-display); letter-spacing: var(--tracking-display);
+}
+p, ol, ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+strong, b { font-weight: var(--weight-strong); }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+/* A light ring with a dark one around it: seen on the liquid, on glass, and on a filled control. */
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-ground); }
+
+/* The page stands on the liquid: the canvas, or the still where no canvas comes. */
+.page { position: relative; min-height: 100vh; isolation: isolate; }
+/* Under the canvas, the deep ground: the liquid is seen in the openings (data-basin) alone. */
+.sea { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--color-ground); }
+.still { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+.still img { width: 100%; height: 100%; object-fit: cover; }
+/* Drawn where there is no still: swells of colour, and on them a few narrow wet gleams. */
+.still:empty {
+	background:
+		radial-gradient(18% 1.2% at 24% 26%, color-mix(in oklab, var(--color-ink) 70%, transparent), transparent), radial-gradient(9% 2.6% at 72% 18%, color-mix(in oklab, var(--color-ink) 46%, transparent), transparent),
+		radial-gradient(1.4% 9% at 86% 58%, color-mix(in oklab, var(--color-ink) 52%, transparent), transparent), radial-gradient(22% 1% at 60% 82%, color-mix(in oklab, var(--color-ink) 40%, transparent), transparent),
+		radial-gradient(46% 16% at 22% 30%, var(--liquid-glass-flame) 0 40%, transparent 78%), radial-gradient(34% 30% at 82% 62%, color-mix(in oklab, var(--liquid-glass-bloom) 80%, transparent) 0 36%, transparent 76%),
+		radial-gradient(60% 24% at 56% 84%, color-mix(in oklab, var(--liquid-glass-flame) 72%, transparent) 0 30%, transparent 74%), radial-gradient(40% 36% at 68% 14%, color-mix(in oklab, var(--liquid-glass-bloom) 56%, transparent), transparent 70%),
+		radial-gradient(70% 50% at 34% 66%, var(--liquid-glass-deep), transparent), var(--color-ground);
+}
+[data-scene]:not([data-stilled]) .still { visibility: hidden; }
+
+/* ---- Glass: every pane, and the controls that are glass by themselves. */
+[data-glass], :where(.button, .segments, .panel, .field:not(.sheet), .input, .places, [role="tablist"], .menu-list, [role="tooltip"], .dialog, .message, .search, .select, .now) {
+	background: var(--sheen), var(--fill);
+	box-shadow: var(--edge-light), var(--shadow-floating);
+	-webkit-backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+	backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+}
+[data-glass][data-lens] { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-glass][data-lens]:focus-visible { box-shadow: 0 0 0 5px var(--color-ground); }
+
+/* ---- Calm: what is only read. No glass, and nothing behind it moves through it. */
+.sheet {
+	background: color-mix(in oklab, var(--color-surface) 88%, transparent); border-radius: var(--radius-card);
+	box-shadow: inset 0 0 0 var(--border-width) var(--line), var(--shadow-control);
+}
+
+/* ---- What every control shares: drawn with fills and light, on glass or on a calm surface. */
+:where(.segment, [role="tab"], .place, .menu-item, .orb, .step, .row, .sort, .accordion summary, .pick) {
+	border: 0; background-color: transparent; cursor: pointer; color: var(--color-ink);
+	transition: background-color var(--quick), box-shadow var(--quick), scale var(--quick);
+}
+:where(.segment, [role="tab"], .place, .menu-item, .orb, .step, .row, .sort, .accordion summary, .pick):hover { background-color: var(--fill-hover); }
+:where(.segment, [role="tab"], .place, .menu-item, .orb, .step, .row, .sort, .accordion summary, .pick):active { background-color: var(--fill-press); scale: 0.96; transition-duration: var(--duration-press); }
+/* The chosen one, and it still answers a pointer and a press. */
+:where(.segment, [role="tab"], .place, .menu-item, .row, .pick):where([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) { background-color: var(--fill-press); box-shadow: var(--edge-light); }
+:where(.segment, [role="tab"], .place, .menu-item, .row, .pick):where([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])):hover { background-color: color-mix(in oklab, var(--color-ink) 24%, transparent); }
+:where(.button, .segment, [role="tab"], .place, .menu-item, .orb, .step, .row, .sort, .accordion summary, .pick):where(:disabled, [aria-disabled="true"]) {
+	opacity: 0.4; cursor: default; background-color: transparent; box-shadow: none; scale: none; transform: none;
+}
+:where(.input, .select)[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--color-danger); }
+/* At work: a drop of light runs along its foot. */
+:where(.button, .search, .message)[aria-busy="true"] { cursor: progress; }
+:where(.button, .search, .message)[aria-busy="true"]::before {
+	content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 1;
+	background: linear-gradient(90deg, transparent, var(--color-ink), transparent) 0 calc(100% - 7px) / 45% 3px no-repeat;
+	animation: glass-busy 1.5s ease-in-out infinite;
+}
+@keyframes glass-busy { from { background-position: -80% calc(100% - 7px); } to { background-position: 180% calc(100% - 7px); } }
+[data-status="positive"] { --tone: var(--color-positive); --tone-soft: var(--color-positive-soft); }
+[data-status="caution"] { --tone: var(--color-caution); --tone-soft: var(--color-caution-soft); }
+[data-status="danger"] { --tone: var(--color-danger); --tone-soft: var(--color-danger-soft); }
+
+/* What opens flows out of where it was asked for, and leaves the same way. */
+@keyframes glass-form { from { opacity: 0; transform: translateY(-0.5rem) scale(0.7, 0.5); } }
+@keyframes glass-go { to { opacity: 0; transform: translateY(-0.5rem) scale(0.7, 0.5); } }
+
+/* The mark of a choice is a drop that flows to the next one, the side that leads first. The script
+   writes where it stands, from each edge (--at-left and so on), and which way it went (data-way). */
+[data-marks] { --at-left: 0px; --at-top: 0px; --at-right: 100%; --at-bottom: 100%; position: relative; isolation: isolate; }
+.mark {
+	position: absolute; z-index: -1; left: var(--at-left); top: var(--at-top); right: var(--at-right); bottom: var(--at-bottom); border-radius: var(--radius-pill);
+	background: var(--sheen), var(--fill-press); box-shadow: var(--edge-light), var(--shadow-control); opacity: 0; pointer-events: none;
+}
+[data-marked] > .mark { opacity: 1; }
+[data-marked] > :where(.segment, [role="tab"], .place, .check):where([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], :has(input:checked)) { background-color: transparent; box-shadow: none; }
+[data-marked] > :where(.segment, [role="tab"], .place, .check):hover { background-color: var(--fill-hover); }
+[data-way="right"] > .mark { transition: right var(--duration-quick) var(--ease-out), left var(--duration-move) var(--ease-spring), top var(--quick), bottom var(--quick); }
+[data-way="left"] > .mark { transition: left var(--duration-quick) var(--ease-out), right var(--duration-move) var(--ease-spring), top var(--quick), bottom var(--quick); }
+[data-way="down"] > .mark { transition: bottom var(--duration-quick) var(--ease-out), top var(--duration-move) var(--ease-spring), left var(--quick), right var(--quick); }
+[data-way="up"] > .mark { transition: top var(--duration-quick) var(--ease-out), bottom var(--duration-move) var(--ease-spring), left var(--quick), right var(--quick); }
+
+/* An opening in the dark through which the one liquid is seen: where a control of glass stands, so
+   that it has something to bend. The shader draws the liquid in it; where none can, it is painted. */
+[data-basin]:not([data-basin="soft"]) {
+	border-radius: var(--radius-large);
+	box-shadow: inset 0 18px 34px -18px var(--color-shadow), inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), inset 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.basin { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--space-lg); width: 100%; min-width: 0; padding: var(--space-xl) var(--space-lg); }
+/* A small one is where one state is compared with the next, so its liquid is calmed a little. */
+.basin[data-basin="small"] { gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-sunken) 34%, transparent); }
+[data-scene][data-stilled] ~ * [data-basin]:not([data-basin="soft"]) {
+	background:
+		radial-gradient(60% 70% at 18% 30%, var(--liquid-glass-flame), transparent 70%), radial-gradient(50% 80% at 88% 72%, color-mix(in oklab, var(--liquid-glass-bloom) 86%, transparent), transparent 70%),
+		radial-gradient(40% 50% at 66% 8%, color-mix(in oklab, var(--liquid-glass-cold) 40%, transparent), transparent 70%), var(--liquid-glass-deep);
+}
+
+/* Controls side by side, and fields under one another. */
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
+.fields { display: grid; justify-items: center; gap: var(--space-lg); width: 100%; }
+
+/* ---- Button: a pill of glass. Light rises in it from where it is touched; pressed, it gives like
+   gel and rests without a bounce. */
+.button {
+	--touch-x: 50%; --touch-y: 100%; /* where it was touched, written by the script */
+	position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); isolation: isolate;
+	min-width: var(--control-height); max-width: 100%; min-height: var(--control-height); padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-pill);
+	color: var(--color-ink); font-size: var(--text-body); font-weight: var(--weight-strong); line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+	transition: transform var(--quick);
+	&::before {
+		content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--quick);
+		background: radial-gradient(6rem 4.5rem at var(--touch-x) var(--touch-y), color-mix(in oklab, var(--color-ink) 30%, transparent), transparent), var(--fill-hover);
+	}
+	&:hover::before { opacity: 1; }
+	&:active { transform: scale(1.04, 0.93); transition-duration: var(--duration-press); }
+	&:active::before { opacity: 1; transition-duration: var(--duration-press); }
+	& svg { flex: none; width: 1.25rem; height: 1.25rem; fill: currentColor; }
+	& span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	/* One that leads, or that destroys, holds its colour as a core inside the glass. */
+	&[data-kind="primary"], &[data-status="danger"] {
+		&::after { content: ""; position: absolute; inset: 3px; z-index: -2; border-radius: inherit; background: var(--color-accent); }
+	}
+	&[data-kind="primary"] { color: var(--color-on-accent); }
+	&[data-status="danger"] { color: var(--color-danger); &::after { background: var(--color-danger-soft); } }
+	&:disabled::before { opacity: 0; }
+}
+.button-round { width: var(--control-height); padding: 0; }
+
+/* ---- Link: words with a line under them, which thickens into the liquid where you are. */
+.link {
+	color: var(--color-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--color-ink) 45%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.3em;
+	border-radius: calc(var(--radius-card) / 4); transition: background-color var(--quick), text-decoration-color var(--quick);
+	&:hover { text-decoration-color: var(--color-ink); background-color: var(--fill-hover); }
+	&:active { background-color: var(--fill-press); transition-duration: var(--duration-press); }
+	&[aria-current="page"] { text-decoration-color: var(--liquid-glass-flame); text-decoration-thickness: 3px; }
+}
+
+/* ---- Segmented control: one rail of glass, a drop on the chosen one. */
+.segments {
+	/* What does not fit wraps. */
+	display: inline-flex; flex-wrap: wrap; width: min(100%, 26rem); padding: var(--space-xs); border-radius: min(var(--radius-pill), calc(var(--control-height) / 2 + var(--space-xs)));
+}
+.segment { flex: 1 1 0; min-width: max-content; min-height: var(--control-height); padding: 0 var(--space-sm); border-radius: var(--radius-pill); font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap; }
+
+/* ---- A sheet of glass that holds rows of controls. On it they are drawn with fills and light: never
+   glass on glass. */
+.panel { display: grid; gap: var(--space-xs); width: 100%; max-width: 24rem; padding: var(--space-md) var(--space-lg); border-radius: var(--radius-large); text-align: start; }
+[data-glass] :where(.input, .switch-track, .checkbox, .radio) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.switch, .check { position: relative; display: flex; align-items: center; gap: var(--space-md); min-height: var(--control-height); cursor: pointer; }
+.switch { justify-content: space-between; gap: var(--space-lg); }
+.switch:has(:disabled), .check:has(:disabled) { color: color-mix(in oklab, var(--color-ink) 60%, transparent); cursor: default; }
+
+/* ---- Switch: a channel of glass with a drop in it, which stretches as it flows across. */
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch-track {
+	position: relative; flex: none; width: 4.25rem; height: 2.375rem; overflow: hidden; border-radius: var(--radius-pill); isolation: isolate;
+	background: var(--channel); box-shadow: var(--shadow-sunken), var(--edge-light);
+	-webkit-backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6); backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+	/* The liquid's light, which fills the channel when it is on. */
+	&::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--liquid); opacity: 0; transition: opacity var(--quick); }
+}
+.switch-drop {
+	position: absolute; top: 3px; bottom: 3px; left: 3px; right: calc(100% - 3px - 2rem); border-radius: var(--radius-pill);
+	background: radial-gradient(60% 46% at 36% 26%, var(--color-ink), transparent), color-mix(in oklab, var(--color-ink) 86%, transparent); box-shadow: var(--shadow-control);
+	/* The side that leads is quick, the one that follows is slow: the drop draws out on its way. */
+	transition: left var(--duration-quick) var(--ease-out), right var(--duration-move) var(--ease-spring), box-shadow var(--quick);
+}
+.switch input:checked + .switch-track {
+	&::before { opacity: 1; }
+	& .switch-drop { left: calc(100% - 3px - 2rem); right: 3px; transition: right var(--duration-quick) var(--ease-out), left var(--duration-move) var(--ease-spring), box-shadow var(--quick); }
+}
+.switch input:hover + .switch-track .switch-drop { box-shadow: 0 0 0 4px var(--fill-press), var(--shadow-control); }
+.switch input:active + .switch-track .switch-drop { right: calc(100% - 3px - 2.5rem); transition-duration: var(--duration-press); }
+.switch input:checked:active + .switch-track .switch-drop { left: calc(100% - 3px - 2.5rem); right: 3px; }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.switch input:disabled + .switch-track { opacity: 0.4; }
+
+/* ---- Checkbox and radio: beads of glass, which the liquid rises into. A radio's is round, and in a
+   group a drop stands behind the chosen row. The fine lit edge keeps an empty one seen on any
+   liquid; one that cannot be chosen loses its hollow and its light. */
+.checkbox-box { position: relative; flex: none; display: grid; width: 1.75rem; height: 1.75rem; }
+.checkbox, .radio {
+	width: 1.75rem; height: 1.75rem; flex: none; margin: 0; appearance: none; border: 0; border-radius: calc(var(--radius-card) / 2.4); cursor: pointer;
+	background: var(--liquid) bottom / 100% 0% no-repeat, var(--channel);
+	box-shadow: var(--shadow-sunken), var(--edge-light), inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 50%, transparent);
+	-webkit-backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6); backdrop-filter: blur(var(--liquid-glass-frost)) saturate(1.6);
+	transition: background-size var(--quick), box-shadow var(--quick), scale var(--quick);
+	&:hover { box-shadow: var(--shadow-sunken), var(--edge-light), inset 0 0 0 1px var(--color-ink), 0 0 0 5px var(--fill-press); }
+	&:active { scale: 0.88; transition-duration: var(--duration-press); }
+	&:checked { background-size: 100% 100%; box-shadow: var(--edge-light), var(--shadow-control); }
+	&:checked:hover { box-shadow: var(--edge-light), var(--shadow-control), 0 0 0 5px var(--fill-press); }
+	&:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+	&:disabled { cursor: default; scale: none; background-color: color-mix(in oklab, var(--color-sunken) 34%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 46%, transparent); }
+	&:disabled:checked { opacity: 0.4; }
+}
+.radio { border-radius: 50%; position: relative; }
+.radio:checked { background: radial-gradient(circle, var(--color-ink) 0 30%, transparent 34%), var(--liquid); }
+.checkbox-box i {
+	position: absolute; inset: 22%; background: var(--color-ink); filter: drop-shadow(0 1px 2px var(--color-shadow)); opacity: 0; scale: 0.3; pointer-events: none;
+	clip-path: polygon(0 55%, 16% 39%, 38% 61%, 84% 13%, 100% 29%, 38% 91%);
+	transition: opacity var(--quick), scale var(--quick);
+}
+.checkbox:checked + i { opacity: 1; scale: 1; }
+.radios > .check { padding-inline: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); }
+
+/* ---- Slider: its name, its value, and under them its run. */
+.dial {
+	display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--space-md);
+	& input { grid-column: 1 / -1; }
+	& output { color: var(--color-ink-soft); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+}
+/* A vein of the liquid with a drop on it, which swells under the hand. */
+input[type="range"] {
+	--value: 0; --stretch: 0px; /* written by the script as the hand moves it */
+	flex: 1; min-width: 0; height: var(--control-height); margin: 0; padding: 0; appearance: none; background: transparent; cursor: pointer;
+	/* Full of the liquid as far as the value, and a pale channel after it. */
+	--run: var(--liquid) 0 0 / calc(var(--value) * 100%) 100% no-repeat, color-mix(in oklab, var(--color-ink) 24%, transparent);
+	/* A fine dark edge round the channel, so that it is seen on the liquid as on a pane. */
+	&::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: var(--run); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-sunken) 55%, transparent), var(--shadow-control); }
+	&::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--run); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-sunken) 55%, transparent), var(--shadow-control); }
+	/* The thumb is a drop: the hand that moves it draws it out (--stretch). */
+	&::-webkit-slider-thumb { appearance: none; width: calc(22px + var(--stretch)); height: 22px; margin-top: -8px; border: 0; border-radius: var(--radius-pill); background: var(--color-ink); box-shadow: 0 0 0 0 var(--fill-press), var(--shadow-control); transition: box-shadow var(--quick), scale var(--quick); }
+	&::-moz-range-thumb { width: calc(22px + var(--stretch)); height: 22px; border: 0; border-radius: var(--radius-pill); background: var(--color-ink); box-shadow: 0 0 0 0 var(--fill-press), var(--shadow-control); transition: box-shadow var(--quick), scale var(--quick); }
+	&:hover::-webkit-slider-thumb { box-shadow: 0 0 0 7px var(--fill-on), var(--shadow-control); }
+	&:hover::-moz-range-thumb { box-shadow: 0 0 0 7px var(--fill-on), var(--shadow-control); }
+	&:active::-webkit-slider-thumb { scale: 1.25; box-shadow: 0 0 0 9px var(--fill-press), var(--shadow-control); }
+	&:active::-moz-range-thumb { scale: 1.25; box-shadow: 0 0 0 9px var(--fill-press), var(--shadow-control); }
+	&:disabled { opacity: 0.4; cursor: default; }
+	/* The ring is a pill round the whole run. */
+	&:focus-visible { border-radius: var(--radius-pill); outline-offset: 0; box-shadow: none; }
+}
+.basin input[type="range"], .dial input[type="range"] { width: 100%; }
+
+/* ---- Field: its name, the words, and what is wrong with them, on one pane (a textarea on the calm
+   sheet, for long words). */
+.field {
+	display: grid; gap: var(--space-xs); width: 100%; max-width: 22rem; padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); text-align: start;
+	& > span:first-child { color: var(--color-ink-soft); font-size: var(--text-small); }
+}
+.input {
+	width: 100%; min-width: 0; min-height: var(--control-height); margin: 0; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill);
+	color: var(--color-ink); font: inherit; text-overflow: ellipsis; transition: box-shadow var(--quick);
+	&:hover { box-shadow: var(--edge-light), 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 45%, transparent); }
+	&:disabled { opacity: 0.45; cursor: default; box-shadow: var(--edge-light); }
+}
+/* On a pane or a sheet it is a channel, not more glass. */
+:where([data-glass], .field) .input, textarea.input { background: var(--channel); box-shadow: var(--shadow-sunken), var(--edge-light); -webkit-backdrop-filter: none; backdrop-filter: none; }
+textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: var(--space-sm); border-radius: var(--radius-card); resize: vertical; line-height: var(--leading-body); }
+.input[aria-invalid="true"][aria-invalid] { box-shadow: inset 0 0 0 2px var(--color-danger); }
+.error { justify-self: start; padding: var(--space-sm) var(--space-md); border-radius: calc(var(--radius-card) / 2); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--text-small); }
+.input:not([aria-invalid="true"]) + .error { display: none; }
+
+/* ---- Search: a pill of glass with its sign, its words, and a button that empties it. */
+.search {
+	position: relative; display: flex; align-items: center; gap: var(--space-xs); width: 100%; max-width: 22rem; padding: var(--space-xs); border-radius: var(--radius-pill);
+	& > svg { flex: none; width: 1.25rem; height: 1.25rem; margin-inline-start: var(--space-sm); fill: var(--color-ink-soft); }
+	& .input { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+	& .input::-webkit-search-cancel-button { display: none; }
+	& .input:placeholder-shown ~ .step { visibility: hidden; }
+	&:hover { box-shadow: var(--edge-light), 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 45%, transparent); }
+	&:has(:focus-visible) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+	& .input:focus-visible { outline: 0; box-shadow: none; }
+	&:has(:disabled) { opacity: 0.45; }
+}
+
+/* ---- Select: a pill of glass that names the choice. Where a browser lets its list be styled, the
+   list is glass that flows out of the pill; elsewhere it is the system's own. */
+.select {
+	min-height: var(--control-height); max-width: 100%; margin: 0; padding: 0 var(--space-2xl) 0 var(--space-lg); appearance: none; border: 0; border-radius: var(--radius-pill);
+	color: var(--color-ink); font: var(--weight-strong) var(--text-body) / 1.2 var(--font-body); text-overflow: ellipsis; cursor: pointer;
+	background:
+		linear-gradient(45deg, transparent 46%, var(--color-ink) 46% 54%, transparent 54%) calc(100% - var(--space-lg) - 6px) 52% / 8px 8px no-repeat,
+		linear-gradient(-45deg, transparent 46%, var(--color-ink) 46% 54%, transparent 54%) calc(100% - var(--space-lg) + 2px) 52% / 8px 8px no-repeat,
+		var(--sheen), var(--fill);
+	&:hover { box-shadow: var(--edge-light), 0 0 0 var(--border-width) color-mix(in oklab, var(--color-ink) 45%, transparent); }
+	&:active { scale: 0.97; }
+	&:disabled { opacity: 0.45; cursor: default; box-shadow: var(--edge-light); scale: none; }
+	& option { background-color: var(--color-surface); color: var(--color-ink); }
+}
+.select[data-glass][data-lens] { background: linear-gradient(45deg, transparent 46%, var(--color-ink) 46% 54%, transparent 54%) calc(100% - var(--space-lg) - 6px) 52% / 8px 8px no-repeat, linear-gradient(-45deg, transparent 46%, var(--color-ink) 46% 54%, transparent 54%) calc(100% - var(--space-lg) + 2px) 52% / 8px 8px no-repeat; }
+@supports (appearance: base-select) {
+	.select, .select::picker(select) { appearance: base-select; }
+	.select { display: inline-flex; align-items: center; gap: var(--space-md); }
+	.select::picker-icon { display: none; }
+	.select::picker(select) {
+		margin-block: var(--space-sm); padding: var(--space-xs); border: 0; border-radius: var(--radius-large); color: var(--color-ink);
+		background: var(--sheen), var(--color-surface); box-shadow: var(--edge-light), var(--shadow-floating);
+		opacity: 0; transform: translateY(-0.5rem) scale(0.8, 0.6); transform-origin: 2rem 0;
+		transition: opacity var(--quick), transform var(--quick), overlay var(--duration-quick) allow-discrete, display var(--duration-quick) allow-discrete;
+	}
+	.select:open::picker(select) { opacity: 1; transform: none; }
+	@starting-style { .select:open::picker(select) { opacity: 0; transform: translateY(-0.5rem) scale(0.8, 0.6); } }
+	.select option { min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-pill); background: transparent; cursor: pointer; }
+	.select option:hover, .select option:focus-visible { background-color: var(--fill-hover); }
+	.select option:checked { background-color: var(--fill-on); box-shadow: var(--edge-light); }
+}
+
+/* ---- Menu: a tray of glass that flows out of its button. */
+.menu {
+	position: relative; display: inline-block;
+	& > summary { list-style: none; }
+	& > summary::-webkit-details-marker { display: none; }
+	& > summary::after { content: ""; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate var(--quick), translate var(--quick); }
+	&[open] > summary::after { rotate: 225deg; translate: 0 1px; }
+}
+.menu-list {
+	--shift: 0px; position: absolute; z-index: 4; top: calc(100% + var(--space-sm)); left: var(--shift); display: grid; width: max-content; min-width: 14rem; max-width: calc(100vw - var(--space-lg));
+	padding: var(--space-xs); border-radius: var(--radius-large); text-align: start; transform-origin: 2rem 0;
+	animation: glass-form var(--duration-quick) var(--ease-spring);
+}
+.menu[data-closing] .menu-list { animation: glass-go var(--duration-quick) var(--ease-out) forwards; }
+.menu-item {
+	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: 0 var(--space-md);
+	/* Concentric with the tray. */
+	border-radius: calc(var(--radius-large) - var(--space-xs)); font-size: var(--text-small); font-weight: var(--weight-strong); text-align: start;
+	&[data-status="danger"] { color: var(--color-danger); }
+	&[data-status="danger"]:hover { background-color: var(--color-danger-soft); }
+}
+
+/* ---- Tooltip: a small bead of glass over what it names. */
+.tip { position: relative; display: inline-flex; }
+.tip [role="tooltip"] {
+	--shift: 0px; position: absolute; z-index: 5; bottom: calc(100% + var(--space-sm)); left: calc(50% + var(--shift)); width: max-content; max-width: 14rem; translate: -50% 0;
+	padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background-color: var(--color-surface); font-size: var(--text-small); text-align: center; pointer-events: none;
+	/* Scaled to nothing, it never widens the page. */
+	opacity: 0; visibility: hidden; scale: 0; transform-origin: 50% 100%; transition: opacity var(--quick), visibility var(--duration-quick), scale 0s var(--duration-quick);
+}
+.tip:hover [role="tooltip"], .tip:has(:focus-visible) [role="tooltip"] { opacity: 1; visibility: visible; scale: 1; transition-delay: 0s; animation: glass-form var(--duration-quick) var(--ease-spring); }
+.tip[data-dismissed] [role="tooltip"] { opacity: 0; visibility: hidden; }
+
+/* ---- Dialog: a large pane that forms over the dimmed page. */
+.dialog {
+	position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100vw - 2 * var(--space-lg))); padding: var(--space-xl) var(--space-lg) var(--space-lg); border: 0; border-radius: var(--radius-large); color: var(--color-ink); text-align: center;
+	/* Turns back midway. */
+	opacity: 0; translate: 0 -0.5rem; scale: 0.7 0.5;
+	transition: opacity var(--quick), translate var(--duration-move) var(--ease-spring), scale var(--duration-move) var(--ease-spring), display var(--duration-quick) allow-discrete;
+	&[open] { display: grid; justify-items: center; gap: var(--space-md); }
+	&[open]:where(:not([data-closing])) { opacity: 1; translate: none; scale: 1; }
+	&:modal { background-color: var(--color-surface); }
+	&::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--quick); }
+	&[open]:where(:not([data-closing]))::backdrop { opacity: 1; }
+	@starting-style { &[open] { opacity: 0; translate: 0 -0.5rem; scale: 0.7 0.5; } &[open]::backdrop { opacity: 0; } }
+	& p { color: var(--color-ink-soft); }
+}
+
+/* ---- Message: a capsule of glass with a bead of its kind. */
+.message {
+	position: relative; display: flex; align-items: center; gap: var(--space-md); width: 100%; max-width: 24rem; min-height: calc(var(--control-height) + var(--space-sm));
+	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg); border-radius: var(--radius-pill); text-align: start;
+	& > i { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--tone, var(--color-ink)); box-shadow: 0 0 10px var(--tone, var(--color-ink)); }
+	& > p { flex: 1; min-width: 0; font-size: var(--text-small); }
+	&[data-closing] { animation: glass-go var(--duration-quick) var(--ease-out) forwards; }
+}
+
+/* ---- Navigation: a rail of places, a drop on the one you are on. */
+.places { display: flex; gap: var(--space-xs); padding: var(--space-xs); border-radius: var(--radius-pill); }
+.place {
+	display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); padding: 0 var(--space-md);
+	border-radius: var(--radius-pill); color: var(--color-ink); text-decoration: none; font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap;
+}
+
+/* ---- Tabs: a rail of glass over its panels, which give way one to the next. */
+.tabs { display: grid; justify-items: center; gap: var(--space-md); width: 100%; }
+[role="tablist"] { display: inline-flex; max-width: 100%; gap: var(--space-xs); padding: var(--space-xs); border-radius: var(--radius-pill); }
+[role="tab"] { min-width: 0; min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-pill); font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap; }
+/* Keeps the height. */
+.tabs [role="tabpanel"] { display: grid; align-content: start; grid-area: 2 / 1; width: 100%; transition: opacity var(--quick), translate var(--quick), visibility var(--duration-quick); }
+.tabs [role="tabpanel"][hidden] { display: grid !important; visibility: hidden; opacity: 0; translate: 0 var(--space-sm); }
+
+/* ---- Accordion: questions on the calm sheet, parted by lines of light. */
+.accordion { width: 100%; max-width: 30rem; text-align: start; }
+.accordion details + details { box-shadow: inset 0 1px 0 var(--line); }
+.accordion summary {
+	display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: calc(var(--control-height) + var(--space-sm)); padding: var(--space-xs) var(--space-lg);
+	border-radius: var(--radius-card); font-weight: var(--weight-strong); list-style: none;
+	&::-webkit-details-marker { display: none; }
+	/* A bead that runs down as the fold opens. */
+	&::after { content: ""; flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--color-ink); transition: scale var(--quick), border-radius var(--quick), translate var(--quick); }
+}
+.accordion details[open] > summary::after { scale: 0.9 1.5; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; translate: 0 3px; }
+.accordion details > p { padding: 0 var(--space-lg) var(--space-lg); color: var(--color-ink-soft); }
+
+/* ---- Card: a sheet with its picture, which rises toward the hand. */
+.card {
+	display: grid; gap: var(--space-sm); width: 100%; max-width: 17rem; padding: var(--space-md); border-radius: var(--radius-large); text-align: start;
+	transition: translate var(--quick), scale var(--quick), box-shadow var(--quick);
+	&:hover { translate: 0 -3px; box-shadow: var(--edge-light), var(--shadow-raised); }
+	&:focus-within { translate: 0 -3px; box-shadow: var(--edge-light), var(--shadow-raised); }
+	&[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--liquid-glass-bloom), var(--shadow-raised); }
+	&[data-choose]:active { translate: 0 -1px; scale: 0.985; transition-duration: var(--duration-press); }
+	& h4 { font-size: var(--text-lead); }
+	& p { color: var(--color-ink-soft); font-size: var(--text-small); }
+}
+/* Tall enough to touch. */
+.card > .link { display: inline-flex; align-items: center; justify-self: start; min-height: var(--control-height); }
+.card-art { display: block; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--radius-card); background: radial-gradient(60% 80% at 24% 30%, var(--liquid-glass-flame), transparent 70%), radial-gradient(60% 90% at 84% 78%, var(--liquid-glass-bloom), transparent 70%), var(--liquid-glass-deep); }
+
+/* ---- List: rows on the calm sheet. A row looks the same in the drop's third pane. */
+.list { display: grid; gap: var(--space-xs); width: 100%; max-width: 26rem; padding: var(--space-xs); border-radius: var(--radius-large); text-align: start; }
+.row {
+	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: var(--space-sm);
+	border-radius: var(--radius-card); text-align: start;
+}
+.row-art { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border-radius: 50%; box-shadow: var(--edge-light); }
+.row-art svg { width: 100%; height: 100%; }
+.row-words {
+	display: grid; flex: 1; min-width: 0; line-height: 1.3;
+	& b, & small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	& small { color: var(--color-ink-soft); font-size: var(--text-small); }
+}
+
+/* ---- Table: figures on the calm sheet. A wide one scrolls inside its sheet, not with the page. */
+.table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border-radius: var(--radius-card); text-align: start; }
+.table {
+	width: 100%; border-collapse: collapse; font-size: var(--text-small); font-variant-numeric: tabular-nums;
+	& th, & td { padding: var(--space-sm) var(--space-md); text-align: start; white-space: nowrap; }
+	& th { color: var(--color-ink-soft); font-weight: var(--weight-strong); }
+	& tbody tr { box-shadow: inset 0 1px 0 var(--line); transition: background-color var(--quick); }
+	& tbody tr:hover { background-color: var(--fill-hover); }
+	& tbody tr:focus-within { background-color: var(--fill-hover); }
+	& tbody tr[data-choose]:active { background-color: var(--fill-press); transition-duration: var(--duration-press); }
+	& tbody tr[aria-current="true"] { background-color: var(--fill-on); box-shadow: var(--edge-light); }
+}
+.sort {
+	display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--control-height); margin-inline: calc(var(--space-sm) * -1); padding: 0 var(--space-sm);
+	border-radius: var(--radius-pill); font: inherit; font-weight: var(--weight-strong);
+	&::after { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity var(--quick), translate var(--quick); }
+}
+th[aria-sort] .sort::after { opacity: 1; translate: 0 -0.2rem; }
+th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
+
+/* ---- Badge: a word on the sheet with a bead of its kind. */
+.badge {
+	display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 1.75rem; max-width: 100%; padding: 0 var(--space-md); border-radius: var(--radius-pill);
+	font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap;
+	&::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone, var(--color-ink)); }
+}
+
+/* ---- Avatar: a round sheet with the liquid settled in its foot. */
+.avatar {
+	display: inline-grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; font-weight: var(--weight-strong); text-transform: uppercase;
+	background-image: radial-gradient(80% 60% at 50% 112%, var(--liquid-glass-flame), transparent 70%);
+	/* Nobody: an empty bead. */
+	&[data-empty]::after { content: ""; width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--color-ink-soft); }
+}
+.avatars { display: flex; & > * + * { margin-left: calc(var(--space-sm) * -1); } }
+
+/* ---- Progress: a vein of the liquid. */
+.gauge { display: grid; gap: var(--space-sm); width: 100%; max-width: 22rem; padding: var(--space-md) var(--space-lg); text-align: start; }
+.gauge > span { font-size: var(--text-small); }
+.progress {
+	width: 100%; height: 0.75rem; appearance: none; border: 0; border-radius: var(--radius-pill); overflow: hidden;
+	background: var(--channel); box-shadow: var(--shadow-sunken);
+	&::-webkit-progress-bar { background: var(--channel); }
+	&::-webkit-progress-value { border-radius: var(--radius-pill); background: var(--liquid); transition: inline-size var(--quick); }
+	&::-moz-progress-bar { border-radius: var(--radius-pill); background: var(--liquid); }
+	/* No figure yet: a swell runs along it. */
+	&:indeterminate { background: var(--liquid) 0 0 / 40% 100% no-repeat, var(--channel); animation: glass-swell 1.5s ease-in-out infinite; }
+	&:indeterminate::-webkit-progress-bar { background: transparent; }
+	&:indeterminate::-moz-progress-bar { background: transparent; }
+}
+@keyframes glass-swell { from { background-position: -70% 0, 0 0; } to { background-position: 170% 0, 0 0; } }
+
+/* ---- Empty state: the whole drop at rest, one sentence, one button. */
+.empty { display: grid; justify-items: center; gap: var(--space-md); width: 100%; max-width: 22rem; padding: var(--space-xl) var(--space-lg); text-align: center; }
+.empty > i {
+	width: 4.5rem; height: 4.5rem; border-radius: 50% 50% 50% 50% / 56% 56% 44% 44%; box-shadow: var(--edge-light), var(--shadow-raised);
+	background: radial-gradient(40% 30% at 36% 26%, color-mix(in oklab, var(--color-ink) 70%, transparent), transparent), radial-gradient(70% 60% at 50% 90%, var(--liquid-glass-flame), transparent), var(--channel);
+	animation: glass-breathe 4.8s ease-in-out infinite;
+}
+@keyframes glass-breathe { 50% { scale: 1.05 0.96; } }
+
+/* The bar: the name in one pane, the places in another. */
+.bar {
+	position: absolute; inset: 0 0 auto; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+	gap: var(--space-sm) var(--space-md); padding: var(--space-lg) var(--layout-side) 0;
+	& > nav { flex-wrap: wrap; }
+}
+.brand {
+	display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-height); min-height: var(--control-height);
+	padding: 0 var(--space-lg); border-radius: var(--radius-pill); color: var(--color-ink); text-decoration: none; white-space: nowrap;
+	font: var(--weight-heading) var(--text-lead) / 1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase;
+	&:hover { background-image: linear-gradient(var(--fill-hover), var(--fill-hover)); }
+	&:active { background-image: linear-gradient(var(--fill-press), var(--fill-press)); }
+	&[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; }
+}
+.hero {
+	display: grid; align-content: center; justify-items: center; min-height: 100vh; min-height: 100svh;
+	padding: calc(var(--control-height) + var(--space-xl)) var(--layout-side) calc(var(--room-below) + var(--space-md));
+}
+
+/* The drop: one body of glass, which parts into its controls and runs together again. Two layouts,
+   closed and open; the script goes between them. */
+.drop {
+	--body-w: 50rem; --body-h: 20rem; --play: 10.5rem; --time-w: 34rem; --time-h: 11.5rem; --queue-w: 20rem; --queue-h: 22rem; --gap: var(--space-lg);
+	position: relative; width: min(100%, var(--layout-width)); height: var(--queue-h); touch-action: pan-y;
+}
+.drop-body, .drop-side, .drop-tail { position: absolute; }
+/* While a part forms, what it carries stays inside it. */
+.drop-side { overflow: clip; }
+/* The finger, to the glass: only a shader draws it. */
+.drop-tail { border-radius: 50%; pointer-events: none; }
+.drop-tail[data-glass] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.drop-body {
+	left: calc(50% - var(--body-w) / 2); top: calc(50% - var(--body-h) / 2); width: var(--body-w); height: var(--body-h); border-radius: calc(var(--body-h) / 2);
+}
+.drop[data-state="open"] .drop-body {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap) + var(--play) + var(--gap)); top: calc(50% - var(--time-h) / 2);
+	width: var(--time-w); height: var(--time-h); border-radius: var(--radius-large);
+}
+.drop-play {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap)); top: calc(50% - var(--play) / 2); width: var(--play); height: var(--play); border-radius: 50%;
+}
+.drop-queue {
+	left: calc(50% - (var(--play) + var(--time-w) + var(--queue-w)) / 2 - var(--gap) + var(--play) + var(--time-w) + var(--gap) * 2); top: 0; width: var(--queue-w); height: var(--queue-h); border-radius: var(--radius-large);
+}
+.drop[data-state="closed"]:not([data-moving], [data-gathering]) [data-later] { visibility: hidden; }
+.drop[data-state="open"]:not([data-moving]) [data-rest] { visibility: hidden; }
+/* Before the opening there is no glass: the styles' own keeps back with the drawn one. */
+.drop[data-gathering] [data-glass]:not([data-lens]) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Words that stand straight on the liquid have a shade of their own: the drop's until the glass has
+   gathered round them, and the head of a story's screen. */
+.drop[data-gathering] :where(.titles, .hint)::before, .screen[data-basin] > .head::before {
+	content: ""; position: absolute; inset: calc(var(--space-lg) * -1) calc(var(--space-2xl) * -1); z-index: -1; pointer-events: none; opacity: calc(1 - var(--come, 0));
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 88%, transparent) 70%, transparent);
+}
+/* How far each thing has come, which the script writes on the drop as it goes. */
+.drop { --come: 1; --rest: 1; --later: 0; --out: 0; --mark: 0; }
+.drop[data-state="open"] { --later: 1; --out: 1; --mark: 1; }
+.drop [data-rest] { opacity: var(--rest); }
+.drop .cover { opacity: var(--come); }
+/* On the way, a line starts where its layout puts it, and the script carries it across. */
+.drop[data-moving] .titles { text-align: start; }
+/* What a part carries comes once the part is nearly free of the body. */
+.drop .transport { opacity: var(--later); }
+.drop .drop-play > * { opacity: var(--mark); }
+.drop .queue { opacity: var(--out); }
+.drop[data-pulling] .drop-open { cursor: grabbing; }
+
+/* What the body carries: its picture, its title, and the line under it, which travel as it takes its new form. */
+.cover { position: absolute; left: 3.5rem; top: calc(50% - 6.5rem); width: 13rem; height: 13rem; overflow: hidden; border-radius: 50%; box-shadow: var(--edge-light), var(--shadow-raised); transform-origin: 0 0; }
+.cover svg { width: 100%; height: 100%; }
+.cover::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: var(--edge-light); background: radial-gradient(70% 55% at 34% 20%, color-mix(in oklab, var(--color-ink) 34%, transparent), transparent 70%); }
+/* A title is as large as its box allows, and a long one takes a second line before it is cut.
+   The block stands on its lower edge, so that the second line grows upward, clear of the vein. */
+.titles { --letters: 10; position: absolute; left: 19.5rem; right: 2.5rem; bottom: 8rem; min-width: 0; container-type: inline-size; }
+.drop-title {
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+	/* As large as fits its letters (--letters, how many it has), a step down for a long one, and
+	   never under six tenths of the full size: it takes its second line first. */
+	--fit: max(calc(100cqi / (var(--letters) * var(--liquid-glass-advance))), calc(var(--text-display) * 0.6));
+	font-weight: var(--weight-display); font-size: min(var(--text-display), var(--fit)); line-height: 1.04; padding-block: var(--space-xs);
+}
+/* The line under the title steps down in a narrow body before a word of it is cut. */
+.drop-subtitle { color: var(--color-ink-soft); font-size: clamp(var(--text-small), 8cqi, var(--text-lead)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop[data-state="open"] .cover { left: var(--space-lg); top: var(--space-lg); width: 4.5rem; height: 4.5rem; }
+.drop[data-state="open"] .titles { left: 7.25rem; right: var(--space-lg); top: var(--space-lg); bottom: auto; }
+.drop[data-state="open"] .drop-title { font-size: var(--text-heading); }
+.drop[data-state="open"] .drop-subtitle { font-size: var(--text-small); }
+
+/* A vein of the liquid: how far along it is, at rest. */
+.vein {
+	--value: 0.3; position: absolute; left: 19.5rem; right: 4.5rem; bottom: 6.25rem; height: 4px; border-radius: var(--radius-pill); background: var(--fill-press);
+	& i { display: block; width: 100%; height: 100%; transform: scaleX(var(--value)); transform-origin: 0 50%; border-radius: inherit; background: linear-gradient(90deg, var(--liquid-glass-flame), var(--liquid-glass-bloom)); box-shadow: 0 0 12px var(--liquid-glass-flame); }
+}
+.hint { position: absolute; left: 19.5rem; right: 3rem; bottom: 3.75rem; color: var(--color-ink-soft); font-size: var(--text-small); }
+
+/* The whole drop answers a press, a pull, and the arrow keys. */
+.drop-open {
+	position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: transparent; cursor: grab; touch-action: pan-y;
+	transition: background-color var(--quick);
+	&:hover { background-color: color-mix(in oklab, var(--color-ink) 4%, transparent); }
+	&:active { cursor: grabbing; background-color: color-mix(in oklab, var(--color-ink) 7%, transparent); }
+	&:focus-visible { outline-offset: -8px; box-shadow: none; }
+}
+.drop[data-state="open"] .drop-open { pointer-events: none; }
+
+/* On glass, controls are fills and light, never more glass. */
+.orb, .step { display: inline-grid; place-items: center; border-radius: 50%; }
+.orb:hover, .step:hover { box-shadow: var(--edge-light); }
+.orb:disabled, .step:disabled { box-shadow: none; }
+/* The one control that is a drop of its own: the liquid's light has settled in its foot. */
+.orb {
+	position: absolute; inset: var(--space-sm); width: calc(100% - var(--space-md)); height: calc(100% - var(--space-md));
+	/* It has faded out before it reaches the round edge: no second circle inside the glass. */
+	background-image: radial-gradient(44% 34% at 50% 66%, color-mix(in oklab, var(--liquid-glass-flame) 58%, transparent), transparent);
+}
+/* Play and pause are one mark: two halves of a triangle that draw apart into two bars. */
+.orb-mark {
+	position: relative; width: 2.5rem; height: 2.75rem;
+	&::before, &::after { content: ""; position: absolute; inset: 0; background: var(--color-ink); transition: clip-path var(--quick); }
+	&::before { clip-path: polygon(14% 2%, 58% 27%, 58% 73%, 14% 98%); }
+	&::after { clip-path: polygon(57% 26.4%, 98% 50%, 98% 50%, 57% 73.6%); }
+}
+.orb[aria-pressed="true"] .orb-mark::before { clip-path: polygon(10% 4%, 38% 4%, 38% 96%, 10% 96%); }
+.orb[aria-pressed="true"] .orb-mark::after { clip-path: polygon(62% 4%, 90% 4%, 90% 96%, 62% 96%); }
+.step {
+	width: var(--control-height); height: var(--control-height); padding: 0; flex: none;
+	& svg { width: 1.375rem; height: 1.375rem; fill: var(--color-ink); stroke: var(--color-ink); stroke-width: 1.8; stroke-linecap: round; }
+}
+
+.transport {
+	position: absolute; left: var(--space-md); right: var(--space-md); bottom: var(--space-md); display: flex; align-items: center; gap: var(--space-sm);
+}
+.time { flex: none; min-width: 2.5rem; color: var(--color-ink-soft); font-size: var(--text-small); font-variant-numeric: tabular-nums; text-align: center; }
+
+/* What comes next, in the third pane. */
+/* One edge for the heading and the rows, one for the times, both clear of the bending rim. */
+.queue { display: flex; flex-direction: column; gap: var(--space-sm); height: 100%; padding: var(--space-lg) var(--space-md) var(--space-md); }
+.queue h2 { padding-inline: var(--space-sm); font-size: var(--text-lead); }
+.queue ol { display: flex; flex: 1; flex-direction: column; justify-content: space-around; min-height: 0; }
+
+/* A narrower laptop draws the three closer. */
+/* ---- A story below the first screen: a screen at a time, driven by the scroll and never taking it
+   over. */
+.screen { display: grid; justify-items: center; gap: var(--space-lg); padding: var(--space-section) max(var(--layout-side), (100% - var(--layout-width)) / 2); text-align: center; }
+.screen h2 { font-size: var(--text-title); }
+.head { display: grid; justify-items: center; gap: var(--space-md); }
+.lead { max-width: 30rem; color: var(--color-ink-soft); font-size: var(--text-lead); }
+/* Over the liquid the head is one block on one soft shade, wider than its words; the shade is
+   clipped at the window's edge. */
+.screen[data-basin] { overflow-x: clip; }
+.screen[data-basin] > .head { position: relative; isolation: isolate; & .lead { color: var(--color-ink); } }
+.screen[data-basin] > .head::before { inset: calc(var(--space-2xl) * -1) calc(var(--space-2xl) * -3); background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 82%, transparent) 45%, transparent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-md); }
+
+/* Drops on a string. --apart (0 to 1), written by the page's script, is how far the scroll has drawn
+   them from one body; what they carry comes once each is by itself. --from, the script's too, is
+   how many places a drop stands from the middle. */
+.string {
+	--apart: 1; --from: 0; position: relative; display: grid; grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--space-md); width: 100%; min-height: 18rem;
+	&::before { content: ""; position: absolute; inset: calc(50% - var(--space-lg)) 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--color-ink-soft), transparent); }
+}
+.strung {
+	position: relative; display: grid; justify-items: center; align-content: center; gap: var(--space-sm); width: 11.5rem; height: 11.5rem; padding: var(--space-md); border-radius: 50%;
+	translate: calc(var(--from, 0) * (1 - var(--apart)) * 62%) 0;
+	& > * { opacity: clamp(0, (var(--apart) - 0.4) * 1.8, 1); }
+	& .row-words { flex: none; width: 100%; transition: opacity var(--duration-quick) var(--ease-out); }
+	&[data-held] .row-words { opacity: 0; }
+}
+.handle {
+	flex: none; width: 5rem; height: 5rem; padding: 0; overflow: hidden; border: 0; border-radius: 50%; box-shadow: var(--edge-light), var(--shadow-control); cursor: grab; touch-action: none;
+	&:hover { box-shadow: var(--edge-light), 0 0 0 5px var(--fill-press); }
+	&:active { cursor: grabbing; scale: 0.94; }
+	& svg { width: 100%; height: 100%; }
+}
+/* The words, one line after another, over the liquid alone, each on a shade of its own. */
+.inside { position: relative; height: 340vh; }
+/* Where no scene is drawn, the story's openings keep the liquid's colours, at rest, fading at head
+   and foot as the basins do. */
+.sea:not([data-lit]) ~ :is(.screen[data-basin], .inside) {
+	background: linear-gradient(var(--color-ground), transparent 16% 84%, var(--color-ground)),
+		radial-gradient(40% 30% at 18% 34%, color-mix(in oklab, var(--liquid-glass-flame) 40%, transparent), transparent 70%),
+		radial-gradient(46% 34% at 82% 66%, color-mix(in oklab, var(--liquid-glass-bloom) 36%, transparent), transparent 70%),
+		radial-gradient(60% 46% at 58% 48%, var(--liquid-glass-deep), transparent 74%);
+}
+.inside-stage { position: sticky; top: 0; display: grid; place-items: center; height: 100vh; height: 100svh; padding: var(--layout-side); }
+.lines { display: grid; justify-items: center; gap: var(--space-lg); text-align: center; }
+.lines li {
+	max-width: 40rem; padding: var(--space-xl); font: var(--weight-display) var(--text-title) / 1.2 var(--font-display); text-wrap: balance;
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--color-ground) 84%, transparent) 58%, transparent);
+}
+.lines[data-run] li { grid-area: 1 / 1; opacity: 0; translate: 0 1em; transition: opacity var(--duration-move) var(--ease-out), translate var(--duration-move) var(--ease-out); }
+.lines[data-run] li[data-past] { translate: 0 -1em; }
+.lines[data-run] li[data-on] { opacity: 1; translate: none; }
+/* A library: calm and dark, and only what floats over it is glass, drawn by the styles. */
+.library { justify-items: stretch; text-align: start; }
+.library > h2 { justify-self: start; }
+.floating { position: sticky; z-index: 2; }
+.library > .search { top: var(--space-md); justify-self: start; }
+.shelf .card { max-width: none; }
+.shelf .card-art { aspect-ratio: 1; overflow: hidden; }
+.card-art svg { width: 100%; height: 100%; }
+.now {
+	bottom: calc(var(--room-below) + var(--space-md)); justify-self: center; display: flex; align-items: center; gap: var(--space-md); width: min(100%, 26rem);
+	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg); border-radius: var(--radius-pill);
+	& .orb-mark { width: 1.25rem; height: 1.4rem; }
+}
+@media (max-width: 879px), (orientation: portrait) {
+	.string { grid-auto-flow: row; grid-template-columns: min(100%, 22rem); min-height: 0; }
+	.string::before { inset: 0 auto 0 calc(max(0px, 50% - 11rem) + var(--space-sm) + 2rem); width: 1px; height: auto; background: linear-gradient(transparent, var(--color-ink-soft), transparent); }
+	.strung { display: flex; align-items: center; width: 100%; height: auto; padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-sm); border-radius: var(--radius-pill); translate: 0 calc(var(--from, 0) * (1 - var(--apart)) * 76%); text-align: start; }
+	.strung .row-words { flex: 1; min-width: 0; width: auto; }
+	.handle { width: 4rem; height: 4rem; }
+}
+@media (max-height: 540px) {
+	.screen { padding-block: var(--space-2xl); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.inside { height: auto; }
+	.inside-stage { position: static; height: auto; }
+	.lines[data-run] li { grid-area: auto; opacity: 1; translate: none; }
+}
+@media (min-width: 768px) and (max-width: 1179px) {
+	/* The list keeps room for its names; the channel gives way first. */
+	.drop { --body-w: min(44rem, 100%); --play: 8rem; --time-w: clamp(18rem, 100vw - 34rem, 26rem); --queue-w: clamp(15rem, 100vw - 41rem, 19rem); --gap: var(--space-md); }
+}
+/* A phone lying on its side, or a low window: wide enough for the three side by side, too low for
+   their full size. */
+@media (min-width: 600px) and (orientation: landscape) and (max-height: 540px) {
+	.drop { --body-w: min(40rem, 100%); --body-h: 15rem; --play: 5.5rem; --time-w: 18rem; --queue-w: 17.75rem; --queue-h: min(18rem, 100svh - 6.75rem); --gap: var(--space-sm); }
+	.cover { left: 2rem; top: calc(50% - 5rem); width: 10rem; height: 10rem; }
+	.titles { left: 13.5rem; }
+	.vein, .hint { left: 13.5rem; right: 3rem; }
+	.row-art { width: 2.5rem; height: 2.5rem; }
+}
+@media (min-width: 600px) and (max-width: 767px) and (orientation: landscape) and (max-height: 540px) {
+	.drop { --time-w: 17rem; --queue-w: 15.5rem; }
+	.drop-subtitle { white-space: normal; }
+	.cover { left: 1.5rem; }
+	.titles { left: 12.5rem; right: var(--space-lg); }
+	.vein, .hint { left: 12.5rem; right: 1.5rem; }
+}
+/* On a narrow window held wide, the figures give their room to the names and to the channel. */
+@media (min-width: 600px) and (max-width: 879px) and (orientation: landscape) {
+	.row .time, .transport .time { display: none; }
+}
+/* A phone and a tablet held upright, and a narrow window: the body is tall, and the three stand
+   under each other. */
+@media (max-width: 767px) and (min-height: 541px), (max-width: 599px), (orientation: portrait) {
+	.drop {
+		--stack: min(100%, 34rem); --body-h: min(31rem, 62svh); --play: 7.5rem; --time-h: 11rem; --queue-h: 19rem; --gap: var(--space-md);
+		/* The cover gives way first: what stands under it, a title of two lines too, needs 17rem of the body. */
+		--cover: min(13rem, 30svh, var(--body-h) - 17rem);
+		height: calc(var(--time-h) + var(--play) + var(--queue-h) + var(--gap) * 2);
+	}
+	/* On a short window it stands higher than the middle, so that it ends inside the window. */
+	.drop-body { left: calc(50% - var(--stack) / 2); top: min(50% - var(--body-h) / 2, 100svh - var(--body-h) - 6.5rem); width: var(--stack); border-radius: min(calc(var(--radius-large) * 2.9), 28vw); }
+	.drop[data-state="open"] .drop-body { left: calc(50% - var(--stack) / 2); top: 0; width: var(--stack); }
+	.drop-play { left: calc(50% - var(--play) / 2); top: calc(var(--time-h) + var(--gap)); }
+	.drop-queue { left: calc(50% - var(--stack) / 2); top: calc(var(--time-h) + var(--play) + var(--gap) * 2); width: var(--stack); }
+	.cover { left: calc(50% - var(--cover) / 2); top: 2.75rem; width: var(--cover); height: var(--cover); }
+	.titles { left: var(--space-lg); right: var(--space-lg); top: calc(var(--cover) + 3.75rem); bottom: auto; text-align: center; }
+	/* Parted, the title stands left beside the cover, as on a wide window. */
+	.drop[data-state="open"] .titles { text-align: start; }
+	/* A short window gives it less. */
+	.drop-title { font-size: min(var(--text-display), var(--fit), 8svh); }
+	.vein { left: 3.5rem; right: 3.5rem; bottom: 5rem; }
+	/* A sentence a line, so that a body which narrows under the hand never rewraps them. */
+	.hint { left: var(--space-lg); right: var(--space-lg); bottom: 1.5rem; text-align: center; }
+	/* No wider than its words: the glass is dense under a line's own box. */
+	.hint span { display: block; width: fit-content; margin-inline: auto; }
+}
+/* A short phone held upright: the three draw together, so that all of them stand inside the window.
+   The list takes what is left of it: 22rem is what stands above and between. */
+@media (max-width: 767px) and (max-height: 740px) and (orientation: portrait) {
+	.drop { --time-h: 9.75rem; --play: 5rem; --gap: var(--space-sm); --queue-h: clamp(13rem, 100svh - 22rem, 19rem); }
+	.orb-mark { width: 1.75rem; height: 2rem; }
+	.queue { gap: var(--space-xs); padding-top: var(--space-md); }
+	.row { gap: var(--space-sm); padding-block: var(--space-xs); }
+	.row-art { width: 2.5rem; height: 2.5rem; }
+}
+@media (max-width: 479px) {
+	.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.bar { padding-top: var(--space-md); }
+	.brand { padding: 0 var(--space-md); font-size: var(--text-body); }
+	.place, [role="tab"] { padding: 0 var(--space-sm); }
+	.segment { padding: 0 var(--space-xs); }
+}
+/* The narrowest phones: parted, the cover gives the title and the line under it their width. */
+@media (max-width: 359px) {
+	.drop[data-state="open"] .cover { width: 3.5rem; height: 3.5rem; }
+	.drop[data-state="open"] .titles { left: 5.75rem; right: var(--space-md); }
+	.drop[data-state="open"] .drop-title { font-size: var(--text-lead); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	/* None at all: a transition of no length is still one, and holds a layout read at once back. */
+	*, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
+	/* a rule each: one unknown selector drops a whole list */
+	input[type="range"]::-webkit-slider-thumb { transition: none !important; }
+	input[type="range"]::-moz-range-thumb { transition: none !important; }
+	progress::-webkit-progress-value { transition: none !important; }
+	.select::picker(select) { transition: none !important; }
+	/* Glass that neither stretches nor flows. */
+	:is(.button, .segment, .checkbox, .radio, .orb, .step, .select, [role="tab"], .place, .menu-item, .row, .sort, .accordion summary, .pick):active { transform: none; scale: none; }
+	.card:hover, .card:active { translate: none; scale: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root { --fill: var(--color-surface); }
+	[data-glass][data-lens] { background: var(--sheen), var(--color-surface); box-shadow: var(--edge-light), var(--shadow-floating); }
+}
+@media (prefers-contrast: more) {
+	.sea { display: none; }
+	[data-glass], [data-glass][data-lens], .button, .segments, .panel, .field, .input, .search, .select, .menu-list, .dialog, .message, .places, [role="tablist"], [role="tooltip"], .sheet, .switch-track, [data-basin]:not([data-basin="soft"]) { background: var(--color-ground); box-shadow: 0 0 0 var(--border-width) var(--color-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+	[data-glass], .button, .segments, .panel, .field, .input, .search, .select, .menu-list, .dialog, .message, .places, [role="tablist"], [role="tooltip"], .sheet, .switch-track, .checkbox, .radio, .progress { border: var(--border-width) solid CanvasText; }
+	.vein i, .orb-mark::before, .orb-mark::after, .switch-drop, .checkbox-box i, .message > i, .badge::before, .sort::after, .accordion summary::after { background: CanvasText; forced-color-adjust: none; }
+	/* Drawings take the system's ink, and the channel is the system's own. */
+	.step svg, .search svg { fill: CanvasText; stroke: CanvasText; }
+	input[type="range"] { appearance: auto; }
+	input[type="range"]::-webkit-slider-thumb { appearance: auto; }
+	.progress::-webkit-progress-value { background: Highlight; }
+	.progress::-moz-progress-bar { background: Highlight; }
+	:is(.segment[aria-pressed="true"], [role="tab"][aria-selected="true"], .place[aria-current="page"], .row[aria-current="true"], .table tr[aria-current="true"]), .switch input:checked + .switch-track, .checkbox:checked, .radio:checked { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+	.mark { display: none; }
+	/* The system's ground stands alone: a moving picture behind forced words only gets in their way,
+	   and the loose drop of the pull would be a bare dot. */
+	.sea, .drop-tail { display: none; }
+}

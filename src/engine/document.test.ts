@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { theme } from "../../tests/fixtures/theme/theme";
-import { designDocument, packed } from "./document";
+import { parseOklch } from "./colour";
+import { designDocument } from "./document";
 import { prompt } from "./prompt";
 import { resolve } from "./resolve";
-import { PARTS, type Pattern } from "./types";
+import { PARTS, type Pattern, type PromptFile } from "./types";
 
 const HEADINGS = ["Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", "The scene", "Do's and Don'ts"];
+
+const file = (name: string, at: string, size: number, use: string): PromptFile => ({ name, at, size, sha256: size.toString(16).padStart(64, "0"), use });
+/** The pictures of one of the fixture's palettes, told apart as the build tells them. */
+const picturesOf = (palette: string) => {
+  const look = resolve(theme, { palette, pair: "plain" });
+  return { palette, tone: look.scheme as "light" | "dark", accent: look["color-accent"], ground: look["color-ground"], files: [file("picture-laptop.jpg", `${palette}-laptop.44444444.jpg`, 100, `the first screen of ${palette}`)] };
+};
 
 /** A pattern written by hand, small enough to see what of it reaches a document. */
 const pattern: Pattern = {
@@ -17,8 +25,8 @@ const pattern: Pattern = {
   checks: ["Is the theme's own check here?"],
   unused: ["space-2xl", "color-scrim"],
   shared: {
-    task: "Design in the {name} style. {download}",
-    download: "Download every file and compare its SHA-256.",
+    task: "Design in the {name} style.",
+    files: "Download every file and compare its SHA-256.",
     outline: "How to read an outline.",
     components: "How to make a part that is not listed.",
     motion: "How the script runs.",
@@ -29,13 +37,16 @@ const pattern: Pattern = {
     build: "Build in this order.",
     checks: ["Is this a shared check?"],
   },
-  outlines: { page: "main\n <button>", parts: Object.fromEntries(PARTS.map((part) => [part, `outline-of-${part}`])) },
-  recipes: ".button { color: var(--color-ink); }",
-  motion: "export function mount(root) {}",
-  scene: "export async function mount(container, tokens) {}",
-  start: "export function startScene() {}",
+  outlines: { page: "main\n <button>", screen: "main\n <table>", parts: Object.fromEntries(PARTS.map((part) => [part, `outline-of-${part}`])) },
+  scene: true,
   faces: { "Instrument Sans": { weights: [400, 500, 700], standIn: '@font-face{font-family:"Instrument Sans Fallback";src:local("Arial")}' } },
-  files: [{ name: "grain.webp", size: 1234, sha256: "ab".repeat(32), source: "made by us", licence: "ours", use: "the grain of the shape" }],
+  files: [
+    file("fixture.css", "fixture.11111111.css", 10, "the stylesheet"),
+    file("motion.js", "motion.22222222.js", 20, "the script"),
+    file("scene.js", "scene.33333333.js", 30, "the scene"),
+    file("grain.webp", "grain.55555555.webp", 1234, "the grain of the shape"),
+  ],
+  pictures: ["chalk", "sand", "sage", "rose", "night"].map(picturesOf),
 };
 const tokens = resolve(theme, { palette: "chalk", pair: "plain" });
 const at = (text: string, part: string) => {
@@ -51,26 +62,25 @@ describe("the design document", () => {
     const real = designDocument({ ...pattern, prose: { ...pattern.prose, Techniques: "Soft shadows, a smaller map on a phone." } }, tokens);
     expect(at(real, "What every realistic scene does.")).toBeGreaterThan(at(real, "## The scene"));
     expect(at(real, "Soft shadows, a smaller map on a phone.")).toBeGreaterThan(at(real, "What every realistic scene does."));
-    expect(at(real, "export async function mount(container, tokens)")).toBeGreaterThan(at(real, "Soft shadows, a smaller map on a phone."));
+    expect(at(real, "How the scene runs.")).toBeGreaterThan(at(real, "Soft shadows, a smaller map on a phone."));
     expect(text).not.toContain("### Techniques");
     expect(text).not.toContain("What every realistic scene does.");
   });
 
-  it("gives the code that starts a scene after the scene's own, and only with a scene", () => {
-    expect(at(text, pattern.start)).toBeGreaterThan(at(text, pattern.scene));
-    expect(designDocument({ ...pattern, scene: "" }, tokens)).not.toContain(pattern.start);
+  it("says how the scene is started after it says what the scene is, and only with a scene", () => {
+    expect(at(text, "How the scene is started.")).toBeGreaterThan(at(text, "How the scene runs."));
+    expect(designDocument({ ...pattern, scene: false }, tokens)).not.toContain("How the scene is started.");
   });
 
   it("says how the still is made after it says how the scene starts, and only with a scene", () => {
-    expect(at(text, "How the still is photographed.")).toBeGreaterThan(at(text, pattern.start));
-    expect(designDocument({ ...pattern, scene: "" }, tokens)).not.toContain("How the still is photographed.");
+    expect(at(text, "How the still is photographed.")).toBeGreaterThan(at(text, "How the scene is started."));
+    expect(designDocument({ ...pattern, scene: false }, tokens)).not.toContain("How the still is photographed.");
   });
 
-  it("starts with front matter that states the look's values", () => {
-    expect(text.startsWith("---\nversion: alpha\nname: Fixture\n")).toBe(true);
-    expect(text).toContain(`primary: ${tokens["color-accent"]}`);
-    expect(text).toContain(`  ground: ${tokens["color-ground"]}`);
-    expect(text).toContain('display: { fontFamily: "Instrument Sans", fontSize: 5.5rem, fontWeight: 600, lineHeight: 1.02, letterSpacing: -0.025em }');
+  it("names the look in its front matter, and states each value once, under Tokens", () => {
+    expect(text.startsWith("---\nversion: alpha\nname: Fixture\ndescription: \"Plain and complete.\"\n---\n")).toBe(true);
+    expect(text).toContain(`\n--color-accent: ${tokens["color-accent"]};`);
+    expect(text.split(tokens["color-ground"]).length).toBe(2);
   });
 
   it("gives the custom properties whole, as written, without indentation", () => {
@@ -96,39 +106,53 @@ describe("the design document", () => {
 
   it("leaves out what nothing in the theme reads", () => {
     expect(text).not.toContain("--space-2xl");
-    expect(text).not.toMatch(/^\s+2xl:/m);
     expect(text).not.toContain("scrim");
   });
 
-  it("has its sections in the order of the PRD", () => {
-    const order = ["## Tokens", ...HEADINGS.map((heading) => `## ${heading}`)].map((heading) => at(text, `\n${heading}\n`));
+  it("has its sections in the order of the PRD, the files before the rules", () => {
+    const headings = ["Tokens", ...HEADINGS];
+    headings.splice(headings.indexOf("Do's and Don'ts"), 0, "Files");
+    const order = headings.map((heading) => at(text, `\n## ${heading}\n`));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("carries the theme's own files as they are, and a recipe and an outline for every part", () => {
-    for (const source of [packed(pattern.recipes), pattern.motion, pattern.scene]) expect(text).toContain(source);
+  it("carries no code, but an outline of the first screen, of an application screen, and of every part", () => {
+    expect(text).not.toContain("```js");
+    expect(text).not.toContain("```css\n.button");
+    expect(at(text, "main\n <table>")).toBeGreaterThan(at(text, "main\n <button>"));
+    expect(at(text, "main\n <table>")).toBeLessThan(at(text, "## Elevation & Depth"));
     expect(text).toContain("outline-of-switch");
     expect(text).toContain("Note on dialog.");
     expect(text).toContain("How to make a part that is not listed.");
   });
 
-  it("joins each rule of a stylesheet onto one line, comments and strings as written", () => {
-    const css = '/* a {\n b } */\n.a > b {\ncolor:red;\nbackground:\nurl(x),\nred;\n}\n.b::after {content:" {\\n}"}';
-    expect(packed(css)).toBe('/* a {\n b } */\n.a>b{color:red;background:url(x),red}\n.b::after{content:" {\\n}"}');
+  it("lists each file with its address under the gallery, its size, and its SHA-256", () => {
+    expect(text).toContain("Download every file and compare its SHA-256.");
+    expect(text).toContain(`| \`grain.webp\` | https://rupa.piloo.site/files/fixture/grain.55555555.webp | 1234 | \`${(1234).toString(16).padStart(64, "0")}\` | the grain of the shape |`);
+    expect(text).toContain("| `fixture.css` | https://rupa.piloo.site/files/fixture/fixture.11111111.css |");
   });
 
-  it("closes up what a stylesheet reads either way, and never a sum or a lone star", () => {
-    expect(packed(".a > .b ~ c {width:calc(var(--x) * 2 + 1px);grid-area:1 / 1}\n.d > * + * {}")).toBe(".a>.b~c{width:calc(var(--x)*2 + 1px);grid-area:1/1}\n.d>* + *{}");
+  it("names the pictures of the palette in force, and no other's", () => {
+    for (const palette of ["chalk", "sand", "sage", "rose", "night"]) {
+      const named = designDocument(pattern, resolve(theme, { palette, pair: "plain" }));
+      expect(named, palette).toContain(`${palette}-laptop.44444444.jpg`);
+      expect(named.match(/-laptop\.44444444\.jpg/g), palette).toHaveLength(1);
+    }
   });
 
-  it("lists each file with its address, size, and SHA-256", () => {
-    expect(text).toContain(`| \`grain.webp\` | https://rupa.piloo.site/files/fixture/grain.webp | 1234 | \`${"ab".repeat(32)}\` | the grain of the shape |`);
+  it("names, for a colour of the visitor's own, the pictures of the nearest palette: light or dark first, then hue", () => {
+    const own = (colour: string) => designDocument(pattern, resolve(theme, { palette: { own: parseOklch(colour) }, pair: "plain" }));
+    expect(own("oklch(0.55 0.19 18)")).toContain("rose-laptop.44444444.jpg");
+    expect(own("oklch(0.5 0.1 52)")).toContain("sand-laptop.44444444.jpg");
+    // The dark palette's hue is nearer, but the look is light.
+    expect(own("oklch(0.7 0.12 255)")).toContain("chalk-laptop.44444444.jpg");
+    expect(own("oklch(0.6 0 0)")).toMatch(/(?:chalk|sand|sage|rose)-laptop\.44444444\.jpg/);
   });
 
-  it("says nothing of a scene or files where the theme has none", () => {
-    const plain = designDocument({ ...pattern, scene: "", files: [] }, tokens);
+  it("says nothing of a scene where the theme has none", () => {
+    const plain = designDocument({ ...pattern, scene: false }, tokens);
     expect(plain).not.toContain("## The scene");
-    expect(plain).not.toContain("## Files");
+    expect(plain).toContain("## Files");
   });
 
   it("is the same text for the same input, and differs only where the look does", () => {
@@ -138,7 +162,7 @@ describe("the design document", () => {
     const after = night.split("\n");
     expect(after).toHaveLength(before.length);
     const changed = after.filter((line, i) => line !== before[i]);
-    for (const line of changed) expect(line).toMatch(/oklch\(|--scheme|--fixture-glow/);
+    for (const line of changed) expect(line).toMatch(/oklch\(|--scheme|--fixture-glow|-laptop\.44444444\.jpg/);
   });
 });
 
@@ -148,16 +172,6 @@ describe("the prompt", () => {
   it("is the task, then the design document between two marks, then how to build and check it", () => {
     const order = ["# Task", "Design in the Fixture style.", "<!-- DESIGN.md starts -->", "<!-- DESIGN.md ends -->", "# Build order and checklist", "Build in this order.", "- [ ] Is this a shared check?", "- [ ] Is the theme's own check here?"].map((part) => at(text, part));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(text).toContain(designDocument(pattern, tokens, { once: true }).trimEnd());
-  });
-
-  it("states each value once: its front matter names the look, and Tokens holds the values", () => {
-    expect(text).toContain("<!-- DESIGN.md starts -->\n---\nversion: alpha\nname: Fixture\ndescription: \"Plain and complete.\"\n---\n");
-    expect(text).toContain(`\n--color-accent: ${tokens["color-accent"]};`);
-  });
-
-  it("tells the agent to download the files only where there are files", () => {
-    expect(text).toContain("Download every file and compare its SHA-256.");
-    expect(prompt({ ...pattern, files: [] }, tokens)).not.toContain("Download every file");
+    expect(text).toContain(designDocument(pattern, tokens).trimEnd());
   });
 });

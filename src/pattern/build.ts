@@ -1,18 +1,19 @@
 // The pattern of a theme: everything its prompt needs that no look changes, read from the
-// theme's own files and from its page as it renders. Runs at build time and in tests.
+// theme's own files and from its page as it renders; and the files the prompt has downloaded,
+// its code among them. Runs at build time and in tests.
 import { existsSync, readFileSync } from "node:fs";
-import { parse } from "acorn";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { lean } from "../engine/document";
 import { fit } from "../engine/prompt";
 import { outline } from "../engine/outline";
 import { checklist, sections } from "../engine/prose";
-import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Theme } from "../engine/types";
+import { resolve } from "../engine/resolve";
+import { PART_TITLES, PARTS, type FileEntry, type Pattern, type Pictures, type PromptFile, type Theme, type Tone } from "../engine/types";
 import { unreadTokens } from "../engine/unused";
 import { fallbackFace } from "../frame/fallbacks";
 import type { Specimens } from "../frame/guide/types";
 import { homeOf } from "../themes/home";
+import { promptFile } from "./files";
 
 const project = new URL("../../", import.meta.url);
 const at = (path: string) => new URL(path, project);
@@ -22,38 +23,11 @@ const START = ["src/frame/capability.js", "src/frame-rate.js", "src/frame/start-
 /** What every theme's script shares, carried at the head of it: a theme's script may import it, and nothing else. */
 const SHARED = "src/frame/move.js";
 /**
- * What a prompt leaves out of those files: their imports, which one module has no use for, and
- * their doc comments, which type and describe for this project what a stranger's agent copies as
- * it stands and calls as the prose says. The comments on their lines stay.
+ * What the starter's file leaves out of those files: their imports, which one module has no use
+ * for, and their doc comments, which type and describe for this project what a stranger's agent
+ * takes as it stands and calls as the prose says. The comments on their lines stay.
  */
 const NOT_CARRIED = /^import .*\n|^ *\/\*\*[\s\S]*?\*\/\n|\/\*\* [^\n]*?\*\/ /gm;
-/** No agent needs the space after a stylesheet's punctuation either; comments and strings stay as written. */
-const tight = (css: string) => css.replace(/(\/\*[\s\S]*?\*\/|"[^"]*")|;? +(?=\})|([{:;,]) +/g, (_, kept, mark) => kept ?? mark ?? "");
-
-/**
- * Nor after a script's punctuation: of its spaces only those stay that keep two words or two signs
- * apart. Words, comments, strings, and lines stay as written.
- */
-export function dense(script: string) {
-  const found: { start: number; end: number }[] = [];
-  parse(script, { ecmaVersion: "latest", sourceType: "module", onToken: (token) => found.push(token), onComment: (_block, _text, start, end) => found.push({ start, end }) });
-  found.sort((one, two) => one.start - two.start);
-  let out = "";
-  let last = 0;
-  for (const { start, end } of found) {
-    // The end of the file is a token of no length.
-    if (start === end) continue;
-    const gap = script.slice(last, start);
-    const [before, after] = [out.at(-1) ?? "", script[start]];
-    // Two words run into one; `+ +`, `- -`, `/ /`, `/ *`, `< !`, and `1 .` would read as something else.
-    const needed = (WORD.test(before) && WORD.test(after)) || (before === after && "+-/".includes(after)) || ["/*", "<!"].includes(before + after) || (after === "." && /\d/.test(before));
-    out += gap.includes("\n") ? "\n" : gap && needed ? " " : "";
-    out += script.slice(start, end);
-    last = end;
-  }
-  return out;
-}
-const WORD = /[\p{L}\p{N}_$#\\]/u;
 
 /** What a script leaves to the project that takes it: of a block between `[wiring]` and `[/wiring]`, only the words before `[code]` are carried. */
 const WIRING = /^[ \t]*\/\/ \[wiring\]\n((?:[ \t]*\/\/.*\n)*?)[ \t]*\/\/ \[code\]\n[\s\S]*?\n[ \t]*\/\/ \[\/wiring\]\n/gm;
@@ -109,16 +83,55 @@ async function partsOf(slug: string, code: string): Promise<Pattern["outlines"][
   return Object.fromEntries(PARTS.map((part) => [part, outline(renderToStaticMarkup(parts[part]?.example), code).parts[part] ?? ""]));
 }
 
-export async function buildPattern(theme: Theme): Promise<Pattern> {
+/** The theme's code as a user's project takes it: each file's name there, its text, and what it is. */
+export function codeOf(theme: Theme): { name: string; text: string; use: string }[] {
   const home = homeOf(theme.slug);
   const [recipes, motion, scene] = [read(`${home.code}/recipes.css`), read(`${home.code}/motion.js`), readIfThere(`${home.code}/scene.js`)];
-  const files = JSON.parse(readIfThere(`${home.files}/files.json`) || "[]") as FileEntry[];
   const script = `${read(SHARED)}\n${carried(motion).replace(/^import .*\n/gm, "")}`;
-  const code = [recipes, script, scene].join("\n");
+  const drawn = scene
+    ? [
+        { name: "scene.js", text: carried(scene), use: "the scene" },
+        { name: "start-scene.js", text: `${START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n\n")}\n`, use: "what starts the scene" },
+        { name: "stills.mjs", text: read("src/frame/stills.mjs"), use: "takes the stills of the scene" },
+      ]
+    : [];
+  return [{ name: `${theme.slug}.css`, text: unwired(recipes), use: "the stylesheet" }, { name: "motion.js", text: script, use: "the script: what answers a press, and how the page moves" }, ...drawn];
+}
+
+/** What stands at the theme's own addresses beside its pictures: its code, textures, and models. */
+export function filesOf(theme: Theme): { file: PromptFile; data: Buffer | string }[] {
+  const home = homeOf(theme.slug);
+  const listed = JSON.parse(readIfThere(`${home.files}/files.json`) || "[]") as FileEntry[];
+  return [
+    ...codeOf(theme).map(({ name, text, use }) => ({ file: promptFile(name, text, use), data: text })),
+    ...listed.map(({ name, use }) => {
+      const data = readFileSync(at(`${home.files}/${name}`));
+      return { file: promptFile(name, data, use), data };
+    }),
+  ];
+}
+
+/** The pictures of each palette, as the recorder wrote them down (scripts/pictures.mts). */
+function picturesOf(theme: Theme): Pictures[] {
+  const recorded = JSON.parse(readIfThere(`${homeOf(theme.slug).code}/pictures.json`) || "{}") as Record<string, PromptFile[]>;
+  return theme.palettes.flatMap(({ id }) => {
+    if (!recorded[id]) return [];
+    const tokens = resolve(theme, { palette: id, pair: theme.pairs[0].id });
+    return [{ palette: id, tone: tokens.scheme as Tone, accent: tokens["color-accent"], ground: tokens["color-ground"], files: recorded[id] }];
+  });
+}
+
+export async function buildPattern(theme: Theme): Promise<Pattern> {
+  const home = homeOf(theme.slug);
+  const code = codeOf(theme);
+  const readers = code.filter(({ name }) => name !== "start-scene.js" && name !== "stills.mjs").map(({ text }) => text).join("\n");
+  const files = filesOf(theme).map(({ file }) => file);
+  const pictures = picturesOf(theme);
   const { Components = "", Checks = "", ...prose } = sections(read(home.prose));
   const notes = sections(Components, 3);
-  const has = { files: files.length > 0, scene: scene !== "" };
-  const shared = (name: string) => fit(read(`content/prompt/${name}.md`).trim(), has);
+  const scene = code.some(({ name }) => name === "scene.js");
+  const has = { files: files.length > code.length, scene, pictures: pictures.length > 0 };
+  const shared = (name: string) => fit(read(`content/prompt/${name}.md`).trim(), has).replaceAll("{slug}", theme.slug);
 
   return {
     slug: theme.slug,
@@ -127,10 +140,10 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     prose,
     notes: Object.fromEntries(PARTS.map((part) => [part, notes[PART_TITLES[part]] ?? ""])),
     checks: checklist(Checks),
-    unused: unreadTokens(theme, code),
+    unused: unreadTokens(theme, readers),
     shared: {
       task: shared("task"),
-      download: shared("download"),
+      files: shared("files"),
       outline: shared("outline"),
       components: shared("components"),
       motion: shared("motion"),
@@ -142,12 +155,10 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       checks: checklist(shared("checks")).filter(Boolean),
     },
     // The page is the hero and the story: the guide's arrangement is not the look.
-    outlines: { page: outline(await markupOf(theme.slug), code).page, parts: await partsOf(theme.slug, code) },
-    recipes: tight(lean(unwired(recipes))),
-    motion: dense(lean(script)),
-    scene: dense(lean(carried(scene))),
-    start: scene ? dense(lean(START.map((path) => read(path).replace(NOT_CARRIED, "").trim()).join("\n"))) : "",
+    outlines: { page: outline(await markupOf(theme.slug), readers).page, screen: "", parts: await partsOf(theme.slug, readers) },
+    scene,
     files,
+    pictures,
     faces: facesOf(theme),
   };
 }

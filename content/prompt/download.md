@@ -1,1 +1,0 @@
-Download every file listed under Files into the project's static folder, and compare each one's SHA-256 with the list before use; one that does not match is not used. The application never loads a file from where it was downloaded.

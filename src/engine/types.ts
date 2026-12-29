@@ -127,7 +127,20 @@ export type FileEntry = {
   phone?: boolean;
 };
 
-/** The core components every theme shows (PRD, The theme), by their `data-part` names. */
+/** A file a prompt has downloaded: saved as `name`, fetched from `at` under the theme's files. */
+export type PromptFile = {
+  name: string;
+  /** Its name at its address, with a hash of its content in it. */
+  at: string;
+  /** Bytes. */
+  size: number;
+  sha256: string;
+  use: string;
+};
+
+/** The pictures of one palette, and what of its look tells it from the others. */
+export type Pictures = { palette: string; tone: Tone; accent: string; ground: string; files: PromptFile[] };
+
 /** The core components every theme makes its own, in the five groups of its guide and their order (PRD, The theme). */
 export const GROUPS = {
   Actions: ["button", "link", "segmented", "menu"],
@@ -161,16 +174,14 @@ export type Pattern = {
   /** Tokens nothing in the theme reads, which its prompt leaves out. */
   unused: string[];
   /** content/prompt/, the parts every prompt shares. */
-  shared: { task: string; download: string; outline: string; components: string; motion: string; scene: string; start: string; still: string; techniques: string; build: string; checks: string[] };
-  /** The page and each core component, as outlines of their markup. */
-  outlines: { page: string; parts: Record<string, string> };
-  /** The theme's files, as the frame runs them. */
-  recipes: string;
-  motion: string;
-  scene: string;
-  /** What starts the scene and looks after it, as the frame runs it; empty without a scene. */
-  start: string;
-  files: FileEntry[];
+  shared: { task: string; files: string; outline: string; components: string; motion: string; scene: string; start: string; still: string; techniques: string; build: string; checks: string[] };
+  /** The first screen, an application screen, and each core component, as outlines of their markup. */
+  outlines: { page: string; screen: string; parts: Record<string, string> };
+  scene: boolean;
+  /** What the agent downloads whatever the look: the theme's code, then its textures and models. */
+  files: PromptFile[];
+  /** What it downloads for the look: the pictures of each palette. */
+  pictures: Pictures[];
   /** Every typeface a look can name: the weights Google Fonts has of it, and a stand-in of the same measure. */
   faces: Record<string, { weights: number[]; standIn: string; axes?: string }>;
 };

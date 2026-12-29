@@ -1,0 +1,238 @@
+// move(change) makes change at once (React: in flushSync) and shows it, turning back midway: a box
+// with a face grows or shrinks, what goes fades where it stood. Returns [element, x, y] of what slid.
+export function move(change) {
+	if (matchMedia("(prefers-reduced-motion)").matches) return change(), [];
+	const css = getComputedStyle, token = (name) => css(document.body).getPropertyValue(name).trim();
+	const timed = (name, curve) => ({ duration: parseFloat(token(name)) * (/ms$/.test(token(name)) ? 1 : 1000), easing: token(curve) || token("--ease-out") });
+	const slow = timed("--duration-move", "--ease-move"), soft = timed("--duration-quick");
+	const seen = (box) => box.bottom > 0 && box.top < innerHeight;
+	const look = () =>
+		new Map(
+			[...document.body.querySelectorAll("*")]
+				.filter((one) => one instanceof HTMLElement && !one.closest("[data-gone]") && one.checkVisibility({ contentVisibilityAuto: 1 }))
+				.map((one) => [one, { box: one.getBoundingClientRect(), under: one.parentElement, says: one.childElementCount ? "" : one.textContent, faded: css(one).opacity }]),
+		);
+	// A copy fades where it was; a second radio of one name would take the tick.
+	const leave = (one, { box, under, says, faded }) => {
+		const copy = one.cloneNode(true);
+		if (!copy.childElementCount) copy.textContent = says;
+		copy.id = "";
+		for (const each of [copy, ...copy.querySelectorAll("*")]) {
+			each.removeAttribute("name");
+			each.style.transition = "none"; // or it travels there
+		}
+		copy.inert = !(copy.hidden = false);
+		copy.dataset.gone = "";
+		copy.style.cssText += `;position:absolute;inset:0 auto auto 0;margin:0;translate:none;box-sizing:border-box;width:${box.width}px;height:${box.height}px`;
+		under.append(copy);
+		// A lone row keeps its cells' widths, unless it is folded.
+		if (css(copy.cells?.[0] || copy).display == "table-cell") {
+			copy.style.display = "table";
+			[...copy.cells].forEach((cell, i) => (cell.style.width = `${was.get(one.cells[i])?.box.width}px`));
+		}
+		const at = copy.getBoundingClientRect();
+		copy.style.translate = `${box.x - at.x}px ${box.y - at.y}px`;
+		copy.animate({ opacity: [faded, 0] }, soft).onfinish = () => copy.remove();
+	};
+	const was = look();
+	for (const one of document.getAnimations()) if (one.id === "move") one.cancel();
+	change();
+	move.settle?.(); // a look sizes first
+	// Sizes first, so what follows is measured where the box ends.
+	for (const [one, { box }] of look()) {
+		const high = was.get(one)?.box.height, face = css(one);
+		if (high === undefined || Math.abs(high - box.height) < 1 || /^table/.test(face.display)) continue;
+		if (face.borderTopStyle === "none" && face.backgroundColor === "rgba(0, 0, 0, 0)" && face.boxShadow === "none") continue;
+		one.animate({ height: [`${high}px`, `${box.height}px`], boxSizing: ["border-box", "border-box"], overflow: one.options ? [] : ["clip", "clip"] }, { ...slow, id: "move" }); // a select's clip kills Chromium
+	}
+	const now = look(), carried = new Map(), moved = [];
+	for (const [one, { box, says }] of now) {
+		let up = one.parentElement;
+		while (up && !carried.has(up)) up = up.parentElement;
+		const [byX, byY, grown] = carried.get(up) ?? [0, 0], old = was.get(one);
+		// Far out of sight, it fades and grows instead.
+		const far = old && !(seen(old.box) && seen(box)) && Math.abs(old.box.y - box.y) > innerHeight / 2;
+		if (grown || !old || far) {
+			if (!grown && far && seen(old.box)) leave(one, old);
+			// Unless the style sheet brings it in.
+			if (!grown && seen(box) && !one.getAnimations().length) one.animate([{ opacity: 0, scale: .96, offset: 0 }], soft);
+			carried.set(one, [byX, byY, true]);
+			continue;
+		}
+		if (says !== old.says) {
+			leave(one, old);
+			one.animate([{ opacity: 0, offset: 0 }], soft);
+		}
+		const x = old.box.x - box.x - byX, y = old.box.y - box.y - byY;
+		// A row slides by its cells, a word in a line by its line.
+		const slides = Math.abs(x) + Math.abs(y) > 0.5 && (seen(box) || seen(old.box)) && !/^inline$|^table-(?!cell)/.test(css(one).display);
+		if (slides) {
+			one.animate({ translate: [`${x}px ${y}px`, "0px"] }, { ...slow, composite: "add", id: "move" });
+			moved.push([one, x, y]);
+		}
+		carried.set(one, slides ? [byX + x, byY + y] : [byX, byY]);
+	}
+	for (const [one, old] of was) if (!now.has(one) && (old.under === document.body || now.has(old.under)) && seen(old.box)) leave(one, old);
+	return moved;
+}
+
+// State is in data- attributes, which the scene reads.
+
+const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
+
+const time = (element) => parseFloat(getComputedStyle(element).transitionDuration) * 1000;
+const play = (element, frames, timed = element) =>
+	element.animate(frames, { duration: time(timed), easing: getComputedStyle(timed).transitionTimingFunction.split(/,\s*(?=[a-z])/)[0] });
+
+export function mount(root) {
+	const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), listening = new AbortController(), signal = listening.signal;
+	const find = (selector) => root.querySelector(selector), all = (selector) => root.querySelectorAll(selector);
+	const stage = find("[data-scene]"), over = new WeakMap();
+	let lit, nearest, frame = 0;
+
+	const lay = (group) => {
+		const chosen = group.querySelector(CHOSEN), mark = group.lastElementChild, placed = mark.offsetWidth && !mark.dataset.off;
+		mark.toggleAttribute("data-off", !chosen);
+		if (!chosen) return;
+		Object.assign(mark.style, { translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px`, width: `${chosen.offsetWidth}px`, height: `${chosen.offsetHeight}px` });
+		// No travel from nowhere.
+		if (!placed) mark.getAnimations().forEach((flight) => flight.transitionProperty !== "opacity" && flight.finish());
+	};
+
+	const fold = (element, back) => {
+		const open = { height: `${element.offsetHeight}px`, opacity: 1, overflow: "clip" };
+		const shut = { height: "0px", opacity: 0, overflow: "clip", paddingBlock: 0, borderBlockWidth: 0, marginBottom: `-${getComputedStyle(element.parentElement).rowGap}` };
+		return play(element, back ? [shut, open] : [open, shut]);
+	};
+
+	// Keeps a swinging tag, or a menu, inside.
+	const keep = (box, from, edge = 8) => box.style.setProperty("--shift", `${Math.max(edge - from, Math.min(0, document.documentElement.clientWidth - edge - from - box.offsetWidth))}px`);
+
+	// A closing dialog leaves as a copy.
+	const leave = (dialog, { opacity = 1, translate = "none" } = {}) => {
+		over.delete(dialog);
+		const copy = dialog.cloneNode(true);
+		delete copy.dataset.name;
+		Object.assign(copy, { open: true, inert: true }).dataset.leaving = "";
+		copy.style.transition = "none";
+		document.body.append(copy);
+		play(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
+	};
+
+	// Marked: the preset headed for, else the nearest.
+	const light = (value, heading) => {
+		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
+		lit = level;
+		if (stage) stage.dataset.level = String(level);
+		for (const dimmer of all("[data-dimmer]")) dimmer.value = String(level);
+		for (const shown of all("[data-shown]")) shown.textContent = `${level}%`;
+		page.style.setProperty("--level", String(level / 100));
+		page.toggleAttribute("data-ember", level < 8);
+		const presets = [...all("[data-level-set]")], away = (preset) => Math.abs(preset - level);
+		for (const { dataset } of presets) if (nearest === undefined || away(dataset.levelSet) < away(nearest) - 4) nearest = Number(dataset.levelSet);
+		nearest = heading ?? nearest;
+		for (const preset of presets) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === nearest));
+	};
+	// Only the end of a run is read out.
+	const run = (preset) => {
+		const from = lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
+		let began;
+		const step = (now) => {
+			const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
+			for (const shown of all("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
+			light(Math.round(from + (to - from) * way * way * (3 - 2 * way)), to);
+			if (way < 1) frame = requestAnimationFrame(step);
+		};
+		cancelAnimationFrame(frame);
+		light(from, to);
+		frame = requestAnimationFrame(step);
+	};
+
+	// Not every engine animates to `auto`: an accordion's folds go by hand, called with the pressed summary.
+	const unfold = (summary) => {
+		if (calm.matches) return;
+		const folds = [...summary.closest(".accordion").children], was = folds.map((fold) => fold.offsetHeight);
+		requestAnimationFrame(() => folds.forEach((fold, i) => {
+			for (const flight of fold.getAnimations()) flight.cancel();
+			const height = fold.offsetHeight;
+			// One clock: a late frame sets two apart.
+			fold.toggleAttribute("data-shutting", height < was[i]);
+			if (height !== was[i]) play(fold, { height: [`${was[i]}px`, `${height}px`], overflow: ["clip", "clip"] }).onfinish = () => fold.removeAttribute("data-shutting");
+		}));
+	};
+
+	// Write what a press, a key, and a slide do here, with listeners on `signal`; a press acts by the
+	// button or link it landed on. summary[aria-disabled] stays shut; unfold(a pressed accordion summary).
+	// A tab: aria-selected and tabindex 0 (arrow keys too), its panel alone neither hidden nor inert.
+	// [data-level-set]: run(it). [data-turn-by]: add to the stage's data-turn. [data-clear]: empty its
+	// field and focus it. .segment: aria-pressed alone among its siblings; .place: aria-current="page".
+	// [data-open=name]: showModal() on dialog[data-name=name], focusing its .button-main unless it has a
+	// field or [autofocus] (never the button that destroys). [data-close]: close its dialog.
+	// [data-dismiss]: its .message goes inert; after fold(it).finished, hidden. A press outside shuts a
+	// menu, one opening shuts the others; Escape, or a .menu-item before its own work, shuts it and
+	// focuses its summary.
+	// .sort: flip its th's aria-sort and order the rows inside move(), the tbody with data-sorting until
+	// the slides end. keep(a menu's list or a .tip's .tip-tag, its left edge) holds an opened or pointed
+	// one in the window; Escape sets data-dismissed on a .tip until pointer and focus leave.
+	// input[type=range]: [data-dimmer] gives light(value), ending a run; others --value, their share of
+	// min to max, now and on input.
+
+	// Where a press found a dialog, it leaves from.
+	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
+	for (const press of ["click", "keydown"]) addEventListener(press, note, { capture: true, signal });
+	const marked = [...all('.segments, .swatches, .places, [role="tablist"]')].filter((group) => !group.closest("[inert]"));
+	const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => lay(target.closest("[data-marked]"))));
+	for (const group of marked) {
+		group.dataset.marked = "";
+		group.append(Object.assign(document.createElement("i"), { className: "mark", ariaHidden: "true" }));
+		lay(group);
+		for (const each of [group, ...group.children]) sized.observe(each);
+	}
+	const changed = new MutationObserver((changes) => {
+		for (const { target, attributeName, oldValue } of changes) {
+			if (attributeName === "hidden") {
+				if (oldValue !== null && !target.hidden && target.matches(".message")) fold(target, true);
+			} else if (attributeName === "open") {
+				if (target.matches("dialog:modal")) over.set(target);
+				else if (!target.open && over.has(target)) leave(target, over.get(target));
+			} else {
+				const group = target.closest("[data-marked]");
+				if (group) lay(group);
+			}
+		}
+	});
+	changed.observe(root, { subtree: true, attributeOldValue: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current", "hidden", "open"] });
+
+	const fit = () => {
+		const name = find("[data-fit]");
+		if (!name || !stage) return;
+		name.style.fontSize = "";
+		const words = document.createRange();
+		words.selectNodeContents(name);
+		const long = words.getBoundingClientRect().width, wide = stage.clientWidth >= stage.clientHeight * 0.8;
+		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.58 - name.getBoundingClientRect().left : name.clientWidth;
+		const share = Math.min(room / long, (stage.clientHeight * 0.4) / name.offsetHeight);
+		if (share < 1) name.style.fontSize = `calc(var(--text-display) * ${share})`;
+	};
+
+	window.addEventListener("resize", fit, { passive: true, signal });
+	document.fonts.ready.then(() => !signal.aborted && fit());
+	light(find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70);
+	fit();
+
+	return {
+		start() {},
+		stop() {},
+		seek() {},
+		dispose() {
+			listening.abort();
+			cancelAnimationFrame(frame);
+			sized.disconnect();
+			changed.disconnect();
+			for (const group of marked) {
+				group.lastElementChild.remove();
+				delete group.dataset.marked;
+			}
+		},
+	};
+}

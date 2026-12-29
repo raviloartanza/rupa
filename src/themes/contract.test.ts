@@ -21,8 +21,9 @@ import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Loo
 import { Guide } from "../frame/guide/guide";
 import { poseOf, STATES, type Specimens, type State } from "../frame/guide/types";
 import { theme as fixture } from "../../tests/fixtures/theme/theme";
-import { buildPattern, markupOf, specimensOf } from "../pattern/build";
-import { homeOf } from "./home";
+import { buildPattern, codeOf, markupOf, specimensOf } from "../pattern/build";
+import { sha256 } from "../pattern/files";
+import { homeOf, isFixture } from "./home";
 import { themes } from ".";
 
 const project = new URL("../../", import.meta.url);
@@ -40,9 +41,10 @@ const VITE_TARGETS = { chrome: 111 << 16, edge: 111 << 16, firefox: 114 << 16, s
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
-// For now only: the documents hold a prompt to 30,000 characters in its short form, with the theme's
-// code as files beside it. The part that builds that form replaces this figure.
-const PROMPT_MOST = 170_000;
+/** The most a prompt is, in characters, whatever the look (NFR-06). */
+const PROMPT_MOST = 30_000;
+// For now: Liquid Glass is brought to the new form after the others.
+const BEFORE_ITS_FORM: Record<string, number> = { "liquid-glass": 31_000 };
 // The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
 const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 
@@ -162,6 +164,10 @@ describe.each(all)("$name", (theme) => {
   let markup: string;
   let pattern: Pattern;
   let specimens: Specimens;
+  // The code as a user's project takes it from its files.
+  const taken = Object.fromEntries(codeOf(theme).map(({ name, text }) => [name, text]));
+  const stylesheet = taken[`${theme.slug}.css`];
+  const [script, sceneFile, starter] = [taken["motion.js"], taken["scene.js"] ?? "", taken["start-scene.js"] ?? ""];
 
   beforeAll(async () => {
     markup = await markupOf(theme.slug);
@@ -335,8 +341,8 @@ describe.each(all)("$name", (theme) => {
 
   // An agent copies the markup an outline shows: a class there without a rule leaves it to guess.
   it("has a rule for every class its outlines name", () => {
-    const styled = new Set([...pattern.recipes.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name));
-    const lines = [pattern.outlines.page, ...Object.values(pattern.outlines.parts)].join("\n").split("\n");
+    const styled = new Set([...stylesheet.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name));
+    const lines = [pattern.outlines.page, pattern.outlines.screen, ...Object.values(pattern.outlines.parts)].join("\n").split("\n");
     const named = lines.flatMap((line) => [...line.split(' "')[0].replace(/\[[^\]]*\]/g, "").matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name));
     // `page` is the root an outline starts with, and needs none.
     expect([...new Set(named)].filter((name) => name !== "page" && !styled.has(name))).toEqual([]);
@@ -371,29 +377,40 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
-  it("carries the theme's code without the spacing an agent has no use for", () => {
-    for (const code of [pattern.recipes, pattern.motion, pattern.scene, pattern.start]) expect(code).not.toMatch(/^\s/m);
-    // Nor the spaces after a stylesheet's punctuation.
-    expect(pattern.recipes.replace(/\/\*[\s\S]*?\*\/|"[^"]*"/g, "")).not.toMatch(/[{:;,] \S| \}/);
+  it.runIf(!isFixture(theme.slug))("holds each file its prompt names at its address, as the build writes it: commit public/files/", () => {
+    for (const file of [...pattern.files, ...pattern.pictures.flatMap((one) => one.files)]) {
+      const path = `public/files/${theme.slug}/${file.at}`;
+      expect(existsSync(at(path)), `${path}: npm run build writes it, and it is committed`).toBe(true);
+      expect(sha256(readFileSync(at(path))), path).toBe(file.sha256);
+    }
+  });
+
+  // What an address once gave it always gives: no file there is changed in place (FR-25).
+  it.runIf(!isFixture(theme.slug))("keeps at every address what the name there says", () => {
+    const folder = `public/files/${theme.slug}`;
+    for (const name of list(folder)) {
+      const [, hash] = name.match(/\.([0-9a-f]{8})\.\w+$/) ?? [];
+      if (hash) expect(sha256(readFileSync(at(`${folder}/${name}`))).slice(0, 8), name).toBe(hash);
+    }
   });
 
   it("gives a scene's prompt the code that starts it: one module, whole, that loads", async () => {
     if (!scene) return;
-    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain(pattern.start);
-    expect(pattern.start).not.toMatch(/^import |\brupa\b|\bdocs\/|\bNFR-/im);
-    // It is copied as it stands and called as the prose says: its doc comments would repeat both.
-    expect(pattern.start).not.toContain("/**");
-    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.start)}`)) as Record<string, unknown>;
+    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain("`start-scene.js`");
+    expect(starter).not.toMatch(/^import |\brupa\b|\bdocs\/|\bNFR-/im);
+    // It is taken as it stands and called as the prose says: its doc comments would repeat both.
+    expect(starter).not.toContain("/**");
+    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(starter)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toEqual(expect.arrayContaining(["startScene", "readTokens", "thisDevice", "createJudge"]));
   });
 
   // An agent pastes the stylesheet into a project of its own, and most build it with Vite, whose
   // minifier stops at a selector a browser would only pass over.
-  it("gives a prompt whose stylesheet Vite builds without an error or a warning", () => {
+  it("gives a stylesheet Vite builds without an error or a warning, with the stand-ins its prompt declares", () => {
     const text = prompt(pattern, resolve(theme, looks(theme)[0]));
-    const css = [...text.matchAll(/^```css\n([\s\S]*?)^```$/gm)].map(([, block]) => block).join("\n");
-    expect(css.length).toBeGreaterThan(1000);
-    expect(transform({ filename: "prompt.css", code: Buffer.from(css), minify: true, targets: VITE_TARGETS }).warnings).toEqual([]);
+    const declaredThere = [...text.matchAll(/^```css\n([\s\S]*?)^```$/gm)].map(([, block]) => block).join("\n");
+    expect(stylesheet.length).toBeGreaterThan(1000);
+    expect(transform({ filename: "prompt.css", code: Buffer.from(`${declaredThere}\n${stylesheet}`), minify: true, targets: VITE_TARGETS }).warnings).toEqual([]);
   });
 
   it("lays a scene's still over its place, as a picture or, where none can be taken, without one", () => {
@@ -425,19 +442,19 @@ describe.each(all)("$name", (theme) => {
     expect(markup).not.toContain("data-behind");
   });
 
-  it("gives a prompt one script that holds how the page is changed, and imports nothing", async () => {
-    expect(pattern.motion).toMatch(/^export function move\(/m);
+  it("gives one script that holds how the page is changed, and imports nothing", async () => {
+    expect(script).toMatch(/^export function move\(/m);
     // `mount` is carried, or left in words to the project that takes the script.
-    expect(pattern.motion).toMatch(/^export function mount\(|^\/\/ Write mount\(root\) here/m);
-    expect(pattern.motion).not.toMatch(/^import /m);
+    expect(script).toMatch(/^export function mount\(|^\t*\/\/ Write mount\(root\) here/m);
+    expect(script).not.toMatch(/^import /m);
     // Whole, and no name of its own taken twice.
-    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(pattern.motion)}`)) as Record<string, unknown>;
+    const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(script)}`)) as Record<string, unknown>;
     expect(Object.keys(its)).toContain("move");
   });
 
   it("gives scripts that call nothing they only tell their reader to write", () => {
     // Pasted as they are, they must run: what stands in words is added to them, never needed by them.
-    const found = [pattern.motion, pattern.scene, pattern.start].flatMap((code) =>
+    const found = [script, sceneFile, starter].flatMap((code) =>
       new Linter().verify(code, { languageOptions: { sourceType: "module", ecmaVersion: "latest", globals: globals.browser }, rules: { "no-undef": "error" } }),
     );
     expect(found.map(({ line, message }) => `${line}: ${message}`)).toEqual([]);
@@ -514,14 +531,16 @@ describe.each(all)("$name", (theme) => {
     expect(found.every((position) => position >= 0)).toBe(true);
     expect([...found].sort((a, b) => a - b)).toEqual(found);
     const block = scene.slice(found[0], scene.indexOf("};", found[0]));
-    expect([...block.matchAll(/["']([\w-]+\.\w+)["']\s*:/g)].map(([, name]) => name).sort()).toEqual(pattern.files.map((file) => file.name).sort());
+    const textures = pattern.files.map((file) => file.name).filter((name) => !(name in taken));
+    expect([...block.matchAll(/["']([\w-]+\.\w+)["']\s*:/g)].map(([, name]) => name).sort()).toEqual(textures.sort());
     // Every file has a stand-in in code, so that a missing one never breaks the scene.
-    if (pattern.files.length) expect(scene).toContain(".catch(");
+    if (textures.length) expect(scene).toContain(".catch(");
   });
 
   it("lists every file with its source, licence, and SHA-256, and holds no other", () => {
     const entries = JSON.parse(existsSync(at(`${home.files}/files.json`)) ? read(`${home.files}/files.json`) : "[]") as FileEntry[];
-    expect(list(home.files).filter((name) => name !== "files.json")).toEqual(entries.map((file) => file.name).sort());
+    // What the build and the recorder write there has a hash in its name.
+    expect(list(home.files).filter((name) => name !== "files.json" && !/\.[0-9a-f]{8}\.\w+$/.test(name))).toEqual(entries.map((file) => file.name).sort());
     for (const file of entries) {
       const data = readFileSync(at(`${home.files}/${file.name}`));
       expect(file.name).toMatch(/^[\w-]+\.(?:glb|webp|avif|hdr)$/);
@@ -564,10 +583,10 @@ describe.each(all)("$name", (theme) => {
     for (const look of looks(theme)) {
       const tokens = resolve(theme, look);
       const text = prompt(pattern, tokens);
-      expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(PROMPT_MOST);
+      expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(BEFORE_ITS_FORM[theme.slug] ?? PROMPT_MOST);
     }
     const document = designDocument(pattern, resolve(theme, looks(theme)[0]));
-    for (const heading of ["Tokens", "Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", ...(scene ? ["The scene"] : []), "Do's and Don'ts"]) {
+    for (const heading of ["Tokens", "Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", ...(scene ? ["The scene"] : []), "Files", "Do's and Don'ts"]) {
       expect(document, heading).toContain(`\n## ${heading}\n`);
     }
     const text = prompt(pattern, resolve(theme, looks(theme)[0]));
@@ -585,7 +604,7 @@ describe.each(all)("$name", (theme) => {
     const names = namesOf(markup + examples.join(""));
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
-    const own = prompt({ ...pattern, shared: { task: "", download: "", outline: "", components: "", motion: "", scene: "", start: "", still: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
+    const own = prompt({ ...pattern, shared: { task: "", files: "", outline: "", components: "", motion: "", scene: "", start: "", still: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));
     const whole = prompt(pattern, resolve(theme, looks(theme)[0]));
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);

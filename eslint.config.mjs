@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     ".lighthouseci/**",
     "coverage/**",
+    // The themes' files as a prompt names them: copies of sources that are checked where they stand.
+    "public/files/**",
     // A second Engineer's worktree is checked from inside it.
     ".worktrees/**",
   ]),

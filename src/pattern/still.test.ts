@@ -1,12 +1,14 @@
-// How a prompt has the still photographed and laid under the scene (content/prompt/still.md). It is
+// How a prompt has the still photographed (frame/stills.mjs) and laid under the scene
+// (content/prompt/still.md). It is
 // laid with `object-fit: cover`: whatever a screen does not show of the picture chosen for it is cut
 // from the object, and the picture is enlarged by as much.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const text = readFileSync(new URL("../../content/prompt/still.md", import.meta.url), "utf8");
+const script = readFileSync(new URL("../frame/stills.mjs", import.meta.url), "utf8");
 /** The pictures the script takes, by name: the window of each. */
-const taken = Object.fromEntries([...text.matchAll(/\["(still-\w+)", (\d+), (\d+), [\d.]+\]/g)].map(([, name, width, height]) => [name, [Number(width), Number(height)]]));
+const taken = Object.fromEntries([...script.matchAll(/\["(still-\w+)", (\d+), (\d+), [\d.]+\]/g)].map(([, name, width, height]) => [name, [Number(width), Number(height)]]));
 /** Which picture a screen of this size is given: the first source whose media query holds, else the image. */
 function chosen(width: number, height: number) {
   const holds = (media: string) =>
