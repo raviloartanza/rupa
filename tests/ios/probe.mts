@@ -85,9 +85,10 @@ try {
 } catch (error) {
   console.log(`without ${take}: lost at way ${way}, ${error instanceof Error ? error.message : error} [${memory()}]`);
   screenshot(udid, `${OUT}/${take}-lost.png`);
-  evidence(udid, `${OUT}/${take}-evidence`, began);
   process.exitCode = 1;
 } finally {
+  // Lost or not: a process WebKit ran may have been replaced with nothing to see of it.
+  evidence(udid, `${OUT}/${take}-evidence`, began);
   await phone.quit();
   server.kill();
   proxy.close();
