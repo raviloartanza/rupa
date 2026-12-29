@@ -1,5 +1,5 @@
-// Writes the lists of themes from the folders beside this file, and each theme's two routes (a
-// third, of its application screen, where it has one), so that a theme is added by its folder alone (with content/themes/<slug>.md) and two themes
+// Writes the lists of themes from the folders beside this file, and each theme's two routes (and
+// the frames of its application screen and its dashboard, where it has them), so that a theme is added by its folder alone (with content/themes/<slug>.md) and two themes
 // are never added to the same file. npm runs it after an install and before everything that
 // reads what it writes. What it writes is not committed.
 //
@@ -58,7 +58,7 @@ function previews(folder: URL) {
 }
 
 /** `sample` where the theme's data is one of the samples', and its parts are the fixture's. */
-type Listed = { slug: string; from: string; scene: boolean; guide: boolean; screen: boolean; sample?: boolean };
+type Listed = { slug: string; from: string; scene: boolean; guide: boolean; screen: boolean; dashboard: boolean; sample?: boolean };
 
 const lines = (themes: Listed[], line: (theme: Listed, at: number) => string) => themes.map(line).join("\n");
 
@@ -127,16 +127,22 @@ export default function Route() {
   },
 ];
 
-/** The frame of a theme's application screen: nothing links to it, and its pictures are taken of it. */
-const SCREEN = (slug: string, to: string) => `${ROUTE}
+/** The frames a theme may have beside its page's: its application screen, which nothing links to
+    and whose pictures are taken of it, and its dashboard. */
+const EXTRAS = [
+  ["screen", "Screen"],
+  ["dashboard", "Dashboard"],
+] as const;
+
+const EXTRA = (slug: string, to: string, file: string, part: string) => `${ROUTE}
 import "${to}/fonts";
-import { Screen } from "${to}/screen";
+import { ${part} } from "${to}/${file}";
 import { FramePage, frameMetadata } from "@/frame/frame-page";
 
 export const metadata = frameMetadata("${slug}");
 
 export default function Route() {
-  return <FramePage slug="${slug}" Page={Screen} />;
+  return <FramePage slug="${slug}" Page={${part}} />;
 }
 `;
 
@@ -148,14 +154,14 @@ function put(file: URL, text: string) {
 export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1", asked = process.env.RUPA_SAMPLES ? Number(process.env.RUPA_SAMPLES) : undefined) {
   const home = new URL("src/themes/", root);
   const has = (folder: URL, file: string) => existsSync(new URL(file, folder));
-  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: has(home, `${slug}/scene.js`), guide: has(home, `${slug}/specimens.tsx`), screen: has(home, `${slug}/screen.tsx`) }));
+  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: has(home, `${slug}/scene.js`), guide: has(home, `${slug}/specimens.tsx`), screen: has(home, `${slug}/screen.tsx`), dashboard: has(home, `${slug}/dashboard.tsx`) }));
   const own = new URL(`${FIXTURE.folder}/`, root);
   const sampled = fixture ? samplesOf(root, asked) : [];
   const samples = sampled.map(({ slug }) => slug);
   if (fixture) {
-    const [scene, guide, screen] = [has(own, "scene.js"), has(own, "specimens.tsx"), has(own, "screen.tsx")];
-    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene, guide, screen });
-    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, guide, screen, sample: true })));
+    const [scene, guide, screen, dashboard] = ["scene.js", "specimens.tsx", "screen.tsx", "dashboard.tsx"].map((file) => has(own, file));
+    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene, guide, screen, dashboard });
+    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, guide, screen, dashboard, sample: true })));
   }
 
   // The fixture's files and previews, and the samples', put where they are served from, or
@@ -192,15 +198,16 @@ export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE
     }
   }
 
-  for (const theme of listed) {
-    const route = `${ROUTES[0].folder}/${theme.slug}/screen`;
-    const folder = new URL(`${route}/`, root);
-    if (!theme.screen) rmSync(folder, { recursive: true, force: true });
-    else {
-      mkdirSync(folder, { recursive: true });
-      put(new URL("page.tsx", folder), SCREEN(theme.slug, posix.relative(route, posix.join("src/themes", theme.from))));
+  for (const theme of listed)
+    for (const [file, part] of EXTRAS) {
+      const route = `${ROUTES[0].folder}/${theme.slug}/${file}`;
+      const folder = new URL(`${route}/`, root);
+      if (!theme[file]) rmSync(folder, { recursive: true, force: true });
+      else {
+        mkdirSync(folder, { recursive: true });
+        put(new URL("page.tsx", folder), EXTRA(theme.slug, posix.relative(route, posix.join("src/themes", theme.from)), file, part));
+      }
     }
-  }
 }
 
 if (import.meta.main) register();

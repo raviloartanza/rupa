@@ -85,6 +85,19 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/screen"))).toBe(false);
   });
 
+  it("give a theme with a dashboard a frame of it, beside its page's", () => {
+    write("src/themes/toy-world/dashboard.tsx");
+    run(false);
+    const frame = read("src/app/frame/(themes)/toy-world/dashboard/page.tsx");
+    expect(frame).toContain('import "../../../../../themes/toy-world/fonts";');
+    expect(frame).toContain('import { Dashboard } from "../../../../../themes/toy-world/dashboard";');
+    expect(frame).toContain('<FramePage slug="toy-world" Page={Dashboard} />');
+    expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/dashboard"))).toBe(false);
+    rmSync(join(root, "src/themes/toy-world/dashboard.tsx"));
+    run(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/dashboard"))).toBe(false);
+  });
+
   it("take a theme's routes away with its folder", () => {
     run(false);
     rmSync(join(root, "src/themes/toy-world"), { recursive: true });
