@@ -37,10 +37,12 @@ export function watchSurroundings(element: HTMLElement, halt: AbortController) {
   const start = surroundings(element);
   let asked = window.scrollY;
   let strayed = 0;
+  /** While the run waits for the page to come to a place, the way there is not the page straying. */
+  let moving = false;
   /** How far the page stands from where it was asked to be; the worst of it is kept. */
   const off = () => {
     const far = Math.abs(window.scrollY - asked);
-    strayed = Math.max(strayed, far);
+    if (!moving) strayed = Math.max(strayed, far);
     return far;
   };
   const ask = () => window.scrollTo({ top: asked, behavior: "instant" });
@@ -70,13 +72,21 @@ export function watchSurroundings(element: HTMLElement, halt: AbortController) {
     },
     /** The furthest the page was seen from where it was asked to be, in px. */
     strayed: () => strayed,
-    /** Asks for `top` and waits until the page stands there; false where it never does. */
+    /** Asks for `top` and waits until the page stands there; false where it never does. A jump may
+        be a whole page long, and a browser that scrolls in another process tells of it late. */
     async stand(top: number) {
-      scroll(top);
-      for (let frame = 0, there = 0; frame < WAIT && there < STILL; frame++) {
-        await unlessHalted(nextFrame(), halt.signal);
-        there = off() > NEAR ? 0 : there + 1;
-        if (!there) ask();
+      off();
+      moving = true;
+      try {
+        asked = top;
+        ask();
+        for (let frame = 0, there = 0; frame < WAIT && there < STILL; frame++) {
+          await unlessHalted(nextFrame(), halt.signal);
+          there = off() > NEAR ? 0 : there + 1;
+          if (!there) ask();
+        }
+      } finally {
+        moving = false;
       }
       return off() <= NEAR;
     },
