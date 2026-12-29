@@ -31,11 +31,11 @@ export const Loupe = () => (
   </svg>
 );
 
-/** An unlit bulb with its measures: what an empty place shows. */
-export const Bulb = () => (
+/** A bare plinth, the place of what is missing drawn over it, with its measure: what an empty place shows. */
+export const Plinth = () => (
   <svg className="sketch" viewBox="0 0 120 150" aria-hidden="true" data-drawing="">
-    <path d="M45 96c-4-12-19-20-19-42a34 34 0 0 1 68 0c0 22-15 30-19 42zM45 96h30v24H45zM45 104h30M45 112h30M52 120v6h16v-6" />
-    <path d="M50 96l-4-36 8 10 6-12 6 12 8-10-4 36" />
-    <path className="measure" d="M12 20v108M6 20h12M6 128h12M26 142h68M26 136v12M94 136v12" />
+    <path d="M24 112c0-6 16-11 36-11s36 5 36 11-16 11-36 11-36-5-36-11zM24 112v14c0 6 16 11 36 11s36-5 36-11v-14" />
+    <path className="measure" d="M40 112V52c0-11 9-20 20-20s20 9 20 20v60" />
+    <path className="measure" d="M12 32v105M6 32h12M6 137h12" />
   </svg>
 );

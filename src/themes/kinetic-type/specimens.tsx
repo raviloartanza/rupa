@@ -181,11 +181,11 @@ export const specimens: Specimens = {
       about: "A line to write on, large, which doubles its rule while you write.",
       example: (
         <div className="fields">
-          <label className="field" data-part="input">
+          <label className="field">
             <span>Name on your badge</span>
             <input className="input" type="text" defaultValue="Noor Halvard" autoComplete="off" />
           </label>
-          <label className="field">
+          <label className="field" data-part="input">
             <span>Places wanted</span>
             <input className="input" type="text" inputMode="numeric" defaultValue="many" aria-invalid="true" autoComplete="off" />
             <span className="error">Write a number, such as 2.</span>
@@ -552,26 +552,28 @@ export const specimens: Specimens = {
       about: "Ruled columns of figures that line up, under small capitals.",
       size: "wide",
       example: (
-        <table className="table" data-part="table">
-          <thead>
-            <tr>
-              <th scope="col">Hour</th>
-              <th scope="col">Talk</th>
-              <th scope="col">Room</th>
-              <th scope="col">Left</th>
-            </tr>
-          </thead>
-          <tbody>
-            {HOURS.map(([hour, title, room, left], index) => (
-              <tr aria-selected={index === 1} key={hour}>
-                <th scope="row">{hour}</th>
-                <td>{title}</td>
-                <td>{room}</td>
-                <td>{left}</td>
+        <div className="table-wrap" data-part="table">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Hour</th>
+                <th scope="col">Talk</th>
+                <th scope="col">Room</th>
+                <th scope="col">Left</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {HOURS.map(([hour, title, room, left], index) => (
+                <tr aria-selected={index === 1} key={hour}>
+                  <th scope="row">{hour}</th>
+                  <td>{title}</td>
+                  <td>{room}</td>
+                  <td>{left}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ),
       states: ["rest", "hover", "focus", "selected", "empty"],
       show: (pose, state) => (

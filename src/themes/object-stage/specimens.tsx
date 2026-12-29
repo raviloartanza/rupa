@@ -1,7 +1,7 @@
 // Object Stage's guide: each core component as a part of the lamp, in the words of the
 // workshop. Nothing here reaches a prompt but the markup of each example.
 import type { Specimens } from "../../frame/guide/types";
-import { Bulb, Lever, Loupe, Tick } from "./drawings";
+import { Lever, Loupe, Plinth, Tick } from "./drawings";
 
 const ICONS = {
   bench: <path d="M3 10h18M5 10v10M19 10v10M8 10V7h8v3M12 7V3" />,
@@ -165,11 +165,11 @@ export const specimens: Specimens = {
       about: "A field milled into the dark, with a slit of light along its floor.",
       example: (
         <div className="fields">
-          <label className="field" data-part="input">
+          <label className="field">
             <span>Name under the foot</span>
             <input className="input" type="text" defaultValue="For Noor" autoComplete="off" />
           </label>
-          <label className="field">
+          <label className="field" data-part="input">
             <span>Email for news from the bench</span>
             <input className="input" type="email" defaultValue="noor" aria-invalid="true" autoComplete="off" />
             <span className="error">Write an address such as name@example.com.</span>
@@ -569,30 +569,32 @@ export const specimens: Specimens = {
     table: {
       about: "A ledger ruled with two fine lines, sorted by pressing a heading.",
       example: (
-        <table className="table" data-part="table">
-          <caption className="sr">Lamps on the bench</caption>
-          <thead>
-            <tr>
-              {["Ticket", "Shade", "Finish", "Week"].map((words, at) => (
-                <th scope="col" className={at === 3 ? "num" : undefined} aria-sort={at === 0 ? "ascending" : undefined} key={words}>
-                  <button type="button" className="sort">
-                    {words}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {LEDGER.map(([ticket, shade, finish, week]) => (
-              <tr aria-current={ticket === "212" || undefined} key={ticket}>
-                <td>{ticket}</td>
-                <td>{shade}</td>
-                <td>{finish}</td>
-                <td className="num">{week}</td>
+        <div className="table-wrap" data-part="table">
+          <table className="table">
+            <caption className="sr">Lamps on the bench</caption>
+            <thead>
+              <tr>
+                {["Ticket", "Shade", "Finish", "Week"].map((words, at) => (
+                  <th scope="col" className={at === 3 ? "num" : undefined} aria-sort={at === 0 ? "ascending" : undefined} key={words}>
+                    <button type="button" className="sort">
+                      {words}
+                    </button>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {LEDGER.map(([ticket, shade, finish, week]) => (
+                <tr aria-current={ticket === "212" || undefined} key={ticket}>
+                  <td>{ticket}</td>
+                  <td>{shade}</td>
+                  <td>{finish}</td>
+                  <td className="num">{week}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ),
       states: ["rest", "hover", "focus", "selected", "empty"],
       size: "wide",
@@ -813,11 +815,11 @@ export const specimens: Specimens = {
       ],
     },
     empty: {
-      about: "The drawing of what is not lit yet, on a sheet ruled like a working drawing.",
+      about: "A bare plinth, drawn on a sheet ruled like a working drawing.",
       size: "tall",
       example: (
         <div className="empty" data-part="empty">
-          <Bulb />
+          <Plinth />
           <h4 className="card-title">No lamps saved yet</h4>
           <p>Save one you like and it waits here, with its finish and its shade.</p>
           <a className="button" href="#guide-empty">
@@ -828,7 +830,7 @@ export const specimens: Specimens = {
       states: ["empty"],
       show: () => (
         <div className="empty">
-          <Bulb />
+          <Plinth />
           <p>No tickets</p>
         </div>
       ),

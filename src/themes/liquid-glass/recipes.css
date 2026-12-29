@@ -433,6 +433,9 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 	display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-height); padding: var(--space-sm);
 	border-radius: var(--radius-card); text-align: start;
 }
+/* An action in a row of a list stands beside it: li > button.row + button.step */
+.list li { display: flex; align-items: center; gap: var(--space-xs); }
+.list li > .row { flex: 1; min-width: 0; }
 .row-art { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border-radius: 50%; box-shadow: var(--edge-light); }
 .row-art svg { width: 100%; height: 100%; }
 .row-words {

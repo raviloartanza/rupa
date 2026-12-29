@@ -122,7 +122,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .story { position: relative; }
 .view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .stage {
-	position: absolute; inset: 0 0 calc(var(--room-below) * 0.75); cursor: grab; touch-action: pan-y;
+	position: absolute; inset: 0 0 calc(var(--room-below) * 0.75); touch-action: pan-y;
 	& > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 	&::after {
 		content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -134,6 +134,9 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 .still { position: absolute; inset: 0; }
 [data-scene]:not([data-stilled]) .still { visibility: hidden; }
+/* A turn is offered only where the scene is: by the hand on it, and by the two keys where one will come. */
+.stage:has(canvas) { cursor: grab; }
+.story:has([data-stilled]) .turns { display: none; }
 .still img {
 	display: block; width: 100%; height: 100%; object-fit: cover;
 	filter: brightness(min(1.3, calc(0.12 + var(--level) * 1.25))); transition: filter var(--slow);
@@ -259,6 +262,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 }
 
 .band { display: grid; gap: var(--space-xl); max-width: var(--layout-width); margin: 0 auto; padding: var(--space-section) var(--layout-side) 0; }
+/* The first band under the rod: the rod and the bands stand beside each other, in one parent. */
 .places ~ .band { padding-top: var(--space-xl); }
 .pair, .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); align-items: start; }
 .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-md); }
@@ -278,7 +282,6 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 		background: conic-gradient(from 142deg at 50% -6%, transparent, var(--halo) 38deg, transparent 76deg);
 		mask-image: linear-gradient(var(--color-ink), transparent 84%);
 	}
-	& .card-title { color: var(--color-ink); font: var(--text-heading) var(--font-display); }
 	& .link { color: var(--color-accent-text); }
 	&:hover { --reach: 58%; border-color: var(--color-edge); translate: 0 -3px; }
 	&:focus-within { --reach: 58%; border-color: var(--rim); }
@@ -388,6 +391,9 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	&::before { background: var(--tone); box-shadow: 0 0 calc(var(--level) * 10px) var(--tone); }
 }
 
+.card-title { color: var(--color-ink); font: var(--text-heading) var(--font-display); }
+/* An action in a row of a list stands beside the entry: li.row > a.entry + button.button */
+.row > .entry { flex: 1; min-width: 0; }
 .list { width: 100%; border-top: var(--hair); }
 .list li { border-bottom: var(--hair); }
 .entry {
@@ -416,6 +422,8 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .measures dt { color: var(--color-ink-soft); }
 .measures dd { font: var(--text-heading) var(--font-display); }
 
+/* A wide table scrolls in its own box, never the page. The room around it keeps a focus ring whole. */
+.table-wrap { overflow-x: auto; padding: var(--space-xs); margin: calc(var(--space-xs) * -1); }
 .table {
 	width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-small); font-variant-numeric: tabular-nums;
 	& th { padding: 0; border-bottom: 3px double var(--rim); color: var(--color-ink-soft); font-weight: var(--weight-strong); text-align: left; }
@@ -439,6 +447,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 .num .sort { justify-content: flex-end; }
 th[aria-sort] .sort { color: var(--color-ink); box-shadow: inset 0 -2px var(--color-accent); }
 th[aria-sort] .sort:hover { box-shadow: inset 0 -4px var(--color-accent); }
+:is(.sort, th[aria-sort] .sort):active { translate: 0 1px; box-shadow: var(--shadow-pressed), inset 0 -3px 8px var(--heat); }
 th[aria-sort] .sort::after { opacity: 1; }
 th[aria-sort="ascending"] .sort::after { rotate: 225deg; }
 
@@ -738,6 +747,22 @@ textarea.input {
 	.row { gap: var(--space-sm); }
 	.group:not(.turns) { gap: 0; }
 	.segment { padding: 0 var(--space-sm); }
+}
+/* A phone held lying, and a short one held upright: the words draw together, so that the object is seen and the button stays in the first screen. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+	.bar { padding-block: var(--space-sm); }
+	.step-first { padding-block: var(--space-sm) max(var(--space-sm), var(--room-below)); }
+	.name { --size: min(var(--text-display), 16svh); }
+	.say > p { max-width: min(26rem, 46vw); }
+	.config { gap: var(--space-xs); max-width: min(100%, 52vw); padding: var(--space-sm); }
+	.config :is(.levels, .price small) { display: none; }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 600px) {
+	.step-first { padding-bottom: max(var(--space-md), var(--room-below) + var(--space-sm)); }
+	/* The panel follows the name without the line: a letter's foot keeps clear of it. */
+	.name { --size: min(var(--text-display), 11svh); margin-bottom: calc(var(--size) * 0.14 + var(--space-xs)); }
+	.say > p, .config .price small { display: none; }
+	.config { gap: var(--space-xs); }
 }
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }

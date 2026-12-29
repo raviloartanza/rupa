@@ -144,11 +144,11 @@ export const specimens: Specimens = {
       about: "A slot pressed into the material, which lifts when you write in it.",
       example: (
         <div className="fields">
-          <label className="field" data-part="input">
+          <label className="field">
             <span>Name your boat</span>
             <input className="input" type="text" defaultValue="Periwinkle" autoComplete="off" />
           </label>
-          <label className="field">
+          <label className="field" data-part="input">
             <span>Crates aboard</span>
             <input className="input" type="text" inputMode="numeric" defaultValue="lots" aria-invalid="true" autoComplete="off" />
             <span className="error">
@@ -531,36 +531,38 @@ export const specimens: Specimens = {
       about: "A score board whose headings are keys, and whose rows hop into their new order.",
       size: "wide",
       example: (
-        <table className="table" data-part="table">
-          <thead>
-            <tr>
-              <th scope="col">
-                <button type="button" className="sort">
-                  Boat
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" className="sort">
-                  Quay
-                </button>
-              </th>
-              <th scope="col" className="num">
-                <button type="button" className="sort">
-                  Crates
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[["Periwinkle", "North", "12"], ["Marmalade", "Old", "7"], ["Old Biscuit", "Far", "21"]].map(([name, quay, crates], at) => (
-              <tr aria-current={at === 1 ? "true" : undefined} key={name}>
-                <td>{name}</td>
-                <td>{quay}</td>
-                <td className="num">{crates}</td>
+        <div className="table-wrap" data-part="table">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <button type="button" className="sort">
+                    Boat
+                  </button>
+                </th>
+                <th scope="col">
+                  <button type="button" className="sort">
+                    Quay
+                  </button>
+                </th>
+                <th scope="col" className="num">
+                  <button type="button" className="sort">
+                    Crates
+                  </button>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[["Periwinkle", "North", "12"], ["Marmalade", "Old", "7"], ["Old Biscuit", "Far", "21"]].map(([name, quay, crates], at) => (
+                <tr aria-current={at === 1 ? "true" : undefined} key={name}>
+                  <td>{name}</td>
+                  <td>{quay}</td>
+                  <td className="num">{crates}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ),
       states: ["rest", "hover", "focus", "selected", "empty"],
       show: (pose, state) => (

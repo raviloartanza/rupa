@@ -1,8 +1,7 @@
 // Controls set the stage's data- attributes; state is ARIA, drawn by CSS.
 import { move } from "../../frame/move.js";
 
-// [wiring]
-// Write mount(root) here, as above; a press acts by the button or link it landed on.
+// What mount(root) wires, as above; a press acts by the button or link it landed on.
 // .segments and tablists get data-marked and a last child i.mark (aria-hidden), which takes the chosen key's offset box as translate, width, and height (data-off where none is), also on resize. A new choice squashes it in flight (scale 1 1, 1.16 0.82, 0.95 1.08, 1 1); else it jumps. The squash, a dismissing, and a sort's hop take --duration-move and --ease-spring.
 // Places: [data-open-place=name], or [data-next] (the first [data-pin] not planted), shows .place[data-place=name] alone, sets the stage's data-face=name and data-close=1, and focuses its h2. Closing ([data-close] in it, Escape, or a scroll of 40% of a screen) hides it, sets data-close=0, drops data-face, and but for a scroll gives focus back.
 // [data-plant=name]: add name to the stage's data-flags (commas), set data-done on [data-pin=name], give .bar [data-part=progress] --done, aria-valuenow, and its output "2/4", and close. [data-turn-by]: add to the stage's data-turn, drop data-face.
@@ -14,7 +13,6 @@ import { move } from "../../frame/move.js";
 // input[type=range] --value: its share of min to max, always.
 // [data-dismiss]: its .message goes inert, squashes (scale 1.04 0.86 at a quarter), shuts to no height, padding, border, or gap at scale 0.8 0.4 and opacity 0, and hides.
 // .sort: flip its th's aria-sort and order the rows inside move(); each cell it slid also hops 6px aside half way (composite add, id "move") on a ground (--color-surface, or its row's own).
-// [code]
 export function mount(root) {
   const listening=new AbortController(), { signal }=listening;
   const on=(target, type, run, options) => target.addEventListener(type, run, { signal, ...options });
@@ -202,4 +200,3 @@ export function mount(root) {
     },
   };
 }
-// [/wiring]

@@ -116,7 +116,7 @@ A sheet with its picture, rising toward the hand; the chosen one takes a lit rim
 
 ### List
 
-Rows on a calm sheet, lit under the hand. A long name is cut with an ellipsis.
+Rows on a calm sheet, lit under the hand. A long name is cut with an ellipsis. An action stands beside its row: `li > button.row + button.step`.
 
 ### Table
 

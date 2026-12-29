@@ -220,11 +220,11 @@ export const specimens: Specimens = {
       example: (
         <div className="basin" data-basin="">
           <div className="fields">
-            <label className="field" data-part="input" data-glass="">
+            <label className="field" data-glass="">
               <span>Name of the list</span>
               <input className="input" type="text" defaultValue="Slow evenings" autoComplete="off" />
             </label>
-            <label className="field" data-glass="">
+            <label className="field" data-part="input" data-glass="">
               <span>Send it to</span>
               <input className="input" type="email" defaultValue="noor@" aria-invalid="true" aria-describedby="g-input-error" autoComplete="off" />
               <span className="error" id="g-input-error">

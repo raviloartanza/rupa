@@ -84,8 +84,7 @@ export function mount(root) {
 		}));
 	};
 
-	// [wiring]
-	// Write what a press, a key, and a slide do here, with listeners on `signal`; a press acts by the
+	// What a press, a key, and a slide do, with listeners on `signal`; a press acts by the
 	// button or link it landed on. summary[aria-disabled] stays shut; unfold(a pressed accordion summary).
 	// A tab: aria-selected and tabindex 0 (arrow keys too), its panel alone neither hidden nor inert.
 	// [data-level-set]: run(it). [data-turn-by]: add to the stage's data-turn. [data-clear]: empty its
@@ -100,7 +99,6 @@ export function mount(root) {
 	// one in the window; Escape sets data-dismissed on a .tip until pointer and focus leave.
 	// input[type=range]: [data-dimmer] gives light(value), ending a run; others --value, their share of
 	// min to max, now and on input.
-	// [code]
 	let sorts = 0;
 	const select = (tab) => {
 		for (const other of tab.parentElement.querySelectorAll('[role="tab"]')) {
@@ -193,7 +191,6 @@ export function mount(root) {
 		} else if (target.type === "range") turned(target);
 	}, { signal });
 	for (const slider of all('input[type="range"]:not([data-dimmer])')) turned(slider);
-	// [/wiring]
 
 	// Where a press found a dialog, it leaves from.
 	const note = () => all("dialog:modal").forEach((open) => { const { opacity, translate } = getComputedStyle(open); over.set(open, { opacity, translate }); });
@@ -230,7 +227,8 @@ export function mount(root) {
 		const long = words.getBoundingClientRect().width, wide = stage.clientWidth >= stage.clientHeight * 0.8;
 		const room = wide ? stage.getBoundingClientRect().left + stage.clientWidth * 0.58 - name.getBoundingClientRect().left : name.clientWidth;
 		const share = Math.min(room / long, (stage.clientHeight * 0.4) / name.offsetHeight);
-		if (share < 1) name.style.fontSize = `calc(var(--text-display) * ${share})`;
+			// Of the size the style sheet gives it here, which on a low window is under the display size.
+		if (share < 1) name.style.fontSize = `calc(var(--size) * ${share})`;
 	};
 
 	window.addEventListener("resize", fit, { passive: true, signal });

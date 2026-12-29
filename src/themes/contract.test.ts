@@ -406,6 +406,23 @@ describe.each(all)("$name", (theme) => {
 
   // An agent pastes the stylesheet into a project of its own, and most build it with Vite, whose
   // minifier stops at a selector a browser would only pass over.
+  // What a stranger's agent builds that the invented application never showed it: found by building from the prompt.
+  it.runIf(!isFixture(theme.slug))("shows what is pressed, what is wrong, and where a wide table scrolls", () => {
+    if (stylesheet.includes(".sort")) expect(stylesheet, "a sort button, pressed").toMatch(/\.sort[^{}]*:active|:active[^{}]*\.sort|\.sort[^{}]*\{[^{}]*(\{[^{}]*\}[^{}]*)*&:active/);
+    expect(pattern.outlines.parts.input, "a field's error").toContain(".error");
+    expect(pattern.outlines.parts.table, "a table's box").toMatch(/^\.table-wrap/);
+    expect(stylesheet).toMatch(/\.table-wrap[^{}]*\{[^}]*overflow-x: auto/);
+    // A title of a card has its type wherever it stands.
+    if (Object.values(pattern.outlines.parts).join().includes("card-title")) expect(stylesheet).toMatch(/^\.card-title \{[^}]*font/m);
+    expect(pattern.notes.list, "an action in a row of a list").toContain("button");
+  });
+
+  // An agent writes what the file asks for, and the prompt says to write nothing into it.
+  it("gives a script that is whole, asking for nothing to be written into it", () => {
+    expect(script).toMatch(/^export function mount\(/m);
+    expect(script).not.toMatch(/\[wiring\]|^\t*\/\/ Write /m);
+  });
+
   it("gives a stylesheet Vite builds without an error or a warning, with the stand-ins its prompt declares", () => {
     const text = prompt(pattern, resolve(theme, looks(theme)[0]));
     const declaredThere = [...text.matchAll(/^```css\n([\s\S]*?)^```$/gm)].map(([, block]) => block).join("\n");
@@ -444,8 +461,6 @@ describe.each(all)("$name", (theme) => {
 
   it("gives one script that holds how the page is changed, and imports nothing", async () => {
     expect(script).toMatch(/^export function move\(/m);
-    // `mount` is carried, or left in words to the project that takes the script.
-    expect(script).toMatch(/^export function mount\(|^\t*\/\/ Write mount\(root\) here/m);
     expect(script).not.toMatch(/^import /m);
     // Whole, and no name of its own taken twice.
     const its = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(script)}`)) as Record<string, unknown>;
@@ -584,6 +599,8 @@ describe.each(all)("$name", (theme) => {
       const tokens = resolve(theme, look);
       const text = prompt(pattern, tokens);
       expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(BEFORE_ITS_FORM[theme.slug] ?? PROMPT_MOST);
+      // The design document is cut out between its two marks: each stands in the prompt once.
+      for (const mark of ["<!-- DESIGN.md starts -->", "<!-- DESIGN.md ends -->"]) expect(text.split(mark), mark).toHaveLength(2);
     }
     const document = designDocument(pattern, resolve(theme, looks(theme)[0]));
     for (const heading of ["Tokens", "Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice", "Components", ...(scene ? ["The scene"] : []), "Files", "Do's and Don'ts"]) {
@@ -609,5 +626,9 @@ describe.each(all)("$name", (theme) => {
     for (const name of names.brand) expect(whole.toLowerCase(), name).not.toContain(name.toLowerCase());
     for (const phrase of names.phrases) expect(own.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);
     for (const word of names.proper) expect(holds(own, word), word).toBe(false);
+    // Nor do the files the prompt has downloaded.
+    const files = Object.values(taken).join("\n");
+    for (const name of names.brand) expect(files.toLowerCase(), name).not.toContain(name.toLowerCase());
+    for (const phrase of names.phrases) expect(files.toLowerCase().includes(phrase.toLowerCase()), phrase).toBe(false);
   });
 });

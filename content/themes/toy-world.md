@@ -18,7 +18,7 @@ A chunky round face for few large words on the sky; a soft geometric sans for th
 
 **The planet is the menu:** a project's three to six main things are places on it, each known by its silhouette (tall, round, long), with a sign, a task, and a flag. The task is what the owner already does there and no other (where there is nothing, keys in its card that move something in the world); the flag stays while the project's own data says it is done, and the script stores nothing. No map or list; signs are buttons in order, and the planet turns to the one in focus.
 
-**An application screen** has no planet: the `.bar`, then the screen on `ground`. List beside form: two columns, one on a phone. Table: search, segments, and select above. Dashboard: an even grid of cards, then the table. An empty part takes the small island.
+**An application screen** has no planet: the `.bar`, then the screen on `ground`. List beside form: two columns, one on a phone. Table: above it those of search, segments, and select that the project searches or filters by. Dashboard: an even grid of cards, then the table. An empty part takes the small island.
 
 ## Elevation & Depth
 
@@ -30,7 +30,7 @@ Thick ink lines, pill keys and tags, generous corners, no hairlines. Drawings ar
 
 ## Motion
 
-Springs with weight: squash, hop, settle, one soft overshoot at most, never fast. An answer starts at once. Nothing blinks: what appears grows from where it came, and what can be undone turns back midway. Reduced motion: all instant.
+Springs with weight: squash, hop, settle, one soft overshoot at most, never fast. An answer starts at once. Nothing blinks: what appears grows from where it came, and what can be undone turns back midway. A screen gives way to another inside `move(() => ...)`: the bar stays, what leaves fades where it stood, what arrives grows in, and the planet never starts anew. Reduced motion: all instant.
 
 The planet follows the hand, rolls on, and slows; trains, boats, and clouds come round in eight seconds. It opens once: the planet rolls up, then its signs grow.
 
@@ -106,11 +106,11 @@ A tray with a thick side; a pennant on the chosen.
 
 ### List
 
-Rows with a coloured stud each.
+Rows with a coloured stud each. An action stands beside its entry: `.list > .row > a.entry + button.button`.
 
 ### Table
 
-A score board; its headings are keys that sort.
+A score board; its headings are keys that sort. It stands in a `.table-wrap`, which scrolls a wide one.
 
 ### Badge
 

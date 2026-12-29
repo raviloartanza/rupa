@@ -38,6 +38,8 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 .badge::before, .entry::before, .avatar i { border: 2px solid var(--ink); border-radius: 50%; background: var(--tone, var(--gold)); }
 
 .row, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+/* An action in a row of a list stands beside the entry: .list > .row > a.entry + button.button */
+.row > .entry { flex: 1; min-width: 0; }
 .button {
 	--face: var(--color-surface);
 	display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: var(--control-height); padding: 0 var(--space-lg);
@@ -270,6 +272,8 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 [data-status="caution"] { --tone: var(--color-caution); --soft: var(--color-caution-soft); }
 [data-status="danger"] { --tone: var(--color-danger); --soft: var(--color-danger-soft); }
 
+/* A wide table scrolls in its own box, never the page. The room around it keeps a focus ring and the table's step of ink whole. */
+.table-wrap { overflow-x: auto; padding: var(--space-xs) var(--space-xs) var(--space-md); margin: calc(var(--space-xs) * -1) calc(var(--space-xs) * -1) calc(var(--space-md) * -1); }
 .table {
 	width: 100%; border-collapse: separate; border-spacing: 0; border-radius: var(--radius-card); box-shadow: var(--shadow-raised);
 	& th, & td { padding: var(--space-sm) var(--space-md); text-align: left; border-bottom: 2px solid var(--color-line); transition: background-color var(--quick); }
@@ -365,9 +369,11 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	background: linear-gradient(color-mix(in oklab, var(--toy-world-night-sky) var(--dusk), var(--toy-world-sky)), color-mix(in oklab, var(--toy-world-night-haze) var(--dusk), var(--toy-world-haze)));
 }
 .stage {
-	position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none;
-	&[data-held] { cursor: grabbing; }
+	position: absolute; inset: 0; touch-action: pan-y; user-select: none;
 }
+/* The planet is turned only where the scene is: by the hand on it, and by the two keys where one will come. */
+.stage:has(canvas) { cursor: grab; &[data-held] { cursor: grabbing; } }
+.story:has(.stage[data-stilled]) .turns { display: none; }
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transition: opacity var(--duration-scene) var(--ease-out); @starting-style { opacity: 0; } }
 .still { position: absolute; inset: 0; }
 .stage:not([data-stilled]) .still { visibility: hidden; }

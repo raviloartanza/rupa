@@ -14,7 +14,7 @@ Large, tight, quiet headings; a plain sans for the rest. One name at display siz
 
 **The first screen** is a window-high stage that stays as words pass over it, a screen a step. Wide: the object from the middle to near the right edge, a little low; its name huge at the left; lower left, a short line and one control panel. The scene covers no letter. The name ends by 58% of a wide stage, short of the lit parts, and in its column on a phone; several words take a line each (`<br>`), within 40% of the stage's height. The script shrinks what is longer or taller. For an object elsewhere, move that 58%, or the object by `seen` in `WHOLE`. Phone: the object in the upper half, the name under it, three short rows of controls; the lowest `96px` empty. Without finishes or shades, those rows hold the project's first choice (`.segments`) and action (`.button-main`). **Further steps** move the camera to a part or view and say one thing.
 
-**An application screen** has no stage: the `.places` rod, then `.band`s, each opened by a `.head`. A list beside a form: `.pair`, fields one under another, the main button last. A table: a `.row` of `.search`, `.segments`, and `.select` above it. A dashboard: `.cards`, one figure (`.price`) and its `.progress` or `.status` each, then the table. A message stands above what it speaks of.
+**An application screen** has no stage: the `.places` rod and beside it, in one parent, `.band`s, each opened by a `.head`. A list beside a form: `.pair`, fields one under another, the main button last. A table: above it a `.row` of those of `.search`, `.segments`, and `.select` that the project searches or filters by, and none where it has none. A dashboard: `.cards`, one figure (`.price`) and its `.progress` or `.status` each, then the table. A message stands above what it speaks of.
 
 ## Elevation & Depth
 
@@ -28,7 +28,7 @@ Controls are pills, one-pixel lines, finishes round.
 
 All is heavy, as on rails, and nothing blinks: what appears, goes, or moves takes time, on `--ease-out`, turns back midway, and is instant under reduced motion. Light never switches: after level, finish, and shade, name, panel, and scene ease over about `--duration-move`; the control answers at once.
 
-Over `--duration-move`: one mark travels to a new segment, tab, place, or swatch; a dialog and scrim fade, rising `--space-lg`; a message put away closes its height; a preset runs slider, figure, and light there, the nearest preset staying marked; another shade grows from the joint as the old shrinks into it; sorted rows slide. Over `--duration-quick`: a tab's panels, stacked in one place, cross-fade; a menu fades, drifting `--space-sm`, and a select's list fades; tick and rivet grow; a bulb warms.
+Over `--duration-move`: one mark travels to a new segment, tab, place, or swatch; a dialog and scrim fade, rising `--space-lg`; a message put away closes its height; a preset runs slider, figure, and light there, the nearest preset staying marked; another shade grows from the joint as the old shrinks into it; sorted rows slide. Over `--duration-quick`: a tab's panels, stacked in one place, cross-fade; a menu fades, drifting `--space-sm`, and a select's list fades; tick and rivet grow; a bulb warms. A view or page gives way to another inside `move(() => ...)`: the rod stays and its mark travels, what leaves fades where it stood, what arrives grows in, and a stage never starts anew. Between two documents the look has no motion of its own.
 
 Scroll eases the camera between places; a step's words wait for it. The pointer leans the view, a drag turns the object, the resting camera breathes in an eight-second loop. Once, as it opens, the light comes on from dark: the object's own, then what stands by, then the room.
 
@@ -56,7 +56,7 @@ A tray with a pilot at each row.
 
 ### Input
 
-Milled into the dark, a slit of light on its floor.
+Milled into the dark, a slit of light on its floor. What is wrong is said under it, in `.error`.
 
 ### Textarea
 
@@ -104,11 +104,11 @@ A picture light that widens to the hand.
 
 ### List
 
-Numbers struck on brass plates.
+Numbers struck on brass plates. An action stands beside its entry: `li.row > a.entry + button.button`.
 
 ### Table
 
-A ledger under a double rule.
+A ledger under a double rule, in a `.table-wrap` that scrolls a wide one.
 
 ### Badge
 
@@ -136,7 +136,7 @@ A filament in a tube; with no figure, a knurled dial.
 
 ### Empty state
 
-An unlit bulb, what is missing, one action.
+A bare plinth with the place of the thing drawn over it, what is missing, one action.
 
 ## Do's and Don'ts
 
@@ -178,3 +178,5 @@ One that chose among that application's wares (a finish, a form, a size) is buil
 ## Stage
 
 **Choosing what stands in it.** Change `stage` to show the one thing this project is about, and with it all that names its objects: the camera's places (one for each screen of the story, no more and no fewer), each material's paint, the contact shadows, and any movement of the shown object alone. Keep the light, the camera's manner, and the rest.
+
+A turn goes about the upright axis through the origin of the group `lamp`: stand the thing on it, its middle there, or a turn carries it out of the frame. `WHOLE.at`, what the camera looks at, is that middle; `JOINT`, `BULB`, `LEAN`, and `HOME` are the lamp's alone.

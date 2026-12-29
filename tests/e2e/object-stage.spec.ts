@@ -54,7 +54,9 @@ const clearance = () =>
     };
     await new Promise(requestAnimationFrame);
     const name = await ink(".step-first .name");
-    return (await ink(".step-first .say > p")).top - name.bottom;
+    // A short upright phone has no room for the line: there the panel is what follows the name.
+    const next = [...document.querySelectorAll<HTMLElement>(".step-first .say > *")].find((one) => one.offsetHeight)!;
+    return (next.tagName === "P" ? (await ink(".step-first .say > p")).top : next.getBoundingClientRect().top) - name.bottom;
   })();
 
 // Every pair of typefaces has a descender of its own, and the hero three shapes: wide, low,
@@ -130,6 +132,17 @@ test("keeps the panel off the lamp on a screen not much wider than tall", async 
   await page.setViewportSize({ width: 1024, height: 768 });
   const right = await hero(page).locator(".config").evaluate((panel) => panel.getBoundingClientRect().right);
   expect(right).toBeLessThan(1024 * 0.56);
+});
+
+test("keeps the name and the main button in the first screen on short and lying phones", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the windows are set here");
+  for (const [width, height] of [[320, 568], [667, 375], [844, 390], [640, 360]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    const size = `${width}x${height}`;
+    await expect(hero(page).locator("[data-add]"), size).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("heading", { level: 1 }), size).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("is no wider than a narrow window", async ({ page }) => {
@@ -230,7 +243,6 @@ test("answers the pointer with the lamp off", async ({ page }, info) => {
   const silent: string[] = [];
   for (const selector of [
     ".bar .button",
-    ".step-first .round",
     "#guide-list > .room-stage .entry:not([aria-current])",
     "#guide-table > .room-stage tbody tr:not([aria-current])",
     "#guide-tooltip > .room-stage .round",
@@ -243,6 +255,45 @@ test("answers the pointer with the lamp off", async ({ page }, info) => {
     if ((await changed(rest, await control.screenshot({ animations: "disabled" }))) < 30) silent.push(selector);
   }
   expect(silent).toEqual([]);
+});
+
+// A turn moves the object in the scene: where none comes, no key and no hand offers one.
+test("offers no turning where no scene comes, and offers it where one does", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "a window is a window");
+  const stage = page.locator(".stage"), keys = page.locator(".step-first [data-turn-by]");
+  await expect(stage).toHaveAttribute("data-stilled", "");
+  for (const key of await keys.all()) await expect(key).toBeHidden();
+  await expect(stage).not.toHaveCSS("cursor", "grab");
+  test.slow();
+  await withGraphics(page);
+  await page.goto("/frame/object-stage");
+  await expect(stage.locator("canvas")).toHaveCount(1, { timeout: 90_000 });
+  for (const key of await keys.all()) await expect(key).toBeVisible();
+  await expect(stage).toHaveCSS("cursor", "grab");
+});
+
+// The name is sized to end by 58% of a wide stage, on a low window too, where the style sheet draws it smaller.
+test("keeps the name short of the lamp's lit parts on a wide window, low or not", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "the window is set by the test");
+  for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/frame/object-stage");
+    await ready(page);
+    await page.evaluate(() => document.fonts.ready);
+    // A project's name may be longer than the lamp's: the script draws it short enough all the same.
+    await page.locator("[data-fit]").evaluate((name) => {
+      name.textContent = "Lighthouses";
+      window.dispatchEvent(new Event("resize"));
+    });
+    const share = () =>
+      page.locator("[data-fit]").evaluate((name) => {
+        const words = document.createRange();
+        words.selectNodeContents(name);
+        const stage = document.querySelector("[data-scene]")!.getBoundingClientRect();
+        return (words.getBoundingClientRect().right - stage.left) / stage.width;
+      });
+    await expect.poll(share, { message: `${width}x${height}` }).toBeLessThanOrEqual(0.59);
+  }
 });
 
 // The glow under a warmed button is light too: it stays below the words, whatever the light's colour.
@@ -363,7 +414,6 @@ test("answers the pointer on every control, and shows one that is not to be had"
     ".step-first [data-add]",
     '.step-first .segment[aria-pressed="true"]',
     '.step-first .segment[aria-pressed="false"]',
-    ".step-first .round",
     '.step-first .swatch[aria-pressed="true"]',
     '.step-first .swatch[aria-pressed="false"]',
     ".step-first .dim",
