@@ -84,6 +84,32 @@ test("shows one mast of Kinetic Type, in the field under it, and turns the days 
   await expect.poll(async () => live.evaluate((mast) => getComputedStyle(mast).backgroundColor === getComputedStyle(mast.parentElement!).backgroundColor)).toBe(true);
 });
 
+// Every section of Kinetic Type has a mast of its own, laid on the same columns.
+test("keeps the pieces of Kinetic Type's mast apart and inside the window on every screen", async ({ page }, info) => {
+  const sizes = [page.viewportSize()!, ...(info.project.name === "phone" ? [{ width: 320, height: 568 }] : [])];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await open(page, "kinetic-type");
+    for (const part of [".sheet:not([data-off])", ".hang", ".setting"]) {
+      await page.locator(`[data-page='landing'] ${part}`).first().evaluate((section) => window.scrollBy({ top: section.getBoundingClientRect().top, behavior: "instant" }));
+      const faults = () =>
+        page.evaluate(() => {
+          const mast = document.querySelector("[data-page='landing'] [data-stays]:not([inert])")!;
+          // Each piece as far as its words reach: one that does not fit its columns runs past its box.
+          const boxes = [...mast.children].filter((one) => one.checkVisibility()).map((one) => {
+            const range = document.createRange();
+            range.selectNodeContents(one);
+            return range.getBoundingClientRect();
+          });
+          const outside = boxes.filter((box) => box.left < -0.5 || box.right > document.documentElement.clientWidth + 0.5).length;
+          const over = boxes.flatMap((box, i) => boxes.slice(i + 1).filter((other) => Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1)).length;
+          return { outside, over };
+        });
+      await expect.poll(faults, `${part} at ${size.width} by ${size.height}`).toEqual({ outside: 0, over: 0 });
+    }
+  }
+});
+
 test("melts Toy World's words before they come between the pieces of its bar", async ({ page }) => {
   await open(page, "toy-world");
   const heading = page.locator("#headline");

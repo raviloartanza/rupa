@@ -110,6 +110,7 @@ a.brand { color: inherit; text-decoration: none; }
    (data-scrolled) it is drawn up to its views. */
 :root { --mast-open: calc(var(--control-height) + var(--space-xl)); --mast: calc(var(--control-height) + var(--space-md)); }
 .masthead[data-stays] {
+	--cols: 12; /* its own: a further screen keeps twelve at every width */
 	position: fixed; inset: 0 0 auto; z-index: 3; min-height: var(--mast-open); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
 	padding-inline: var(--layout-side); background: var(--field); transition: translate var(--duration-move) var(--ease-out);
 	& > .segments { transition: translate var(--duration-move) var(--ease-out); }
@@ -117,7 +118,11 @@ a.brand { color: inherit; text-decoration: none; }
 }
 /* On one row, drawn up, the days sink to the rule. */
 @media (min-width: 768px) { .masthead[data-stays][data-scrolled] > .segments { translate: 0 var(--space-sm); } }
-@media (max-width: 767px) { :root { --mast-open: calc(var(--control-height) * 2 + var(--space-sm)); --mast: calc(var(--control-height) + var(--space-sm)); } }
+@media (max-width: 1023px) { .masthead[data-stays] { --cols: 6; } }
+@media (max-width: 767px) {
+	:root { --mast-open: calc(var(--control-height) * 2 + var(--space-sm)); --mast: calc(var(--control-height) + var(--space-sm)); }
+	.masthead[data-stays] { --cols: 4; }
+}
 /* A phone lying on its side. */
 @media (orientation: landscape) and (max-height: 499px) {
 	:root { --mast: var(--control-height); }
