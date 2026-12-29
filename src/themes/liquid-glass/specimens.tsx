@@ -328,7 +328,7 @@ export const specimens: Specimens = {
               <button type="button" className="menu-item" disabled>
                 Send to someone
               </button>
-              <button type="button" className="menu-item" data-status="danger" data-opens="remove">
+              <button type="button" className="menu-item" data-status="danger" data-open="remove">
                 Take off this list
               </button>
             </div>
@@ -336,10 +336,10 @@ export const specimens: Specimens = {
           <dialog className="dialog" data-name="remove" aria-label="Taking a song off the list">
             <p>Take it off this list? It stays in your library.</p>
             <div className="actions">
-              <button type="button" className="button" data-closes="">
+              <button type="button" className="button" data-close="">
                 Keep it there
               </button>
-              <button type="button" className="button" data-status="danger" data-closes="">
+              <button type="button" className="button" data-status="danger" data-close="">
                 Take it off
               </button>
             </div>

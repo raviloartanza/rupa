@@ -216,7 +216,8 @@ for (const theme of [fixture, ...themes]) {
         const faults = await page.evaluate(() => {
           const bar = document.querySelector(".bar, .masthead, .nav")!;
           // What a reader of the bar sees standing in it: its pieces, and those of its end and its ways.
-          const pieces = [...bar.children].flatMap((one) => (one.matches(".bar-end, nav") ? [...one.children] : [one])).filter((one) => one.checkVisibility());
+          // A drawing that is for the eye alone, such as a mark under the place one is on, is none.
+          const pieces = [...bar.children].flatMap((one) => (one.matches(".bar-end, nav") ? [...one.children] : [one])).filter((one) => one.checkVisibility() && one.getAttribute("aria-hidden") !== "true");
           const boxes = pieces.map((one) => [one.getAttribute("class") ?? one.tagName, one.getBoundingClientRect()] as const);
           const out = boxes.filter(([, box]) => box.left < -0.5 || box.right > document.documentElement.clientWidth + 0.5).map(([name, box]) => `${name} at ${Math.round(box.left)} to ${Math.round(box.right)}`);
           const over = boxes.flatMap(([name, box], i) => boxes.slice(i + 1).filter(([, other]) => Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1).map(([other]) => `${name} over ${other}`));

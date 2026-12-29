@@ -96,8 +96,6 @@ svg { display: block; }
 /* What opens flows out of where it was asked for, and leaves the same way. */
 @keyframes glass-form { from { opacity: 0; transform: translateY(-0.5rem) scale(0.7, 0.5); } }
 @keyframes glass-go { to { opacity: 0; transform: translateY(-0.5rem) scale(0.7, 0.5); } }
-@keyframes glass-dim { from { opacity: 0; } }
-@keyframes glass-clear { to { opacity: 0; } }
 
 /* The mark of a choice is a drop that flows to the next one, the side that leads first. The script
    writes where it stands, from each edge (--at-left and so on), and which way it went (data-way). */
@@ -171,9 +169,10 @@ svg { display: block; }
 
 /* ---- Segmented control: one rail of glass, a drop on the chosen one. */
 .segments {
-	display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: min(100%, 26rem); padding: var(--space-xs); border-radius: var(--radius-pill);
+	/* What does not fit wraps. */
+	display: inline-flex; flex-wrap: wrap; width: min(100%, 26rem); padding: var(--space-xs); border-radius: min(var(--radius-pill), calc(var(--control-height) / 2 + var(--space-xs)));
 }
-.segment { min-width: 0; min-height: var(--control-height); padding: 0 var(--space-sm); overflow: hidden; border-radius: var(--radius-pill); font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap; text-overflow: ellipsis; }
+.segment { flex: 1 1 0; min-width: max-content; min-height: var(--control-height); padding: 0 var(--space-sm); border-radius: var(--radius-pill); font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap; }
 
 /* ---- A sheet of glass that holds rows of controls. On it they are drawn with fills and light: never
    glass on glass. */
@@ -184,7 +183,7 @@ svg { display: block; }
 .switch:has(:disabled), .check:has(:disabled) { color: color-mix(in oklab, var(--color-ink) 60%, transparent); cursor: default; }
 
 /* ---- Switch: a channel of glass with a drop in it, which stretches as it flows across. */
-.switch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track {
 	position: relative; flex: none; width: 4.25rem; height: 2.375rem; overflow: hidden; border-radius: var(--radius-pill); isolation: isolate;
 	background: var(--channel); box-shadow: var(--shadow-sunken), var(--edge-light);
@@ -363,14 +362,16 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 
 /* ---- Dialog: a large pane that forms over the dimmed page. */
 .dialog {
-	width: min(24rem, calc(100vw - 2 * var(--space-lg))); padding: var(--space-xl) var(--space-lg) var(--space-lg); border: 0; border-radius: var(--radius-large); color: var(--color-ink); text-align: center;
-	animation: glass-form var(--duration-move) var(--ease-spring);
+	position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100vw - 2 * var(--space-lg))); padding: var(--space-xl) var(--space-lg) var(--space-lg); border: 0; border-radius: var(--radius-large); color: var(--color-ink); text-align: center;
+	/* Turns back midway. */
+	opacity: 0; translate: 0 -0.5rem; scale: 0.7 0.5;
+	transition: opacity var(--quick), translate var(--duration-move) var(--ease-spring), scale var(--duration-move) var(--ease-spring), display var(--duration-quick) allow-discrete;
 	&[open] { display: grid; justify-items: center; gap: var(--space-md); }
-	&:not(:modal) { position: static; width: 100%; max-width: 24rem; margin: 0; }
+	&[open]:where(:not([data-closing])) { opacity: 1; translate: none; scale: 1; }
 	&:modal { background-color: var(--color-surface); }
-	&::backdrop { background: var(--color-scrim); animation: glass-dim var(--duration-quick) var(--ease-out); }
-	&[data-closing] { animation: glass-go var(--duration-quick) var(--ease-out) forwards; }
-	&[data-closing]::backdrop { animation: glass-clear var(--duration-quick) var(--ease-out) forwards; }
+	&::backdrop { background: var(--color-scrim); opacity: 0; transition: opacity var(--quick); }
+	&[open]:where(:not([data-closing]))::backdrop { opacity: 1; }
+	@starting-style { &[open] { opacity: 0; translate: 0 -0.5rem; scale: 0.7 0.5; } &[open]::backdrop { opacity: 0; } }
 	& p { color: var(--color-ink-soft); }
 }
 
@@ -394,8 +395,9 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 .tabs { display: grid; justify-items: center; gap: var(--space-md); width: 100%; }
 [role="tablist"] { display: inline-flex; max-width: 100%; gap: var(--space-xs); padding: var(--space-xs); border-radius: var(--radius-pill); }
 [role="tab"] { min-width: 0; min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-pill); font-size: var(--text-small); font-weight: var(--weight-strong); white-space: nowrap; }
-.tabs [role="tabpanel"] { grid-area: 2 / 1; width: 100%; transition: opacity var(--quick), translate var(--quick), visibility var(--duration-quick); }
-.tabs [role="tabpanel"][hidden] { display: block !important; visibility: hidden; opacity: 0; translate: 0 var(--space-sm); }
+/* Keeps the height. */
+.tabs [role="tabpanel"] { display: grid; align-content: start; grid-area: 2 / 1; width: 100%; transition: opacity var(--quick), translate var(--quick), visibility var(--duration-quick); }
+.tabs [role="tabpanel"][hidden] { display: grid !important; visibility: hidden; opacity: 0; translate: 0 var(--space-sm); }
 
 /* ---- Accordion: questions on the calm sheet, parted by lines of light. */
 .accordion { width: 100%; max-width: 30rem; text-align: start; }
@@ -421,6 +423,8 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 	& h4 { font-size: var(--text-lead); }
 	& p { color: var(--color-ink-soft); font-size: var(--text-small); }
 }
+/* Tall enough to touch. */
+.card > .link { display: inline-flex; align-items: center; justify-self: start; min-height: var(--control-height); }
 .card-art { display: block; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--radius-card); background: radial-gradient(60% 80% at 24% 30%, var(--liquid-glass-flame), transparent 70%), radial-gradient(60% 90% at 84% 78%, var(--liquid-glass-bloom), transparent 70%), var(--liquid-glass-deep); }
 
 /* ---- List: rows on the calm sheet. A row looks the same in the drop's third pane. */
@@ -500,8 +504,9 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 
 /* The bar: the name in one pane, the places in another. */
 .bar {
-	position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between;
-	gap: var(--space-md); padding: var(--space-lg) var(--layout-side) 0;
+	position: absolute; inset: 0 0 auto; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+	gap: var(--space-sm) var(--space-md); padding: var(--space-lg) var(--layout-side) 0;
+	& > nav { flex-wrap: wrap; }
 }
 .brand {
 	display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-height); min-height: var(--control-height);
@@ -703,7 +708,7 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg); border-radius: var(--radius-pill);
 	& .orb-mark { width: 1.25rem; height: 1.4rem; }
 }
-@media (max-width: 767px), (orientation: portrait) {
+@media (max-width: 879px), (orientation: portrait) {
 	.string { grid-auto-flow: row; grid-template-columns: min(100%, 22rem); min-height: 0; }
 	.string::before { inset: 0 auto 0 calc(max(0px, 50% - 11rem) + var(--space-sm) + 2rem); width: 1px; height: auto; background: linear-gradient(transparent, var(--color-ink-soft), transparent); }
 	.strung { display: flex; align-items: center; width: 100%; height: auto; padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-sm); border-radius: var(--radius-pill); translate: 0 calc(var(--from, 0) * (1 - var(--apart)) * 76%); text-align: start; }

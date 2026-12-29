@@ -10,8 +10,8 @@
 // of its row (aria-pressed, aria-selected with its panel, or aria-current). Where the row is marked
 // data-marks and holds a .mark, the mark is a drop that flows to the chosen item, its leading side
 // first (data-way); it follows the row's own attributes, whoever writes them. A summary of a .menu
-// lets its list flow out, and whatever closes leaves the way it came (data-closing); [data-opens="x"]
-// raises dialog[data-name="x"], [data-closes] and a press beside it lower it. A .sort flips its
+// lets its list flow out, and whatever closes leaves the way it came (data-closing); [data-open="x"]
+// raises dialog[data-name="x"], [data-close] and a press beside it lower it. A .sort flips its
 // column's aria-sort and orders the rows, [data-dismiss] sends its .message away, [data-clear]
 // empties the field beside it, and a summary of an .accordion opens its fold. A range fills to its
 // value (--value), its thumb is drawn out while it moves (--stretch), and an <output> in the same
@@ -162,11 +162,13 @@ export function toggle(menu, open = !menu.open || menu.hasAttribute("data-closin
 /** Raises a dialog over the page, and lowers it the way it came. */
 export function raise(dialog) {
   dialog.removeAttribute("data-closing");
+  dialog.style.transition = "";
   if (!dialog.open) dialog.showModal();
   // Never on the button that destroys.
   if (!dialog.querySelector("input, select, textarea, [autofocus]")) dialog.querySelector('.button:not([data-status="danger"])')?.focus();
 }
-export const lower = (dialog) => leave(dialog, () => dialog.close());
+// Already drawn out.
+export const lower = (dialog) => leave(dialog, () => ((dialog.style.transition = "none"), dialog.close()));
 
 /** Sorts a table by the column of its button, the other way at each press. */
 export function sort(button) {
@@ -253,8 +255,8 @@ export function wire(root) {
     }
     if (control.matches('.segment, [role="tab"], .place, [data-choose]')) choose(control);
     else if (control.matches(".sort")) sort(control);
-    if (dataset.opens) raise(root.querySelector(`dialog[data-name="${dataset.opens}"]`));
-    else if (dataset.closes !== undefined) lower(control.closest("dialog"));
+    if (dataset.open) raise(root.querySelector(`dialog[data-name="${dataset.open}"]`));
+    else if (dataset.close !== undefined) lower(control.closest("dialog"));
     else if (dataset.dismiss !== undefined) dismiss(control.closest(".message"));
     else if (dataset.clear !== undefined) {
       const field = control.parentElement.querySelector("input");

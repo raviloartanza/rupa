@@ -64,7 +64,7 @@ One rail of glass, a drop on the chosen one. Five fit a phone with short words; 
 
 ### Dropdown menu
 
-A tray of glass out of its button, drawn by the styles since it floats over content. An entry may raise a dialog with `data-opens`.
+A tray of glass out of its button, drawn by the styles since it floats over content. An entry may raise a dialog with `data-open`.
 
 ### Input
 

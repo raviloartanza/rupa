@@ -55,6 +55,10 @@
 #guide-tooltip .room-stage > .basin { min-height: 16rem; }
 .room-states .menu-list { min-width: 0; }
 .room-states .dialog { padding: var(--space-md) var(--space-sm); gap: var(--space-sm); }
+/* The samples stand in their rooms, not over the page. */
+.dialog:not(:modal) { position: static; width: 100%; max-width: 24rem; margin: 0; }
+/* The sample is two words: on the narrowest phones the second goes under the first. */
+.levels-of-type .level-sample { white-space: normal; }
 .room-states .badge { justify-self: center; }
 .room-pose .select[data-state~="open"] { box-shadow: var(--edge-light), 0 0 0 4px var(--fill-press); }
 #guide-segmented .room-states, #guide-input .room-states, #guide-search .room-states, #guide-textarea .room-states, #guide-card .room-states, #guide-list .room-states, #guide-table .room-states, #guide-message .room-states, #guide-accordion .room-states, #guide-dialog .room-states { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
@@ -96,3 +100,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.room-replay { transition: none; scale: none; }
 }
+
+/* The page's own pause holds what moves by itself: what has an end (a tray, a bead, a pane forming
+   or going) runs to it. */
+[data-paused] :is(.menu-list, [role="tooltip"], .dialog, .message) { animation-play-state: running !important; }
