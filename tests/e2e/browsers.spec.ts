@@ -362,3 +362,29 @@ test("draws a Liquid Glass pane that a jump brings near while nothing moves", as
     await expect(page.locator(`#guide-${room} .room-stage [data-glass]`).first()).toHaveAttribute("data-lens", "", { timeout: 30_000 });
   }
 });
+
+// Two of Liquid Glass's smallest places: a tablet's guide, whose stage is no wider than a phone's, and
+// the closed drop of a small phone under a song whose title takes two lines.
+test("cuts no choice of Liquid Glass on a tablet, and lays no long title over its progress", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/frame/liquid-glass?settled");
+  await ready(page);
+  const choices = page.locator("#guide-segmented .room-stage");
+  await choices.scrollIntoViewIfNeeded();
+  await expect(choices.locator(".segments")).toBeVisible();
+  expect(await choices.evaluate((stage) => [...stage.querySelectorAll("*")].filter((one) => getComputedStyle(one).textOverflow === "ellipsis" && one.scrollWidth > one.clientWidth + 1).length)).toBe(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => {
+      const title = document.querySelector(".drop-title")!;
+      title.textContent = "Glasshouse Rain";
+      document.querySelector<HTMLElement>(".titles")!.style.setProperty("--letters", String(title.textContent.length));
+      window.dispatchEvent(new Event("resize"));
+    });
+    const room = () => page.evaluate(() => document.querySelector(".drop .vein")!.getBoundingClientRect().top - document.querySelector(".drop-subtitle")!.getBoundingClientRect().bottom);
+    await expect.poll(room).toBeGreaterThan(0);
+  }
+});
