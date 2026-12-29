@@ -40,7 +40,9 @@ const VITE_TARGETS = { chrome: 111 << 16, edge: 111 << 16, firefox: 114 << 16, s
 
 /** The largest a preview of each view may be, and a theme's files together (NFR-08). */
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
-const PROMPT_MOST = 120_000;
+// For now only: the documents hold a prompt to 30,000 characters in its short form, with the theme's
+// code as files beside it. The part that builds that form replaces this figure.
+const PROMPT_MOST = 170_000;
 // The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
 const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 

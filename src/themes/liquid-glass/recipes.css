@@ -652,9 +652,10 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-md); }
 
 /* Drops on a string. --apart (0 to 1), written by the page's script, is how far the scroll has drawn
-   them from one body; what they carry comes once each is by itself. */
+   them from one body; what they carry comes once each is by itself. --from, the script's too, is
+   how many places a drop stands from the middle. */
 .string {
-	--apart: 1; position: relative; display: grid; grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--space-md); width: 100%; min-height: 18rem;
+	--apart: 1; --from: 0; position: relative; display: grid; grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--space-md); width: 100%; min-height: 18rem;
 	&::before { content: ""; position: absolute; inset: calc(50% - var(--space-lg)) 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--color-ink-soft), transparent); }
 }
 .strung {
