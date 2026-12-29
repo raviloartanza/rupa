@@ -351,6 +351,45 @@ test("turned back in the dark, brings the gallery out of it, and the next press 
   await landed(page);
 });
 
+// The dark is over the whole window: what the keyboard would reach behind it is not seen.
+test("keeps the keyboard from the gallery behind the dark, on the way in and out", async ({ page }) => {
+  await openCanvas(page);
+  const release = await held(page);
+  await still(page);
+  await page.evaluate(() => {
+    const reached: string[] = ((window as unknown as { reached: string[] }).reached = []);
+    addEventListener(
+      "focusin",
+      (event) => {
+        const veil = document.querySelector<HTMLElement>(".veil");
+        const at = event.target as Element;
+        if (veil && !veil.hidden && !veil.hasAttribute("data-opening") && at.closest(".gallery")) reached.push(at.outerHTML.slice(0, 80));
+      },
+      true,
+    );
+  });
+  const reached = () => page.evaluate(() => (window as unknown as { reached: string[] }).reached);
+  const link = page.locator(`.gallery a[data-slug="${THEME}"]`);
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await whole(page);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+  expect(await reached()).toEqual([]);
+  // Turned back, the panel has the focus again.
+  await page.keyboard.press("Escape");
+  await gallery(page);
+  await expect(link).toBeFocused();
+  release();
+  await page.keyboard.press("Enter");
+  await landed(page);
+  await page.goBack();
+  await expect(page.locator(".veil")).toBeVisible(SLOW);
+  do await page.keyboard.press("Tab");
+  while (await page.locator(".veil:not([data-opening])").isVisible());
+  await gallery(page);
+  expect(await reached()).toEqual([]);
+});
+
 // The theme's page stands in the document a moment before it listens for keys, and the
 // gallery's page, gone from it, a moment longer than that. A busy device makes it long.
 test("turns back at a key pressed the moment the theme's page comes", async ({ page }) => {

@@ -5,6 +5,7 @@
 // (shell/room.tsx). This page holds what the visitor asked for, and tells the canvas.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { canvasRefusal, type Refusal } from "../../canvas/support";
 import type { Direction } from "../../canvas/types";
 import { measuring, tracing } from "../../meter";
@@ -229,7 +230,12 @@ export function Gallery({ entries }: { entries: Entry[] }) {
     // Asking for where we are takes the router off the page it was asked for.
     if (turned.asked) router.replace(`${window.location.pathname}${window.location.search}`, { scroll: false });
     const panel = view === "canvas" ? null : linkOf(turned.slug);
-    void (room.way.home(panel, panel && page.current) ?? Promise.resolve(true)).then(() => going.current || setFlying(false));
+    void (room.way.home(panel, panel && page.current) ?? Promise.resolve(true)).then(() => {
+      if (going.current) return;
+      flushSync(() => setFlying(false));
+      // The panel lost the focus as the page went inert.
+      if (document.activeElement === document.body) follow(turned.slug);
+    });
   };
   const openLink = (entry: Entry, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
@@ -290,7 +296,8 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         if (!(sheet && pressedOnMenu.current)) breath.current?.drag();
       },
       onLeft() {
-        setFlying(false);
+        // At once, or the panel is still inert as the focus is given to it.
+        flushSync(() => setFlying(false));
         const slug = visited();
         if (slug && slug === room.canvas?.front()) follow(slug);
       },
@@ -550,7 +557,9 @@ export function Gallery({ entries }: { entries: Entry[] }) {
         empty={entries.length === 0}
         away={flying}
       />
-      <main>
+      {/* On the way into a theme and out of it the dark is over the page: the keyboard does not
+          go behind it either. */}
+      <main inert={flying}>
         <div ref={opening} className="opening" onAnimationEnd={() => setDissolved(true)}>
           <h1 className="type-display">Pick a look. Your agent builds it.</h1>
           <p>{lineFor(entries.length)}</p>
