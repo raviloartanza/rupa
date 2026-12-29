@@ -21,7 +21,7 @@ import { KINDS, MOODS, PART_TITLES, PARTS, TOKEN_NAMES, type FileEntry, type Loo
 import { Guide } from "../frame/guide/guide";
 import { poseOf, STATES, type Specimens, type State } from "../frame/guide/types";
 import { theme as fixture } from "../../tests/fixtures/theme/theme";
-import { buildPattern, codeOf, markupOf, specimensOf } from "../pattern/build";
+import { buildPattern, codeOf, markupOf, screenOf, specimensOf } from "../pattern/build";
 import { sha256 } from "../pattern/files";
 import { homeOf, isFixture } from "./home";
 import { themes } from ".";
@@ -43,8 +43,6 @@ const VITE_TARGETS = { chrome: 111 << 16, edge: 111 << 16, firefox: 114 << 16, s
 const MOST = { desktop: PREVIEWS.desktop.most, mobile: PREVIEWS.mobile.most, files: 3 * 1024 ** 2, phoneFiles: 1024 ** 2 };
 /** The most a prompt is, in characters, whatever the look (NFR-06). */
 const PROMPT_MOST = 30_000;
-// For now: Liquid Glass is brought to the new form after the others.
-const BEFORE_ITS_FORM: Record<string, number> = { "liquid-glass": 31_000 };
 // The one library, by its own entries: the WebGL renderer, the WebGPU one, its node language, and its add-ons.
 const THREE = /^three(?:\/(?:webgpu|tsl|addons\/[\w./-]+))?$/;
 
@@ -160,7 +158,7 @@ describe.each(all)("$name", (theme) => {
   const scene = source("scene.js");
   const code = [["recipes.css", recipes], ["motion.js", motion], ["scene.js", scene]] as const;
   // What only the guide is drawn with: never in a prompt, and held to the look's values all the same.
-  const dressed = [["dress.css", source("dress.css")], ["specimens.tsx", source("specimens.tsx")], ["drawings.tsx", source("drawings.tsx")]] as const;
+  const dressed = [["dress.css", source("dress.css")], ["specimens.tsx", source("specimens.tsx")], ["drawings.tsx", source("drawings.tsx")], ["screen.tsx", source("screen.tsx")]] as const;
   let markup: string;
   let pattern: Pattern;
   let specimens: Specimens;
@@ -417,6 +415,13 @@ describe.each(all)("$name", (theme) => {
     expect(pattern.notes.list, "an action in a row of a list").toContain("button");
   });
 
+  it.runIf(!isFixture(theme.slug))("outlines an application screen of its own, with a table and a form", () => {
+    expect(pattern.outlines.screen).toMatch(/table\.table/);
+    expect(pattern.outlines.screen).toMatch(/\.field\b/);
+    expect(pattern.outlines.screen).toContain(".button");
+    expect(prompt(pattern, resolve(theme, looks(theme)[0]))).toContain("An application screen, of a table and a form:");
+  });
+
   // An agent writes what the file asks for, and the prompt says to write nothing into it.
   it("gives a script that is whole, asking for nothing to be written into it", () => {
     expect(script).toMatch(/^export function mount\(/m);
@@ -598,7 +603,7 @@ describe.each(all)("$name", (theme) => {
     for (const look of looks(theme)) {
       const tokens = resolve(theme, look);
       const text = prompt(pattern, tokens);
-      expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(BEFORE_ITS_FORM[theme.slug] ?? PROMPT_MOST);
+      expect(text.length, JSON.stringify(look)).toBeLessThanOrEqual(PROMPT_MOST);
       // The design document is cut out between its two marks: each stands in the prompt once.
       for (const mark of ["<!-- DESIGN.md starts -->", "<!-- DESIGN.md ends -->"]) expect(text.split(mark), mark).toHaveLength(2);
     }
@@ -612,13 +617,13 @@ describe.each(all)("$name", (theme) => {
     for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)/g)) expect(text, name).toContain(`${name}:`);
   });
 
-  it("carries no name and no text of its invented application into the prompt", () => {
+  it("carries no name and no text of its invented application into the prompt", async () => {
     // The words of the page and of every example the guide shows, in each of its states.
     const examples = PARTS.map((part) => {
       const { states, show } = specimens.parts[part]!;
       return drawn(part) + states.map((state) => renderToStaticMarkup(show(poseOf(state), state))).join("");
     });
-    const names = namesOf(markup + examples.join(""));
+    const names = namesOf(markup + (await screenOf(theme.slug)) + examples.join(""));
     expect(names.brand.length).toBeGreaterThan(0);
     // Without the shared parts, which every theme's prompt has and no page wrote.
     const own = prompt({ ...pattern, shared: { task: "", files: "", outline: "", components: "", motion: "", scene: "", start: "", still: "", techniques: "", build: "", checks: [] } }, resolve(theme, looks(theme)[0]));

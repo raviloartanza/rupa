@@ -77,6 +77,13 @@ export async function markupOf(slug: string): Promise<string> {
   return renderToStaticMarkup(createElement(Page)).replace(/<link [^>]*>/g, "");
 }
 
+/** The markup of a theme's application screen, of a table and a form; none where it has none. */
+export async function screenOf(slug: string): Promise<string> {
+  if (!existsSync(at(`${homeOf(slug).code}/screen.tsx`))) return "";
+  const { Screen } = (await import(/* @vite-ignore */ at(`${homeOf(slug).code}/screen.tsx`).href)) as { Screen: ComponentType };
+  return renderToStaticMarkup(createElement(Screen)).replace(/<link [^>]*>/g, "");
+}
+
 /** Each component's outline, taken from its example alone. */
 async function partsOf(slug: string, code: string): Promise<Pattern["outlines"]["parts"]> {
   const { parts } = await specimensOf(slug);
@@ -133,6 +140,8 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
   const has = { files: files.length > code.length, scene, pictures: pictures.length > 0 };
   const shared = (name: string) => fit(read(`content/prompt/${name}.md`).trim(), has).replaceAll("{slug}", theme.slug);
 
+  const screen = await screenOf(theme.slug);
+
   return {
     slug: theme.slug,
     name: theme.name,
@@ -155,7 +164,7 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
       checks: checklist(shared("checks")).filter(Boolean),
     },
     // The page is the hero and the story: the guide's arrangement is not the look.
-    outlines: { page: outline(await markupOf(theme.slug), readers).page, screen: "", parts: await partsOf(theme.slug, readers) },
+    outlines: { page: outline(await markupOf(theme.slug), readers).page, screen: screen && outline(screen, readers).page, parts: await partsOf(theme.slug, readers) },
     scene,
     files,
     pictures,

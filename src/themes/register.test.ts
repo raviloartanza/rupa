@@ -72,6 +72,19 @@ describe("the lists of themes", () => {
     expect(read("src/app/frame/(themes)/object-stage/page.tsx")).not.toContain("specimens");
   });
 
+  it("give a theme with an application screen a frame of it, beside its page's, for the recorder alone", () => {
+    write("src/themes/toy-world/screen.tsx");
+    run(false);
+    const frame = read("src/app/frame/(themes)/toy-world/screen/page.tsx");
+    expect(frame).toContain('import "../../../../../themes/toy-world/fonts";');
+    expect(frame).toContain('import { Screen } from "../../../../../themes/toy-world/screen";');
+    expect(frame).toContain('<FramePage slug="toy-world" Page={Screen} />');
+    expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/screen"))).toBe(false);
+    rmSync(join(root, "src/themes/toy-world/screen.tsx"));
+    run(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/screen"))).toBe(false);
+  });
+
   it("take a theme's routes away with its folder", () => {
     run(false);
     rmSync(join(root, "src/themes/toy-world"), { recursive: true });

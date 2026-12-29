@@ -126,6 +126,17 @@ a.brand { color: inherit; text-decoration: none; }
 /* The page's switch for what moves by itself. */
 :root[data-paused] :is(.run-track, [aria-busy=true], [aria-busy=true] *) { animation-play-state: paused; }
 
+/* A screen people work at: one word for its head under a thick rule, then a list beside a form,
+   seven columns and five, one under the other on a phone. */
+.screen { --cols: 12; padding: 0 var(--layout-side) var(--space-2xl); }
+.screen > .word { border-top: calc(var(--kinetic-type-rule) * 3) solid; }
+.split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-xl) var(--gutter); align-items: start; margin-top: var(--space-lg); }
+.split h3 { font-size: var(--text-heading); }
+.split > * { display: grid; gap: var(--space-md); align-content: start; justify-items: start; min-width: 0; }
+.split .table-wrap, .split .row { justify-self: stretch; }
+.split .row, .split .actions { justify-content: flex-start; }
+@media (max-width: 767px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
 /* Each view its own poster. */
 .sheet[data-layout=band] {
 	grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -169,7 +180,7 @@ a.brand { color: inherit; text-decoration: none; }
 	.sheet[data-layout=side] .note { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); }
 }
 @media (max-width: 1023px) {
-	.sheet, .story { --cols: 6; }
+	.sheet, .story, .screen { --cols: 6; }
 	.brand { grid-column: 1 / span 2; }
 	.masthead > .segments { grid-column: 3 / span 3; }
 	.count { grid-column: 6; }
@@ -189,7 +200,7 @@ a.brand { color: inherit; text-decoration: none; }
 	.sheet[data-layout=side] .hung > li:first-child, .sheet[data-layout=side] .hung > li:nth-child(2) { border-top: var(--rule) var(--on); }
 }
 @media (max-width: 767px) {
-	.sheet, .story { --cols: 4; }
+	.sheet, .story, .screen { --cols: 4; }
 	.masthead { grid-template-rows: auto auto; min-height: 0; padding-top: var(--space-md); }
 	.masthead > * { padding-bottom: 0; }
 	.brand { grid-column: 1 / span 2; grid-row: 1; }

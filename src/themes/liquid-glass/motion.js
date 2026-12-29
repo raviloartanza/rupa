@@ -18,6 +18,11 @@
 // .dial says the value, with data-unit after it. An .input is called wrong (aria-invalid) once it is
 // left wrong. A .tip's words and a menu's list are held inside the window (--shift).
 //
+// The drop: what mount or parting gives back parts it with open(true) and lets it run together with
+// open(false); a press or Enter parts it, Escape or a press beside it lets it run together, as does
+// a long rest; it can be pulled and thrown by pointer or finger, and pushed by the arrow keys. A
+// finger that scrolls the page is left to scroll.
+//
 // The drop's markup. [data-drop] holds the body and the parts that come out of it. The style sheet
 // draws two layouts of it, data-state="closed" and data-state="open", and the script only goes
 // between them: every size is the style sheet's. data-morph="box" is a part whose place and size

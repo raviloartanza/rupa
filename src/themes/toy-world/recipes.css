@@ -258,6 +258,15 @@ input[type="range"]:not(.switch) {
 article.card[aria-current="true"] { background: var(--color-accent-soft); &::after { content: ""; position: absolute; top: -14px; right: var(--space-md); width: 22px; height: 26px; background: var(--gold); border: var(--line); border-radius: 0 0 var(--radius-pill) var(--radius-pill); box-shadow: var(--shadow-pressed); } }
 .card-title { font: var(--weight-heading) var(--text-heading) var(--font-display); }
 
+/* A screen of an application: its places, its head, then a table beside a form, one under the other
+   where the window is narrow. */
+.screen { display: grid; gap: var(--space-lg); width: min(100%, var(--layout-width)); margin: 0 auto; padding: var(--space-xl) var(--layout-side); }
+.screen h1 { margin-bottom: var(--space-sm); font-size: var(--text-title); }
+.screen .places { gap: var(--space-sm); }
+.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-lg); align-items: start; }
+.pair > div, .pair > form { display: grid; gap: var(--space-md); align-content: start; min-width: 0; }
+@media (max-width: 1023px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+
 .list { display: grid; gap: var(--space-sm); }
 .entry {
 	display: flex; align-items: center; gap: var(--space-md); min-height: var(--control-height); padding: 0 var(--space-md);

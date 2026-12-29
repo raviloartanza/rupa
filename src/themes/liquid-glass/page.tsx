@@ -9,7 +9,7 @@ import { Story } from "./story";
 // The liquid itself at rest, photographed with no glass over it: what stands where no shader can.
 // Take them again after a change of the liquid or the default colours (npm run stills), and name
 // each by the first 8 hex digits of its SHA-256.
-const STILLS = {
+export const STILLS = {
   wide: "/previews/liquid-glass-still-wide.be8e80db.avif",
   mid: "/previews/liquid-glass-still-mid.bf111058.avif",
   tall: "/previews/liquid-glass-still-tall.18a8ece5.avif",

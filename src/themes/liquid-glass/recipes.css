@@ -427,6 +427,14 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 .card > .link { display: inline-flex; align-items: center; justify-self: start; min-height: var(--control-height); }
 .card-art { display: block; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--radius-card); background: radial-gradient(60% 80% at 24% 30%, var(--liquid-glass-flame), transparent 70%), radial-gradient(60% 90% at 84% 78%, var(--liquid-glass-bloom), transparent 70%), var(--liquid-glass-deep); }
 
+/* ---- A screen people work at: its head, what it is searched and filtered by in one line, then a
+   table beside a form, one under the other where the window is narrow. */
+.screen > h1 { font-size: var(--text-title); }
+.screen .split h2 { font-size: var(--text-lead); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); width: 100%; }
+.split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-lg); align-items: start; justify-self: stretch; min-width: 0; text-align: start; }
+@media (max-width: 879px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---- List: rows on the calm sheet. A row looks the same in the drop's third pane. */
 .list { display: grid; gap: var(--space-xs); width: 100%; max-width: 26rem; padding: var(--space-xs); border-radius: var(--radius-large); text-align: start; }
 .row {
