@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measuring, meter, tracing } from "./meter";
+import { framesTaken, measuring, meter, tracing } from "./meter";
 
 /** As much of a page as the meter touches. */
 function page() {
@@ -48,5 +48,12 @@ describe("the trace of a staging build", () => {
     for (const search of ["?trace", "?palette=night&trace"]) expect(tracing("staging-rupa.example.com", search), search).toBe(true);
     for (const search of ["", "?traced", "?measure", "?own=trace"]) expect(tracing("staging-rupa.example.com", search), search).toBe(false);
     for (const host of ["rupa.example.com", "localhost", "127.0.0.1", "mystaging-rupa.example.com"]) expect(tracing(host, "?trace"), host).toBe(false);
+  });
+});
+
+describe("the trace of a way between pages", () => {
+  it("says how long it took, in how many frames, and its longest", () => {
+    expect(framesTaken([1000, 1016, 1032, 1082, 1098])).toBe("98 ms in 4 frames, the longest 50 ms");
+    expect(framesTaken([1000])).toBe("0 ms in 0 frames, the longest 0 ms");
   });
 });

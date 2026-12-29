@@ -50,3 +50,25 @@ export function trace(line: string, asked = false) {
   }
   box.textContent = [...box.textContent!.split("\n").filter(Boolean), line].slice(-10).join("\n");
 }
+
+/** What a stretch of frames took, from the moments they were drawn. */
+export function framesTaken(times: readonly number[]) {
+  const gaps = times.slice(1).map((at, i) => at - times[i]);
+  return `${Math.round(times.at(-1)! - times[0])} ms in ${gaps.length} frames, the longest ${Math.round(Math.max(0, ...gaps))} ms`;
+}
+
+/** For `?trace`: the frames of what lasts until `done`, written when it ends. */
+export function traceFrames(what: string, done: Promise<unknown>) {
+  const times = [performance.now()];
+  let over = false;
+  const next = (now: number) => {
+    if (over) return;
+    times.push(now);
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
+  void done.then(() => {
+    over = true;
+    trace(`${what}: ${framesTaken(times)}`, true);
+  });
+}

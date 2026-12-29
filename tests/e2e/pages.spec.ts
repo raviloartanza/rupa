@@ -230,3 +230,10 @@ test("finds in the studio the flag planted on the landing page, and on its plane
   await up(page);
   await expect(landing.locator("[data-scene]")).toHaveAttribute("data-stands", "{}");
 });
+
+test("says what a way between pages cost, on a staging address that asks for the trace", async ({ page }) => {
+  await page.goto("http://staging-rupa.localhost:3100/themes/toy-world?trace");
+  await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await toPage(page, "Dashboard");
+  await expect(page.frameLocator(".carrier iframe").locator("#rupa-trace")).toContainText(/landing to dashboard: \d+ ms in \d+ frames, the longest \d+ ms/, { timeout: 30_000 });
+});

@@ -15,7 +15,7 @@ import { intoGuide, readPage, themeAddress, type Page } from "../engine/pages";
 import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
-import { measuring, meter } from "../meter";
+import { measuring, meter, traceFrames, tracing } from "../meter";
 import { pressThrough } from "../press";
 import { heldClock, type Clock } from "./clock";
 import { holding } from "./holding";
@@ -258,7 +258,12 @@ function live(theme: Theme, entry: Page, has: Page[]) {
       delete element.dataset.unseen;
       lower(page);
     },
-    move: (from, to) => movePages(from, to, swap),
+    move: (from, to) => {
+      const way = movePages(from, to, swap);
+      // Asked on a staging address: what the way cost, to be read on the device itself.
+      if (tracing(window.location.hostname, window.location.search)) traceFrames(`${from} to ${to}`, way.done);
+      return way;
+    },
     left: lower,
     failed: (page) => window.location.replace(`${themeAddress(theme.slug, page).replace("/themes/", "/frame/")}${window.location.search}`),
     say: (page) => say({ type: "rupa:moving", page }),
