@@ -128,8 +128,9 @@ a.brand { color: inherit; text-decoration: none; }
 /* A phone lying on its side. */
 @media (orientation: landscape) and (max-height: 499px) {
 	:root { --mast: var(--control-height); }
-	.masthead[data-stays][data-scrolled] > .segments > .segment { min-height: calc(var(--control-height) - var(--space-sm)); line-height: calc(var(--control-height) - var(--space-sm)); }
-	.masthead[data-stays][data-scrolled] > .count b { font-size: var(--text-heading); }
+	/* Drawn up there is one low row: large text stops at what stands whole in it. */
+	.masthead[data-stays][data-scrolled] > .segments > .segment { min-height: calc(var(--control-height) - var(--space-sm)); line-height: calc(var(--control-height) - var(--space-sm)); font-size: min(var(--text-lead), var(--control-height) * 0.6); }
+	.masthead[data-stays][data-scrolled] > .count b { font-size: min(var(--text-heading), var(--control-height) * 0.6); }
 }
 /* The mast's room in its sheet; --mast-tall where the script finds it taller, as with large text. */
 .sheet:where(:has(> .masthead[data-stays])) { clip-path: inset(0); &::before { content: ""; grid-row: 1; grid-column: 1 / -1; height: var(--mast-tall, var(--mast-open)); } }
@@ -216,6 +217,8 @@ html:has(.masthead[data-stays]:not([hidden] *)) { scroll-padding-top: var(--mast
 	.sheet, .story, .screen { --cols: 6; }
 	.brand { grid-column: 1 / span 2; }
 	.masthead > .segments { grid-column: 3 / span 3; }
+	/* Large text: the name keeps clear of the days. */
+	.masthead .brand [data-brand] { font-size: min(var(--text-heading), 3.5vw); }
 	.count { grid-column: 6; }
 	.count span { display: none; }
 	.sheet[data-layout=band] .word, .sheet[data-layout=side] .word { --word-lines: 2; }
@@ -236,16 +239,16 @@ html:has(.masthead[data-stays]:not([hidden] *)) { scroll-padding-top: var(--mast
 	.sheet, .story, .screen { --cols: 4; }
 	/* The name has the first line and the days the next. The count's figure ends the days' line, so
 	   that it comes along with the mast drawn up; its words stand over it, at the page's top. */
-	.masthead, .masthead[data-stays] { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-sm); min-height: 0; padding-top: var(--space-md); }
+	.masthead, .masthead[data-stays] { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; column-gap: var(--space-sm); min-height: 0; padding-top: var(--space-md); }
 	.masthead > * { padding-bottom: 0; }
 	.brand { grid-area: 1 / 1; }
 	/* The days' rule runs under the figure too. */
-	.masthead > .segments { grid-area: 2 / 1 / auto / -1; padding-right: calc(var(--figure) * 1.2 + var(--space-sm)); }
+	.masthead > .segments { grid-area: 2 / 1 / auto / -1; contain: inline-size; padding-right: calc(var(--figure) * 1.2 + var(--space-sm)); }
 	.count { display: contents; }
-	.count span { display: block; grid-area: 1 / 2; justify-self: end; }
+	.count span { display: block; grid-area: 1 / 2; justify-self: end; text-align: right; }
 	/* Large text: the name, the last day, and the figure stay in the window. */
 	.masthead .brand [data-brand] { font-size: min(var(--text-heading), 8vw); }
-	.masthead > .segments > .segment { font-size: min(var(--text-lead), 6.5vw); }
+	.masthead > .segments > .segment { font-size: min(var(--text-lead), 6.25vw); }
 	.masthead { --figure: min(var(--control-height), 13vw); }
 	.count b { grid-area: 2 / 2; justify-self: end; font-size: var(--figure); }
 	.figure { font-size: var(--text-title); }
