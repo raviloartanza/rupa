@@ -363,9 +363,9 @@ textarea.input { min-height: calc(var(--control-height) * 2.2); padding-block: v
 /* ---- Dialog: a large pane that forms over the dimmed page. */
 .dialog {
 	position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100vw - 2 * var(--space-lg))); padding: var(--space-xl) var(--space-lg) var(--space-lg); border: 0; border-radius: var(--radius-large); color: var(--color-ink); text-align: center;
-	/* Turns back midway. */
+	/* Turns back midway. Its fade is even, so that no moment of it takes much of the way at once. */
 	opacity: 0; translate: 0 -0.5rem; scale: 0.7 0.5;
-	transition: opacity var(--quick), translate var(--duration-move) var(--ease-spring), scale var(--duration-move) var(--ease-spring), display var(--duration-quick) allow-discrete;
+	transition: opacity var(--duration-quick) linear, translate var(--duration-move) var(--ease-spring), scale var(--duration-move) var(--ease-spring), display var(--duration-quick) allow-discrete;
 	&[open] { display: grid; justify-items: center; gap: var(--space-md); }
 	&[open]:where(:not([data-closing])) { opacity: 1; translate: none; scale: 1; }
 	&:modal { background-color: var(--color-surface); }
