@@ -212,18 +212,19 @@ input[type="range"]:not(.switch) {
 
 .track {
 	--done: 0;
-	position: relative; display: flex; align-items: flex-end; gap: var(--space-sm); width: 11rem; height: var(--control-height);
+	/* Large text: the train's run shortens first, so that the bar keeps to one row where it can. */
+	position: relative; display: flex; align-items: flex-end; gap: var(--space-sm); width: min(11rem, var(--control-height) * 4); height: var(--control-height);
 	padding: 0 var(--space-md) var(--space-sm); border-radius: var(--radius-pill); box-shadow: var(--shadow-control);
-	&::before { content: ""; position: absolute; inset: auto 3.4rem 10px var(--space-md); height: 8px; border-block: 2px solid var(--ink); background: repeating-linear-gradient(90deg, var(--toy-world-wood) 0 4px, transparent 4px 12px); }
+	&::before { content: ""; position: absolute; inset: auto min(3.4rem, var(--control-height) * 1.2) 10px var(--space-md); height: 8px; border-block: 2px solid var(--ink); background: repeating-linear-gradient(90deg, var(--toy-world-wood) 0 4px, transparent 4px 12px); }
 	& output { margin-left: auto; align-self: center; font: var(--small); font-variant-numeric: tabular-nums; }
 }
 .train {
-	position: absolute; left: var(--space-md); bottom: 14px; width: 2.6rem; translate: calc(var(--done) * var(--run, 3.4rem)) 0; transition: translate var(--duration-scene) var(--ease-out);
+	position: absolute; left: var(--space-md); bottom: 14px; width: min(2.6rem, var(--control-height)); translate: calc(var(--done) * var(--run, min(3.4rem, var(--control-height) * 1.1))) 0; transition: translate var(--duration-scene) var(--ease-out);
 	& svg { display: block; width: 100%; fill: var(--color-accent); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 	& circle { fill: var(--toy-world-slate); }
 }
 .track[aria-busy="true"] .train { animation: shunt 1.8s ease-in-out infinite alternate; }
-@keyframes shunt { to { translate: var(--run, 3.4rem) 0; } }
+@keyframes shunt { to { translate: var(--run, min(3.4rem, var(--control-height) * 1.1)) 0; } }
 
 .places { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); }
 .spot {

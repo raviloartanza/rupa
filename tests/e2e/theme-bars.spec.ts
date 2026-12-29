@@ -114,6 +114,16 @@ test("keeps Kinetic Type's days and figure whole in the mast drawn up on a lying
   await expect.poll(highest).toBeGreaterThan(0);
 });
 
+test("keeps Toy World's bar to one row on a lying phone at twice the text", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 768, "the window is set here");
+  await twiceTheText(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "toy-world");
+  const boxed = async (piece: string) => (await page.locator(`[data-page='landing'] [data-stays] ${piece}`).boundingBox())!;
+  const name = await boxed(".brand"), end = await boxed(".bar-end");
+  expect(end.y).toBeLessThan(name.y + name.height);
+});
+
 test("marks Object Stage's place in view, and brings a link's part to rest below the bar", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, "a phone's bar has no places");
   await open(page, "object-stage");
