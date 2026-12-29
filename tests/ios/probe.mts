@@ -34,7 +34,9 @@ if (!taken) throw new Error(`nothing is called ${take}: ${Object.keys(TAKEN).joi
 /** The build, with that taken from it. */
 const proxy = createServer(async (request, reply) => {
   const headers = Object.entries(request.headers).filter(([name]) => !["host", "connection", "accept-encoding"].includes(name));
-  const made = await fetch(BUILT + request.url, { headers: headers as [string, string][], redirect: "manual" });
+  const made = await fetch(BUILT + request.url, { headers: headers as [string, string][], redirect: "manual" }).catch(() => null);
+  // The server behind may not be listening yet: said as that, and asked again.
+  if (!made) return void reply.writeHead(502).end();
   const kind = made.headers.get("content-type") ?? "";
   let body: Buffer | string = Buffer.from(await made.arrayBuffer());
   if (kind.includes("text/html") && request.url!.startsWith("/frame/"))
