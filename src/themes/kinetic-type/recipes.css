@@ -121,7 +121,7 @@ a.brand { color: inherit; text-decoration: none; }
 @media (max-width: 1023px) { .masthead[data-stays] { --cols: 6; } }
 @media (max-width: 767px) {
 	:root { --mast-open: calc(var(--control-height) * 2 + var(--space-sm)); --mast: calc(var(--control-height) + var(--space-sm)); }
-	.masthead[data-stays] { --cols: 4; }
+	.masthead[data-stays] { --cols: 4; column-gap: var(--space-sm); }
 }
 /* A phone lying on its side. */
 @media (orientation: landscape) and (max-height: 499px) {
@@ -129,7 +129,8 @@ a.brand { color: inherit; text-decoration: none; }
 	.masthead[data-stays][data-scrolled] > .segments > .segment { min-height: calc(var(--control-height) - var(--space-sm)); line-height: calc(var(--control-height) - var(--space-sm)); }
 	.masthead[data-stays][data-scrolled] > .count b { font-size: var(--text-heading); }
 }
-.sheet:where(:has(> .masthead[data-stays])) { clip-path: inset(0); &::before { content: ""; grid-row: 1; grid-column: 1 / -1; height: var(--mast-open); } }
+/* The mast's room in its sheet; --mast-tall where the script finds it taller, as with large text. */
+.sheet:where(:has(> .masthead[data-stays])) { clip-path: inset(0); &::before { content: ""; grid-row: 1; grid-column: 1 / -1; height: var(--mast-tall, var(--mast-open)); } }
 .story > section:where(:has(> .masthead[data-stays])) { clip-path: inset(0); }
 /* A link brings its part to rest below the mast, and what takes the focus is never under it. */
 html:has(.masthead[data-stays]:not([hidden] *)) { scroll-padding-top: var(--mast); }
@@ -231,12 +232,14 @@ html:has(.masthead[data-stays]:not([hidden] *)) { scroll-padding-top: var(--mast
 }
 @media (max-width: 767px) {
 	.sheet, .story, .screen { --cols: 4; }
-	.masthead { grid-template-rows: auto auto; min-height: 0; padding-top: var(--space-md); }
+	/* The name and the count share a line while there is room for both; the days have the next. */
+	.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-sm); min-height: 0; padding-top: var(--space-md); }
 	.masthead > * { padding-bottom: 0; }
-	.brand { grid-column: 1 / span 2; grid-row: 1; }
-	.count { grid-column: 3 / -1; grid-row: 1; }
 	.count span { display: inline; }
-	.masthead > .segments { grid-column: 1 / -1; grid-row: 2; }
+	.masthead > .segments { flex: 1 0 100%; order: 1; }
+	/* Large text: the name and the last day stay in the window. */
+	.masthead .brand [data-brand] { font-size: min(var(--text-heading), 8vw); }
+	.masthead > .segments > .segment { font-size: min(var(--text-lead), 6.5vw); }
 	.count b { font-size: var(--text-heading); }
 	.figure { font-size: var(--text-title); }
 	.sheet[data-layout=band] {

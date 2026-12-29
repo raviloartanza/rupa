@@ -103,9 +103,11 @@ test("keeps the pieces of Kinetic Type's mast apart and inside the window on eve
           });
           const outside = boxes.filter((box) => box.left < -0.5 || box.right > document.documentElement.clientWidth + 0.5).length;
           const over = boxes.flatMap((box, i) => boxes.slice(i + 1).filter((other) => Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1)).length;
-          return { outside, over };
+          // The name and the count stay on one line, so the mast is never a line taller.
+          const stacked = mast.querySelector(".count")!.getBoundingClientRect().top >= mast.querySelector(".brand")!.getBoundingClientRect().bottom;
+          return { outside, over, stacked };
         });
-      await expect.poll(faults, `${part} at ${size.width} by ${size.height}`).toEqual({ outside: 0, over: 0 });
+      await expect.poll(faults, `${part} at ${size.width} by ${size.height}`).toEqual({ outside: 0, over: 0, stacked: false });
     }
   }
 });
