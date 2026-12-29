@@ -9,11 +9,21 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import ffmpeg from "ffmpeg-static";
 import sharp from "sharp";
+import { atHead, served } from "./proxy.mts";
 import { boot, evidence, memory, pause, record, safari, screenshot, warm } from "./simulator.mts";
 import { FRAME, PRESS, toPage, until, up } from "./theme-page.mts";
 
 const OUT = "test-results/ios";
-const SITE = "http://127.0.0.1:3100";
+const BUILT = "http://127.0.0.1:3100", SITE = "http://127.0.0.1:3101";
+
+/** At the head of Object Stage's frame: there is no WebGL 2 to be had, so its still stands. Drawing
+    its scene, the Metal host of Apple's Simulator ends itself on a runner's virtual graphics card
+    (SimMetalHost, AppleParavirtArgumentEncoder, "Failed to find buffer argument"), and with it
+    WebKit's graphics process, at every visit, until Safari is gone. No iPhone has either of the two,
+    and the scene never stood there: the still is all this walk ever saw (tests/ios/probe.mts). */
+const NO_SCENE = `<script>HTMLCanvasElement.prototype.getContext = ((get) => function (kind, ...rest) {
+  return kind === "webgl2" ? null : get.call(this, kind, ...rest);
+})(HTMLCanvasElement.prototype.getContext);</script>`;
 
 /** One frame of the page: how far the place stands from where it is meant to, where the contents
     are, and how strongly the place is drawn. */
@@ -91,6 +101,7 @@ const CLOCK = `
 const began = Date.now();
 mkdirSync(OUT, { recursive: true });
 const server = spawn("node", ["scripts/serve.mts"], { stdio: "inherit" });
+const front = served(BUILT, 3101, (url, kind, body) => (url.startsWith("/frame/object-stage") && kind.includes("text/html") ? atHead(body, NO_SCENE) : body));
 for (let turn = 0; turn < 60; turn++) {
   await pause(1000);
   if (await fetch(SITE).then((reply) => reply.ok, () => false)) break;
@@ -226,6 +237,12 @@ async function theme(slug: string) {
   console.log(slug, "opened", since());
   await up(phone);
   console.log(slug, "up", since());
+  if (slug === "object-stage") {
+    // Said, so that nobody takes the walk for one that drew the scene.
+    const stilled = await phone.run<boolean>(`return !!document.querySelector("${FRAME}").contentDocument.querySelector("[data-scene][data-stilled]:not(:has(canvas))")`);
+    console.log(slug, stilled ? "shows its still: the simulator cannot draw its scene" : "drew its scene, which this walk must not let it");
+    if (!stilled) faults.push(`${slug}: the scene was not kept from the simulator`);
+  }
   await pause(1000);
   console.log(slug, await phone.run<string>(`const w = document.querySelector("${FRAME}").contentWindow; return w.innerWidth + "x" + w.innerHeight + ", " + navigator.userAgent`));
   // How far apart the frames of the page come with everything moving.
@@ -514,6 +531,7 @@ try {
 } finally {
   await phone.quit();
   server.kill();
+  front.close();
 }
 console.log(faults.length ? `\n${faults.length} faults:\n${faults.join("\n")}` : "\nAll well.");
 process.exitCode = faults.length ? 1 : 0;

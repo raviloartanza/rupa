@@ -4,8 +4,8 @@
 //   RUPA_PROBE_TAKE=webgpu node tests/ios/probe.mts
 // `nothing` takes nothing away.
 import { spawn } from "node:child_process";
-import { createServer } from "node:http";
 import { mkdirSync } from "node:fs";
+import { atHead, served } from "./proxy.mts";
 import { boot, closeSafari, evidence, memory, pause, safari, screenshot, warm } from "./simulator.mts";
 import { FRAME, toPage, until, up } from "./theme-page.mts";
 
@@ -45,32 +45,17 @@ const taken = TAKEN[take];
 if (!taken) throw new Error(`nothing is called ${take}: ${Object.keys(TAKEN).join(", ")}`);
 
 /** The build, with that taken from it. */
-const proxy = createServer(async (request, reply) => {
-  const headers = Object.entries(request.headers).filter(([name]) => !["host", "connection", "accept-encoding"].includes(name));
-  const made = await fetch(BUILT + request.url, { headers: headers as [string, string][], redirect: "manual" }).catch(() => null);
-  // The server behind may not be listening yet: said as that, and asked again.
-  if (!made) return void reply.writeHead(502).end();
-  const kind = made.headers.get("content-type") ?? "";
-  let body: Buffer | string = Buffer.from(await made.arrayBuffer());
-  if (kind.includes("text/html") && request.url!.startsWith("/frame/"))
-    // At the head's end, where React passes over what it did not render.
-    body = body.toString().replace("</head>", `<script>${HEARD}${taken.script ?? ""}</script><style>${taken.style ?? ""}</style></head>`);
-  if (taken.code && kind.includes("javascript") && body.includes("bench-colour.webp")) {
-    const code = body.toString();
-    console.log(`the scene's code: ${code.match(taken.code[0])?.length ?? 0} places changed`);
-    body = code.replace(...taken.code);
-  }
-  reply.statusCode = made.status;
-  made.headers.forEach((value, name) => ["content-encoding", "content-length", "transfer-encoding", "connection"].includes(name) || reply.setHeader(name, value));
-  // Kept by nobody: every page and script is this run's.
-  reply.setHeader("cache-control", "no-store");
-  reply.end(body);
+const proxy = served(BUILT, 3101, (url, kind, body) => {
+  if (kind.includes("text/html") && url.startsWith("/frame/")) return atHead(body, `<script>${HEARD}${taken.script ?? ""}</script><style>${taken.style ?? ""}</style>`);
+  if (!taken.code || !kind.includes("javascript") || !body.includes("bench-colour.webp")) return body;
+  const code = body.toString();
+  console.log(`the scene's code: ${code.match(taken.code[0])?.length ?? 0} places changed`);
+  return code.replace(...taken.code);
 });
 
 mkdirSync(OUT, { recursive: true });
 const began = Date.now(), since = () => `after ${Math.round((Date.now() - began) / 1000)} s`;
 const server = spawn("node", ["scripts/serve.mts"], { stdio: "inherit" });
-proxy.listen(3101, "127.0.0.1");
 for (let turn = 0; turn < 60; turn++) {
   await pause(1000);
   if (await fetch(SITE).then((reply) => reply.ok, () => false)) break;
