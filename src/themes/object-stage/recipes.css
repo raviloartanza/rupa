@@ -72,7 +72,7 @@ html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--cont
 	&:hover::after { scale: 1; }
 	&:active { color: var(--color-accent-text); }
 }
-.brand { font: var(--text-heading) var(--font-display); }
+.brand { font: min(var(--text-heading), 8vw) var(--font-display); white-space: nowrap; }
 .brand[aria-current="page"]::after { scale: 1; }
 .link {
 	color: var(--color-ink-soft); font-size: var(--text-small);
@@ -183,7 +183,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	font-size: var(--size); font-weight: var(--weight-display); transition: color var(--slow), opacity var(--quick);
 }
 .say, .head, .tabs { display: grid; gap: var(--space-md); }
-.say { justify-items: start; justify-self: start; max-width: 34rem; }
+.say { justify-items: start; justify-self: start; max-width: min(34rem, 100%); }
 /* A low window draws the name and the panel together, and keeps the button in the first screen. */
 @media (min-aspect-ratio: 4/5) and (max-height: 800px) {
 	.name { --size: min(var(--text-display), 23svh); }
@@ -224,7 +224,7 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& output { min-width: 2.75rem; font-variant-numeric: tabular-nums; }
 }
 .dim {
-	appearance: none; flex: 1; width: 4rem; min-width: 4rem; height: var(--control-height); margin: 0; cursor: pointer; background: transparent; border-radius: var(--radius-control);
+	appearance: none; flex: 1; width: min(4rem, 20vw); min-width: min(4rem, 20vw); height: var(--control-height); margin: 0; cursor: pointer; background: transparent; border-radius: var(--radius-control);
 	--value: var(--level); transition: --ring var(--quick);
 	&:hover { --ring: color-mix(in oklab, var(--color-ink) 28%, transparent); }
 	&:active { --ring: color-mix(in oklab, var(--color-accent) 70%, transparent); }
@@ -757,7 +757,7 @@ textarea.input {
 	}
 	.still img { object-position: top; }
 	.config { max-width: 100%; }
-	.step { align-content: end;padding-block: var(--space-xl) max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
+	.step { align-content: end;padding-block: calc(var(--control-height) + var(--space-lg)) max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
 }
 @media (max-width: 767px) {
 	.bar { padding: var(--space-sm) var(--space-md); }
@@ -775,8 +775,8 @@ textarea.input {
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
 	.bar { padding-block: var(--space-sm); }
 	.bar[data-stays][data-scrolled] { padding-block: 0; }
-	html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: var(--control-height); }
-	.step-first { padding-block: var(--space-sm) max(var(--space-sm), var(--room-below)); }
+	html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: max(var(--control-height), var(--text-body) * 3); } /* the name's line grows with the text */
+	.step-first { padding-block: calc(var(--control-height) + var(--space-lg)) max(var(--space-sm), var(--room-below)); }
 	.name { --size: min(var(--text-display), 16svh); }
 	.say > p { max-width: min(26rem, 46vw); }
 	.config { gap: var(--space-xs); max-width: min(100%, 52vw); padding: var(--space-sm); }
