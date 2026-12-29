@@ -367,6 +367,15 @@ test("draws a Liquid Glass pane that a jump brings near while nothing moves", as
 // waits to gather until the page that holds it says it is seen.
 test("begins Liquid Glass's opening when it is told it is seen", async ({ page }) => {
   test.slow();
+  // Without the scene. A scene says when there is light and takes the frames: WebKit on a runner
+  // draws it in software, seconds a frame, and the gathering moves a twentieth of a second a
+  // frame at the most.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith("webgl") ? null : (get as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof get;
+  });
   await page.goto("/");
   await page.evaluate(() => {
     const said: unknown[] = [];
