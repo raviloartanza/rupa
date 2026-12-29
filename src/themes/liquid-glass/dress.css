@@ -45,6 +45,10 @@
 	.room-stage > .basin { padding: var(--space-2xl); }
 	.room-stage .panel { max-width: 19rem; }
 }
+/* A tablet's stage is no wider than a phone's: its panes take more of it, so that no word is cut. */
+@media (min-width: 768px) and (max-width: 1179px) {
+	.room-stage > .basin { padding-inline: var(--space-md); }
+}
 /* What hangs below its control has the room for it. */
 #guide-menu .room-stage > .basin, #guide-select .room-stage > .basin { align-content: start; min-height: 24rem; }
 #guide-menu .room-states .basin { align-content: start; min-height: 9rem; }
