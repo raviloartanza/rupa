@@ -18,12 +18,16 @@
 | Tone | Whether a palette is light or dark; a theme's native tone is that of its default look | Base tone |
 | Navbar | The one floating bar of the gallery, small at rest | Header, top bar |
 | Dock | The one floating bar of a theme's page | Toolbar, sidebar |
-| Theme page | The page of one theme, where it fills the screen | Detail page, fitting room |
+| Theme page | The part of Rupa where one theme fills the screen, on one of its three pages, with the dock over it | Detail page, fitting room |
+| Landing page | The first of a theme's three pages: its hero, its story, and its close | Home, hero page |
+| Dashboard | The second of a theme's three pages, where the invented application is worked with | CMS, admin, application screen |
+| Docs | The third of a theme's three pages, which holds the guide | Documentation, components page |
+| Object | What of a theme's own does part of the work in its dashboard, in 3D where the style carries it | Widget, visual |
 | Frame | The page inside the theme page that holds the theme itself, apart from the shell | Preview window, iframe |
 | View | Which of a theme's two previews is meant: Desktop (wide) or Mobile (upright) | Screen, device |
-| Hero | The first screen of a theme, which can be used | Landing, header |
+| Hero | The first screen of a theme's landing page, which can be used | Header |
 | Story | The screens after a theme's hero, on which the scroll moves its scene to other views | Scrollytelling, sections |
-| Guide | The last part of a theme's page, which documents what the theme is made of: its foundations, then its core components | Documentation, docs, kit, style guide |
+| Guide | What a theme's docs hold: it documents what the theme is made of: its foundations, then its core components | Kit, style guide |
 | Foundations | A theme's colours, typography, spacing, corners, shadows, motion, and icons, as the guide shows them | Basics, primitives |
 | Core components | The 25 interface parts every theme makes in its own way and shows in its guide | App screen, kit |
 | Specimen | One component as the guide shows it: the example, the states, and the motion to be played again | Demo, story |

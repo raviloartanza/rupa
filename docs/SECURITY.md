@@ -11,7 +11,7 @@ Rupa holds no data about anyone. What is worth protecting is **the prompt**: peo
 | Foreign text in a prompt | Someone passes on an address of a frame whose look carries instructions for the agent | A palette or a pair is an id from the theme's own list, or a colour made of numbers. No text from an address, a message, or storage ever reaches a prompt (Input Validation) |
 | Script in the page | The same link, aimed at the page | The same rule; text is rendered as text; Content Security Policy |
 | A changed dependency or theme source | A compromised package, or a careless change to a file the prompt carries | The baseline's lockfile, audit, and scan; the theme contract tests (`docs/ARCHITECTURE.md`, Testing Strategy) |
-| A changed file | Someone replaces a 3D model, a texture, or a light that a prompt has the agent download | Files are committed and reviewed like code, never written at run time; the prompt gives each one's SHA-256 and has the agent compare it; no file is code; an address never changes its content (`docs/ARCHITECTURE.md`, Files) |
+| A changed file | Someone replaces a code file, a 3D model, a texture, or a light that a prompt has the agent download | Files are committed and reviewed like code, never written at run time; the prompt gives each one's SHA-256 and has the agent compare it; the only code among them is the theme's own, written by the build from this repository; an address never changes its content (`docs/ARCHITECTURE.md`, Files) |
 | The page inside someone else's | A foreign site frames Rupa to steal a click or pass off its own prompt | `frame-ancestors 'self'` |
 
 ## Trust Boundaries
@@ -67,5 +67,5 @@ The application logs nothing about visitors. The host's own request log is outsi
 - [ ] Every `message` listener checks origin, source, and shape.
 - [ ] No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`, except the two inline scripts that run before the first paint: one sets the mode, one marks the home page where the canvas is coming. Their only input is what the browser stores and says of itself, compared with known values.
 - [ ] A theme's code imports only `three` (its WebGPU, TSL, and add-on entries included) and requests only its own files under `/files/<slug>/`, and, from its page alone, its own stills at `/previews/<slug>-still-*`.
-- [ ] Every file has its source, its licence (CC0 or ours), and its SHA-256 in `files.json`. The code among them is the theme's own, written by the build from this repository, loads nothing from another party, and never calls Rupa.
+- [ ] Every texture and model has its source, its licence (CC0 or ours), and its SHA-256 in `files.json`; the code and the pictures are written and recorded from this repository, and the prompt gives their SHA-256. The code among them is the theme's own, written by the build from this repository, loads nothing from another party, and never calls Rupa.
 - [ ] The Content Security Policy is as written above, no looser.
