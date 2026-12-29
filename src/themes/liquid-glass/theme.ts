@@ -1,6 +1,6 @@
 // Liquid Glass: a player of music that is one drop of glass over a living liquid. Each palette
-// is another liquid: what lies deep in it, the colour that leads, the one that follows, and the
-// light in it.
+// is another liquid of one family of colour: what lies deep in it, the colour that leads, the
+// tone beside it, and the pale light on it.
 import type { Oklch } from "../../engine/colour";
 import type { Colours, Pair, Palette, Theme } from "../../engine/types";
 
@@ -25,11 +25,11 @@ const night = (hue: number, chroma: number, accent: Oklch): Colours => ({
 });
 
 /** What a liquid is made of. */
-const liquid = (deep: string, flame: string, bloom: string, cold: string): Record<string, string> => ({
+const liquid = (deep: string, flame: string, bloom: string, glint: string): Record<string, string> => ({
   "liquid-glass-deep": deep,
   "liquid-glass-flame": flame,
   "liquid-glass-bloom": bloom,
-  "liquid-glass-cold": cold,
+  "liquid-glass-glint": glint,
 });
 
 const palettes: Palette[] = [
@@ -37,36 +37,36 @@ const palettes: Palette[] = [
     id: "ember",
     name: "Ember tide",
     tone: "dark",
-    colours: night(250, 0.025, [0.72, 0.19, 36]),
-    own: liquid("oklch(0.3 0.11 275)", "oklch(0.68 0.21 35)", "oklch(0.7 0.18 5)", "oklch(0.82 0.1 220)"),
+    colours: night(345, 0.028, [0.72, 0.19, 36]),
+    own: liquid("oklch(0.29 0.085 350)", "oklch(0.66 0.2 34)", "oklch(0.68 0.17 8)", "oklch(0.9 0.065 62)"),
   },
   {
     id: "abyss",
     name: "Abyssal green",
     tone: "dark",
-    colours: night(215, 0.028, [0.8, 0.13, 185]),
-    own: liquid("oklch(0.29 0.08 240)", "oklch(0.66 0.13 190)", "oklch(0.78 0.18 145)", "oklch(0.6 0.19 262)"),
+    colours: night(232, 0.028, [0.8, 0.13, 185]),
+    own: liquid("oklch(0.28 0.055 225)", "oklch(0.62 0.11 186)", "oklch(0.54 0.1 196)", "oklch(0.91 0.06 190)"),
   },
   {
     id: "nectar",
     name: "Nectar",
     tone: "dark",
     colours: night(55, 0.02, [0.82, 0.15, 75]),
-    own: liquid("oklch(0.3 0.08 35)", "oklch(0.76 0.17 70)", "oklch(0.55 0.2 25)", "oklch(0.93 0.08 98)"),
+    own: liquid("oklch(0.28 0.06 52)", "oklch(0.68 0.15 64)", "oklch(0.78 0.145 82)", "oklch(0.93 0.085 96)"),
   },
   {
     id: "ultraviolet",
     name: "Ultraviolet",
     tone: "dark",
     colours: night(295, 0.035, [0.74, 0.18, 320]),
-    own: liquid("oklch(0.28 0.14 282)", "oklch(0.56 0.24 292)", "oklch(0.66 0.26 342)", "oklch(0.87 0.11 195)"),
+    own: liquid("oklch(0.27 0.11 290)", "oklch(0.55 0.22 302)", "oklch(0.64 0.21 328)", "oklch(0.89 0.065 312)"),
   },
   {
     id: "mercury",
     name: "Mercury",
     tone: "dark",
     colours: night(260, 0.006, [0.9, 0.02, 240]),
-    own: liquid("oklch(0.27 0.012 265)", "oklch(0.66 0.018 250)", "oklch(0.5 0.03 285)", "oklch(0.95 0.012 220)"),
+    own: liquid("oklch(0.27 0.01 262)", "oklch(0.63 0.016 250)", "oklch(0.52 0.016 262)", "oklch(0.93 0.01 232)"),
   },
 ];
 

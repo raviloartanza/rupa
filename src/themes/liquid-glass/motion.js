@@ -16,7 +16,10 @@
 // empties the field beside it, and a summary of an .accordion opens its fold. A range fills to its
 // value (--value), its thumb is drawn out while it moves (--stretch), and an <output> in the same
 // .dial says the value, with data-unit after it. An .input is called wrong (aria-invalid) once it is
-// left wrong. A .tip's words and a menu's list are held inside the window (--shift).
+// left wrong. A .tip's words and a menu's list are held inside the window (--shift). A bar marked
+// data-stays is told when the page's top is left (data-scrolled), and a row of .place links into the
+// page marks the part in view: the last whose top has passed the middle of the window, or the very
+// last once all of it stands in the window.
 //
 // The drop: what mount or parting gives back parts it with open(true) and lets it run together with
 // open(false); a press or Enter parts it, Escape or a press beside it lets it run together, as does
@@ -231,6 +234,42 @@ export function wire(root) {
     chosen.observe(rail, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected", "aria-current"] });
   }
 
+  // Where the page is, observed rather than read from the scroll. A rail of links into the page is
+  // the page's to say, not the press's.
+  const spied = new Set(), watching = [];
+  for (const rail of rails) {
+    const places = [...rail.querySelectorAll('a.place[href^="#"]')], parts = places.map((place) => document.getElementById(place.hash.slice(1)));
+    if (places.length < 2 || parts.includes(null)) continue;
+    const passed = new Set();
+    let ended = false;
+    const say = () => {
+      const part = ended ? parts.length - 1 : parts.findLastIndex((one) => passed.has(one));
+      if (part >= 0) choose(places[part]);
+    };
+    const spy = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) passed[isIntersecting ? "add" : "delete"](target);
+      say();
+    }, { rootMargin: "100000px 0px -50% 0px" });
+    parts.forEach((part) => spy.observe(part));
+    // On a tall window the last part may never reach the middle.
+    const end = new IntersectionObserver(([{ intersectionRatio }]) => {
+      ended = intersectionRatio > 0.98;
+      say();
+    }, { threshold: 0.99 });
+    end.observe(parts.at(-1));
+    spied.add(rail);
+    watching.push(spy, end);
+  }
+  const bars = [...root.querySelectorAll("[data-stays]")];
+  if (bars.length) {
+    const top = document.body.appendChild(document.createElement("i"));
+    top.setAttribute("aria-hidden", "true");
+    top.style.cssText = "position:absolute;top:0;left:0;width:1px;height:8px;pointer-events:none";
+    const left = new IntersectionObserver(([{ isIntersecting }]) => bars.forEach((bar) => bar.toggleAttribute("data-scrolled", !isIntersecting)));
+    left.observe(top);
+    watching.push(left, { disconnect: () => top.remove() });
+  }
+
   const menus = (but) => root.querySelectorAll(".menu[open]").forEach((menu) => menu !== but && toggle(menu, false));
   on("click", (event) => {
     const summary = at(event, "summary");
@@ -258,7 +297,7 @@ export function wire(root) {
       menu.querySelector("summary").focus({ preventScroll: true });
       toggle(menu, false);
     }
-    if (control.matches('.segment, [role="tab"], .place, [data-choose]')) choose(control);
+    if (control.matches('.segment, [role="tab"], .place, [data-choose]') && !spied.has(control.closest("[data-marks]"))) choose(control);
     else if (control.matches(".sort")) sort(control);
     if (dataset.open) raise(root.querySelector(`dialog[data-name="${dataset.open}"]`));
     else if (dataset.close !== undefined) lower(control.closest("dialog"));
@@ -337,6 +376,7 @@ export function wire(root) {
     listening.abort();
     sized.disconnect();
     chosen.disconnect();
+    watching.forEach((one) => one.disconnect());
     cancelAnimationFrame(frame);
   };
 }

@@ -37,11 +37,11 @@ export function Page() {
   const now = SONGS[0];
   return (
     <div className="page">
-      <header className="bar">
-        <a className="brand" href="#top" data-brand="" data-glass="">
+      <header className="bar" data-stays="">
+        <a className="brand" href="#top" data-brand="">
           Rill
         </a>
-        <nav className="places" data-glass="" data-marks="" aria-label="Places">
+        <nav className="places" data-marks="" aria-label="Places">
           <i className="mark" aria-hidden="true" />
           <a className="place" href="#top" aria-current="page">
             Listening
@@ -67,7 +67,7 @@ export function Page() {
                 <i className="orb-mark" data-veil="" aria-hidden="true" />
               </button>
             </div>
-            <div className="drop-body" data-glass="drop" data-glass-beat="" data-morph="box">
+            <div className="drop-body" data-glass="drop" data-morph="box">
               <div className="cover" data-morph="box" data-beside="">
                 <Cover song={0} />
               </div>

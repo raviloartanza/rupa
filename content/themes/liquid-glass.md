@@ -1,10 +1,10 @@
 ## Overview
 
-Glass floats over a living liquid in the dark: it bends what lies behind it, runs together like water, and parts into the controls you ask of it. Colour is the liquid's alone; the glass is clear and what is read stands calm.
+Glass floats over a deep, slow liquid in the dark: it bends what lies behind it, runs together like water, and parts into the controls you ask of it. Colour is the liquid's alone; the glass is clear and what is read stands calm.
 
 ## Colors
 
-`ground` is a deep blue-black, `ink` a near-white of it. The liquid has four colours of its own: `liquid-glass-deep` (the dark it moves in), `liquid-glass-flame` and `liquid-glass-bloom` (its warm light), `liquid-glass-cold` (a glint), so another palette is another liquid. Glass has no colour: it is `ink` mixed thin over `surface`. `accent` fills only the one leading button. A status colour stands on a bead beside its words, never alone.
+`ground` is a near-black of the liquid's hue, `ink` a near-white. The liquid is one hue, mostly dark: `liquid-glass-deep`, `liquid-glass-flame` melting into `liquid-glass-bloom`, and `liquid-glass-glint`, a pale light near the drop; never add a second hue. Glass has no colour: it is `ink` mixed thin over `surface`. `accent` fills only the one leading button. A status colour stands on a bead beside its words, never alone.
 
 ## Typography
 
@@ -12,7 +12,7 @@ One clear sans, or a display face with a plain one. A large title set in the dis
 
 ## Layout
 
-**The first screen** holds one thing, a drop of glass with the project's first task in it: closed, one body with its title and state; touched, it parts into a round main action, a wide pane of controls, and a pane of what follows, side by side on a wide screen, stacked upright and on a phone, closer and smaller on a low one. One body, at most three parts, never a card grid. The bar floats over the top: the name in one pane, places in another.
+**The first screen** holds one thing, a drop of glass with the project's first task in it: closed, one body with its title and state; touched, it parts into a round main action, a wide pane of controls, and a pane of what follows, side by side on a wide screen, stacked upright and on a phone, closer and smaller on a low one. One body, at most three parts, never a card grid. The bar stays at the top, name and places a pane each; scrolled, it draws together, its mark on the part in view.
 
 **An application screen** has no drop: its outline is below, what is searched and filtered by over what it holds. A dashboard: the one figure that matters in a pane, then `.cards` of `.card.sheet` with `.figure` and `.progress`. Glass is for what floats and is pressed; rows, figures, and words lie on `.sheet`.
 
@@ -155,9 +155,9 @@ The whole drop at rest, one sentence, one button.
 
 One shader on one canvas of its own, WebGL 2, no library. It draws the liquid small and bends it, at the screen's own resolution, through every pane; the DOM holds all words and controls.
 
-**Panes and openings:** `data-glass` makes an element a pane, and panes of one name (`data-glass="drop"`) run together; the liquid shows in the `data-basin` boxes, or fills the window where there is none. A pane shows nothing of the page under it, so what floats over content (menu, tooltip, dialog, a bar over a list) keeps the styles' glass. At most eight are drawn (six on a narrow screen), nearest the window's middle first.
+**Panes and openings:** `data-glass` makes an element a pane, and panes of one name (`data-glass="drop"`) run together; the liquid shows in the `data-basin` boxes, or fills the window where there is none. A pane shows nothing of the page under it, so what floats over content (menu, tooltip, dialog, a bar that stays) keeps the styles' glass. At most eight are drawn (six on a narrow screen), nearest the window's middle first.
 
-**What moves it:** `data-playing`, `data-tempo`, `data-form`, `data-tones`, and `data-level` on the scene's element, told at the head of `scene.js`. Tie one of the project's values to them (progress, saving, a budget) so the liquid says something; where nothing plays, leave `data-tempo` at 60. The pointer stirs it, and the scroll moves it on.
+**What moves it:** `data-playing`, `data-tempo`, `data-form`, `data-tones`, and `data-level` on the scene's element, told at the head of `scene.js`. Tie one of the project's values to them (progress, saving, a budget) so the liquid says something; where nothing plays, leave `data-tempo` at 60. It scrolls with the page, barely moving and never pulsing; a pointer parts it a little.
 
 **Without a script or WebGL** the styles' glass stands, dense and lit, over the still (write `data-state="open"` on the drop in a project without script), and every control answers as with the scene. Reduced transparency turns the panes solid; more contrast removes the liquid and borders each pane.
 
@@ -170,4 +170,4 @@ One shader on one canvas of its own, WebGL 2, no library. It draws the liquid sm
 | A trace of colour at the rim | Three look-ups in the rim alone | None |
 | Bright edge and one soft gleam | Computed from one light at the pointer | The same, at the finger |
 | Panes that run together | A smooth union, at most eight | Six |
-| The liquid never repeating | Warped noise at a quarter size | At a sixth |
+| Large slow folds | Warped noise at a quarter size | At a sixth to an eighth |

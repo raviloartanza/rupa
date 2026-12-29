@@ -16,7 +16,7 @@
 	border-radius: var(--radius-pill);
 	background:
 		linear-gradient(color-mix(in oklab, var(--color-ink) 82%, transparent) 0 1px, color-mix(in oklab, var(--color-ink) 22%, transparent) 2px, transparent 58%, color-mix(in oklab, var(--color-ink) 10%, transparent) 84%, color-mix(in oklab, var(--color-ink) 34%, transparent)),
-		linear-gradient(94deg, color-mix(in oklab, var(--color-ink) 7%, transparent) 6%, var(--liquid-glass-flame) 19%, var(--liquid-glass-bloom) 27%, color-mix(in oklab, var(--color-ink) 6%, transparent) 40% 66%, var(--liquid-glass-cold) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 88%);
+		linear-gradient(94deg, color-mix(in oklab, var(--color-ink) 7%, transparent) 6%, var(--liquid-glass-flame) 19%, var(--liquid-glass-bloom) 27%, color-mix(in oklab, var(--color-ink) 6%, transparent) 40% 66%, var(--liquid-glass-glint) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 88%);
 }
 .found:nth-of-type(3n+2)::before, .room:nth-of-type(3n+2)::before {
 	background:
@@ -26,7 +26,7 @@
 .found:nth-of-type(3n)::before, .room:nth-of-type(3n)::before {
 	background:
 		linear-gradient(color-mix(in oklab, var(--color-ink) 82%, transparent) 0 1px, color-mix(in oklab, var(--color-ink) 22%, transparent) 2px, transparent 58%, color-mix(in oklab, var(--color-ink) 10%, transparent) 84%, color-mix(in oklab, var(--color-ink) 34%, transparent)),
-		linear-gradient(100deg, var(--liquid-glass-cold), color-mix(in oklab, var(--color-ink) 6%, transparent) 14% 46%, var(--liquid-glass-flame) 70%, var(--liquid-glass-bloom) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 90%);
+		linear-gradient(100deg, var(--liquid-glass-glint), color-mix(in oklab, var(--color-ink) 6%, transparent) 14% 46%, var(--liquid-glass-flame) 70%, var(--liquid-glass-bloom) 76%, color-mix(in oklab, var(--color-ink) 8%, transparent) 90%);
 }
 .guide [data-parted]::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-ink) 30%, transparent) 14%, color-mix(in oklab, var(--color-ink) 56%, transparent) 40%, color-mix(in oklab, var(--color-ink) 16%, transparent) 70%, transparent); }
 

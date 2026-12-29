@@ -124,7 +124,7 @@ svg { display: block; }
 [data-scene][data-stilled] ~ * [data-basin]:not([data-basin="soft"]) {
 	background:
 		radial-gradient(60% 70% at 18% 30%, var(--liquid-glass-flame), transparent 70%), radial-gradient(50% 80% at 88% 72%, color-mix(in oklab, var(--liquid-glass-bloom) 86%, transparent), transparent 70%),
-		radial-gradient(40% 50% at 66% 8%, color-mix(in oklab, var(--liquid-glass-cold) 40%, transparent), transparent 70%), var(--liquid-glass-deep);
+		radial-gradient(40% 50% at 66% 8%, color-mix(in oklab, var(--liquid-glass-glint) 40%, transparent), transparent 70%), var(--liquid-glass-deep);
 }
 
 /* Controls side by side, and fields under one another. */
@@ -527,6 +527,46 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 	&:active { background-image: linear-gradient(var(--fill-press), var(--fill-press)); }
 	&[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; }
 }
+/* A bar that stays: held to the window by the browser, its glass the styles' own, since a pane the
+   shader drew would trail the scroll. At the page's top it is clear. Once the top is left
+   (data-scrolled) it draws together and darkens what passes under it, so that its words keep their
+   contrast over anything. */
+.bar[data-stays] {
+	--pane: color-mix(in oklab, var(--color-surface) 22%, transparent); --pass: blur(calc(var(--liquid-glass-frost) / 4)) saturate(1.8) brightness(0.9);
+	position: fixed; pointer-events: none; transition: padding var(--duration-move) var(--ease-out);
+	& > * { pointer-events: auto; }
+	/* The name and the places are a pane each; what else a project puts here keeps its own. */
+	& > :where(.brand, nav) {
+		background: var(--sheen), var(--pane); box-shadow: var(--edge-light), var(--shadow-floating); -webkit-backdrop-filter: var(--pass); backdrop-filter: var(--pass);
+		transition: min-height var(--duration-move) var(--ease-out), background-color var(--duration-move) var(--ease-out), -webkit-backdrop-filter var(--duration-move) var(--ease-out), backdrop-filter var(--duration-move) var(--ease-out);
+	}
+	& .place { transition: min-height var(--duration-move) var(--ease-out), background-color var(--quick); }
+	&[data-scrolled] {
+		--pane: color-mix(in oklab, var(--color-surface) 40%, transparent); --pass: blur(calc(var(--liquid-glass-frost) / 2)) saturate(1.8) brightness(0.36); padding-top: var(--space-sm);
+		& > .brand, & .place { min-height: calc(var(--control-height) - var(--space-xs)); }
+	}
+}
+/* A link brings its part to rest below the bar, and what takes the focus is never under it. */
+html:has(.bar[data-stays]:not([hidden] *)) { --bar-room: 4rem; scroll-padding-top: var(--bar-room); }
+@media (max-width: 479px) {
+	html:has(.bar[data-stays]:not([hidden] *)) { --bar-room: 3.5rem; }
+	.bar[data-stays][data-scrolled] { padding-top: var(--space-xs); }
+}
+/* A phone lying on its side. */
+@media (max-height: 499px) {
+	html:has(.bar[data-stays]:not([hidden] *)) { --bar-room: 3rem; }
+	.bar[data-stays][data-scrolled] { padding-top: 0; & > nav { padding-block: calc(var(--space-xs) / 2); } }
+}
+/* The narrowest phones: name and places still share one line. */
+@media (max-width: 359px) {
+	.bar[data-stays] { gap: var(--space-xs); padding-inline: var(--space-sm); & > .brand, & .place { padding-inline: var(--space-xs); } & > nav { gap: 0; } }
+}
+@media (prefers-reduced-transparency: reduce) {
+	.bar[data-stays], .bar[data-stays][data-scrolled] { --pane: var(--color-surface); --pass: none; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+	.bar[data-stays] > :where(.brand, nav) { background: var(--color-ground); box-shadow: 0 0 0 var(--border-width) var(--color-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .hero {
 	display: grid; align-content: center; justify-items: center; min-height: 100vh; min-height: 100svh;
 	padding: calc(var(--control-height) + var(--space-xl)) var(--layout-side) calc(var(--room-below) + var(--space-md));
@@ -710,7 +750,7 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 .library { justify-items: stretch; text-align: start; }
 .library > h2 { justify-self: start; }
 .floating { position: sticky; z-index: 2; }
-.library > .search { top: var(--space-md); justify-self: start; }
+.library > .search { top: calc(var(--bar-room, 0px) + var(--space-md)); justify-self: start; }
 .shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .screen.library { padding-block: var(--space-xl) calc(var(--room-below) + var(--space-md)); gap: var(--space-md); }
 .screen[data-basin] { padding-block: var(--space-xl); }
