@@ -399,6 +399,8 @@ test.describe("a new look", () => {
     // Up from under the dock, which lies over the lower part of a phone's theme.
     await frame.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
     if (phone) {
+      // The scroll draws the dock together, a moment later: opened before that, it would close again.
+      await expect(page.locator(".dock[data-slim]")).toBeVisible();
       await openDock(page);
       await dock(page).getByRole("button", { name: /^Palette/ }).click();
       // The sheet is whole before the clock is slowed: its growing begins a frame after the

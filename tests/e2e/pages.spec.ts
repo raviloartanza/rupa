@@ -225,7 +225,8 @@ test("finds in the studio the flag planted on the landing page, and on its plane
 
   await toPage(page, "Landing");
   await expect.poll(() => landing.locator("[data-scene]").getAttribute("data-stands")).toContain('"meadow"');
-  // A reload forgets it all.
+  // A reload forgets it all: of the landing page, once its address stands.
+  await expect(page).toHaveURL(/\/themes\/toy-world$/);
   await page.reload();
   await up(page);
   await expect(landing.locator("[data-scene]")).toHaveAttribute("data-stands", "{}");
