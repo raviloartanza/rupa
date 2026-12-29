@@ -1,6 +1,6 @@
 // The studio's lessons: what stands where on the planet, and what may be done with each.
 import { describe, expect, it } from "vitest";
-import { add, finished, freeSpots, LESSONS, matches, missing, publish, put, SPOTS, stands, stateOf, takeOff, weekTotal, type Lesson } from "./lessons";
+import { add, finished, freeSpots, LESSONS, matches, missing, publish, put, SPOTS, stands, stateOf, takeOff, weekTotal, type Lesson, neighbour, revert, change } from "./lessons";
 
 const of = (lessons: Lesson[], id: string) => lessons.find((one) => one.id === id)!;
 
@@ -62,6 +62,30 @@ describe("the studio's lessons", () => {
   it("raises a flag over a lesson as it is published, before anyone has finished it", () => {
     const after = publish(LESSONS, "bridge");
     expect(stands(after)[of(after, "bridge").spot]).toMatchObject({ site: false, flags: 1 });
+  });
+
+  it("keeps the old words with the children until a change is published", () => {
+    const edited = change(LESSONS, "harbour", () => ({ reads: "Put the heavy crates low and the light ones high." }));
+    expect(of(edited, "harbour").live?.reads).toBe(of(LESSONS, "harbour").reads);
+    const out = publish(edited, "harbour");
+    expect(of(out, "harbour")).toMatchObject({ reads: "Put the heavy crates low and the light ones high.", published: true });
+    expect(of(out, "harbour").live).toBeUndefined();
+    expect(publish(change(LESSONS, "harbour", () => ({ reads: " " })), "harbour").find((each) => each.id === "harbour")!.live).toBeDefined();
+  });
+
+  it("forgets a change that is put back as it was", () => {
+    const edited = change(LESSONS, "harbour", () => ({ minutes: 9 }));
+    expect(of(change(edited, "harbour", () => ({ minutes: 8 })), "harbour").live).toBeUndefined();
+    expect(of(revert(edited, "harbour"), "harbour")).toMatchObject({ minutes: 8, published: true });
+    expect(of(revert(edited, "harbour"), "harbour").live).toBeUndefined();
+    expect(of(takeOff(edited, "harbour"), "harbour").live).toBeUndefined();
+  });
+
+  it("turns from a place to its neighbour around the planet, and round again", () => {
+    expect(neighbour(LESSONS, "bridge", 1)).toBe("observatory");
+    expect(neighbour(LESSONS, "bridge", -1)).toBe("balloon");
+    expect(neighbour(LESSONS, "pond", 1)).toBe("bakery");
+    expect(neighbour(LESSONS, "shadows", 1)).toBe("bakery"); // from the box, to the first place
   });
 
   it("counts a flag planted on the landing page as finished just now, once", () => {

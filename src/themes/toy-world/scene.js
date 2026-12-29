@@ -335,7 +335,7 @@ export function stage(world=pattern,{small=false}={}) {
 			out.others.reduce((sum,one) => sum + (one.shadow ? one.count : 0),6 + out.sites.length),
 		); shadows.frustumCulled=false; planet.add(shadows); out.movers={ trains:moving(train,2), puffs:moving((o) => o(ball(0.14),CLOUD),14),
 			arms:moving((o) => (o(pill(0.035,0.14),SNOW,0,0.09,0,{ink:0.7}),o(ball(0.042),SKIN,0,0.2,0,{ink:0.6})),out.arms.length),
-				flags:moving(flag,out.sites.length*5), scaffolds:moving(scaffold,out.sites.length), pads:moving(pad,out.sites.length),
+				flags:moving(flag,out.sites.length*5), scaffolds:moving(scaffold,out.sites.length), pads:moving(pad,out.sites.length), halos:moving((o) => o(ring(1.2,0.11),ACCENT,0,0.1,0,{r:[PI/2,0,0]}),out.sites.length),
 				folk:moving((o) => figure(o,GOLD,ROOF),out.sites.length*3), pals:moving((o) => figure(o,SLATE,ACCENT),out.sites.length*2), clouds:moving(cloud,10,scene,rim), sun:moving(sunShape,0,scene), moon:moving(moonShape,0,scene), shadows,}; await breathe();
 		const stars=Array.from({length:70},(_,i) => [v3((i/70)*TAU*7.3,random(1.07,1.55),0),random(2.5,6),4]); // trains' lamps last
 		const lights=[...out.lamps,...stars,[v3(0,R + 1,0),0.6,0],[v3(0,R + 1,0),0.6,0]];
@@ -362,12 +362,15 @@ export function lay(signs,words,width,height,top=84) {
 	const boxed=(s,[x,y]) => [x - s.w/2,y - 12 - s.h,x + s.w/2,y - 12],clash=([a,b,c,d],[l,t,r,u]) => a < r + 8 && c > l - 8 && b < u + 8 && d > t - 8;
 	const on=(s,x,y) => [clamp(x,s.w/2 + 8,max(s.w/2 + 8,width - s.w/2 - 8)),clamp(y,top + s.h,max(top + s.h,height - 16))];
 	const taken=[...words],places=signs.filter((s) => !s.far).map((s) => [s,s.x,s.y]);
-	for (const s of [...signs].sort((a,b) => !!a.far - !!b.far || b.y - a.y)) {
+	for (const s of [...signs].sort((a,b) => !!a.far - !!b.far || (b.rank ?? 0) - (a.rank ?? 0) || b.y - a.y)) {
 		const [x,y]=s.far ? on(s,s.x,s.y) : [s.x,s.y],free=([px,py]) => abs(px - x) <= s.w/2 + 8 && py - y <= s.h*1.5 && y - py <= s.h*0.75 // down is over its own place; a far one was brought in first
 			&& on(s,px,py).join() === [px,py].join() && !taken.some((b) => clash(boxed(s,[px,py]),b)) && (s.far || places.every(([o,ox,oy]) => o === s || hypot(px - x,py - y) < hypot(px - ox,py - oy)));
 		const cost=([px,py,side]) => hypot(px - x,py - y) - (side === s.was ? 16 : 0); // the side it stepped to before, while nearly as near
 		const past=taken.flatMap(([l,t,r,u]) => [[l - 8 - s.w/2,y,0],[r + 8 + s.w/2,y,1],[x,t + 4,2],[x,u + 20 + s.h,3]]).sort((a,b) => cost(a) - cost(b)),spot=[on(s,x,y),...past].find(free);
 		s.shy=!spot; [s.x,s.y]=spot ?? on(s,x,y); if (spot) {s.was=spot[2]; taken.push(boxed(s,spot));}}
+	for (const s of signs) {const [l,t,r,b]=boxed(s,[s.x,s.y]); // what a sign says, 200 by 52, comes out on a side with nothing in the way
+		const tags=[["over",s.x - 100,t - 64],["right",r + 12,(t + b)/2 - 26],["left",l - 212,(t + b)/2 - 26],["under",s.x - 100,b + 16]];
+		s.side=(tags.find(([,x,y]) => x >= 0 && y >= top && x + 200 <= width && y + 52 <= height && !taken.some((box) => clash([x,y,x + 200,y + 52],box))) ?? tags[t - 64 < top ? 3 : 0])[0];}
 	return signs;}
 export async function mount(container, tokens) {
 	const world=container.world ?? (container.dataset.world === undefined ? pattern : await new Promise((given) => container.addEventListener("world",() => given(container.world),{once:true})));
@@ -468,9 +471,10 @@ export async function mount(container, tokens) {
 				site.place.group.visible=there; site.place.group.matrix.copy(m).multiply(new Matrix4().compose(q.copy(dir).multiplyScalar(R),about,ONE).invert()); site.place.group.matrixWorldNeedsUpdate=true;
 			} else if (there) movers.shadows.setMatrixAt(blob++,m.compose(p.copy(dir).multiplyScalar(high + 0.03),orient.setFromUnitVectors(UP,dir),size3.setScalar(0.95*up)));
 			for (const [kind,mesh] of set.kinds) {m.copy(frame).setPosition(p.copy(dir).multiplyScalar(high + hop*0.3 + lift*0.4)); mesh.setMatrixAt(i,m.scale(!site.place && there && kind === site.kind ? size3.set(wide,tallness,wide) : size3.setScalar(0)));}
-			const poles=max(there ? up*clamp((1 - built)*3,0,1) : 0,lift); // the scaffold topples as the building is finished
-			movers.scaffolds.setMatrixAt(i,m.copy(frame).setPosition(p.copy(dir).multiplyScalar(high + lift*0.4)).multiply(local(0,0,0,[0,0,-built*(poles > lift)*1.5],[poles,poles*(1 - built*0.5*(poles > lift)),poles])));
-			movers.pads.setMatrixAt(i,m.copy(frame).setPosition(p.copy(dir).multiplyScalar(high + lift*0.4)).scale(size3.setScalar(pick ? 1 + lift*0.15 : 0)));
+			const poles=max(there ? up*clamp((1 - built)*3,0,1) : 0,lift),big=orbit ? 1.2 : 1,named=!site.place && data.lift === site.name; // the scaffold topples as the building is finished
+			movers.scaffolds.setMatrixAt(i,m.copy(frame).setPosition(p.copy(dir).multiplyScalar(high + lift*0.4)).multiply(local(0,0,0,[0,0,-built*(poles > lift)*1.5],[poles*big,poles*(1 - built*0.5*(poles > lift))*big,poles*big])));
+			movers.pads.setMatrixAt(i,m.copy(frame).setPosition(p.copy(dir).multiplyScalar(high + lift*0.4)).scale(size3.setScalar(pick ? big*(1 + lift*0.3) : 0)));
+			movers.halos.setMatrixAt(i,m.copy(frame).setPosition(p).scale(size3.setScalar(named ? lift*(still ? 1 : 1 + sin(t*5)*0.06) : 0)));
 			for (let j=0; j < 5; j++) {// figures bob, flags stand in a half ring behind; a place's first flag where it says
 				const who=clamp(site.folk.value - j,0,1),at=site.round[j],mesh=j % 2 ? movers.pals : movers.folk,n=j % 2 ? pals++ : folk++;
 				mesh.setMatrixAt(n,frameAt(at.dir,sin(t*1.7 + i + j*2.1)*0.5).setPosition(p.copy(at.dir).multiplyScalar(R + at.high + abs(sin(t*3.1 + j*1.9 + i))*0.05*who)).scale(size3.setScalar(who*0.95)));
@@ -490,15 +494,15 @@ export async function mount(container, tokens) {
 		pins.forEach((pin,i) => {
 			meet(pin,i); if (!pin.element?.offsetParent || !standing(sites[i])) return; const dir=q.copy(sites[i].dir).applyQuaternion(planet.quaternion),far=dir.z < 0.16,[dx,dy]=[dir.x,dir.y];
 			const [ax,ay]=project(p.copy(sites[i].dir).multiplyScalar(R + 0.5).applyMatrix4(planet.matrixWorld));
-			const one={pin,w:pin.w,h:pin.h,far,x:ax,y:ay,turn:0,was:pin.was}; if (far) {
+			const one={pin,w:pin.w,h:pin.h,far,x:ax,y:ay,turn:0,was:pin.was,rank:pin.element.hasAttribute("aria-current") ? 2 : +!pin.element.hasAttribute("data-built")}; if (far) {
 				const length=hypot(dx,dy) || 1; [one.x,one.y,one.turn]=[middle.x + (dx/length)*radius,middle.y - (dy/length)*radius,deg(atan2(-dy,dx))];
 			} else {for (const [x,y] of skyline[i]) if (abs(x - ax) < pin.w/2 + 10) one.y=min(one.y,y); one.y-=12; if (orbit) one.y=max(one.y,ceiling + pin.h);}
 			shown.push(one);
 		}); const parent=shown[0]?.pin.element.offsetParent.getBoundingClientRect();
-		for (const {pin,x,y,far,turn,shy,was} of lay(shown,words,width,height,ceiling)) {
+		for (const {pin,x,y,far,turn,shy,was,side} of lay(shown,words,width,height,ceiling)) {
 			const style=pin.element.style; pin.was=was;
 			style.setProperty("--x",(x + home.left - parent.left).toFixed(1)); style.setProperty("--y",(y + home.top - parent.top).toFixed(1));
-			style.setProperty("--turn",`${turn.toFixed(0)}deg`); if (orbit) pin.element.toggleAttribute("data-under",y < ceiling + pin.h + 52); // no room above for what it says
+			style.setProperty("--turn",`${turn.toFixed(0)}deg`); if (orbit) pin.element.dataset.side=side;
 			pin.element.toggleAttribute("data-far",far); pin.element.toggleAttribute("data-shy",shy); pin.element.toggleAttribute("data-laid",held || calm() || time > 0.9 + min(pins.indexOf(pin),6)*(orbit ? 0.05 : 0.2));}
 		screens.forEach((screen,i) => screen.toggleAttribute("data-away",abs(where - i) > 0.55));
 		const dusk=Math.round(night*100); if (dusk!==aired) story.style.setProperty("--globe-night",(aired=dusk));
@@ -514,7 +518,8 @@ export async function mount(container, tokens) {
 	const inside=(event) => {const home=container.getBoundingClientRect(); return [event.clientX - home.left,event.clientY - home.top];}; let press;
 	const near=(x,y,take,reach) => {let best="",least=reach; for (const site of sites) {if (!take(site)) continue; p.copy(site.dir).multiplyScalar(R + site.high + 0.5).applyMatrix4(planet.matrixWorld); if (p.z < R*0.35) continue;
 		const [sx,sy]=project(p),away=hypot(sx - x,sy - y); if (away < least) [least,best]=[away,site.name];} return best;};
-	container.spotAt=(x,y) => near(...inside({clientX:x,clientY:y}),(site) => !site.place && !here(site).kind,radius*0.2 + 30); // the free spot under a point of the window
+	container.spotAt=(x,y) => {const [px,py]=inside({clientX:x,clientY:y}); // the free spot nearest a point of the window that is over the planet
+		return hypot(px - middle.x,py - middle.y) > radius*1.15 ? "" : near(px,py,(site) => !site.place && !here(site).kind,Infinity);};
 	hear(container,"pointerdown",(event) => {
 		const [x,y]=inside(event); if (!event.isPrimary || event.button !== 0 || hypot(x - middle.x,y - middle.y) > radius*1.12) return;
 		press=spin.held=[event.clientX,event.clientY,event.timeStamp]; spin.speed=spin.yaw.speed=spin.pitch.speed=0; container.setAttribute("data-held",""); }); hear(window,"pointermove",(event) => {

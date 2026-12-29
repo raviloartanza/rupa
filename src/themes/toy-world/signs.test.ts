@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { lay } from "./scene.js";
 
 type Box = [left: number, top: number, right: number, bottom: number];
-type Sign = { name: string; x: number; y: number; w: number; h: number; far?: boolean; was?: number; shy?: boolean };
+type Sign = { name: string; x: number; y: number; w: number; h: number; far?: boolean; was?: number; shy?: boolean; rank?: number; side?: string };
 
 /** A sign 100 by 40 whose foot point is (x, y): it stands from y - 52 to y - 12. */
 const sign = (name: string, x: number, y: number, more: Partial<Sign> = {}): Sign => ({ name, x, y, w: 100, h: 40, far: false, ...more });
@@ -71,5 +71,23 @@ describe("Toy World's signs", () => {
     const first = laid([sign("a", 700, 500)], words).a;
     const moved = laid([sign("a", 700, 501, { was: first.was })], words).a;
     expect([moved.x, moved.y]).toEqual([first.x, first.y]);
+  });
+
+  it("gives way to the sign with more to say: the chosen place, then a building site", () => {
+    const { low, high } = laid([sign("high", 700, 495, { rank: 1 }), sign("low", 700, 500)]);
+    expect(high).toMatchObject({ y: 495, shy: false });
+    expect(low.y).toBeGreaterThan(500);
+  });
+
+  it("says what it says on a side with nothing in the way: over it, where that is clear", () => {
+    expect(laid([sign("a", 700, 500)]).a.side).toBe("over");
+    // Words over it: to the right. Words over and to the right: to the left. All three: under it.
+    const over: Box = [600, 360, 800, 430];
+    const right: Box = [765, 440, 1000, 490];
+    const left: Box = [400, 440, 635, 490];
+    expect(laid([sign("a", 700, 500)], [over]).a.side).toBe("right");
+    expect(laid([sign("a", 700, 500)], [over, right]).a.side).toBe("left");
+    expect(laid([sign("a", 700, 500)], [over, right, left]).a.side).toBe("under");
+    expect(laid([sign("a", 700, 80)]).a.side).not.toBe("over");
   });
 });

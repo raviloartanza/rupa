@@ -53,7 +53,13 @@ export type Lesson = {
   week: number;
   /** Who finished it lately, and when. */
   lately: [who: string, when: string][];
+  /** What the children still have, while a change of a published lesson is not out. */
+  live?: Shown;
 };
+
+/** What of a lesson a child is shown. */
+type Shown = Pick<Lesson, "name" | "reads" | "age" | "minutes" | "night" | "hand">;
+const shown = ({ name, reads, age, minutes, night, hand }: Shown): Shown => ({ name, reads, age, minutes, night, hand });
 
 const lesson = (one: Partial<Lesson> & Pick<Lesson, "id" | "tag" | "name" | "reads" | "age" | "minutes" | "maker">): Lesson => ({
   night: false,
@@ -70,6 +76,9 @@ const lesson = (one: Partial<Lesson> & Pick<Lesson, "id" | "tag" | "name" | "rea
 
 export const LESSONS: Lesson[] = [
   lesson({ id: "bridge", tag: "Bridge", name: "The bridge that holds", reads: "Lay your sticks across the gap. Which bridge carries the most pebbles before it sags?", age: "8–9", minutes: 12, maker: "mara", hand: ["Paper", "Scissors"], spot: "meadow", kind: "bridge" }),
+  lesson({ id: "owl", tag: "Owl", name: "Owl's night words", reads: "The owl only says words that begin like its own name. Which will it say?", age: "6–7", minutes: 6, maker: "tobi", night: true, hand: ["A torch"], aloud: false, spot: "lookout", kind: "owl" }),
+  lesson({ id: "shadows", tag: "Shadows", name: "Shadows at noon", reads: "Mark where the flagpole's shadow ends, then guess where it will be after your snack.", age: "8–9", minutes: 10, maker: "ines", hand: ["Paper", "Crayons"], kind: "dial" }),
+  lesson({ id: "seeds", tag: "Seeds", name: "Seeds that travel", reads: "Some seeds fly, some float, some ride on a sock. Sort them by the way they go.", age: "4–5", minutes: 6, maker: "noor", kind: "tent" }),
   lesson({ id: "harbour", tag: "Boat", name: "Even the boat", reads: "Load the crates so she sits level. Heavy on one side and she lists.", age: "6–7", minutes: 8, maker: "ines", hand: ["Two cups"], spot: "harbour", published: true, here: 3, week: 14, lately: [["Lia", "4 minutes ago"], ["Omar", "this morning"], ["Yuki", "yesterday"]] }),
   lesson({ id: "observatory", tag: "Stars", name: "Join the stars", reads: "Join the stars in their order, then give the shape a name of your own.", age: "6–7", minutes: 10, maker: "tobi", night: true, hand: ["Paper", "A torch"], spot: "observatory", published: true, here: 1, week: 9, lately: [["Theo", "last night"], ["Ana", "last night"]] }),
   lesson({ id: "garden", tag: "Flower", name: "Two paints, one flower", reads: "Mix two paints, plant the seed, and water it until it shows its colour.", age: "4–5", minutes: 6, maker: "noor", hand: ["Crayons"], spot: "garden", published: true, here: 4, week: 17, lately: [["Nia", "just before lunch"], ["Sam", "this morning"], ["Ade", "yesterday"]] }),
@@ -79,9 +88,6 @@ export const LESSONS: Lesson[] = [
   lesson({ id: "balloon", tag: "Balloon", name: "What the balloon saw", reads: "Read the sky from the basket. Which cloud brings the rain to the village?", age: "6–7", minutes: 9, maker: "tobi", hand: ["Paper"], spot: "ridge", kind: "mast", published: true, here: 1, week: 6, lately: [["Sam", "this morning"]] }),
   lesson({ id: "post", tag: "Post", name: "Letters for the post", reads: "Every parcel wants its first letter. Put each one in the right sack.", age: "4–5", minutes: 7, maker: "mara", hand: ["Crayons"], spot: "hollow", kind: "post", published: true, week: 10, lately: [["Nia", "yesterday"], ["Ade", "Monday"]] }),
   lesson({ id: "pond", tag: "Pond", name: "Who lives in the pond?", reads: "Wait very quietly, then match each ripple to the one who made it.", age: "6–7", minutes: 8, maker: "noor", spot: "point", kind: "hide", published: true, here: 2, week: 4, lately: [["Theo", "just before lunch"]] }),
-  lesson({ id: "owl", tag: "Owl", name: "Owl's night words", reads: "The owl only says words that begin like its own name. Which will it say?", age: "6–7", minutes: 6, maker: "tobi", night: true, hand: ["A torch"], aloud: false, spot: "lookout", kind: "owl" }),
-  lesson({ id: "shadows", tag: "Shadows", name: "Shadows at noon", reads: "Mark where the flagpole's shadow ends, then guess where it will be after your snack.", age: "8–9", minutes: 10, maker: "ines", hand: ["Paper", "Crayons"], kind: "dial" }),
-  lesson({ id: "seeds", tag: "Seeds", name: "Seeds that travel", reads: "Some seeds fly, some float, some ride on a sock. Sort them by the way they go.", age: "4–5", minutes: 6, maker: "noor", kind: "tent" }),
 ];
 
 export type State = "published" | "draft" | "box";
@@ -100,12 +106,23 @@ export function missing({ name, reads, aloud, spot }: Lesson): ("words" | "aloud
 /** The list with one lesson changed; the same list where nothing is. */
 export function change(lessons: Lesson[], id: string, made: (lesson: Lesson) => Partial<Lesson>): Lesson[] {
   if (!lessons.some((one) => one.id === id)) return lessons;
-  return lessons.map((one) => (one.id === id ? { ...one, ...made(one) } : one));
+  return lessons.map((one) => {
+    if (one.id !== id) return one;
+    const next = { ...one, ...made(one) };
+    if (!one.published || !next.published) return { ...next, live: undefined };
+    // A published lesson keeps what the children have until the change is published.
+    const live = one.live ?? shown(one);
+    return { ...next, live: JSON.stringify(shown(next)) === JSON.stringify(live) ? undefined : live };
+  });
 }
+
+/** Back to what the children have. */
+export const revert = (lessons: Lesson[], id: string) => change(lessons, id, (one) => one.live ?? {});
 
 export function publish(lessons: Lesson[], id: string) {
   const one = lessons.find((each) => each.id === id);
-  return one && !missing(one).length && !one.published ? change(lessons, id, () => ({ published: true })) : lessons;
+  if (!one || missing(one).length || (one.published && !one.live)) return lessons;
+  return lessons.map((each) => (each === one ? { ...each, published: true, live: undefined } : each));
 }
 
 /** Where a lesson may be put: its own place first, where it has one, and any free spot. */
@@ -164,4 +181,14 @@ export function finished(lessons: Lesson[], places: readonly string[]) {
 export function matches(one: Lesson, query: string, state: string, age: string) {
   const words = `${one.name} ${one.reads} ${MAKERS[one.maker]}`.toLowerCase();
   return words.includes(query.trim().toLowerCase()) && (state === "all" || stateOf(one) === state) && (age === "all" || one.age === age);
+}
+
+/** Every spot, west to east round the planet. */
+const AROUND = ["down", "shore", "harbour", "workshop", "field", "orchard", "ridge", "meadow", "ferry", "observatory", "garden", "hollow", "lookout", "point"];
+
+/** The lesson standing next to one, to the east (1) or the west (-1). */
+export function neighbour(lessons: Lesson[], id: string, step: 1 | -1): string {
+  const placed = lessons.filter((one) => one.spot).sort((one, two) => AROUND.indexOf(one.spot) - AROUND.indexOf(two.spot));
+  const at = placed.findIndex((one) => one.id === id);
+  return at < 0 ? (placed[0]?.id ?? id) : placed[(at + step + placed.length) % placed.length].id;
 }

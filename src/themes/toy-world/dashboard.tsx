@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as Held } from "react";
 import { App } from "./app";
-import { add, AGES, AT_HAND, change, freeSpots, HOMES, LESSONS, MAKERS, matches, missing, publish, put, SPOTS, stands, stateOf, takeOff, weekTotal, type Age, type Lesson, type Maker } from "./lessons";
+import { add, AGES, AT_HAND, change, freeSpots, HOMES, LESSONS, MAKERS, matches, missing, neighbour, publish, put, revert, SPOTS, stands, stateOf, takeOff, weekTotal, type Age, type Lesson, type Maker } from "./lessons";
 
 type Stage = HTMLElement & { spotAt?: (x: number, y: number) => string };
 type View = "world" | "lessons";
@@ -16,10 +16,12 @@ const TONES = { published: "positive", draft: "caution", box: undefined } as con
 const PLACES: Record<string, string> = { ...HOMES, ...SPOTS };
 const LACKS = { words: "Write what the child reads", aloud: "Read it aloud once", place: "Put it on the planet" } as const;
 const initials = (maker: Maker) => MAKERS[maker].split(" ").map((word) => word[0]).join("");
+/** Each maker is known by a colour; red is left to the action and the choice. */
+const TINTS: Record<Maker, number> = { mara: 1, ines: 2, tobi: 3, noor: 4 };
 
 function Avatar({ maker, small }: { maker: Maker; small?: boolean }) {
   return (
-    <span className={small ? "avatar avatar-small" : "avatar"} data-part="avatar" role="img" aria-label={MAKERS[maker]}>
+    <span className={small ? "avatar avatar-small" : "avatar"} data-part="avatar" data-tint={TINTS[maker]} role="img" aria-label={MAKERS[maker]}>
       <b>{initials(maker)}</b>
     </span>
   );
@@ -29,7 +31,14 @@ function State({ lesson }: { lesson: Lesson }) {
   const state = stateOf(lesson);
   return (
     <span className="badge" data-part="badge" data-status={TONES[state]}>
-      {STATES[state]}
+      {state === "box" ? (
+        <svg className="mark-icon mark-box" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 6h12v8H2zM1 3h14v3H1zM6 9h4" />
+        </svg>
+      ) : (
+        <Mark built={state === "published"} />
+      )}
+      <span className="word">{STATES[state]}</span>
     </span>
   );
 }
@@ -43,18 +52,65 @@ function Mark({ built }: { built: boolean }) {
   );
 }
 
-/** The chosen lesson, beside the planet. */
-function Sheet({ lesson, lessons, onChange, onPlace, onPublish, onPicking, onTakeOff }: {
+/** The chosen lesson, beside the planet; on a phone, below it, where only what publishes it stays in reach. */
+function Sheet({ lesson, lessons, above, onChange, onPlace, onPublish, onRevert, onPicking, onTakeOff }: {
   lesson: Lesson;
   lessons: Lesson[];
+  above: boolean;
   onChange: (made: Partial<Lesson>) => void;
   onPlace: (spot: string) => void;
   onPublish: () => void;
+  onRevert: () => void;
   onPicking: (on: boolean) => void;
   onTakeOff: () => void;
 }) {
   const state = stateOf(lesson);
   const lacks = missing(lesson);
+  const published = state === "published";
+  const pending = !!lesson.live;
+  const check = !published && (
+    <div className="accordion" data-part="accordion">
+      <details>
+        <summary>
+          Ready to go?
+          {!above && <span className="status">{lacks.length ? LACKS[lacks[0]] : "Yes"}</span>}
+        </summary>
+        <ul className="checks">
+          <li data-done={!lacks.includes("words") || undefined}>The words are written</li>
+          <li>
+            <label className="check">
+              <input type="checkbox" className="checkbox" data-part="checkbox" checked={lesson.aloud} onChange={(event) => onChange({ aloud: event.target.checked })} />I have read it aloud
+            </label>
+          </li>
+          <li data-done={!lacks.includes("place") || undefined}>It has its place</li>
+        </ul>
+      </details>
+    </div>
+  );
+  const link = published && (
+    <a className="link" data-part="link" href="/themes/toy-world" target="_top">
+      See it as a child does
+    </a>
+  );
+  const takeOff = state !== "box" && (
+    <button type="button" className="button take-off" data-part="button" data-open="takeoff" onClick={onTakeOff}>
+      Take it off
+    </button>
+  );
+  const said = pending ? "Children still have the old one" : !published && above ? (lacks.length ? LACKS[lacks[0]] : "Ready to go") : "";
+  const act = (!published || pending) && (
+    <>
+      {said && <span className="foot-state">{said}</span>}
+      {pending && (
+        <button type="button" className="button" data-part="button" onClick={onRevert}>
+          Keep the old one
+        </button>
+      )}
+      <button type="button" className="button button-main" data-part="button" disabled={lacks.length > 0} onClick={onPublish}>
+        {published ? "Publish the change" : "Publish"}
+      </button>
+    </>
+  );
   return (
     <form className="card sheet" data-part="card" aria-label={lesson.name} onSubmit={(event) => event.preventDefault()}>
       <div className="sheet-head">
@@ -107,9 +163,9 @@ function Sheet({ lesson, lessons, onChange, onPlace, onPublish, onPicking, onTak
             Opens only at night
           </label>
           {state === "published" ? (
-            <p className="field-line">
+            <p className="field">
               <span>On the planet</span>
-              <span>{PLACES[lesson.spot]}</span>
+              <b>{PLACES[lesson.spot]}</b>
             </p>
           ) : (
             <label className="field">
@@ -129,57 +185,41 @@ function Sheet({ lesson, lessons, onChange, onPlace, onPublish, onPicking, onTak
         </div>
       </div>
 
-      {state !== "published" ? null : lesson.lately.length ? (
-        <ul className="list lately" data-part="list" aria-label="Finished lately">
-          {lesson.lately.slice(0, 3).map(([who, when]) => (
-            <li className="entry" data-status="positive" key={who + when} aria-current={when === "just now" || undefined}>
-              {who}
-              <span className="status">{when}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="nobody" data-part="empty">
-          Nobody has finished it yet.
-        </p>
+      {published && (
+        <div className="field lately-of">
+          <p>
+            <b>Finished lately</b> <span>{lesson.week} this week</span>
+          </p>
+          {lesson.lately.length ? (
+            <ul className="list lately" data-part="list" aria-label="Finished lately">
+              {lesson.lately.slice(0, 3).map(([who, when]) => (
+                <li className="entry" data-status="positive" key={who + when} aria-current={when === "just now" || undefined}>
+                  {who}
+                  <span className="status">{when}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="nobody" data-part="empty">
+              Nobody has finished it yet.
+            </p>
+          )}
+        </div>
       )}
 
-      {state === "published" ? (
-        <div className="sheet-foot">
-          <a className="link" data-part="link" href="/themes/toy-world" target="_top">
-            See it as a child does
-          </a>
-          <button type="button" className="button" data-part="button" data-open="takeoff" onClick={onTakeOff}>
-            Take it off
-          </button>
-        </div>
+      {above ? (
+        <>
+          {check}
+          {link}
+          {takeOff}
+          {act && <div className="sheet-foot">{act}</div>}
+        </>
       ) : (
         <div className="sheet-foot">
-          <div className="accordion" data-part="accordion">
-            <details>
-              <summary>
-                Ready to go?
-                <span className="status">{lacks.length ? LACKS[lacks[0]] : "Yes"}</span>
-              </summary>
-              <ul className="checks">
-                <li data-done={!lacks.includes("words") || undefined}>The words are written</li>
-                <li>
-                  <label className="check">
-                    <input type="checkbox" className="checkbox" data-part="checkbox" checked={lesson.aloud} onChange={(event) => onChange({ aloud: event.target.checked })} />I have read it aloud
-                  </label>
-                </li>
-                <li data-done={!lacks.includes("place") || undefined}>It has its place</li>
-              </ul>
-            </details>
-          </div>
-          {state === "draft" && (
-            <button type="button" className="button" data-part="button" data-open="takeoff" onClick={onTakeOff}>
-              Take it off
-            </button>
-          )}
-          <button type="button" className="button button-main" data-part="button" disabled={lacks.length > 0} onClick={onPublish}>
-            Publish
-          </button>
+          {check}
+          {!pending && link}
+          {!pending && takeOff}
+          {act}
         </div>
       )}
     </form>
@@ -187,6 +227,7 @@ function Sheet({ lesson, lessons, onChange, onPlace, onPublish, onPicking, onTak
 }
 
 const COLUMNS = ["Lesson", "Maker", "Ages", "Minutes", "Here now", "This week", "State"] as const;
+const FIGURES: readonly string[] = ["Minutes", "Here now", "This week"];
 
 export function Dashboard() {
   const [lessons, setLessons] = useState(LESSONS);
@@ -232,9 +273,10 @@ export function Dashboard() {
   const out = (id: string) => {
     const next = publish(lessons, id);
     if (next === lessons) return;
+    const again = lessons.find((each) => each.id === id)!.published;
     setLessons(next);
     choose(id);
-    tell("Published. The scaffold is down and a flag is up.", lessons);
+    tell(again ? "The change is out. The children have the new one." : "Published. The scaffold is down and a flag is up.", lessons);
   };
   const off = (id: string) => {
     const lesson = lessons.find((each) => each.id === id)!;
@@ -283,9 +325,13 @@ export function Dashboard() {
       setAbove(stacked.matches);
       // As far as the page scrolls before the planet's window stops under the bar.
       const travel = desk.querySelector<HTMLElement>(".desk-bar")!.offsetHeight - parseFloat(getComputedStyle(desk.querySelector(".view")!).top);
-      const drawn = stacked.matches ? Math.min(1, Math.max(0, window.scrollY / Math.max(1, travel))) : 0;
+      const sticks = getComputedStyle(desk.querySelector(".view")!).position === "sticky";
+      const drawn = stacked.matches && sticks ? Math.min(1, Math.max(0, window.scrollY / Math.max(1, travel))) : 0;
       desk.style.setProperty("--draw", drawn.toFixed(3));
-      orbit.dataset.up = String(Math.round(24 + 46 * drawn));
+      desk.toggleAttribute("data-strip", drawn > 0.5);
+      // The chosen place stands in the middle of what is seen of the planet, and near its horizon in the strip.
+      const rest = !stacked.matches ? 24 : view === "lessons" ? 36 : 16;
+      orbit.dataset.up = String(Math.round(rest + (64 - rest) * drawn));
     };
     draw();
     window.addEventListener("scroll", draw, { passive: true });
@@ -294,7 +340,21 @@ export function Dashboard() {
       window.removeEventListener("scroll", draw);
       window.removeEventListener("resize", draw);
     };
-  }, []);
+  }, [view]);
+
+  // Along the strip a swipe turns the planet to the next place, and the sheet with it.
+  const swiped = useRef<[number, number] | null>(null);
+  const swipeFrom = (event: Held<HTMLElement>) => {
+    swiped.current = root.current!.hasAttribute("data-strip") ? [event.clientX, event.clientY] : null;
+  };
+  const swipeTo = (event: Held<HTMLElement>) => {
+    const from = swiped.current;
+    swiped.current = null;
+    if (!from) return;
+    const [across, down] = [event.clientX - from[0], event.clientY - from[1]];
+    // After the scene has let go of the planet, which forgets the place it looked at.
+    if (Math.abs(across) > 40 && Math.abs(across) > Math.abs(down)) setTimeout(() => choose(neighbour(lessons, chosen, across < 0 ? 1 : -1)));
+  };
 
   // A lesson is pulled out of the box by a finger or a mouse, and set down on a free spot.
   const grab = (id: string) => (event: Held<HTMLElement>) => {
@@ -351,7 +411,7 @@ export function Dashboard() {
           ))}
         </div>
         <div className="bar-end">
-          <span className="week">This week</span>
+          <span className="week">Flags this week</span>
           <div className="track" data-part="progress" role="progressbar" aria-label="Flags this week" aria-valuemin={0} aria-valuemax={AIM} aria-valuenow={week} style={{ "--done": Math.min(1, week / AIM) } as React.CSSProperties}>
             <span className="train" aria-hidden="true">
               <svg viewBox="0 0 48 28">
@@ -363,6 +423,7 @@ export function Dashboard() {
               </svg>
             </span>
             <output>
+              <Mark built />
               {week}/{AIM}
             </output>
           </div>
@@ -370,7 +431,7 @@ export function Dashboard() {
         </div>
       </header>
 
-      <div className="view">
+      <div className="view" onPointerDownCapture={swipeFrom} onPointerUp={swipeTo}>
         <div className="stage" data-scene="" data-world="" data-turn="0" data-hour="0">
           <div className="still" data-still="" />
         </div>
@@ -419,9 +480,12 @@ export function Dashboard() {
             <Sheet
               lesson={one}
               lessons={lessons}
+              above={above}
+              key={one.id}
               onChange={(made) => setLessons(change(lessons, one.id, () => made))}
               onPlace={(spot) => place(one.id, spot)}
               onPublish={() => out(one.id)}
+              onRevert={() => setLessons(revert(lessons, one.id))}
               onPicking={(on) => picking(on)}
               onTakeOff={() => setAsked(one.id)}
             />
@@ -442,7 +506,7 @@ export function Dashboard() {
               <div className="segments" data-part="segmented" role="group" aria-label="State">
                 {["all", "published", "draft", "box"].map((id) => (
                   <button type="button" className="segment" aria-pressed={state === id} onClick={() => setState(id)} key={id}>
-                    {id === "all" ? "All" : STATES[id as keyof typeof STATES]}
+                    {id === "all" ? "All" : id === "box" ? "Box" : STATES[id as keyof typeof STATES]}
                   </button>
                 ))}
               </div>
@@ -463,9 +527,17 @@ export function Dashboard() {
                 <thead>
                   <tr>
                     {COLUMNS.map((name) => (
-                      <th scope="col" key={name}>
+                      <th scope="col" className={FIGURES.includes(name) ? "num" : undefined} aria-sort={name === "State" ? "ascending" : undefined} key={name}>
                         <button type="button" className="sort">
-                          {name}
+                          {name === "State" ? (
+                            <>
+                              {/* A flag stands for the word where there is no room for it. */}
+                              <span className="word">{name}</span>
+                              <Mark built />
+                            </>
+                          ) : (
+                            name
+                          )}
                         </button>
                       </th>
                     ))}
@@ -475,17 +547,20 @@ export function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lessons.map((lesson) => (
-                    <tr key={lesson.id} hidden={!found.includes(lesson)} aria-current={lesson.id === chosen || undefined} onPointerEnter={() => setPointed(lesson.id)} onFocus={() => setPointed(lesson.id)}>
+                  {lessons.map((lesson, i) => (
+                    <tr style={{ "--i": i } as React.CSSProperties} key={lesson.id} hidden={!found.includes(lesson)} aria-current={lesson.id === chosen || undefined} onPointerEnter={() => setPointed(lesson.id)} onFocus={() => setPointed(lesson.id)}>
                       <td>
                         <button type="button" className="row-name" onClick={() => choose(lesson.id, "world")}>
                           {lesson.name}
                         </button>
+                        <span className="row-more">
+                          Ages {lesson.age}, {lesson.minutes} min
+                        </span>
                       </td>
                       <td>
                         <span className="maker">
                           <Avatar maker={lesson.maker} small />
-                          {MAKERS[lesson.maker].split(" ")[0]}
+                          <span className="word">{MAKERS[lesson.maker].split(" ")[0]}</span>
                         </span>
                       </td>
                       <td>{lesson.age}</td>
