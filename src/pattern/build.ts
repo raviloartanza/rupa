@@ -102,7 +102,7 @@ export function codeOf(theme: Theme): { name: string; text: string; use: string 
         { name: "stills.mjs", text: read("src/frame/stills.mjs"), use: "takes the stills of the scene" },
       ]
     : [];
-  return [{ name: `${theme.slug}.css`, text: unwired(recipes), use: "the stylesheet" }, { name: "motion.js", text: script, use: "the script: what answers a press, and how the page moves" }, ...drawn];
+  return [{ name: `${theme.slug}.css`, text: unwired(recipes), use: "the stylesheet" }, { name: "motion.js", text: script, use: "the script" }, ...drawn];
 }
 
 /** What stands at the theme's own addresses beside its pictures: its code, textures, and models. */

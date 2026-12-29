@@ -12,7 +12,7 @@ One clear sans, or a display face with a plain one. A large title set in the dis
 
 ## Layout
 
-**The first screen** holds one thing, a drop of glass with the project's first task in it: closed, one body with its title and state; touched, it parts into a round main action, a wide pane of controls, and a pane of what follows. On a wide screen they stand side by side; upright and on a phone they stand one under another; on a short or low phone they draw together, smaller. The drop is never a card grid: one body, at most three parts. The bar floats over the top: the name in one pane, places in another.
+**The first screen** holds one thing, a drop of glass with the project's first task in it: closed, one body with its title and state; touched, it parts into a round main action, a wide pane of controls, and a pane of what follows, side by side on a wide screen, stacked upright and on a phone, closer and smaller on a low one. One body, at most three parts, never a card grid. The bar floats over the top: the name in one pane, places in another.
 
 **An application screen** has no drop: its outline is below, what is searched and filtered by over what it holds. A dashboard: the one figure that matters in a pane, then `.cards` of `.card.sheet` with `.figure` and `.progress`. Glass is for what floats and is pressed; rows, figures, and words lie on `.sheet`.
 
@@ -28,7 +28,7 @@ Drops and pills; corners concentric (a row inside a tray takes the tray's radius
 
 Thick and soft, like gel: an answer within 100 ms, a stretch, and rest without a bounce, on `--ease-out`; what travels takes `--duration-move`. The mark of a choice is a drop that flows to the new one, leading side first; what opens flows out of where it was asked for and leaves the same way. A view gives way to another inside `move(() => ...)`, and the liquid never restarts. Under reduced motion nothing stretches or flows: each change is instant and the drop opens with a short fade.
 
-**What a press does** is told at the head of `motion.js`; `mount(root)` wires every control and the drop. A framework may own `aria-pressed`, `aria-selected`, `aria-current`: the drop of choice follows whoever writes it.
+**What a press does** is told at the head of `motion.js`. A framework may own `aria-pressed`, `aria-selected`, `aria-current`: the drop of choice follows whoever writes it.
 
 ## Voice
 
@@ -155,13 +155,11 @@ The whole drop at rest, one sentence, one button.
 
 One shader on one canvas of its own, WebGL 2, no library. It draws the liquid small and bends it, at the screen's own resolution, through every pane; the DOM holds all words and controls.
 
-**Panes and openings:** `data-glass=""` makes an element a pane, and panes of one name (`data-glass="drop"`) run together; the liquid is seen in the `data-basin` boxes, or fills the window where there is none. A pane has nothing of the page under it, only the liquid: what floats over content (menu, tooltip, dialog, a bar over a list) keeps the styles' glass. At most eight are drawn (six on a narrow screen), those nearest the middle of the window first.
+**Panes and openings:** `data-glass` makes an element a pane, and panes of one name (`data-glass="drop"`) run together; the liquid shows in the `data-basin` boxes, or fills the window where there is none. A pane shows nothing of the page under it, so what floats over content (menu, tooltip, dialog, a bar over a list) keeps the styles' glass. At most eight are drawn (six on a narrow screen), nearest the window's middle first.
 
-**What moves it:** `data-playing`, `data-tempo`, `data-form`, `data-tones`, and `data-level` on the scene's element, told at the head of `scene.js` with the rest it reads. A project ties one of its values to them (progress, saving, spending against a budget) so the liquid says something; where nothing plays, leave `data-tempo` at 60. The pointer or finger stirs it, and the scroll moves it on.
+**What moves it:** `data-playing`, `data-tempo`, `data-form`, `data-tones`, and `data-level` on the scene's element, told at the head of `scene.js`. Tie one of the project's values to them (progress, saving, a budget) so the liquid says something; where nothing plays, leave `data-tempo` at 60. The pointer stirs it, and the scroll moves it on.
 
-**On a weak device** the liquid's resolution goes first, then the bending, which becomes frosted glass; words and the rim last.
-
-**Without a script or WebGL** the styles' glass stands, dense and lit, over the still (write `data-state="open"` on the drop in a project without script), and every control answers as with the scene. Under reduced transparency the panes turn solid; under more contrast the liquid is gone and each pane has a border.
+**Without a script or WebGL** the styles' glass stands, dense and lit, over the still (write `data-state="open"` on the drop in a project without script), and every control answers as with the scene. Reduced transparency turns the panes solid; more contrast removes the liquid and borders each pane.
 
 ### Techniques
 

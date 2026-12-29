@@ -1,4 +1,4 @@
-Keep `scene.js` and `start-scene.js` side by side. Give the element that holds the still the attribute `data-scene`, and once the page is in the document call:
+Give the element that holds the still the attribute `data-scene`, and once the page is in the document call:
 
 ```js
 import { startScene } from "./start-scene.js";

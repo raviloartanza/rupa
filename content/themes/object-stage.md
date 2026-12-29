@@ -161,8 +161,6 @@ A bare plinth with the place of the thing drawn over it, what is missing, one ac
 
 Both: soft blobs under what rests, light wrapped through opal, `texture().bias()` to soften what is far, bright samples weighed less.
 
-Slow frames give up shadows, pixels (at least 1 a CSS pixel), then smooth edges.
-
 ## The scene
 
 Needs `three` 0.188 or later.

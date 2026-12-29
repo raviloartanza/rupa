@@ -134,7 +134,9 @@ export function outline(html: string, files?: string) {
     const hooks = node.attributes
       .filter(([name]) => !(view && (name === "data-off" || name === "inert")))
       .map(([name, value]) => (name === "class" || (!view && name.startsWith("aria-") && KEPT.has(name)) ? `${name}=${value}` : name));
-    return `${node.tag}|${hooks.join("|")}(${inside(node).map((child) => shape(child, view)).join(",")})`;
+    // Nothing of a still is written, so nothing of it sets two apart.
+    const held = attribute(node, "data-still") !== undefined ? [] : inside(node);
+    return `${node.tag}|${hooks.join("|")}(${held.map((child) => shape(child, view)).join(",")})`;
   }
 
   function print(node: Element | string, depth: number): string[] {

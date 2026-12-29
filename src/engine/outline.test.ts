@@ -99,6 +99,12 @@ describe("the outline of a rendered page", () => {
     expect(outline(html, ".stage > canvas ~ [data-still] {}").page).toBe(".stage[data-scene] > svg.still[data-still]");
   });
 
+  // Nothing of a still is written, so nothing of it tells two siblings apart.
+  it("counts siblings alike whatever their stills picture", () => {
+    const row = (drawn: string) => `<li><svg data-still="">${drawn}</svg><b>One</b></li>`;
+    expect(outline(`<ul>${row('<circle r="2"></circle>')}${row('<path d="M0 0"></path><path d="M1 1"></path>')}</ul>`).page).toBe(["ul", " li", "  svg[data-still]", '  b "1w"', " (+1 more li)"].join("\n"));
+  });
+
   it("keeps only the hooks the theme's files read, and a value only where a selector names one", () => {
     const html =
       '<ul class="jars"><li class="jar" data-jar="one" data-note="x" data-label="Customer" data-filled="true" data-scene="true" style="--value:0.3;--spare:1"><i>x</i></li></ul>';

@@ -429,6 +429,12 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
+  it("gives the task in numbered sentences, with nothing of the fitting left in it", () => {
+    const [task] = prompt(pattern, resolve(theme, looks(theme)[0])).split("<!-- DESIGN.md starts -->");
+    expect(task).not.toMatch(/[|{}]/);
+    for (const [step] of task.matchAll(/^\d+\. .*$/gm)) expect(step).toMatch(/^\d+\. [A-Z]/);
+  });
+
   // An agent writes what the file asks for, and the prompt says to write nothing into it.
   it("gives a script that is whole, asking for nothing to be written into it", () => {
     expect(script).toMatch(/^export function mount\(/m);

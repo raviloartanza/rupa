@@ -24,6 +24,5 @@
 - [ ] Is no library added beyond the project's and the document's?
 - [ ] Does a production build pass with no warning from the stylesheet?
 - [ ] {scene|Is the still seen only without WebGL, the page working either way?}
-- [ ] Did every file match its SHA-256 before use?
-- [ ] Are the code files in the project as downloaded{scene|, what the document says to change in `scene.js` aside}?
+- [ ] Did every file match its SHA-256, and are the code files in the project as downloaded{scene|, what the document says to change in `scene.js` aside}?
 - [ ] {pictures|Held beside the pictures at the same sizes, does each of your screens read as the same look?}
