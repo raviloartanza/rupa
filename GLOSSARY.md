@@ -38,5 +38,6 @@
 | File | Something a theme needs beside its code: a 3D model, a texture, a light | Asset, resource |
 | Pilot | One of the three themes built first to set the standard | Sample, prototype |
 | Design document | The specification of a look, in the DESIGN.md format | Spec, style guide |
-| Prompt | The task for a coding agent followed by the whole design document | Instructions, export |
+| Prompt | The task for a coding agent followed by the whole design document, short enough to paste | Instructions, export |
+| Package | A prompt and the files it has the agent download: the theme's code, its textures, its pictures | Bundle, kit |
 | Prompt check | Building an application of another kind from a prompt alone, then judging whether it is plainly of the same theme | Fidelity check, 1:1 test |

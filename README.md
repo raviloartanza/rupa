@@ -16,9 +16,9 @@ Open https://rupa.piloo.site.
 
 1. **Explore.** Drag the room in any direction, search, or filter by the kind of application you build. "Pick for me" takes you to one.
 2. **Make it yours.** Open a theme, use it on any screen, and choose one of five palettes or your own colour, and one of five pairs of typefaces.
-3. **Hand it to your agent.** Press "Copy prompt" and paste it into your coding agent, in an empty project or in one you have. "DESIGN.md" downloads the specification alone.
+3. **Hand it to your agent.** Press "Copy prompt" and paste it into your coding agent, in an empty project or in one you have. The agent fetches the theme's own code and pictures from Rupa and builds your screens with them.
 
-The prompt carries the design, not the content: what your application says stays yours. Some themes bring a 3D model, a texture, or a light; the prompt has your agent download them into your project, and all of them are free to use.
+The prompt carries the design, not the content: what your application says stays yours. A theme's code, pictures, textures, and models are free to use in any application, sold ones too, without a condition and without naming Rupa.
 
 ## Documentation
 
