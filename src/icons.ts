@@ -41,6 +41,13 @@ const DRAWN = {
     { d: "M5 4h14l2 2v9l-2 2H5l-2-2V6z" },
     { d: "M12 17v2" },
   ],
+  // The two pages of a theme. Demo is a page's window with a pointer in it, for the page is
+  // there to be tried; Docs is an open book.
+  demo: [
+    { d: "M11 20H5l-2-2V6l2-2h14l2 2v5M3 8.5h18" },
+    { d: "M11.5 10.5l10 6-4.3 1 2.4 3.4-2 1.4-2.4-3.5-3 3z", solid: true },
+  ],
+  docs: [{ d: "M4 4h5l2 2h2l2-2h5l1 1v13l-1 1h-5l-2 2h-2l-2-2H4l-1-1V5zM12 6v15" }],
   back: [{ d: "M3.5 12l7-7v14z", solid: true }, { d: "M10 12h10.5" }],
   arrow: [{ d: "M6 9l5 5h2l5-5" }],
   reset: [{ d: "M3.5 5L9 1v8z", solid: true }, { d: "M8 5h8l4 4v6l-4 4H8l-4-4v-2" }],

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { FRAME, ICONS, pathsOf, svgOf, type IconName } from "./icons";
 
-const FAMILY: IconName[] = ["search", "close", "pick", "how", "play", "pause", "sun", "moon", "screen", "back", "arrow", "reset", "copy", "copied", "plus", "pencil"];
+const FAMILY: IconName[] = ["search", "close", "pick", "how", "play", "pause", "sun", "moon", "screen", "demo", "docs", "back", "arrow", "reset", "copy", "copied", "plus", "pencil"];
 
 /** Where a path goes: its commands, and every place it passes. */
 function walk(d: string) {

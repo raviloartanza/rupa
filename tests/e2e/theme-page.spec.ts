@@ -460,7 +460,7 @@ test("keeps what is chosen in the dock visible when the system forces its colour
   expect(await border(".disc:not(.disc-own):not(:has(:checked))")).toBe("0px");
   await docsLink(page).click();
   await expect(docsLink(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-  expect(await border(".page-word[aria-current]")).toBe("2px");
+  expect(await border(".page-icon[aria-current]")).toBe("2px");
   await dock(page).getByRole("button", { name: /^Type/ }).click();
   expect(await border(".pair:has(:checked)")).toBe("2px");
   expect(await border(".pair:not(:has(:checked))")).toBe("0px");

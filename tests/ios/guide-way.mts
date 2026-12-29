@@ -267,24 +267,24 @@ async function theme(slug: string) {
   // software, which leaves a small runner no time for anything else. A way moves all the same.
   await phone.run(`document.querySelector("${FRAME}").contentWindow.postMessage({ type: "rupa:pause", paused: true }, location.origin)`);
 
-  /** By the dock's word to another of the theme's pages, and a picture of it as it stands. */
+  /** By the dock's icon to another of the theme's pages, and a picture of it as it stands. */
   async function turn(to: string) {
-    // Drawn together, the dock shows the page in view alone: its name opens it again.
+    // Drawn together, the dock shows the page in view alone: its icon opens it again.
     if (await phone.run<boolean>(`return !!document.querySelector(".dock[data-slim]")`)) {
-      await phone.run(PRESS, ".dock .page-word[aria-current]");
+      await phone.run(PRESS, ".dock .page-icon[aria-current]");
       await pause(1200);
     }
     const address = `/themes/${slug}${to === "landing" ? "" : `/${to}`}`;
-    const covered = await phone.run<string>(PRESS, `.dock .page-word[href="${address}"]`);
+    const covered = await phone.run<string>(PRESS, `.dock .page-icon[href="${address}"]`);
     await until(`the ${to} page of ${slug}`, `const inside = document.querySelector("${FRAME}").contentDocument;
       return location.pathname === "${address}" && !inside.querySelector('[data-page="${to}"]').hidden && !inside.documentElement.dataset.moving
-        && document.querySelector('.dock .page-word[aria-current]')?.getAttribute("href") === "${address}"`);
+        && document.querySelector('.dock .page-icon[aria-current]')?.getAttribute("href") === "${address}"`);
     await pause(1500);
     console.log(`${slug} page ${to}: ${covered ? `what was pressed was ${covered}` : "well"}`, since());
     if (covered) faults.push(`${slug} page ${to}: what was pressed was ${covered}`);
     await picture(`${folder}/page-${to}`);
   }
-  const others = await phone.run<string[]>(`return [...document.querySelectorAll(".dock .page-word")].slice(1).map((word) => word.getAttribute("href").split("/").at(-1))`);
+  const others = await phone.run<string[]>(`return [...document.querySelectorAll(".dock .page-icon")].slice(1).map((icon) => icon.getAttribute("href").split("/").at(-1))`);
   // Through them all and back to the first, then to the docs, which the walk is of.
   for (const to of [...others, "landing", "docs"]) await turn(to);
   await phone.enter(FRAME);

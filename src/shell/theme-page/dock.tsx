@@ -2,9 +2,10 @@
 
 // The dock: everything of the theme's page that is not the theme (PRD, FR-14). One body
 // floating over the lower edge, in one row on a laptop and a phone lying on its side, in two
-// on a tablet and an upright phone, where palettes and pairs open as sheets. It names the
-// theme's pages as words, with one mark under the one in view; on an upright phone it draws
-// together while the page is used, to that word and the main action. Closed, the body draws
+// on a tablet and an upright phone, where palettes and pairs open as sheets. The theme's two
+// pages are two icons, with one mark under the one in view; a finger, which cannot point at an
+// icon for its name, is told it after the press. On an upright phone the dock draws together
+// while the page is used, to the icon of that page and the main action. Closed, the body draws
 // together where it stands into a capsule.
 import Link from "next/link";
 import { useRef, type MouseEvent, type ReactNode } from "react";
@@ -47,6 +48,8 @@ type Props = {
   onDefault: () => void;
   onPause: () => void;
   onPage: (page: Page) => void;
+  /** A page's icon was pressed by a finger: its name is to be said. */
+  onName: (name: string) => void;
   onHide: (hidden: boolean) => void;
   onBack: (event: MouseEvent) => void;
   onCopy: () => void;
@@ -60,6 +63,8 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
   const dock = useCapsule(hidden, served, ready);
   const words = useRef<HTMLElement>(null);
   useMark(words, ":scope > [aria-current]", WITH_THE_PAGES);
+  /** The press under way is a finger's (or a pen's), which gets no name by pointing. */
+  const touched = useRef(false);
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;
@@ -72,25 +77,33 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
     </button>
   );
   // Real links, so that a page can be opened beside this one. The mark lies under the page the
-  // frame is on or going to; the word of a page still being built says so (theme-page.css).
+  // frame is on or going to; under the icon of a page still being built a line fills
+  // (theme-page.css).
   const nav = pages.length > 1 && (
     <nav ref={words} className="part part-pages" aria-label="Pages of the theme" data-item="">
       <i className="choice-mark" aria-hidden="true" />
       {pages.map((name) => (
         <a
           key={name}
-          className="page-word"
+          className="quiet page-icon"
           href={themeAddress(theme.slug, name)}
+          aria-label={PAGE_WORDS[name]}
+          data-tip={PAGE_WORDS[name]}
           aria-current={name === framed ? "page" : undefined}
           data-waiting={(name === page && page !== framed) || undefined}
+          onPointerDown={(event) => (touched.current = event.pointerType !== "mouse")}
           onClick={(event) => {
+            const finger = touched.current;
+            touched.current = false;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
             event.preventDefault();
-            // Drawn together, the dock shows the page in view alone: its name opens it again.
+            if (finger && compact) on.onName(PAGE_WORDS[name]);
+            // Drawn together, the dock shows the page in view alone: its icon opens it again.
             on.onPage(slim ? page : name);
           }}
         >
-          {PAGE_WORDS[name]}
+          <Icon name={name === "landing" ? "demo" : "docs"} />
+          <i className="page-waits" aria-hidden="true" />
         </a>
       ))}
     </nav>

@@ -21,12 +21,14 @@ const open = async (page: Page, search = "") => {
 const still = (page: Page) => expect(page.locator(".dock[data-placed]:not([data-moving])")).toBeAttached();
 
 /** The open dock's controls that are seen, and the ones among them that are not whole: under
-    44 px, or outside the ground or the window. */
+    44 px, or outside the ground or the window. An upright phone's eight icons stand in one row,
+    where a finger has 36 px of width at 320 and 40 from 360. */
 const controls = (page: Page) =>
   page.evaluate(() => {
     const ground = document.querySelector(".dock .capsule")!.getBoundingClientRect();
     const seen = [...document.querySelectorAll<HTMLElement>(".dock-row :is(a, button, label)")].filter((element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
     const named = (element: HTMLElement) => element.getAttribute("aria-label") ?? element.querySelector("input")?.getAttribute("aria-label") ?? element.textContent!.trim();
+    const narrowest = window.innerWidth >= 600 || window.innerHeight < 501 ? 44 : window.innerWidth >= 360 ? 40 : 36;
     const middles = seen.map((element) => element.getBoundingClientRect()).map((box) => box.top + box.height / 2);
     return {
       rows: middles.sort((a, b) => a - b).filter((middle, i) => i === 0 || middle - middles[i - 1] > 8).length,
@@ -34,7 +36,7 @@ const controls = (page: Page) =>
         .filter((element) => {
           const box = element.getBoundingClientRect();
           return (
-            box.width < 43.5 ||
+            box.width < narrowest - 0.5 ||
             box.height < 43.5 ||
             box.left < Math.max(0, ground.left) - 0.5 ||
             box.right > Math.min(window.innerWidth, ground.right) + 0.5 ||
@@ -138,23 +140,27 @@ for (const { name, width, height, rows } of SIZES) {
     const seen = await controls(page);
     expect(seen.astray).toEqual([]);
     expect(seen.rows).toBe(rows);
-    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Landing", "Dashboard", "Docs", "Default look", "Pause", "Copy prompt", "Close the dock"]));
+    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Demo", "Docs", "Default look", "Pause", "Copy prompt", "Close the dock"]));
     await expect(dock(page).getByRole("button", { name: "More" })).toHaveCount(0);
 
-    // One main action. In two rows on a phone, the three pages have the upper one, as wide as the
-    // dock, and the action stands below with the icons, its words whole down to 360 px.
+    // One main action. In two rows on a phone, the icons have the upper one, evenly spread from
+    // the way back to the button that closes, and the action is as wide as the dock below them.
     await expect(dock(page).getByRole("button", { name: /DESIGN/ })).toHaveCount(0);
     const prompt = dock(page).getByRole("button", { name: "Copy prompt" });
     const copy = (await prompt.boundingBox())!;
     const ground = (await page.locator(".dock .capsule").boundingBox())!;
     if (width < 600) {
-      const words = (await page.locator(".dock .part-pages").boundingBox())!;
-      expect(words.y + words.height).toBeLessThanOrEqual(copy.y + 1);
-      expect(words.width).toBeGreaterThan(ground.width * 0.75);
-      expect(copy.width).toBeGreaterThanOrEqual(width < 360 ? 44 : 96);
+      const icons = seen.names.filter((name) => name !== "Copy prompt");
+      expect(icons).toEqual(["Back to the gallery", "Demo", "Docs", expect.stringMatching(/^Palette/), expect.stringMatching(/^Type/), "Default look", "Pause", "Close the dock"]);
+      const boxes = await Promise.all(icons.map(async (name) => (await dock(page).locator(`[aria-label="${name}"]`).boundingBox())!));
+      const middles = boxes.map((box) => box.x + box.width / 2);
+      const steps = middles.slice(1).map((middle, i) => middle - middles[i]);
+      expect(Math.max(...steps) - Math.min(...steps), `steps ${steps}`).toBeLessThan(2);
+      for (const box of boxes) expect(box.y + box.height).toBeLessThanOrEqual(copy.y + 1);
+      expect(copy.width).toBeGreaterThan(ground.width * 0.9);
       expect(await prompt.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0);
       // Its words stand on one line at the usual text size.
-      if (width >= 360) expect((await prompt.boundingBox())!.height).toBeLessThanOrEqual(48);
+      expect(copy.height).toBeLessThanOrEqual(48);
       expect(ground.height).toBeLessThanOrEqual(124);
     }
     // Palette and type come as a sheet that leaves the theme in sight.
@@ -320,4 +326,38 @@ test("writes no look to the address, reads none from it, and offers no link and 
   await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "View" })).toHaveCount(0);
   await expect(page.locator(".carrier iframe")).toHaveAttribute("title", "Fixture");
+});
+
+// DESIGN.md, Theme page: a finger cannot point at an icon for its name, so a phone says it after
+// the press, above the dock, and a moment later it is gone. Drawn together while the page is
+// used, the dock holds the icon of the page in view and the main action.
+test.describe("by a finger on a phone", () => {
+  test.skip(({ hasTouch, viewport }) => !hasTouch || viewport!.width >= 600, "a finger on a phone");
+  const name = (page: Page) => page.getByRole("status").and(page.locator(".note"));
+
+  test("says the name of the page whose icon was pressed, and takes it away by itself", async ({ page }) => {
+    await open(page);
+    await dock(page).getByRole("link", { name: "Docs" }).tap();
+    await expect(name(page)).toHaveAttribute("data-shown", "true");
+    await expect(name(page)).toContainText("Docs");
+    await dock(page).getByRole("link", { name: "Demo" }).tap();
+    await expect(name(page)).toContainText("Demo");
+    await expect(name(page)).not.toHaveAttribute("data-shown", { timeout: 3000 });
+  });
+
+  test("draws together to the icon of the page in view and the main action, and opens at a tap on it", async ({ page }) => {
+    await open(page);
+    await page.frameLocator("iframe").locator("html").evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+    await expect(page.locator(".dock[data-slim]")).toBeAttached();
+    const links = dock(page).getByRole("navigation", { name: "Pages of the theme" }).getByRole("link").filter({ visible: true });
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAccessibleName("Demo");
+    const prompt = dock(page).getByRole("button", { name: "Copy prompt" });
+    await expect(prompt).toHaveText(/Copy prompt/);
+    const [icon, action] = [(await links.boundingBox())!, (await prompt.boundingBox())!];
+    expect(Math.abs(icon.y - action.y), "one row").toBeLessThan(2);
+    await links.tap();
+    await expect(page.locator(".dock[data-slim]")).toHaveCount(0);
+    await expect(links).toHaveCount(2);
+  });
 });

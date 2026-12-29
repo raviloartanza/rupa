@@ -46,6 +46,8 @@ const DOCK_WAITS = 5000;
 const STAYS = 4000;
 /** How long the sentence after a copy stands, where nothing points at it (DESIGN.md, Prompt taken). */
 const PASTE_STAYS = 5000;
+/** How long a page's name stands after a finger pressed its icon (DESIGN.md, Theme page). */
+const NAME_STAYS = 1500;
 /** As long as a step back in the history is given to leave this page. */
 const STEPS_BACK = 600;
 
@@ -57,9 +59,10 @@ const kept = (slug: string) => {
   }
 };
 
-/** What was said keeps its words as it fades. */
-/** `paste`: the sentence after a copy, which stands a little longer and waits while it is pointed at. */
-type Note = { text: string; error?: boolean; paste?: boolean; times: number; shown: boolean };
+/** What was said keeps its words as it fades. `paste`: the sentence after a copy, which stands a
+    little longer and waits while it is pointed at. `name`: a page's name, for the eye of a
+    finger's user alone, as the icon's own name has been read already. */
+type Note = { text: string; error?: boolean; paste?: boolean; name?: boolean; times: number; shown: boolean };
 
 export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
   const router = useRouter();
@@ -346,13 +349,13 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   }, [note]);
 
   const [pointed, setPointed] = useState(false);
-  const say = (text: string, error = false, paste = false) => {
+  const say = (text: string, kind: Pick<Note, "error" | "paste" | "name"> = {}) => {
     setPointed(false);
-    setNote((was) => ({ text, error, paste, times: (was?.times ?? 0) + 1, shown: true }));
+    setNote((was) => ({ text, ...kind, times: (was?.times ?? 0) + 1, shown: true }));
   };
   useEffect(() => {
     if (!note?.shown || note.error || (note.paste && pointed)) return;
-    const gone = window.setTimeout(() => setNote((was) => was && { ...was, shown: false }), note.paste ? PASTE_STAYS : STAYS);
+    const gone = window.setTimeout(() => setNote((was) => was && { ...was, shown: false }), note.name ? NAME_STAYS : note.paste ? PASTE_STAYS : STAYS);
     return () => window.clearTimeout(gone);
   }, [note, pointed]);
   useEffect(() => {
@@ -370,7 +373,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       text = prompt(pattern ?? (await fetchPattern()), tokens);
     } catch {
       setCopying((was) => ({ ...was, state: "ready" }));
-      return say("The prompt did not load. Check your connection and press the button again.", true);
+      return say("The prompt did not load. Check your connection and press the button again.", { error: true });
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -379,7 +382,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       return setByHand({ text });
     }
     setCopying((was) => ({ state: "copied", times: was.times + 1 }));
-    say("Paste it into your coding agent, which fetches the rest from Rupa.", false, true);
+    say("Paste it into your coding agent, which fetches the rest from Rupa.", { paste: true });
   };
 
   useEffect(() => {
@@ -418,6 +421,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           framed={framed}
           slim={slim && phone && !lying}
           onPage={open}
+          onName={(name) => say(name, { name: true })}
           hidden={hidden}
           copying={copying}
           onLook={choose}
@@ -438,12 +442,13 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         role="status"
         data-error={note?.error || undefined}
         data-paste={note?.paste || undefined}
+        data-name={note?.name || undefined}
         data-shown={note?.shown || undefined}
         data-said={note?.text}
         onPointerEnter={() => setPointed(true)}
         onPointerLeave={() => setPointed(false)}
       >
-        {note?.shown ? <Swap value={note.text}>{(text) => text}</Swap> : ""}
+        {note?.shown ? <Swap value={note.text}>{(text) => <span aria-hidden={note.name || undefined}>{text}</span>}</Swap> : ""}
       </p>
       <div className="sr-only" aria-live="polite">
         {spoken}
