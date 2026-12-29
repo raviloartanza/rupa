@@ -776,11 +776,17 @@ textarea.input {
 	.bar { padding-block: var(--space-sm); }
 	.bar[data-stays][data-scrolled] { padding-block: 0; }
 	html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: max(var(--control-height), var(--text-body) * 3); } /* the name's line grows with the text */
-	.step-first { padding-block: calc(var(--control-height) + var(--space-lg)) max(var(--space-sm), var(--room-below)); }
+	/* Nothing above it at the usual text size, where the screen is centred below the bar and its button must
+	   show; larger text fills the window, and then begins under the bar. */
+	.step-first { padding-block: max(var(--space-sm), min(var(--control-height) + var(--space-lg), (var(--text-body) - var(--space-md)) * 16)) max(var(--space-sm), var(--room-below)); }
 	.name { --size: min(var(--text-display), 16svh); }
 	.say > p { max-width: min(26rem, 46vw); }
 	.config { gap: var(--space-xs); max-width: min(100%, 52vw); padding: var(--space-sm); }
 	.config :is(.levels, .price small) { display: none; }
+}
+/* A small phone lying: at the page's top there is no room for the maker's name over the object's. */
+@media (min-aspect-ratio: 4/5) and (max-height: 370px) {
+	.bar[data-stays]:not([data-scrolled]) .brand { visibility: hidden; }
 }
 @media (max-aspect-ratio: 4/5) and (max-height: 600px) {
 	.step-first { padding-bottom: max(var(--space-md), var(--room-below) + var(--space-sm)); }

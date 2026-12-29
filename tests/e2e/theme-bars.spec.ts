@@ -114,6 +114,34 @@ test("keeps Kinetic Type's days and figure whole in the mast drawn up on a lying
   await expect.poll(highest).toBeGreaterThan(0);
 });
 
+test("lays no piece of Object Stage's bar over its name on a small phone lying", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 768, "the windows are set here");
+  for (const [width, height] of [[640, 360], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, "object-stage");
+    const over = () =>
+      page.locator("[data-page='landing']").evaluate((land) => {
+        // As far across as their words reach, in the boxes of their lines: the name's box spans the screen.
+        const reach = (one: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(one);
+          const [box, words] = [one.getBoundingClientRect(), range.getBoundingClientRect()];
+          return { left: words.left, right: words.right, top: box.top, bottom: box.bottom };
+        };
+        const name = reach(land.querySelector("h1")!);
+        return [...land.querySelectorAll("[data-stays] :is(a, button)")]
+          .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+          .map(reach)
+          .filter((box) => Math.min(box.right, name.right) - Math.max(box.left, name.left) > 1 && Math.min(box.bottom, name.bottom) - Math.max(box.top, name.top) > 1).length;
+      });
+    await expect.poll(over, `${width} by ${height}`).toBe(0);
+    // The maker's name comes with the bar once the page is scrolled.
+    await scrollTo(page, 300);
+    await expect(page.locator("[data-page='landing'] [data-stays] .brand")).toBeVisible();
+    await scrollTo(page, 0);
+  }
+});
+
 test("keeps Toy World's bar to one row on a lying phone at twice the text", async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 768, "the window is set here");
   await twiceTheText(page);
