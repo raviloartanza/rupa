@@ -400,6 +400,7 @@ export function Dashboard() {
 
   return (
     <div className="desk" data-story="" data-view={view} ref={root}>
+      <h1 className="sr">Whirligig&rsquo;s studio</h1>
       <header className="desk-bar" data-clear="">
         <a className="brand" href="/themes/toy-world" target="_top">
           <svg className="spinner" viewBox="0 0 32 32" aria-hidden="true">
@@ -528,7 +529,7 @@ export function Dashboard() {
                 New lesson
               </button>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="All lessons" tabIndex={0}>
               <table className="table" data-part="table">
                 <thead>
                   <tr>

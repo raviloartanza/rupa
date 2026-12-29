@@ -1031,8 +1031,8 @@ test("smooths the edges of what shines as far as those of what does not", async 
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto("/frame/object-stage");
   await page.waitForFunction(() => window.rupaClock, undefined, { timeout: 180_000 });
-  // The dial, whose face is rimmed with light far past white.
-  await page.locator("[data-story] > section").nth(1).evaluate((step) => scrollTo(0, step.getBoundingClientRect().top + scrollY));
+  // The lamp taken apart, whose parts are rimmed with light far past white.
+  await page.locator("[data-story] > section").nth(2).evaluate((step) => scrollTo(0, step.getBoundingClientRect().top + scrollY));
   // Read in the task that drew it: after that the drawing is gone.
   const drawn = await page.evaluate(() => {
     window.rupaClock!.seek(0.001);

@@ -42,27 +42,32 @@ export function mount(root) {
 		play(copy, { opacity: [opacity, 0], translate: [translate, "0 var(--space-lg)"] }, dialog).finished.then(() => copy.remove());
 	};
 
+	// The lamp is one for the document: every dial and reading in it turns with it, those of
+	// another page of the application mounted beside this one too.
+	const everywhere = (selector) => document.querySelectorAll(selector);
+	const held = () => document.documentElement.style.getPropertyValue("--level");
+
 	// Marked: the preset headed for, else the nearest.
 	const light = (value, heading) => {
 		const level = Math.min(100, Math.max(0, Number(value) || 0)), page = document.documentElement;
 		lit = level;
-		if (stage) stage.dataset.level = String(level);
-		for (const dimmer of all("[data-dimmer]")) dimmer.value = String(level);
-		for (const shown of all("[data-shown]")) shown.textContent = `${level}%`;
+		for (const scene of everywhere("[data-scene]")) scene.dataset.level = String(level);
+		for (const dimmer of everywhere("[data-dimmer]")) dimmer.value = String(level);
+		for (const shown of everywhere("[data-shown]")) shown.textContent = `${level}%`;
 		page.style.setProperty("--level", String(level / 100));
 		page.toggleAttribute("data-ember", level < 8);
-		const presets = [...all("[data-level-set]")], away = (preset) => Math.abs(preset - level);
+		const presets = [...everywhere("[data-level-set]")], away = (preset) => Math.abs(preset - level);
 		for (const { dataset } of presets) if (nearest === undefined || away(dataset.levelSet) < away(nearest) - 4) nearest = Number(dataset.levelSet);
 		nearest = heading ?? nearest;
 		for (const preset of presets) preset.setAttribute("aria-pressed", String(Number(preset.dataset.levelSet) === nearest));
 	};
 	// Only the end of a run is read out.
 	const run = (preset) => {
-		const from = lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
+		const from = held() ? Math.round(held() * 100) : lit, to = Number(preset.dataset.levelSet), long = time(preset.parentElement);
 		let began;
 		const step = (now) => {
 			const way = long ? Math.min(1, (now - (began ??= now)) / long) : 1;
-			for (const shown of all("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
+			for (const shown of everywhere("[data-shown]")) shown.ariaLive = way < 1 ? "off" : "polite";
 			light(Math.round(from + (to - from) * way * way * (3 - 2 * way)), to);
 			if (way < 1) frame = requestAnimationFrame(step);
 		};
@@ -233,7 +238,7 @@ export function mount(root) {
 
 	window.addEventListener("resize", fit, { passive: true, signal });
 	document.fonts.ready.then(() => !signal.aborted && fit());
-	light(find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70);
+	light(held() ? Math.round(held() * 100) : (find("[data-dimmer]")?.value ?? stage?.dataset.level ?? 70));
 	fit();
 
 	return {

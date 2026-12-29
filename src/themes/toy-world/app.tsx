@@ -173,11 +173,16 @@ export function Activity({ place }: { place: keyof typeof ACTIVITIES }) {
   return <Play />;
 }
 
-/** Hands the world to the stage of the page it stands in: a frame holds each page beside the others. */
+type Stage = HTMLElement & { world?: unknown };
+
+/** The stage of the page this stands in: a frame holds each page beside the others. */
+const stageOf = (mark: HTMLElement) => mark.closest("[data-page]")?.querySelector<Stage>("[data-scene][data-world]") ?? stage();
+
+/** Hands the world to the stage of the page it stands in. */
 export function App() {
   const mark = useRef<HTMLElement>(null);
   useEffect(() => {
-    const here = mark.current!.closest("[data-page]")?.querySelector<HTMLElement & { world?: unknown }>("[data-scene][data-world]") ?? stage();
+    const here: Stage | null = stageOf(mark.current!);
     if (!here) return;
     let gone = false;
     // Fetched apart: the page shows before the world is wanted.
@@ -186,12 +191,22 @@ export function App() {
       here.world = world;
       here.dispatchEvent(new Event("world"));
     });
-    // The flags planted here are the studio's news, and what it publishes stands on this planet.
+    return () => void (gone = true);
+  }, []);
+  return <i ref={mark} hidden />;
+}
+
+/** The landing page's side of the visit: the flags planted on it are the studio's news, and what
+    the studio publishes stands on its planet. */
+export function Visit() {
+  const mark = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const here = stageOf(mark.current!);
+    if (!here) return;
     const flags = new MutationObserver(() => planted.write(() => (here.dataset.flags ?? "").split(",").filter(Boolean)));
     flags.observe(here, { attributeFilter: ["data-flags"] });
     const news = published.watch((stands) => void (here.dataset.stands = JSON.stringify(stands)));
     return () => {
-      gone = true;
       flags.disconnect();
       news();
     };

@@ -233,15 +233,17 @@ export function ThemePage({ theme, previews, guide, dashboard }: { theme: Theme;
     () =>
       retrace(() => {
         if (!reachedFromInside()) return router.push("/");
-        const here = window.location.pathname;
+        const home = themeAddress(theme.slug, "landing");
+        /** Still on a page of this theme. */
+        const inside = () => window.location.pathname === home || window.location.pathname.startsWith(`${home}/`);
         window.history.go(-1 - (depth.current ?? 0));
-        // Should the step have been one of the frame's own, or nobody's, the gallery is asked
-        // for by its address. A step that left the page, and was then taken again forward, is
-        // neither.
-        const late = window.setTimeout(() => window.location.pathname === here && router.push("/"), STEPS_BACK);
-        window.addEventListener("popstate", () => window.clearTimeout(late), { once: true });
+        // Should a step have been one of the frame's own, or nobody's, the way ends short, still
+        // in the theme: the gallery is asked for by its address. A step that left the theme, and
+        // was then taken again forward, is neither.
+        const late = window.setTimeout(() => inside() && router.push("/"), STEPS_BACK);
+        window.addEventListener("popstate", () => inside() || window.clearTimeout(late), { once: true });
       }),
-    [router, retrace],
+    [router, retrace, theme.slug],
   );
   const onBack = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;

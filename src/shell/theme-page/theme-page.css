@@ -827,6 +827,8 @@
     > .part-pages {
       order: -3;
       flex: 1;
+      /* With large text a word moves below rather than out of the dock. */
+      flex-wrap: wrap;
       > .page-word {
         flex: 1;
       }

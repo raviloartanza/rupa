@@ -88,9 +88,9 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0;
 	padding-block: calc(var(--guide-thick) + 2px + var(--space-xl)) var(--space-xl); scroll-margin-top: calc(-2px - var(--guide-thick));
 }
-/* The last entries come up as far as the others: the last room is as tall as the window, less
-   what a theme has under its guide (--guide-under, at its lowest), and more by its band. */
-.guide-group:last-child > .room:last-child { min-height: calc(100svh - var(--guide-under, 0px) + var(--guide-thick) + 3px); grid-template-rows: repeat(3, auto); align-content: start; }
+/* The last entries come up as far as the others: the guide ends its page, so the last room is as
+   tall as the window, and more by its band. */
+.guide-group:last-child > .room:last-child { min-height: calc(100svh + var(--guide-thick) + 3px); grid-template-rows: repeat(3, auto); align-content: start; }
 /* The way there hands a room the keyboard: a place to go on from, not a control to be ringed. */
 .room:focus, .found:focus { outline: none; }
 .found { content-visibility: auto; contain-intrinsic-size: auto 560px; }
@@ -176,7 +176,7 @@ main:not(:has(~ footer)) > .guide:last-child { padding-bottom: var(--room-below,
 	.guide-contents-group[data-current] { visibility: visible; opacity: 1; transition-duration: var(--duration-quick); transition-delay: calc(var(--duration-press) / 2); }
 	/* Behind the bar, which is 88 px high. */
 	.found, .room { scroll-margin-top: calc(86px - var(--guide-thick)); }
-	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px - var(--guide-under, 0px) + var(--guide-thick) + 3px); }
+	.guide-group:last-child > .room:last-child { min-height: calc(100svh - 88px + var(--guide-thick) + 3px); }
 	.faces { gap: var(--space-md); }
 	.room { contain-intrinsic-size: auto 540px; }
 	.room-head { display: grid; }

@@ -4,7 +4,7 @@
 // nothing to hear a press.
 import { expect, test, type Page } from "@playwright/test";
 import { frontBox, openBar, openCanvas, report, SLOW, still, up } from "./gallery-page";
-import { toPage } from "./dock-page";
+import { openDock, toPage } from "./dock-page";
 
 /** The first of the gallery, in front as it opens. */
 const THEME = "sample-aurora";
@@ -47,10 +47,20 @@ async function follow(page: Page) {
   await expect.poll(() => theme.locator("html").evaluate(() => location.hash)).toMatch(/^#guide-/);
 }
 
+async function arrow(page: Page) {
+  await openDock(page);
+  await page.getByRole("link", { name: "Back to the gallery" }).click();
+}
+
 const WAYS = {
-  "the dock's arrow": (page: Page) => page.getByRole("link", { name: "Back to the gallery" }).click(),
+  "the dock's arrow": arrow,
   "the key Escape": (page: Page) => page.keyboard.press("Escape"),
-  "one press of the browser's button": (page: Page) => page.evaluate(() => history.back()),
+  // Each page gone to is a step of the history, and nothing else followed in it is one.
+  "the browser's button, once for each page": async (page: Page) => {
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(address, SLOW);
+    await page.evaluate(() => history.back());
+  },
 };
 
 test.describe.configure({ timeout: 180_000 });
@@ -76,6 +86,19 @@ test("comes back whole though the theme's frame added to the history by itself",
   await arrive(page);
   await page.frameLocator(".carrier iframe").locator("html").evaluate(() => history.pushState(null, "", "#elsewhere"));
   await page.getByRole("link", { name: "Back to the gallery" }).click();
+  await whole(page);
+  await enter(page);
+  await arrive(page);
+});
+
+test("comes back whole from a second page though the theme's frame added to the history", async ({ page }) => {
+  await openCanvas(page);
+  await enter(page);
+  await arrive(page);
+  await toPage(page, "Docs");
+  await expect(page).toHaveURL(/\/docs/, SLOW);
+  await page.frameLocator(".carrier iframe").locator("html").evaluate(() => history.pushState(null, "", "#elsewhere"));
+  await arrow(page);
   await whole(page);
   await enter(page);
   await arrive(page);

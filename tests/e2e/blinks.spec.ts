@@ -3,6 +3,7 @@ import { expect, test, type Frame, type Locator, type Page } from "@playwright/t
 import sharp from "sharp";
 import { frontBox, openBar, openCanvas, report, SLOW, still, up } from "./gallery-page";
 import { END, frames, moving, near, restingBox, shapeAt, slow } from "./motion-page";
+import { openDock } from "./dock-page";
 
 const laptop = (page: Page) => page.viewportSize()!.width >= 1024;
 
@@ -398,6 +399,7 @@ test.describe("a new look", () => {
     // Up from under the dock, which lies over the lower part of a phone's theme.
     await frame.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
     if (phone) {
+      await openDock(page);
       await dock(page).getByRole("button", { name: /^Palette/ }).click();
       // The sheet is whole before the clock is slowed: its growing begins a frame after the
       // press, and slowed from there a swatch is not yet drawn where it will stand.

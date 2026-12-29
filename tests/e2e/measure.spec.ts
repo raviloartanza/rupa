@@ -123,7 +123,7 @@ test("takes a large screen's passes apart", async ({ page }, info) => {
 
   await expect(panel(page)).toContainText("One slow scroll");
   await expect(panel(page)).toContainText("Late frames between the stations");
-  const rows = ["At rest at station 1", "At rest at station 4", "Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "Without multisampling (stand-in)"];
+  const rows = ["At rest at station 1", "At rest at station 3", "Without bloom", "The scene alone, no passes (stand-in)", "Turning, shadow redrawn", "Turning, shadow not redrawn (stand-in)", "Without multisampling (stand-in)"];
   for (const row of rows) await expect(panel(page).getByRole("rowheader", { name: row })).toBeVisible();
   await expect(panel(page).getByRole("row").filter({ hasText: "not measured" })).toHaveCount(0);
 });

@@ -362,9 +362,11 @@ for (const theme of [fixture, ...themes]) {
         dialog.querySelectorAll("[id]").forEach((one) => one.removeAttribute("id"));
         dialog.dataset.name = "probe";
         dialog.insertAdjacentHTML("beforeend", '<button type="button" data-close="" data-probe-close="">Done</button>');
-        document.body.insertAdjacentHTML("beforeend", '<button type="button" data-open="probe" data-probe-key="" style="position:fixed;inset:0 auto auto 0;opacity:0">Open</button>');
-        document.body.append(dialog);
-        document.head.insertAdjacentHTML("beforeend", "<style>body > :not(dialog, [data-probe-key]) { visibility: hidden !important; } html, body { background: #808080 !important; }</style>");
+        // In the page in view, which the theme's script was mounted on.
+        const within = document.querySelector<HTMLElement>("[data-page]:not([hidden])")!;
+        within.insertAdjacentHTML("beforeend", '<button type="button" data-open="probe" data-probe-key="" style="position:fixed;inset:0 auto auto 0;opacity:0">Open</button>');
+        within.append(dialog);
+        document.head.insertAdjacentHTML("beforeend", "<style>body > :not([data-page], dialog), [data-page] > :not(dialog, [data-probe-key]) { visibility: hidden !important; } html, body, [data-page] { background: #808080 !important; }</style>");
         // Well down the page, where a dialog that stops being fixed would be left behind.
         window.scrollTo({ top: 600, behavior: "instant" });
       });

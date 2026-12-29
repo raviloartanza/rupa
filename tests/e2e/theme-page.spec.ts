@@ -282,7 +282,8 @@ for (const each of [theme, ...themes]) {
         root.ownerDocument.defaultView!.scrollTo({ top: root.scrollHeight, behavior: "instant" });
         return Math.max(
           ...[...root.querySelectorAll("body *")]
-            .filter((element) => element.matches("a, button, input, select, textarea, img") || [...element.childNodes].some((child) => child.nodeType === 3 && child.textContent!.trim()))
+            // A picture that says nothing, as a still behind the words, is neither.
+            .filter((element) => element.matches('a, button, input, select, textarea, img:not([alt=""])') || [...element.childNodes].some((child) => child.nodeType === 3 && child.textContent!.trim()))
             .filter((element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
             .map((element) => element.getBoundingClientRect().bottom),
         );

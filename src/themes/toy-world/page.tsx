@@ -1,6 +1,6 @@
 // Toy World's page: a small planet to learn by going around. Every word of it is here and in
 // app.tsx, and nowhere else, so none of them reaches a prompt.
-import { Activity, App } from "./app";
+import { Activity, App, Visit } from "./app";
 
 /** The places, in the order the keyboard reaches them. */
 const PLACES = [
@@ -192,6 +192,7 @@ export function Page() {
         <p>Whirligig. A planet that fits in your pocket.</p>
       </footer>
       <App />
+      <Visit />
     </div>
   );
 }

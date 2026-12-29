@@ -468,9 +468,9 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .week { font: var(--small); }
 .orbit { position: absolute; pointer-events: none; transition: left var(--duration-scene) var(--ease-out), top var(--duration-scene) var(--ease-out), width var(--duration-scene) var(--ease-out), height var(--duration-scene) var(--ease-out); }
 /* Beside the panel the world is whole, what stands on it too (a seventh of its radius), and in the middle of the free height. */
-.desk :is(.orbit, .stage[data-stilled] ~ .signs) { --free: calc(100svh - var(--bar) - var(--room-below)); --to: calc(100vw - var(--layout-side) - var(--sheet) - var(--space-sm)); --disc: min(calc(var(--free) / 1.06), calc((var(--to) - var(--layout-side) - 5rem) / 1.07)); width: var(--disc); height: var(--disc); left: calc(var(--to) - var(--disc) * 1.07); top: calc(var(--bar) + var(--space-sm) + (var(--free) - var(--disc)) / 2); }
+.desk .orbit, .desk :where(.stage[data-stilled]) ~ .signs { --free: calc(100svh - var(--bar) - var(--room-below)); --to: calc(100vw - var(--layout-side) - var(--sheet) - var(--space-sm)); --disc: min(calc(var(--free) / 1.06), calc((var(--to) - var(--layout-side) - 5rem) / 1.07)); width: var(--disc); height: var(--disc); left: calc(var(--to) - var(--disc) * 1.07); top: calc(var(--bar) + var(--space-sm) + (var(--free) - var(--disc)) / 2); }
 /* Beside the table it is as large as its column allows, and may leave the window on the left. */
-.desk[data-view="lessons"] :is(.orbit, .stage[data-stilled] ~ .signs) { --to: calc(var(--layout-side) + 24vw - var(--space-sm)); --disc: min(calc(var(--free) / 1.12), calc(var(--to) * 1.15)); }
+.desk[data-view="lessons"] .orbit, .desk[data-view="lessons"] :where(.stage[data-stilled]) ~ .signs { --to: calc(var(--layout-side) + 24vw - var(--space-sm)); --disc: min(calc(var(--free) / 1.12), calc(var(--to) * 1.15)); }
 .desk .signs { display: contents; }
 .desk .sign { min-height: 2.25rem; padding: 0 var(--space-sm); gap: var(--space-xs); transition: scale var(--spring), transform var(--press), box-shadow var(--press), opacity var(--quick), background-color var(--quick); }
 .desk .sign[aria-current="true"] { background: var(--color-accent); color: var(--color-on-accent); scale: 1.12; z-index: 3; & .mark-icon { fill: var(--color-on-accent); } }
@@ -478,6 +478,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .desk .sign[data-far]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .desk:has(.stage:not([data-stilled])) .sign:not([data-laid]) { position: absolute; &:not(:focus-visible) { scale: 0; } }
 .desk .sign .badge { padding-block: 0; box-shadow: none; }
+@media (pointer: coarse) { .desk :is(.sign, [role="tab"], .check, .draft-name) { min-width: var(--control-height); min-height: var(--control-height); } }
 /* Without a scene the lessons stand in rows where the planet would. */
 .desk .stage[data-stilled] ~ .signs { position: absolute; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--space-sm); margin: 0; max-width: none; }
 /* What a sign says comes to a hand that points at it or a key that is on it, not with a choice, on the side the scene found clear. */
@@ -517,6 +518,7 @@ fieldset.field legend { margin-bottom: var(--space-xs); padding: 0; }
 .field-line { display: flex; justify-content: space-between; & output { font-variant-numeric: tabular-nums; } }
 .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-sm); }
 .sheet .check { min-height: 2.5rem; gap: var(--space-sm); font: var(--small); }
+@media (pointer: coarse) { .sheet .check { min-height: var(--control-height); } }
 .sheet .field { gap: var(--space-xs); }
 .sheet :is(.checkbox, .radio) { width: 1.75rem; height: 1.75rem; }
 .checks { display: grid; gap: var(--space-xs); margin: 0; & li { display: flex; align-items: center; gap: var(--space-sm); min-height: 2.5rem; font: var(--small); }

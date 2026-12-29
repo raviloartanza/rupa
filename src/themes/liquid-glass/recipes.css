@@ -802,7 +802,7 @@ th[aria-sort="descending"] .sort::after { translate: 0 0.2rem; }
 	.shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
 	.shelf .card { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-content: center; column-gap: var(--space-sm); padding: var(--space-xs); }
 	.shelf .card-art { grid-row: span 2; }
-	.shelf .card :is(h3, p) { margin: 0; overflow: hidden; font-size: var(--text-small); white-space: nowrap; text-overflow: ellipsis; }
+	.shelf .card :is(h3, p) { margin: 0; font-size: var(--text-small); }
 	.bar { padding-top: var(--space-md); }
 	.brand { padding: 0 var(--space-md); font-size: var(--text-body); }
 	.place, [role="tab"] { padding: 0 var(--space-sm); }
