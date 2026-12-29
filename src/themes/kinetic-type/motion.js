@@ -1001,8 +1001,9 @@ export function mount(root) {
   // --- A mast that stays (data-stays): every sheet and further screen has its own, held to the
   // window by the browser and cut to its own by the style sheet. Only the one at the window's head
   // answers, and each is told once the page is scrolled (data-scrolled).
-  // A mast taller than its room (large text) is given as much in its sheet.
-  const roomed = new ResizeObserver((entries) => entries.forEach(({ target }) => target.parentElement?.style.setProperty("--mast-tall", `${target.offsetHeight}px`)));
+  // A mast taller than its room (large text) is given as much in its sheet, from the next frame:
+  // resized within the one that measured it, WebKit reports a loop of resizes as an error.
+  const roomed = new ResizeObserver((entries) => requestAnimationFrame(() => entries.forEach(({ target }) => target.parentElement?.style.setProperty("--mast-tall", `${target.offsetHeight}px`))));
   watching.push(roomed);
   const measured = new WeakSet(); // observed again, a mast would be measured again at every scroll
   function stays() {

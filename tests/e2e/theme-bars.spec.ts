@@ -133,3 +133,19 @@ test("melts Liquid Glass's page before it comes under the bar", async ({ page })
   await scrollTo(page, 0);
   await expect(melting).toHaveCount(0);
 });
+
+// Large text makes a mast taller than the room its style sheet leaves it. Giving it that room
+// must raise no error: a resize inside the frame that measured it would be one (WebKit,
+// browsers.spec.ts, is the engine that reports it).
+test("gives Kinetic Type's mast as much room in its sheet as it is tall, with large text", async ({ page }) => {
+  await page.addInitScript(() => {
+    const faults: string[] = [];
+    Object.assign(window, { faults });
+    window.addEventListener("error", (event) => faults.push(event.message));
+  });
+  await open(page, "kinetic-type");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const roomed = () => page.locator("[data-page='landing'] .sheet:not([data-off]) > [data-stays]").first().evaluate((mast: HTMLElement) => parseFloat(mast.parentElement!.style.getPropertyValue("--mast-tall")) === mast.offsetHeight);
+  await expect.poll(roomed).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { faults: string[] }).faults)).toEqual([]);
+});
