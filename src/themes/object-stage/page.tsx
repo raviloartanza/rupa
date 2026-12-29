@@ -1,6 +1,5 @@
 // Object Stage's page: a workshop that makes one lamp. Every word and price of it is here and
 // in app.tsx, what it does, and nowhere else, so none of them reaches a prompt.
-import type { ReactNode } from "react";
 import { App } from "./app";
 
 const LEVELS = [["15", "Low"], ["70", "Evening"], ["100", "Full"]] as const;
@@ -94,7 +93,7 @@ function Still() {
   );
 }
 
-export function Page({ guide }: { guide?: ReactNode }) {
+export function Page() {
   return (
     <div>
       <header className="bar">
@@ -182,16 +181,10 @@ export function Page({ guide }: { guide?: ReactNode }) {
             <p className="ember">Only the filament is left. Turn it up.</p>
           </section>
 
-          <section className="step" aria-labelledby="t-dial">
-            <div className="say">
-              <h2 id="t-dial">One dial does the light.</h2>
-              <p>Knurled brass under your thumb, a quarter turn from a glow to full. It stays where you left it.</p>
-            </div>
-          </section>
           <section className="step" aria-labelledby="t-under">
             <div className="say">
-              <h2 id="t-under">Look up into it.</h2>
-              <p>The inside is white, so the metal stays quiet and the table stays bright.</p>
+              <h2 id="t-under">One dial, and a white inside.</h2>
+              <p>A quarter turn of knurled brass takes it from a glow to full. Look up into it: the metal stays quiet and the table stays bright.</p>
             </div>
           </section>
           <section className="step" id="bench" aria-labelledby="t-apart">
@@ -211,7 +204,6 @@ export function Page({ guide }: { guide?: ReactNode }) {
           </section>
         </div>
 
-        {guide}
       </main>
 
       <footer className="foot">

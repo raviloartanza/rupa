@@ -1,7 +1,6 @@
 // Liquid Glass's page: Rill, a player of music that is one drop of glass. Every word, song, and
 // cover is here, in songs.tsx, and in app.tsx, what it does, and nowhere else, so none of them
 // reaches a prompt.
-import type { ReactNode } from "react";
 import { App } from "./app";
 import { clock, Cover, SONGS } from "./songs";
 import { Story } from "./story";
@@ -20,7 +19,21 @@ const ICON = {
   next: <path d="M17 5.5v13M5 6.2v11.6c0 .9 1 1.4 1.7.9l7.9-5.8a1.1 1.1 0 0 0 0-1.8L6.7 5.3C6 4.8 5 5.3 5 6.2z" />,
 };
 
-export function Page({ guide }: { guide?: ReactNode }) {
+/** The liquid every pane of glass is seen over, with its still under it: behind the story here,
+    and behind the guide on the docs page. */
+export function Sea() {
+  return (
+    <div className="sea" data-scene="" data-playing="true" data-tempo={SONGS[0].tempo} data-form={SONGS[0].form} data-tones={SONGS[0].tones}>
+      <picture className="still" data-still="">
+        <source media="(max-aspect-ratio: 4/5) and (min-aspect-ratio: 3/5)" srcSet={STILLS.mid} />
+        <source media="(max-aspect-ratio: 4/5)" srcSet={STILLS.tall} />
+        <img src={STILLS.wide} alt="" fetchPriority="high" decoding="async" />
+      </picture>
+    </div>
+  );
+}
+
+export function Page() {
   const now = SONGS[0];
   return (
     <div className="page">
@@ -44,13 +57,7 @@ export function Page({ guide }: { guide?: ReactNode }) {
 
       {/* The story's screens are the sections of the scene's holder's parent: the measuring page stands at each. */}
       <main id="top" data-story="">
-        <div className="sea" data-scene="" data-playing="true" data-tempo={now.tempo} data-form={now.form} data-tones={now.tones}>
-          <picture className="still" data-still="">
-            <source media="(max-aspect-ratio: 4/5) and (min-aspect-ratio: 3/5)" srcSet={STILLS.mid} />
-            <source media="(max-aspect-ratio: 4/5)" srcSet={STILLS.tall} />
-            <img src={STILLS.wide} alt="" fetchPriority="high" decoding="async" />
-          </picture>
-        </div>
+        <Sea />
 
         <section className="hero" data-basin="soft" aria-labelledby="now-title">
           <div className="drop" data-drop="" data-open="0" data-state="closed" data-gathering="" data-glass-focus="">
@@ -123,7 +130,6 @@ export function Page({ guide }: { guide?: ReactNode }) {
 
         <Story />
 
-        {guide}
       </main>
       {/* The invented songs' pictures, for the script to show a song with: not a part of the outline. */}
       <div hidden data-covers="" data-still="">

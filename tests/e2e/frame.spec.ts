@@ -184,7 +184,7 @@ test("takes its look and its rest from the page that holds it, and from nobody e
 test("passes on the two keys the theme's page answers, unless the theme is using them", async ({ page }) => {
   const inside = await held(page);
   const keys = () => page.evaluate(() => (window as unknown as { said: { type: string; key?: string }[] }).said.filter((message) => message.type === "rupa:key").map((message) => message.key));
-  await inside.locator("h1").click();
+  await inside.getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("h");
   await page.keyboard.press("Escape");
   await expect.poll(keys).toEqual(["h", "Escape"]);

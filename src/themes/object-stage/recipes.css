@@ -154,6 +154,9 @@ p a:not([class]) { color: var(--color-ink); text-underline-offset: var(--space-x
 	& > * { pointer-events: auto; transition: opacity var(--quick); }
 	&[data-away]:not(:has(:focus-visible)) > * { opacity: 0; pointer-events: none; transition-duration: var(--duration-press); }
 }
+/* The foot lies over the lower edge of the last screen, which keeps its words above it. */
+:root { --foot-height: calc(var(--room-below) + 6.5rem); }
+.story > .step:last-child { padding-bottom: calc(var(--foot-height) + var(--space-md)); }
 .step-first { grid-template-rows: 1fr auto; margin-top: -100svh; padding-bottom: max(var(--space-2xl) + var(--space-lg), var(--room-below) + var(--space-md)); }
 .name {
 	/* A letter's foot hangs below the box, by the typeface: the room under the name grows with the name. */
@@ -713,7 +716,7 @@ textarea.input {
 }
 .foot {
 	display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); max-width: var(--layout-width); margin: 0 auto;
-	padding: var(--space-section) var(--layout-side) calc(var(--space-section) + var(--space-2xl)); color: var(--color-ink-soft); font-size: var(--text-small);
+	position: relative; z-index: 1; box-sizing: border-box; min-height: var(--foot-height); margin-top: calc(-1 * var(--foot-height)); align-content: start; padding: var(--space-md) var(--layout-side) calc(var(--room-below) + var(--space-md)); color: var(--color-ink-soft); font-size: var(--text-small);
 }
 .dialog {
 	width: min(27rem, calc(100vw - 2 * var(--space-lg))); padding: var(--space-xl); color: var(--color-ink);

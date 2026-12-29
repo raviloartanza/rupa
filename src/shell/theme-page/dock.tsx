@@ -2,18 +2,23 @@
 
 // The dock: everything of the theme's page that is not the theme (PRD, FR-14). One body
 // floating over the lower edge, in one row on a laptop and a phone lying on its side, in two
-// on a tablet and an upright phone, where palettes and pairs open as sheets. Closed, the body
-// draws together where it stands into a capsule.
+// on a tablet and an upright phone, where palettes and pairs open as sheets. It names the
+// theme's pages as words, with one mark under the one in view; on an upright phone it draws
+// together while the page is used, to that word and the main action. Closed, the body draws
+// together where it stands into a capsule.
 import Link from "next/link";
-import type { MouseEvent, ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
+import { PAGE_WORDS, themeAddress, type Page } from "../../engine/pages";
 import { paletteById } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
+import { CURVE, DURATION } from "../../motion/names";
 import { Swap } from "../give";
 import { Arrow, CopySign, Icon, PlayPause } from "../icon";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
 import { Popover } from "../popover";
 import { dropTip } from "../tip";
+import { useMark } from "../use-mark";
 import { useCapsule } from "./use-capsule";
 
 /** `wide`: the palettes stand in the dock. `upright` and `lying`: a phone's controls. */
@@ -30,34 +35,65 @@ type Props = {
   isDefault: boolean;
   shape: Shape;
   paused: boolean;
-  /** The theme has a guide to its components, and whether it is in view. */
-  guide?: boolean;
-  atGuide: boolean;
+  /** The theme's pages, the one of the address, and the one the frame is on or going to. */
+  pages: Page[];
+  page: Page;
+  framed: Page;
+  /** Drawn together while the page is used. */
+  slim: boolean;
   hidden: boolean;
   copying: Copying;
   onLook: (look: Look, spread: boolean) => void;
   onDefault: () => void;
   onPause: () => void;
-  onGuide: () => void;
+  onPage: (page: Page) => void;
   onHide: (hidden: boolean) => void;
   onBack: (event: MouseEvent) => void;
   onCopy: () => void;
 };
 
 const COPYING = { ready: "Copy prompt", copying: "Copying", copied: "Copied" } as const;
+/** The mark goes with the pages, as long and as they do (DESIGN.md, Theme page). */
+const WITH_THE_PAGES = { duration: DURATION.dive, curve: CURVE.travel };
 
-export function Dock({ theme, served, ready, look, isDefault, shape, paused, guide, atGuide, hidden, copying, ...on }: Props) {
+export function Dock({ theme, served, ready, look, isDefault, shape, paused, pages, page, framed, slim, hidden, copying, ...on }: Props) {
   const dock = useCapsule(hidden, served, ready);
+  const words = useRef<HTMLElement>(null);
+  useMark(words, ":scope > [aria-current]", WITH_THE_PAGES);
   const choosePalette = (palette: Look["palette"], live: boolean) => on.onLook({ ...look, palette }, !live);
   const paletteName = typeof look.palette === "string" ? paletteById(theme, look.palette).name : "your own colour";
   const palettes = <Palettes theme={theme} look={look} onChoose={choosePalette} />;
   const compact = shape !== "wide";
 
   /** A quiet control: its icon alone, its name on pointing and on focus. */
-  const control = (name: string, icon: ReactNode, press: () => void, disabled = false, current = false) => (
-    <button type="button" className="quiet" aria-label={name} data-tip={name} data-item="" disabled={disabled} aria-current={current || undefined} onClick={press}>
+  const control = (name: string, icon: ReactNode, press: () => void, disabled = false) => (
+    <button type="button" className="quiet" aria-label={name} data-tip={name} data-item="" disabled={disabled} onClick={press}>
       {icon}
     </button>
+  );
+  // Real links, so that a page can be opened beside this one. The mark lies under the page the
+  // frame is on or going to; the word of a page still being built says so (theme-page.css).
+  const nav = pages.length > 1 && (
+    <nav ref={words} className="part part-pages" aria-label="Pages of the theme" data-item="">
+      <i className="choice-mark" aria-hidden="true" />
+      {pages.map((name) => (
+        <a
+          key={name}
+          className="page-word"
+          href={themeAddress(theme.slug, name)}
+          aria-current={name === framed ? "page" : undefined}
+          data-waiting={(name === page && page !== framed) || undefined}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+            event.preventDefault();
+            // Drawn together, the dock shows the page in view alone: its name opens it again.
+            on.onPage(slim ? page : name);
+          }}
+        >
+          {PAGE_WORDS[name]}
+        </a>
+      ))}
+    </nav>
   );
   const divide = <i className="divide" data-item="" aria-hidden="true" />;
 
@@ -80,7 +116,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
 
   return (
     <>
-      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined} onClick={dropTip}>
+      <div ref={dock} className="dock" role="group" aria-label="Theme dock" data-dock="" data-over="" data-served={served || undefined} data-hidden={hidden || undefined} data-slim={slim || undefined} onClick={dropTip}>
         <i className="capsule" aria-hidden="true" />
         <div className="dock-row" inert={hidden}>
           <div className="part">
@@ -91,6 +127,8 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
               {theme.name}
             </span>
           </div>
+          {nav && divide}
+          {nav}
           {divide}
           <div className="part part-palette" data-item="">
             {/* Both stand in the page as it is served, and the styles show the one this window has. */}
@@ -106,7 +144,6 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, gui
           <i className="row-break" aria-hidden="true" />
           <i className="divide divide-wide" data-item="" aria-hidden="true" />
           <div className="part part-tools">
-            {guide && control("Components", <Icon name="components" />, on.onGuide, false, atGuide)}
             {control("Default look", <Icon name="reset" />, on.onDefault, isDefault)}
             {control(
               paused ? "Play" : "Pause",

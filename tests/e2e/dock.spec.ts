@@ -138,15 +138,21 @@ for (const { name, width, height, rows } of SIZES) {
     const seen = await controls(page);
     expect(seen.astray).toEqual([]);
     expect(seen.rows).toBe(rows);
-    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Components", "Default look", "Pause", "Copy prompt", "Close the dock"]));
+    expect(seen.names).toEqual(expect.arrayContaining(["Back to the gallery", "Landing", "Dashboard", "Docs", "Default look", "Pause", "Copy prompt", "Close the dock"]));
     await expect(dock(page).getByRole("button", { name: "More" })).toHaveCount(0);
 
-    // One main action: in two rows on a phone, it is as wide as the dock.
+    // One main action. In two rows on a phone, the three pages have the upper one, as wide as the
+    // dock, and the action stands below with the icons, its words whole down to 360 px.
     await expect(dock(page).getByRole("button", { name: /DESIGN/ })).toHaveCount(0);
-    const copy = (await dock(page).getByRole("button", { name: "Copy prompt" }).boundingBox())!;
+    const prompt = dock(page).getByRole("button", { name: "Copy prompt" });
+    const copy = (await prompt.boundingBox())!;
     const ground = (await page.locator(".dock .capsule").boundingBox())!;
     if (width < 600) {
-      expect(copy.width).toBeGreaterThan(ground.width * 0.9);
+      const words = (await page.locator(".dock .part-pages").boundingBox())!;
+      expect(words.y + words.height).toBeLessThanOrEqual(copy.y + 1);
+      expect(words.width).toBeGreaterThan(ground.width * 0.75);
+      expect(copy.width).toBeGreaterThanOrEqual(width < 360 ? 44 : 96);
+      expect(await prompt.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0);
       expect(ground.height).toBeLessThanOrEqual(124);
     }
     // Palette and type come as a sheet that leaves the theme in sight.
@@ -203,7 +209,7 @@ test("takes a control's name away with the press, until the pointer comes again"
     await page.waitForTimeout(600);
     return name(control)();
   };
-  for (const control of [dock(page).getByRole("button", { name: "Components" }), page.locator(".dock-row label.disc").nth(1)]) {
+  for (const control of [dock(page).getByRole("button", { name: /^(Pause|Play)$/ }), page.locator(".dock-row label.disc").nth(1)]) {
     await control.hover();
     await expect.poll(name(control)).toBe(1);
     await page.mouse.down();
@@ -220,13 +226,6 @@ test("takes a control's name away with the press, until the pointer comes again"
   for (let i = 0; i < 12 && !(await pause.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   expect(await after(pause)).toBe(1);
-  // "Components" hands that place to the theme, and its name goes with it.
-  const components = dock(page).getByRole("button", { name: "Components" });
-  await page.keyboard.press("Shift+Tab");
-  for (let i = 0; i < 6 && !(await components.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press("Shift+Tab");
-  await expect.poll(name(components)).toBe(1);
-  await page.keyboard.press("Enter");
-  expect(await after(components)).toBe(0);
 });
 
 test("closes into a capsule where it stands, one body all the way, and opens from it", async ({ page }) => {
@@ -288,7 +287,7 @@ test("holds the palette in use in the capsule, and opens with the key H from the
   if (page.viewportSize()!.width < 600) await page.keyboard.press("Escape");
   await dock(page).getByRole("button", { name: "Close the dock" }).click();
   await expect.poll(accent).not.toBe(before);
-  await page.frameLocator("iframe").locator("h1").click();
+  await page.frameLocator("iframe").getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("h");
   await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
 });

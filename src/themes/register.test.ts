@@ -54,21 +54,26 @@ describe("the lists of themes", () => {
     expect(frame).toContain('import "../../../../themes/toy-world/fonts";');
     expect(frame).toContain('import { Page } from "../../../../themes/toy-world/page";');
     expect(frame).not.toContain("object-stage");
-    const page = read("src/app/(shell)/themes/(each)/object-stage/page.tsx");
-    expect(page).toContain('import "../../../../../themes/object-stage/fonts";');
-    expect(page).not.toContain("toy-world");
+    const layout = read("src/app/(shell)/themes/(each)/object-stage/layout.tsx");
+    expect(layout).toContain('import "../../../../../themes/object-stage/fonts";');
+    expect(layout).not.toContain("toy-world");
+    expect(read("src/app/(shell)/themes/(each)/object-stage/page.tsx")).toContain('themeMetadata("object-stage")');
   });
 
-  it("hand a frame its theme's specimens, where it has them, and no other page", () => {
+  it("hand a frame its theme's specimens, where it has them, and give its guide an address of its own", () => {
     write("src/themes/toy-world/specimens.tsx");
     run(false);
     const frame = read("src/app/frame/(themes)/toy-world/page.tsx");
     expect(frame).toContain('import { specimens } from "../../../../themes/toy-world/specimens";');
     expect(frame).toContain('<FramePage slug="toy-world" Page={Page} specimens={specimens} />');
-    expect(read("src/app/(shell)/themes/(each)/toy-world/page.tsx")).not.toContain("specimens");
-    // The dock's "Components" stands only where there is a guide to go to (PRD, FR-14).
-    expect(read("src/app/(shell)/themes/(each)/toy-world/page.tsx")).toContain('<ThemeRoute slug="toy-world" guide />');
-    expect(read("src/app/(shell)/themes/(each)/object-stage/page.tsx")).toContain('<ThemeRoute slug="object-stage" />');
+    const docs = read("src/app/frame/(themes)/toy-world/docs/page.tsx");
+    expect(docs).toContain('<FramePage slug="toy-world" entry="docs" Page={Page} specimens={specimens} />');
+    expect(read("src/app/(shell)/themes/(each)/toy-world/layout.tsx")).toContain('<ThemeRoute slug="toy-world" guide>');
+    expect(read("src/app/(shell)/themes/(each)/toy-world/docs/page.tsx")).toContain('themeMetadata("toy-world", "docs")');
+    // Where there is no guide there is no address of one, neither in the frame nor in the shell.
+    expect(read("src/app/(shell)/themes/(each)/object-stage/layout.tsx")).toContain('<ThemeRoute slug="object-stage">');
+    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/object-stage/docs"))).toBe(false);
+    expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/docs"))).toBe(false);
     expect(read("src/app/frame/(themes)/object-stage/page.tsx")).not.toContain("specimens");
   });
 
@@ -85,17 +90,26 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/screen"))).toBe(false);
   });
 
-  it("give a theme with a dashboard a frame of it, beside its page's", () => {
+  it("give a theme with a dashboard a second page, in the shell and in the frame, and fetch each apart", () => {
     write("src/themes/toy-world/dashboard.tsx");
+    write("src/themes/toy-world/specimens.tsx");
     run(false);
     const frame = read("src/app/frame/(themes)/toy-world/dashboard/page.tsx");
     expect(frame).toContain('import "../../../../../themes/toy-world/fonts";');
     expect(frame).toContain('import { Dashboard } from "../../../../../themes/toy-world/dashboard";');
-    expect(frame).toContain('<FramePage slug="toy-world" Page={Dashboard} />');
+    expect(frame).toContain('<FramePage slug="toy-world" entry="dashboard" Page={Dashboard} specimens={specimens} dashboard />');
+    expect(read("src/app/frame/(themes)/toy-world/page.tsx")).toContain('<FramePage slug="toy-world" Page={Page} specimens={specimens} dashboard />');
+    expect(read("src/app/(shell)/themes/(each)/toy-world/layout.tsx")).toContain('<ThemeRoute slug="toy-world" guide dashboard>');
+    expect(read("src/app/(shell)/themes/(each)/toy-world/dashboard/page.tsx")).toContain('themeMetadata("toy-world", "dashboard")');
+    const modules = read("src/themes/modules.gen.ts");
+    expect(modules).toContain('pages: { landing: () => import("./toy-world/page").then((m) => m.Page), dashboard: () => import("./toy-world/dashboard").then((m) => m.Dashboard) }');
+    expect(modules).not.toContain('import("./object-stage/page")');
     expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/dashboard"))).toBe(false);
+    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/object-stage/dashboard"))).toBe(false);
     rmSync(join(root, "src/themes/toy-world/dashboard.tsx"));
     run(false);
     expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/dashboard"))).toBe(false);
+    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/toy-world/dashboard"))).toBe(false);
   });
 
   it("take a theme's routes away with its folder", () => {

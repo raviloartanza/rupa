@@ -83,6 +83,8 @@ test("answers the pointer on a search's line", async ({ page }, info) => {
 });
 
 test("names the slider by its label, not the figure beside it", async ({ page }) => {
+  await page.goto("/frame/kinetic-type/docs");
+  await ready(page);
   const field = page.locator("#guide-slider .slider-field").first();
   await field.scrollIntoViewIfNeeded();
   await expect(field.getByRole("slider")).toHaveAccessibleName("Type size on your badge");

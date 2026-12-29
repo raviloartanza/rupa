@@ -1,24 +1,26 @@
 "use client";
 
-// The page of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
-// and the dock over it. The frame is the carrier's (shell/carrier.ts), which this page claims:
+// The pages of one theme (PRD, FR-12 to FR-22): the theme filling the window in its frame,
+// and the dock over it. Which page is in view is the address's to say; the frame holds them
+// all, and is told by message. The frame is the carrier's (shell/carrier.ts), which this page claims:
 // it has been brought here behind the dark of the way in, or stands here as the address is
 // opened. The
 // look is read from the address, else from this browser's storage, and written back to both;
 // the frame is told of each change by message and never loaded again (docs/ARCHITECTURE.md,
 // Data Flow).
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { defaultLook } from "../../engine/look";
 import { darkOf } from "../../engine/dark";
 import type { ToFrame } from "../../engine/messages";
+import { intoGuide, pageOfAddress, pagesOf, themeAddress, type Page } from "../../engine/pages";
 import { paletteById } from "../../engine/palette";
 import { prompt } from "../../engine/prompt";
 import { pairById, resolve } from "../../engine/resolve";
 import type { Look, Pattern, Theme } from "../../engine/types";
 import type { Previews } from "../../themes";
 import { savesData } from "../../canvas/support";
-import { trace, tracing } from "../../meter";
+import { tracing } from "../../meter";
 import { growDialog, shrinkDialog } from "../../motion/morph";
 import { runWidth } from "../../motion/slide";
 import { Swap } from "../give";
@@ -59,8 +61,11 @@ const kept = (slug: string) => {
 /** `paste`: the sentence after a copy, which stands a little longer and waits while it is pointed at. */
 type Note = { text: string; error?: boolean; paste?: boolean; times: number; shown: boolean };
 
-export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
+export function ThemePage({ theme, previews, guide, dashboard }: { theme: Theme; previews: Previews; guide?: boolean; dashboard?: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const pages = pagesOf({ dashboard, docs: guide });
+  const page = pageOfAddress(pathname, theme.slug, pages);
   const room = useRoom();
   const read = useClient<string>(() => `=${kept(theme.slug) ?? ""}`, SERVER);
   // The page is built without knowing it, so its dock comes with it in the default look.
@@ -84,7 +89,10 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   const [carried] = useState(() => !!room?.way.holds(theme.slug));
   /** The theme's page stands, its words at least, and the way to it has ended. */
   const [stands, setStands] = useState(false);
-  const [atGuide, setAtGuide] = useState(false);
+  /** The page the frame is on, or on its way to. Until it says, the one it was made with. */
+  const [framed, setFramed] = useState(page);
+  /** On a phone the dock draws together while the page is used. */
+  const [slim, setSlim] = useState(false);
   /** The dock goes before the way back sets out. */
   const [leaving, setLeaving] = useState(false);
   const [copying, setCopying] = useState<Copying>({ state: "ready", times: 0 });
@@ -153,16 +161,48 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   // still of the page, which the default look has, covers it until it is whole.
   const picture = (calm || saving) && isDefault ? previews[phone ? "mobile" : "desktop"]?.still : undefined;
 
-  // The frame of an address opened directly is made here, with the look it is first read with;
-  // later ones reach it by message.
+  // The frame of an address opened directly is made here, with the look it is first read with
+  // and at the page of its address; later ones reach it by message.
   const first = useRef<string>(undefined);
   useLayoutEffect(() => {
     if (!look || !carrier || carried) return;
-    // The trace is asked of this page's address, and the frame has to hear of it too.
-    first.current ??= frameAddress(theme.slug, stored(theme, look), { trace: tracing(window.location.hostname, window.location.search) });
+    if (!first.current) {
+      // A link into the guide, from before it had a page of its own, leads to it.
+      const { hash, search, hostname } = window.location;
+      const linked = guide && intoGuide(hash);
+      // The trace is asked of this page's address, and the frame has to hear of it too.
+      first.current = frameAddress(theme.slug, stored(theme, look), { trace: tracing(hostname, search), page: linked ? "docs" : page }) + (linked ? hash : "");
+      if (linked && page !== "docs") router.replace(themeAddress(theme.slug, "docs") + search + hash, { scroll: false });
+    }
     carrier().load(theme.slug, first.current, theme.name);
     carrier().stand(picture);
-  }, [look, carrier, theme, carried, picture]);
+  }, [look, carrier, theme, carried, picture, guide, page, router]);
+
+  /** The frame is asked for the page of the address, once it listens. */
+  useEffect(() => {
+    tell({ type: "rupa:page", page });
+  }, [page, tell]);
+
+  const open = useCallback(
+    (next: Page) => {
+      setSlim(false);
+      if (next !== page) router.push(themeAddress(theme.slug, next) + window.location.search, { scroll: false });
+    },
+    [page, router, theme.slug],
+  );
+
+  // How many steps of the history this theme's pages have taken since its first, so that the
+  // way back to the gallery passes all of them at once. Kept with each entry, so that it holds
+  // over the browser's own steps back and forth.
+  const depth = useRef<number>(undefined);
+  useEffect(() => {
+    const state = (window.history.state ?? {}) as { rupaDepth?: unknown };
+    if (typeof state.rupaDepth === "number") depth.current = state.rupaDepth;
+    else {
+      depth.current = depth.current === undefined ? 0 : depth.current + 1;
+      window.history.replaceState({ ...state, rupaDepth: depth.current }, "");
+    }
+  }, [pathname]);
 
   // The canvas sleeps under this page, ready for the way back.
   const visit = room?.visit;
@@ -194,7 +234,7 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
       retrace(() => {
         if (!reachedFromInside()) return router.push("/");
         const here = window.location.pathname;
-        window.history.back();
+        window.history.go(-1 - (depth.current ?? 0));
         // Should the step have been one of the frame's own, or nobody's, the gallery is asked
         // for by its address. A step that left the page, and was then taken again forward, is
         // neither.
@@ -210,9 +250,9 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
   };
 
   // --- What the frame says, and the two keys, wherever they are pressed.
-  const latest = useRef({ look, paused });
+  const latest = useRef({ look, paused, page, open, phone });
   useEffect(() => {
-    latest.current = { look, paused };
+    latest.current = { look, paused, page, open, phone };
   });
   // From the moment the page is in the document: a key may be pressed right then.
   useLayoutEffect(() => {
@@ -229,11 +269,14 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
         pressedKey();
         return press(message.key);
       }
-      if (message.type === "rupa:guide") return setAtGuide(message.shown);
+      if (message.type === "rupa:moving") return setFramed(message.page);
+      if (message.type === "rupa:ask") return latest.current.open(message.page);
+      if (message.type === "rupa:used") return void (latest.current.phone && setSlim(true));
       // The frame may have come after the last change.
-      const { look, paused } = latest.current;
+      const { look, paused, page } = latest.current;
       if (look) tell({ type: "rupa:look", look });
       tell({ type: "rupa:pause", paused });
+      tell({ type: "rupa:page", page });
       void way?.landed().then(() => gone || setStands(true));
     });
     const key = (event: KeyboardEvent) => {
@@ -369,14 +412,11 @@ export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: 
           isDefault={!look || isDefault}
           shape={lying ? "lying" : phone ? "upright" : "wide"}
           paused={paused}
-          guide={guide}
-          atGuide={atGuide}
-          onGuide={() => {
-            // The frame takes the focus, and hands it to the guide.
-            carrier?.().frame?.focus();
-            trace("dock: the guide is asked for");
-            tell({ type: "rupa:guide" });
-          }}
+          pages={pages}
+          page={page}
+          framed={framed}
+          slim={slim && phone && !lying}
+          onPage={open}
           hidden={hidden}
           copying={copying}
           onLook={choose}

@@ -1,6 +1,6 @@
 // The studio's lessons: what stands where on the planet, and what may be done with each.
 import { describe, expect, it } from "vitest";
-import { add, finished, freeSpots, LESSONS, matches, missing, publish, put, SPOTS, stands, stateOf, takeOff, weekTotal, type Lesson, neighbour, revert, change } from "./lessons";
+import { add, finished, freeSpots, LESSONS, matches, missing, opened, publish, put, SPOTS, stands, stateOf, takeOff, weekTotal, type Lesson, neighbour, revert, change } from "./lessons";
 
 const of = (lessons: Lesson[], id: string) => lessons.find((one) => one.id === id)!;
 
@@ -104,5 +104,21 @@ describe("the studio's lessons", () => {
     expect(found("", "box")).toEqual(["shadows", "seeds"]);
     expect(found("", "all", "4–5").every((id) => of(LESSONS, id).age === "4–5")).toBe(true);
     expect(found("zzz")).toEqual([]);
+  });
+
+  it("flies one more flag where a flag was planted just now", () => {
+    expect(stands(finished(LESSONS, ["harbour"])).harbour.flags).toBe(stands(LESSONS).harbour.flags + 1);
+  });
+
+  it("gives the landing page's planet what was published during the visit, and nothing that stood before it", () => {
+    expect(opened(LESSONS)).toEqual({});
+    const drafted = put(LESSONS, "shadows", "field");
+    expect(opened(drafted), "a building site is not out").toEqual({});
+    expect(opened(publish(drafted, "shadows"))).toEqual({ field: { kind: "dial", site: false, figures: 0, flags: 1 } });
+    // A lesson that stood there before and was moved away and published again is where it is now.
+    const moved = publish(put(takeOff(LESSONS, "sheep"), "sheep", "ferry"), "sheep");
+    expect(Object.keys(opened(moved))).toEqual(["ferry"]);
+    // The four places are the landing page's own: what stands at them is not told to it.
+    expect(opened(publish(put(takeOff(LESSONS, "harbour"), "harbour", "harbour"), "harbour"))).toEqual({});
   });
 });

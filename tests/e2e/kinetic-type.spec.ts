@@ -153,7 +153,6 @@ test("counts a seat taken wherever it is told", async ({ page }) => {
   await expect(seat).toHaveAttribute("aria-pressed", "true");
   await expect(shown(page).locator("[data-seats]")).toHaveText("1");
   await expect(shown(page).locator("[data-left]").first()).toHaveText("5 left");
-  await expect(page.locator(".tally [data-free]").first()).toHaveText("5");
   await expect(page.locator("[data-free-all]")).toHaveText("623");
 });
 
@@ -167,6 +166,8 @@ test("sets the two labels of a seat key on one another, at its left edge", async
 });
 
 test("opens the choices of a select beneath its line, as its room says", async ({ page }) => {
+  await page.goto("/frame/kinetic-type/docs");
+  await ready(page);
   const select = page.locator("#guide-select .room-stage select");
   // Half way down the window there is room on both sides, and a browser left to itself takes the larger.
   // The guide above takes its own heights as it comes into sight, which moves the page: so again,
@@ -225,6 +226,8 @@ test("offers its clock to the recorder: nothing that began at the start is left 
 });
 
 test("gives the words of the small examples their room", async ({ page }) => {
+  await page.goto("/frame/kinetic-type/docs");
+  await ready(page);
   // The question of the small dialog stands clear of its keys.
   const sample = page.locator("#guide-dialog .room-states dialog").first();
   await sample.scrollIntoViewIfNeeded();
@@ -246,6 +249,10 @@ test("gives the words of the small examples their room", async ({ page }) => {
 
 test("rings a focused key of a row clear of the word beside it", async ({ page }) => {
   for (const row of ["[data-poster] .segments", "#guide-segmented .room-stage .segments"]) {
+    if (row.startsWith("#guide")) {
+      await page.goto("/frame/kinetic-type/docs");
+      await ready(page);
+    }
     const keys = page.locator(row).locator(".segment");
     await keys.first().scrollIntoViewIfNeeded();
     await keys.first().focus();
@@ -265,7 +272,7 @@ test("rings a focused key of a row clear of the word beside it", async ({ page }
 });
 
 test("keeps the same room between two words of a segmented control, whichever is heavy", async ({ page }) => {
-  await page.goto("/frame/kinetic-type");
+  await page.goto("/frame/kinetic-type/docs");
   await ready(page);
   const group = page.locator('#guide-segmented [data-part="segmented"]').first();
   await group.scrollIntoViewIfNeeded();
@@ -291,7 +298,7 @@ test("keeps the same room between two words of a segmented control, whichever is
 
 test("sets the guide's navigation on one line on a laptop", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "a laptop's line");
-  await page.goto("/frame/kinetic-type");
+  await page.goto("/frame/kinetic-type/docs");
   await ready(page);
   const tops = await page.locator('#guide-navigation .room-stage .place').evaluateAll((places) => places.map((one) => Math.round(one.getBoundingClientRect().top)));
   expect(tops.length).toBeGreaterThan(2);

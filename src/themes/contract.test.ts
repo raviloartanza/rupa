@@ -2,7 +2,7 @@
 // in the gallery and over the fixture. A new theme is checked by its folder alone.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { Fragment, createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { transform } from "lightningcss";
 import { Linter } from "eslint";
@@ -284,9 +284,12 @@ describe.each(all)("$name", (theme) => {
     }
   });
 
-  it("shows its guide on its page, its parts in order, and every link leading somewhere", async () => {
-    const { Page } = (await import(/* @vite-ignore */ at(`${home.code}/page.tsx`).href)) as { Page: ComponentType<{ guide?: ReactNode }> };
-    const whole = renderToStaticMarkup(createElement(Page, { guide: createElement(Guide, { theme, specimens }) }));
+  // A theme's pages stand in one document, its frame's: no id may be given by two of them.
+  it("shows its guide, its parts in order, beside its pages, and every link leading somewhere", async () => {
+    const { Page } = (await import(/* @vite-ignore */ at(`${home.code}/page.tsx`).href)) as { Page: ComponentType };
+    const dashboard = existsSync(at(`${home.code}/dashboard.tsx`)) ? ((await import(/* @vite-ignore */ at(`${home.code}/dashboard.tsx`).href)) as { Dashboard: ComponentType }).Dashboard : undefined;
+    const pages = [createElement(Page, { key: "page" }), createElement(Guide, { key: "guide", theme, specimens }), ...(dashboard ? [createElement(dashboard, { key: "dashboard" })] : [])];
+    const whole = renderToStaticMarkup(createElement(Fragment, null, ...pages));
     const ids = [...whole.matchAll(/\sid="([\w-]+)"/g)].map(([, id]) => id);
     expect(ids.filter((id) => PARTS.some((part) => id === `guide-${part}`))).toEqual(PARTS.map((part) => `guide-${part}`));
     expect(ids).toContain("guide");

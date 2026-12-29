@@ -8,33 +8,45 @@ import { defaultLook } from "../../src/engine/look";
 import { prompt } from "../../src/engine/prompt";
 import { resolve } from "../../src/engine/resolve";
 import type { Pattern } from "../../src/engine/types";
-import { themes } from "../../src/themes";
+import type { Page as PageName } from "../../src/engine/pages";
+import { pagesOfTheme, themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { differ, hold, picture } from "./frames";
 import { ready, withGraphics } from "./frame-page";
 import { CHOSEN, laidOut, unringed } from "./states";
 
-/** Opens the theme's page and returns what went wrong and what was asked for. */
-async function open(page: Page, slug: string) {
+/** Opens one of the theme's pages and returns what went wrong and what was asked for. */
+async function open(page: Page, slug: string, at: PageName = "landing") {
   const seen = { errors: [] as string[], requests: [] as string[] };
   page.on("pageerror", (error) => seen.errors.push(error.message));
   page.on("console", (message) => message.type() === "error" && !message.text().startsWith("Failed to load resource") && seen.errors.push(message.text()));
   page.on("request", (request) => seen.requests.push(request.url()));
-  await page.goto(`/frame/${slug}`);
+  await page.goto(at === "landing" ? `/frame/${slug}` : `/frame/${slug}/${at}`);
   await ready(page);
   return seen;
 }
 
 for (const theme of [fixture, ...themes]) {
   const { slug, name, loop } = theme;
+  const pages = slug === fixture.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(slug);
   test.describe(name, () => {
-    test("has nothing serious for axe to find, asks no other party, and logs no error", async ({ page, baseURL }) => {
-      const seen = await open(page, slug);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(" ")}`)).toEqual([]);
-      expect(seen.requests.filter((url) => !url.startsWith(baseURL!) && !/^(data|blob):/.test(url))).toEqual([]);
-      expect(seen.errors).toEqual([]);
-    });
+    for (const at of pages) {
+      test(`has nothing serious for axe to find on its ${at} page, asks no other party, and logs no error`, async ({ page, baseURL }) => {
+        const seen = await open(page, slug, at);
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(" ")}`)).toEqual([]);
+        expect(seen.requests.filter((url) => !url.startsWith(baseURL!) && !/^(data|blob):/.test(url))).toEqual([]);
+        expect(seen.errors).toEqual([]);
+      });
+    }
+
+    // The story of a landing page is told in four windows, the first screen and the close among them.
+    if (slug !== fixture.slug)
+      test("holds its landing page in four windows", async ({ page }) => {
+        await open(page, slug);
+        const windows = () => page.evaluate(() => Math.round((document.scrollingElement!.scrollHeight / window.innerHeight) * 100) / 100);
+        await expect.poll(windows).toBeLessThanOrEqual(4);
+      });
 
     test("has every value its preview's loop moves", async ({ page }) => {
       await open(page, slug);
@@ -42,29 +54,33 @@ for (const theme of [fixture, ...themes]) {
       expect(now.filter((value) => !Number.isFinite(value))).toEqual([]);
     });
 
-    test("stands whole where WebGL is off", async ({ page }) => {
-      await page.addInitScript(() => {
-        const get = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-          return type.startsWith("webgl") ? null : (get as (...args: unknown[]) => unknown).call(this, type, ...rest);
-        } as typeof get;
+    for (const at of pages) {
+      test(`stands whole on its ${at} page where WebGL is off`, async ({ page }) => {
+        await page.addInitScript(() => {
+          const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+            return type.startsWith("webgl") ? null : (get as (...args: unknown[]) => unknown).call(this, type, ...rest);
+          } as typeof get;
+        });
+        const seen = await open(page, slug, at);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        expect(seen.errors).toEqual([]);
       });
-      const seen = await open(page, slug);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      expect(seen.errors).toEqual([]);
-    });
+    }
 
-    test("keeps its scene whole when its files are refused", async ({ page }) => {
-      // The one test here that draws the scene, in software: a rich one takes longer than most.
-      test.slow();
-      await withGraphics(page);
-      await page.route(`**/files/${slug}/*`, (route) => route.abort());
-      const seen = await open(page, slug);
-      // A theme without a scene has no place for one.
-      const places = await page.locator("[data-scene]").count();
-      await expect(page.locator("[data-scene] canvas")).toHaveCount(places);
-      expect(seen.errors).toEqual([]);
-    });
+    for (const at of pages) {
+      test(`keeps the scene of its ${at} page whole when its files are refused`, async ({ page }) => {
+        // The one test here that draws the scene, in software: a rich one takes longer than most.
+        test.slow();
+        await withGraphics(page);
+        await page.route(`**/files/${slug}/*`, (route) => route.abort());
+        const seen = await open(page, slug, at);
+        // A theme without a scene has no place for one.
+        const places = await page.locator("[data-page]:not([hidden]) [data-scene]").count();
+        await expect(page.locator("[data-page]:not([hidden]) [data-scene] canvas")).toHaveCount(places);
+        expect(seen.errors).toEqual([]);
+      });
+    }
 
     // As a stranger takes it: the prompt's tokens and the two modules it has downloaded on an empty
     // page, three beside them, and a story of two screens, whatever the camera places the module
@@ -107,47 +123,51 @@ for (const theme of [fixture, ...themes]) {
       await expect(page.locator("[data-scene] canvas")).toHaveCount(1);
     });
 
-    test("rings every focused control so that it is seen", async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await open(page, slug);
-      await laidOut(page);
-      expect(await unringed(page)).toEqual([]);
-    });
+    for (const at of pages) {
+      test(`rings every focused control of its ${at} page so that it is seen`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, slug, at);
+        await laidOut(page);
+        expect(await unringed(page)).toEqual([]);
+      });
+    }
 
     test("answers a pointer and a press on what is chosen, and moves nothing beside it", async ({ page }, info) => {
       test.skip(slug === fixture.slug, "the fixture is not held to what a theme must reach");
       test.skip(info.project.name !== "laptop", "a pointer that can hover");
       test.slow();
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await open(page, slug);
-      // Every room drawn, and no menu opened over another: what is chosen stands in the page.
-      await page.addStyleTag({ content: "* { content-visibility: visible !important; } html { scroll-behavior: auto !important; }" });
       const silent: string[] = [];
-      for (const one of await page.locator(CHOSEN).all()) {
-        await one.scrollIntoViewIfNeeded();
-        await page.mouse.move(0, 0);
-        const box = (await one.boundingBox())!;
-        const clip = { x: Math.max(0, box.x - 12), y: Math.max(0, box.y - 12), width: box.width + 24, height: box.height + 24 };
-        const beside = () => one.evaluate((chosen) => [...chosen.parentElement!.children].filter((each) => each !== chosen && each.tagName !== "I" && !(chosen.matches("input") && each === chosen.nextElementSibling)).map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }));
-        const [rest, stood] = [await page.screenshot({ clip }), await beside()];
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        const [pointed, stands] = [await page.screenshot({ clip }), await beside()];
-        await page.mouse.down();
-        const [pressed, held] = [await page.screenshot({ clip }), await beside()];
-        // Let go elsewhere, so that nothing is pressed for good.
-        await page.mouse.move(0, 0);
-        await page.mouse.up();
-        const name = await one.evaluate((chosen) => `${chosen.tagName.toLowerCase()}.${chosen.className} "${chosen.textContent!.trim().slice(0, 20)}" in ${chosen.closest("[id]")?.id}`);
-        if (rest.equals(pointed)) silent.push(`${name}: pointed at`);
-        if (rest.equals(pressed)) silent.push(`${name}: pressed`);
-        expect([stands, held], `${name}: what stands beside it`).toEqual([stood, stood]);
+      for (const at of pages) {
+        await open(page, slug, at);
+        // Every room drawn, and no menu opened over another: what is chosen stands in the page.
+        await page.addStyleTag({ content: "* { content-visibility: visible !important; } html { scroll-behavior: auto !important; }" });
+        for (const one of await page.locator(CHOSEN).all()) {
+          await one.scrollIntoViewIfNeeded();
+          await page.mouse.move(0, 0);
+          const box = (await one.boundingBox())!;
+          const clip = { x: Math.max(0, box.x - 12), y: Math.max(0, box.y - 12), width: box.width + 24, height: box.height + 24 };
+          const beside = () => one.evaluate((chosen) => [...chosen.parentElement!.children].filter((each) => each !== chosen && each.tagName !== "I" && !(chosen.matches("input") && each === chosen.nextElementSibling)).map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }));
+          const [rest, stood] = [await page.screenshot({ clip }), await beside()];
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          const [pointed, stands] = [await page.screenshot({ clip }), await beside()];
+          await page.mouse.down();
+          const [pressed, held] = [await page.screenshot({ clip }), await beside()];
+          // Let go elsewhere, so that nothing is pressed for good.
+          await page.mouse.move(0, 0);
+          await page.mouse.up();
+          const name = await one.evaluate((chosen) => `${chosen.tagName.toLowerCase()}.${chosen.className} "${chosen.textContent!.trim().slice(0, 20)}" in ${chosen.closest("[id]")?.id}`);
+          if (rest.equals(pointed)) silent.push(`${name}: pointed at`);
+          if (rest.equals(pressed)) silent.push(`${name}: pressed`);
+          expect([stands, held], `${name}: what stands beside it`).toEqual([stood, stood]);
+        }
       }
       expect(silent).toEqual([]);
     });
 
     test("lets what has an end run to it while motion is paused", async ({ page }) => {
       test.skip(slug === fixture.slug, "the fixture is not held to what a theme must reach");
-      await open(page, slug);
+      await open(page, slug, "docs");
       await laidOut(page);
       // The page's switch for what moves by itself, and then a control shut and a tab turned.
       await page.evaluate(() => {
@@ -169,7 +189,7 @@ for (const theme of [fixture, ...themes]) {
       test.skip(slug === fixture.slug, "the fixture's script has no menu");
       await open(page, slug);
       await page.evaluate(() =>
-        document.querySelector("main")!.insertAdjacentHTML(
+        document.querySelector("[data-page]:not([hidden]) main")!.insertAdjacentHTML(
           "afterbegin",
           '<div data-probe style="position:relative;z-index:9"><details class="menu"><summary class="button">Ask</summary><div class="menu-list"><button type="button" class="menu-item" data-open="probe">Remind</button></div></details></div><dialog class="dialog" data-name="probe"><button type="button" class="button button-main" data-close="">Done</button></dialog>',
         ),
@@ -192,13 +212,15 @@ for (const theme of [fixture, ...themes]) {
       }
     });
 
-    test("moves nothing endlessly for a visitor who asks for less motion", async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await open(page, slug);
-      const endless = () =>
-        page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getTiming().iterations === Infinity).length);
-      await expect.poll(endless).toBe(0);
-    });
+    for (const at of pages) {
+      test(`moves nothing endlessly on its ${at} page for a visitor who asks for less motion`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, slug, at);
+        const endless = () =>
+          page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getTiming().iterations === Infinity).length);
+        await expect.poll(endless).toBe(0);
+      });
+    }
 
     // What an application's dialog does on a press: it comes and it goes, it and what dims the
     // page behind it, a frame at a time, and turns back from wherever it is.
@@ -231,7 +253,7 @@ for (const theme of [fixture, ...themes]) {
 
     test("gives five choices of a segmented control their room on a phone", async ({ page }, info) => {
       test.skip(info.project.name !== "phone", "a phone's targets");
-      await open(page, slug);
+      await open(page, slug, "docs");
       test.skip((await page.locator("#guide-segmented .segment").count()) === 0, "no sample to fill");
       // The sample its guide shows, with five choices, set on the page as an application would.
       await page.evaluate(() => {
@@ -276,7 +298,7 @@ for (const theme of [fixture, ...themes]) {
     });
 
     test("changes a tab without what follows it jumping", async ({ page }) => {
-      await open(page, slug);
+      await open(page, slug, "docs");
       const tabs = page.locator('#guide-tabs [data-part="tabs"], #guide-tabs .tabs').first();
       // The fixture's sample is a bare row of tabs.
       test.skip((await tabs.locator('[role="tabpanel"]').count()) === 0, "no panels to change between");
@@ -301,7 +323,7 @@ for (const theme of [fixture, ...themes]) {
       // Some hundred pictures of the page: a laptop and a phone say what a tablet would.
       test.skip(page.viewportSize()!.width === 820, "between the two sizes tried");
       test.slow();
-      await open(page, slug);
+      await open(page, slug, "docs");
       // The sample its guide shows standing, where it has one: closed and opened again, as its replay does.
       const sample = page.locator('#guide-dialog dialog[data-part="dialog"][open]');
       if (await sample.count()) {
@@ -388,24 +410,26 @@ for (const theme of [fixture, ...themes]) {
       }
     });
 
-    test("gives every control 44 px to touch on a phone", async ({ page }) => {
+    test("gives every control 44 px to touch on a phone, on each of its pages", async ({ page }) => {
       test.skip(page.viewportSize()!.width >= 600, "a phone's rule");
-      await open(page, slug);
-      const small = () => page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>("a[href], button, input:not([type=hidden]), select, textarea, summary")]
-          // A link among words is as tall as they are.
-          .filter((control) => !(control.matches("a") && getComputedStyle(control).display === "inline"))
-          // A state shown in a guide is a picture of a control.
-          .filter((control) => !control.closest("[inert]"))
-          // A box or a radio is touched by its label.
-          .map((control) => (control.matches("[type=checkbox], [type=radio]") ? (control.closest("label") ?? control) : control))
-          .filter((control) => control.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-          .map((control) => ({ control: control.outerHTML.slice(0, 80), ...control.getBoundingClientRect().toJSON() }))
-          .filter((box) => box.width > 0 && (box.width < 43.5 || box.height < 43.5))
-          .map(({ control, width, height }) => `${control} ${width}x${height}`),
-      );
-      // At rest: what grows into its place as the page opens is measured once it is there.
-      await expect.poll(small).toEqual([]);
+      for (const at of pages) {
+        await open(page, slug, at);
+        const small = () => page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("a[href], button, input:not([type=hidden]), select, textarea, summary")]
+            // A link among words is as tall as they are.
+            .filter((control) => !(control.matches("a") && getComputedStyle(control).display === "inline"))
+            // A state shown in a guide is a picture of a control.
+            .filter((control) => !control.closest("[inert]"))
+            // A box or a radio is touched by its label.
+            .map((control) => (control.matches("[type=checkbox], [type=radio]") ? (control.closest("label") ?? control) : control))
+            .filter((control) => control.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+            .map((control) => ({ control: control.outerHTML.slice(0, 80), ...control.getBoundingClientRect().toJSON() }))
+            .filter((box) => box.width > 0 && (box.width < 43.5 || box.height < 43.5))
+            .map(({ control, width, height }) => `${control} ${width}x${height}`),
+        );
+        // At rest: what grows into its place as the page opens is measured once it is there.
+        await expect.poll(small).toEqual([]);
+      }
     });
   });
 }

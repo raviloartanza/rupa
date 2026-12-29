@@ -1,10 +1,10 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { layMark } from "../motion/mark";
+import { layMark, type Travel } from "../motion/mark";
 
 /** The mark of a group's choice, which travels to the new one. `chosen` selects it. */
-export function useMark(group: RefObject<HTMLElement | null>, chosen: string) {
+export function useMark(group: RefObject<HTMLElement | null>, chosen: string, travel?: Travel) {
   useLayoutEffect(() => {
-    if (group.current) layMark(group.current, chosen);
+    if (group.current) layMark(group.current, chosen, travel);
   });
   // A group that comes into sight, as in a menu that opens, has its mark laid where it is.
   useLayoutEffect(() => {

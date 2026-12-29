@@ -46,14 +46,14 @@ const seen = (on: Page | Frame, id: string) =>
   }, id);
 const press = (on: Page | Frame, id: string) => on.evaluate((id) => document.querySelector<HTMLElement>(`.guide-contents a[href="#${id}"]`)!.click(), id);
 
-test("learns the true heights while the page rests, of the guide and of what stands before it", async ({ page }) => {
+test("learns the true heights of the guide while the page rests", async ({ page }) => {
   test.slow();
-  await page.goto("/frame/kinetic-type");
+  await page.goto("/frame/kinetic-type/docs");
   await ready(page);
-  // Everything this page skips while out of sight: the parts of its story and the guide's rooms.
+  // Everything this page skips while out of sight: the guide's entries and rooms.
   const unlearnt = () =>
     page.evaluate(
-      () => [...document.querySelectorAll<HTMLElement>(".story > section:nth-child(n + 2), .found, .room")].filter((one) => !one.style.containIntrinsicBlockSize).length,
+      () => [...document.querySelectorAll<HTMLElement>(".found, .room")].filter((one) => !one.style.containIntrinsicBlockSize).length,
     );
   await expect.poll(unlearnt, { timeout: 30_000 }).toBe(0);
   const length = () => page.evaluate(() => document.documentElement.scrollHeight);
@@ -63,8 +63,8 @@ test("learns the true heights while the page rests, of the guide and of what sta
 });
 
 test.describe("inside a theme's page", () => {
-  /** The theme's page, and the frame in it, with whatever a browser is to do laid on that. */
-  async function open(page: Page, address = "/themes/sample-aurora", browsers: (() => void)[] = []) {
+  /** A theme's docs, and the frame in them, with whatever a browser is to do laid on that. */
+  async function open(page: Page, address = "/themes/sample-aurora/docs", browsers: (() => void)[] = []) {
     await page.goto(address);
     await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
     const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
@@ -74,8 +74,8 @@ test.describe("inside a theme's page", () => {
 
   test("is there though the browser never calls back, and asks for no view transition on a tablet and a phone", async ({ page }) => {
     const frame = await open(page, undefined, [neverCallsBack]);
-    await page.getByRole("button", { name: "Components" }).click();
-    await expect.poll(() => off(frame, "guide"), { timeout: 10_000 }).toBeLessThan(2);
+    await press(frame, "guide-button");
+    await expect.poll(() => off(frame, "guide-button"), { timeout: 10_000 }).toBeLessThan(2);
     await expect(frame.locator("html")).not.toHaveAttribute("data-going", /.*/);
     expect(await frame.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(narrow(page) ? 0 : 1);
   });
@@ -83,23 +83,22 @@ test.describe("inside a theme's page", () => {
   test("is there and shown though a fade never ends", async ({ page }) => {
     test.skip(!narrow(page), "a laptop melts and does not fade");
     const frame = await open(page, undefined, [neverEnds]);
-    await page.getByRole("button", { name: "Components" }).click();
-    await expect.poll(() => off(frame, "guide"), { timeout: 10_000 }).toBeLessThan(2);
-    await expect.poll(() => seen(frame, "guide")).toBe(1);
+    await press(frame, "guide-button");
+    await expect.poll(() => off(frame, "guide-button"), { timeout: 10_000 }).toBeLessThan(2);
+    await expect.poll(() => seen(frame, "guide-button")).toBe(1);
     await expect(frame.locator("html")).not.toHaveAttribute("data-going", /.*/);
   });
 
   // Asked for on a staging address alone, to be photographed where nobody can look.
   test("tells of the way on a staging address that asks, and nowhere else", async ({ page }) => {
-    const frame = await open(page, "http://staging-rupa.localhost:3100/themes/sample-aurora?trace");
-    await page.getByRole("button", { name: "Components" }).click();
-    await expect(page.locator("#rupa-trace")).toContainText("dock: the guide is asked for");
-    await expect(frame.locator("#rupa-trace")).toContainText(/to guide: at 0, \d+ to go[\s\S]*landed guide: at \d+, 0 to go[\s\S]*later guide/, { timeout: 10_000 });
+    const frame = await open(page, "http://staging-rupa.localhost:3100/themes/sample-aurora/docs?trace");
+    await press(frame, "guide-button");
+    await expect(frame.locator("#rupa-trace")).toContainText(/to guide-button: at 0, \d+ to go[\s\S]*landed guide-button: at \d+, 0 to go[\s\S]*later guide-button/, { timeout: 10_000 });
 
-    for (const address of ["/themes/sample-aurora?trace", "http://staging-rupa.localhost:3100/themes/sample-aurora"]) {
+    for (const address of ["/themes/sample-aurora/docs?trace", "http://staging-rupa.localhost:3100/themes/sample-aurora/docs"]) {
       const plain = await open(page, address);
-      await page.getByRole("button", { name: "Components" }).click();
-      await expect.poll(() => off(plain, "guide"), { timeout: 10_000 }).toBeLessThan(2);
+      await press(plain, "guide-button");
+      await expect.poll(() => off(plain, "guide-button"), { timeout: 10_000 }).toBeLessThan(2);
       await expect(page.locator("#rupa-trace")).toHaveCount(0);
       await expect(plain.locator("#rupa-trace")).toHaveCount(0);
     }
@@ -108,7 +107,7 @@ test.describe("inside a theme's page", () => {
 
 test.describe("on the fixture's own page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/frame/fixture");
+    await page.goto("/frame/fixture/docs");
     await ready(page);
     // As Safari, which does not hold the place by itself when the page grows above it.
     await page.addStyleTag({ content: "html { overflow-anchor: none }" });

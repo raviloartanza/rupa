@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
-import { themes } from "../../src/themes";
+import { themeAddress } from "../../src/engine/pages";
+import { pagesOfTheme, themes } from "../../src/themes";
 
 // docs/SECURITY.md, Dependencies.
 const policy = [
@@ -40,8 +41,8 @@ test("keeps a preview and a theme's file for a year, and gives a video in parts"
   expect((await part.body()).length).toBe(100);
 });
 
-test("lists the gallery and the theme pages for search engines, and nothing else", async ({ request }) => {
+test("lists the gallery and every theme's pages for search engines, and nothing else", async ({ request }) => {
   const map = await (await request.get("/sitemap.xml")).text();
   const listed = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => new URL(address).pathname);
-  expect(listed).toEqual(["/", ...themes.map((theme) => `/themes/${theme.slug}`)]);
+  expect(listed).toEqual(["/", ...themes.flatMap((theme) => pagesOfTheme(theme.slug).map((page) => themeAddress(theme.slug, page)))]);
 });

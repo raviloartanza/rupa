@@ -305,7 +305,7 @@ export function Guide({ theme, specimens }: { theme: Theme; specimens: Specimens
         </div>
       </nav>
       <header className="guide-head">
-        <h2 id="guide-name">{specimens.title}</h2>
+        <h1 id="guide-name">{specimens.title}</h1>
         <p>{specimens.lead}</p>
       </header>
       <div className="guide-body">

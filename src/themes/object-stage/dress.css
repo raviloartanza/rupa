@@ -3,7 +3,7 @@
 .guide { --pool: color-mix(in oklab, var(--color-accent) calc(var(--level) * 11%), transparent); position: relative; }
 /* The foot under the guide is this tall at the least. */
 .guide { --guide-under: 300px; }
-.guide-head h2 { font-size: calc(var(--text-title) * 1.6); font-weight: var(--weight-display); }
+.guide-head h1 { font-size: calc(var(--text-title) * 1.6); font-weight: var(--weight-display); }
 .guide-head p, .room-head p { color: var(--color-ink-soft); }
 .guide-head p { font-size: var(--text-lead); }
 

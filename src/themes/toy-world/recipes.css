@@ -50,7 +50,7 @@ a.button, a.brand, a.entry, a.spot, .link { color: var(--color-ink); text-decora
 	&:active { translate: 0 3px; box-shadow: var(--shadow-pressed), var(--moulded); transition: translate var(--press), box-shadow var(--press); }
 	&:disabled { --face: var(--color-sunken); color: var(--color-ink-soft); cursor: default; translate: 0 2px; box-shadow: var(--shadow-pressed); }
 }
-.button-main { --face: var(--color-accent); color: var(--color-on-accent); }
+.button-main, a.button-main { --face: var(--color-accent); color: var(--color-on-accent); }
 .button-round { width: var(--control-height); padding: 0; flex: none; }
 
 .switch {
@@ -393,6 +393,10 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 .step { position: relative; min-height: 100svh; pointer-events: none; }
 .step > * { pointer-events: auto; }
 .story > .step:first-of-type { margin-top: -100svh; }
+/* The foot lies over the lower edge of the last screen, which keeps its words above it. */
+:root { --foot-height: calc(var(--room-below) + 5.5rem); }
+.story > .step:last-child { padding-bottom: calc(var(--foot-height) + var(--space-md)); }
+.foot { position: relative; z-index: 1; box-sizing: border-box; min-height: var(--foot-height); margin-top: calc(-1 * var(--foot-height)); }
 .step-first { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: calc(var(--control-height) * 2) var(--layout-side) max(var(--space-xl), var(--room-below)); }
 .say {
 	display: flex; flex-direction: column; gap: var(--space-md); max-width: 23rem;
@@ -451,7 +455,8 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 /* [wiring] */
 .activity:empty { display: none; }
 /* [/wiring] */
-.foot { padding: var(--space-xl) var(--layout-side); color: var(--color-ink-soft); font-size: var(--text-small); }
+.foot { padding: var(--space-md) var(--layout-side) calc(var(--room-below) + var(--space-md)); color: var(--color-ink-soft); font-size: var(--text-small); pointer-events: none; }
+.foot > * { display: inline-block; margin: 0; padding: var(--space-xs) var(--space-md); border: var(--line); border-radius: var(--radius-pill); background: var(--color-surface); pointer-events: auto; }
 
 /* A desk: the work in front, the world behind it as the map of that work. The scene draws the world in
    the box .orbit; between two views the box moves, and the world with it. */

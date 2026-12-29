@@ -2,6 +2,7 @@
 // change of route and holds the one frame there is, as large as the window. It is not React's:
 // a frame moved in the document loads anew, so what holds it is made once and never moved.
 import { readFromFrame, sentBy, type FromFrame, type ToFrame } from "../engine/messages";
+import type { Page } from "../engine/pages";
 import "./carrier.css";
 
 /** A frame that has said nothing for this long is shown as it is: it is broken, or nearly. */
@@ -15,7 +16,8 @@ export function createCarrier(host: HTMLElement) {
     slug: string;
     words: boolean;
     ready: boolean;
-    guide?: boolean;
+    /** The page it last said it was on its way to. */
+    page?: Page;
     /** Its scene may be built, and it is seen: told as soon as it listens. */
     go: boolean;
     open: boolean;
@@ -64,7 +66,7 @@ export function createCarrier(host: HTMLElement) {
       if (message.type === "rupa:ready") held.ready = true;
       if (first) ask();
       settle();
-    } else if (message.type === "rupa:guide") held.guide = message.shown;
+    } else if (message.type === "rupa:moving") held.page = message.page;
     for (const hear of heard) hear(message);
   }
   window.addEventListener("message", listener);
@@ -129,7 +131,7 @@ export function createCarrier(host: HTMLElement) {
       queueMicrotask(() => {
         if (!heard.has(hear) || !held) return;
         if (held.words) hear({ type: held.ready ? "rupa:ready" : "rupa:words" });
-        if (held.guide !== undefined) hear({ type: "rupa:guide", shown: held.guide });
+        if (held.page) hear({ type: "rupa:moving", page: held.page });
       });
       return () => void heard.delete(hear);
     },

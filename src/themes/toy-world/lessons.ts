@@ -150,6 +150,9 @@ export type Stand = { kind?: string; away?: boolean; site: boolean; figures: num
 /** One flag for every five finished this week, and no more than four: enough to compare places by. */
 export const flagsFor = (week: number) => Math.min(4, Math.ceil(week / 5));
 
+/** Whether the visitor finished it just now, on the landing page. */
+export const justNow = (one: Lesson) => one.lately[0]?.[1] === "just now";
+
 export function stands(lessons: Lesson[]): Record<string, Stand> {
   const told: Record<string, Stand> = {};
   // A place without its lesson is taken from the planet.
@@ -161,10 +164,18 @@ export function stands(lessons: Lesson[]): Record<string, Stand> {
       ...(one.spot in HOMES ? {} : { kind: one.kind || "cabin" }),
       site: !one.published,
       figures: one.published ? Math.min(5, one.here) : 0,
-      flags: one.published ? Math.max(1, flagsFor(one.week)) : 0, // one goes up as it opens
+      // One goes up as it opens, and the visitor's own flies beside the rest.
+      flags: one.published ? Math.max(1, flagsFor(one.week)) + +justNow(one) : 0,
     };
   }
   return told;
+}
+
+/** What the landing page's planet shows of the studio: the buildings published during the visit, at
+    spots where none of them stood published before. Its four places are its own. */
+export function opened(lessons: Lesson[]): Record<string, Stand> {
+  const fresh = lessons.filter(({ id, spot, published }) => published && spot && !(spot in HOMES) && !LESSONS.some((one) => one.id === id && one.published && one.spot === spot));
+  return Object.fromEntries(fresh.map((one) => [one.spot, { kind: one.kind || "cabin", site: false, figures: 0, flags: 1 }]));
 }
 
 export const weekTotal = (lessons: Lesson[]) => lessons.reduce((sum, one) => sum + one.week, 0);
@@ -173,7 +184,7 @@ export const weekTotal = (lessons: Lesson[]) => lessons.reduce((sum, one) => sum
 export function finished(lessons: Lesson[], places: readonly string[]) {
   return places.reduce((all, id) => {
     const one = all.find((each) => each.id === id);
-    if (!one || one.lately[0]?.[1] === "just now") return all;
+    if (!one || justNow(one)) return all;
     return change(all, id, () => ({ week: one.week + 1, lately: [["You", "just now"], ...one.lately] }));
   }, lessons);
 }

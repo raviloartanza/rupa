@@ -1,6 +1,6 @@
 /* What Kinetic Type's guide is made of: a specimen book. Sheets ruled off with thick and hair
    lines, the names of its groups set as wide as the column, and no surface anywhere. */
-.guide-head h2 { font-size: var(--text-display); font-weight: var(--weight-display); font-stretch: 50%; line-height: 0.85; text-transform: uppercase; }
+.guide-head h1 { font-size: var(--text-display); font-weight: var(--weight-display); font-stretch: 50%; line-height: 0.85; text-transform: uppercase; }
 .guide-head p { font-size: var(--text-lead); }
 
 /* The contents: words, the names of the groups set tall. */

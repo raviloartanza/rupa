@@ -2,7 +2,7 @@
    (meadow, peg board, sea, sand, evening), and a train track between one room and the next. */
 /* The foot under the guide is this tall at the least. */
 .guide { --guide-under: 200px; }
-.guide-head h2 { font-size: calc(var(--text-title) * 1.5); }
+.guide-head h1 { font-size: calc(var(--text-title) * 1.5); }
 .guide-head p { font-size: var(--text-lead); }
 .guide-head p, .room-head p { color: var(--color-ink-soft); }
 

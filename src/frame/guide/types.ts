@@ -67,6 +67,9 @@ export type Specimen = {
 export type Specimens = {
   title: string;
   lead: string;
+  /** What stands behind the guide, as behind the theme's pages: a scene and its still, where the
+      theme's components are drawn by one. */
+  ground?: ReactNode;
   /** A word of the application, set in every level of type. */
   sample: string;
   /** The theme's own icons, by name, each drawn on a square of 24. */

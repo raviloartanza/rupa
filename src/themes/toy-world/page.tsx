@@ -1,6 +1,5 @@
 // Toy World's page: a small planet to learn by going around. Every word of it is here and in
 // app.tsx, and nowhere else, so none of them reaches a prompt.
-import type { ReactNode } from "react";
 import { Activity, App } from "./app";
 
 /** The places, in the order the keyboard reaches them. */
@@ -13,9 +12,8 @@ const PLACES = [
 
 const STORY = [
   ["harbour", "Down at the harbour", "Boats come in and crates go out. Get the weight even and the little one sits level."],
-  ["hill", "Up on the hill", "The dome opens when the light goes. Join the stars and name what you drew."],
-  ["night", "Night comes round", "Windows light up on the far side while you are busy on this one."],
-  ["all", "Your world, your flags", "Every place you finish flies a flag you can see from across the planet."],
+  ["hill", "Night comes to the hill", "Windows light up, and the dome opens when the light goes. Join the stars and name what you drew."],
+  ["all", "Your world, your flags", "Every place you finish flies a flag you can see from across the planet. Grown-ups build them in a studio, with the same planet on the desk."],
 ] as const;
 
 /** The four activities' own pieces. Here, not in the recipes: they are this application's. */
@@ -29,8 +27,6 @@ const STILLS = {
 };
 
 const PLAYED = `
-/* Room at the page's end for a bar that floats over its lower edge. */
-.foot { padding-bottom: calc(var(--space-section) + var(--space-2xl)); }
 .activity { display: flex; flex-direction: column; gap: var(--space-md); align-self: stretch; }
 .choices { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .answer { min-height: 3em; }
@@ -74,7 +70,7 @@ const PLAYED = `
 @media (max-height: 30rem) and (min-aspect-ratio: 3/2) { .still img { translate: 15% 0; } }
 `;
 
-export function Page({ guide }: { guide?: ReactNode }) {
+export function Page() {
   return (
     <div className="page">
       <header className="bar" data-part="navigation">
@@ -177,12 +173,18 @@ export function Page({ guide }: { guide?: ReactNode }) {
               <div className="say" data-clear="">
                 <h2 id={`story-${id}`}>{title}</h2>
                 <p className="lead">{text}</p>
+                {id === "all" && (
+                  <div className="actions">
+                    <a className="button button-main" data-part="button" data-to-page="dashboard" href="/themes/toy-world/dashboard" target="_top">
+                      Step into the studio
+                    </a>
+                  </div>
+                )}
               </div>
             </section>
           ))}
         </div>
 
-        {guide}
       </main>
 
       <style>{PLAYED}</style>

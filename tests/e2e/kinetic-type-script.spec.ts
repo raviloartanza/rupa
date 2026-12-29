@@ -25,6 +25,8 @@ test("lays the bar under the chosen word as wide as the word will be", async ({ 
   // A project's row across its page, whose words hold no room for their widest: each is as wide
   // as it is set, and the row's own size does not change as one widens.
   const row = "#guide-navigation .room-stage .places";
+  await page.goto("/frame/kinetic-type/docs");
+  await ready(page);
   await page.locator(row).scrollIntoViewIfNeeded();
   await page.locator(row).evaluate((group) => {
     (group as HTMLElement).style.width = "100%";
@@ -45,6 +47,8 @@ test("lays the bar under the chosen word as wide as the word will be", async ({ 
 
 test("keeps the bar under the row's own word, whatever a menu in the row calls current", async ({ page }) => {
   const row = "#guide-segmented .room-stage .segments";
+  await page.goto("/frame/kinetic-type/docs");
+  await ready(page);
   await page.locator(row).scrollIntoViewIfNeeded();
   await page.locator(row).evaluate((group) =>
     group.insertAdjacentHTML("afterbegin", '<details class="menu"><summary class="button">More</summary><div class="menu-list"><a class="menu-item" href="#" aria-current="page">Here</a></div></details>'),
@@ -102,7 +106,7 @@ test("sets a word whole that it reads while its page still grows into place", as
 });
 
 test("turns a menu's list inwards where it would leave the window", async ({ page }) => {
-  await page.locator("main").evaluate((main) =>
+  await page.locator("main").first().evaluate((main) =>
     main.insertAdjacentHTML("afterbegin", '<div style="display:flex;justify-content:flex-end"><details class="menu" id="put"><summary class="button">More</summary><div class="menu-list"><button type="button" class="menu-item">A choice of some length</button></div></details></div>'),
   );
   await page.locator("#put > summary").click();

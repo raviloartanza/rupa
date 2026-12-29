@@ -4,6 +4,7 @@
 // nothing to hear a press.
 import { expect, test, type Page } from "@playwright/test";
 import { frontBox, openBar, openCanvas, report, SLOW, still, up } from "./gallery-page";
+import { toPage } from "./dock-page";
 
 /** The first of the gallery, in front as it opens. */
 const THEME = "sample-aurora";
@@ -39,7 +40,7 @@ async function whole(page: Page) {
 async function follow(page: Page) {
   const theme = page.frameLocator(".carrier iframe");
   await theme.locator("a[href^='#']:visible").first().click();
-  await page.getByRole("button", { name: "Components" }).click();
+  await toPage(page, "Docs");
   const entry = theme.locator(".guide-contents-group[data-current] a").nth(1);
   await expect(entry).toBeVisible(SLOW);
   await entry.click();

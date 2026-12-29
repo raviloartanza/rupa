@@ -32,8 +32,8 @@ const STATIONS=[
 	{lat:-24,lon:-2,up:0,near:1,wide:[0.69,0.82],tall:[0.5,0.84],sun:[14,-44]},
 	// [wiring]
 	// [code]
-	{lat:1,lon:-36,up:44,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[18,-66]}, {lat:37,lon:17,up:46,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[6,-52]},
-	{lat:-4,lon:76,up:34,near:1.3,wide:[0.7,0.6],tall:[0.5,0.55],sun:[-12,-112]}, {lat:-12,lon:-2,up:0,near:0.82,wide:[0.68,0.58],tall:[0.5,0.66],sun:[14,-44]},
+	{lat:1,lon:-36,up:44,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[18,-66]}, {lat:37,lon:17,up:46,near:1.45,wide:[0.7,0.6],tall:[0.5,0.55],sun:[-8,-98]},
+	{lat:-12,lon:-2,up:0,near:0.82,wide:[0.68,0.58],tall:[0.5,0.66],sun:[14,-44]},
 	// [/wiring]
 ]; const VISIT={wide:{up:32,near:1.75,x:0.66,y:0.53},tall:{up:30,near:1.55,x:0.5,y:0.34}}; // an opened place
 // --- The ground by direction: height, sea, meadows, paths.

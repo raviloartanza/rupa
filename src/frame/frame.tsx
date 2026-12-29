@@ -2,12 +2,16 @@
 
 // What makes a frame live (docs/ARCHITECTURE.md, Data Flow): the look of its address and of
 // its parent's messages becomes custom properties on the root; the theme's motion starts;
-// its still is followed by its scene, which rests when it cannot be seen. A frame knows
-// nothing of the shell: it only takes its messages and answers them.
+// its still is followed by its scene, which rests when it cannot be seen. A frame holds all
+// the pages of its theme, one of them in view; another is built unseen and then brought in
+// (pager.ts). A frame knows nothing of the shell: it only takes its messages and answers them.
 
-import { useEffect, type ReactNode } from "react";
+import { createElement, useEffect, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot, type Root } from "react-dom/client";
 import { parseLook } from "../engine/look";
 import { readToFrame, sentBy, type FromFrame } from "../engine/messages";
+import { intoGuide, readPage, themeAddress, type Page } from "../engine/pages";
 import { resolve } from "../engine/resolve";
 import type { Look, Theme, Tokens } from "../engine/types";
 import { modules, type Moving, type Scene } from "../themes/modules";
@@ -17,7 +21,8 @@ import { heldClock, type Clock } from "./clock";
 import { holding } from "./holding";
 import { startScene } from "./start-scene";
 import { keepLearnt } from "./guide/heights";
-import { go } from "./guide/way";
+import { movePages } from "./movement";
+import { createPager } from "./pager";
 
 declare global {
   interface Window {
@@ -36,6 +41,14 @@ const GO_WAITS = 4000;
 const PROMPT = 1.5;
 /** As long as a page waits for its thread to be quiet before it says it is ready. */
 const QUIET_WAITS = 8000;
+/** A scene's opening is over by this time of its clock, in seconds. */
+const ARRIVED = 3;
+/** A page's scene is waited for this long before the page is brought in without it. */
+const SCENE_WAITS = 8000;
+/** How long after a page came into view its moving is not taken for the visitor's. */
+const ARRIVING = 400;
+/** The page was used: told at most this often. */
+const USED = 500;
 /** The printable letters of ASCII, which any page here has: they need no looking for. */
 const PLAIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
 
@@ -80,7 +93,7 @@ const quiet = () =>
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
 /** What the way in set off and has an end: held at its start, it would be in every first picture. */
-const arrived = () =>
+const arrivedAll = () =>
   Promise.all(
     document
       .getAnimations()
@@ -88,7 +101,10 @@ const arrived = () =>
       .map((animation) => animation.finished.catch(() => {})),
   );
 
-function live(theme: Theme) {
+/** A page of the theme as this frame holds it: its element, and what runs in it while there is. */
+type Part = { element: HTMLElement; root?: Root; motion?: Moving; view?: ReturnType<typeof startScene>; scene?: Scene };
+
+function live(theme: Theme, entry: Page, has: Page[]) {
   const root = document.documentElement;
   const gone = new AbortController();
   const signal = gone.signal;
@@ -96,11 +112,17 @@ function live(theme: Theme) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const shell = window.parent !== window ? window.parent : null;
   const say = (message: FromFrame) => shell?.postMessage(message, window.location.origin);
+  const { motion: loadMotion, scene: loadScene, pages: loaders } = modules[theme.slug];
+
+  const parts = new Map<Page, Part>(has.map((page) => [page, { element: document.querySelector<HTMLElement>(`[data-page="${page}"]`)! }]));
+  const part = (page: Page) => parts.get(page)!;
+  /** The page in view. */
+  let shown = entry;
+  /** How far down each page was left. */
+  const left = new Map<Page, number>();
+  let arrived = 0;
 
   let tokens!: Tokens;
-  let motion: Moving | undefined;
-  let scene: Scene | undefined;
-  let view: ReturnType<typeof startScene> | undefined;
   let readout: ReturnType<typeof meter>;
   let paused = false;
 
@@ -108,7 +130,7 @@ function live(theme: Theme) {
     tokens = resolve(theme, look);
     for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value);
     root.dataset.scheme = tokens.scheme;
-    view?.update();
+    for (const { view } of parts.values()) view?.update();
   };
   write(parseLook(theme, new URLSearchParams(window.location.search)));
   delete root.dataset.pending; // frame-boot.js hid the default look until this moment
@@ -132,12 +154,14 @@ function live(theme: Theme) {
 
   /** The page that holds this frame has let it be seen: until then nothing moves, so that no opening is spent unseen. */
   let open = false;
-  /** Runs what may run and rests what may not: paused, hidden, or held. The scene also rests out of view. */
+  /** Runs what may run and rests what may not: paused, hidden, held, or not in view. A scene also rests out of sight. */
   const settle = () => {
     const awake = open && !held && !paused && !document.hidden;
-    if (awake) motion?.start();
-    else motion?.stop();
-    view?.rest(!open || held || paused);
+    for (const [page, { motion, view }] of parts) {
+      if (awake && page === shown) motion?.start();
+      else motion?.stop();
+      view?.rest(!open || held || paused || page !== shown);
+    }
   };
 
   // In a page that holds this frame the scene waits to be told: the camera may be on its way
@@ -155,30 +179,105 @@ function live(theme: Theme) {
   };
   if (!shell || held) begin();
 
-  const { motion: loadMotion, scene: loadScene } = modules[theme.slug];
-  const moving = loadMotion().then(({ mount }) => {
-    if (signal.aborted) return;
-    motion = mount(document.body);
+  const moveIn = async (page: Page) => {
+    const it = part(page);
+    if (it.motion) return;
+    const { mount } = await loadMotion();
+    if (signal.aborted || it.motion) return;
+    it.motion = mount(it.element);
     settle();
+  };
+
+  /** The still is in place; the scene follows by itself where the device can draw it. What
+      starts it is what every prompt with a scene carries. */
+  const raise = (page: Page, onRate?: (rate: number, step: number) => void) => {
+    const it = part(page);
+    const container = it.element.querySelector<HTMLElement>("[data-scene]");
+    if (!container || !loadScene) return;
+    it.view ??= startScene(container, () => cleared.then(loadScene), { files: `/files/${theme.slug}/`, onRate });
+    it.view.rest(!open || held || paused || page !== shown);
+    return it.view.ready.then((made: Scene | undefined) => void (it.scene = made));
+  };
+  const lower = (page: Page) => {
+    const it = part(page);
+    it.view?.dispose();
+    it.view = it.scene = undefined;
+  };
+
+  /** A page fetched apart is drawn into its element, which the server left empty. */
+  const fill = async (page: Page) => {
+    const it = part(page);
+    if (it.element.childElementCount || page === "docs") return;
+    const View = await loaders![page]!();
+    if (signal.aborted) return;
+    it.root = createRoot(it.element);
+    flushSync(() => it.root!.render(createElement(View)));
+  };
+
+  /** Asks for the heights of what a page newly in view skips. */
+  let learnt: (() => void) | undefined;
+
+  /** A page is put in view, where it was left. */
+  const swap = (page: Page) => {
+    if (page === shown) return;
+    left.set(shown, window.scrollY);
+    shown = page;
+    for (const [name, { element }] of parts) {
+      element.hidden = name !== page;
+      delete element.dataset.unseen;
+    }
+    window.scrollTo({ top: left.get(page) ?? 0, behavior: "instant" });
+    arrived = performance.now();
+    settle();
+    learnt?.();
+    // Paused, a page's arrival cannot run: it comes as it stands once it has arrived.
+    if (paused) {
+      const { element, scene } = part(page);
+      for (const animation of element.getAnimations({ subtree: true })) if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+      scene?.seek(ARRIVED);
+    }
+  };
+
+  const pager = createPager(entry, has, {
+    async prepare(page) {
+      await fill(page);
+      const { element } = part(page);
+      // Laid out as it will be and seen by no one (app/frame/layout.tsx).
+      element.dataset.unseen = "";
+      element.hidden = false;
+      element.scrollTop = left.get(page) ?? 0;
+      await moveIn(page);
+      // A scene that never comes does not hold the visitor on the page before: its still stands.
+      await Promise.race([raise(page), new Promise((done) => setTimeout(done, SCENE_WAITS))]);
+      await document.fonts.ready;
+      await painted();
+    },
+    release(page) {
+      const { element } = part(page);
+      element.hidden = true;
+      delete element.dataset.unseen;
+      lower(page);
+    },
+    move: (from, to) => movePages(from, to, swap),
+    left: lower,
+    failed: (page) => window.location.replace(`${themeAddress(theme.slug, page).replace("/themes/", "/frame/")}${window.location.search}`),
+    say: (page) => say({ type: "rupa:moving", page }),
   });
 
-  // The still is in place; the scene follows by itself where the device can draw it. What
-  // starts it is what every prompt with a scene carries.
-  const container = document.querySelector<HTMLElement>("[data-scene]");
+
+  const first = part(entry);
+  const moving = moveIn(entry);
+
+  const container = first.element.querySelector<HTMLElement>("[data-scene]");
+  let drawn: Promise<void> | undefined;
   if (measuring(window.location.hostname, window.location.search)) {
     // On a staging address the measuring page starts the scene itself; nothing else loads it.
     // A look without a scene is measured as its page stands, once its script has started.
-    const rest = (still: boolean) => (still ? motion?.stop() : motion?.start());
+    const rest = (still: boolean) => (still ? first.motion?.stop() : first.motion?.start());
     void Promise.all([import("../measure/run"), loadScene ? undefined : moving]).then(([{ measure }]) => measure(container, loadScene, { slug: theme.slug, files: `/files/${theme.slug}/`, signal, run: theme.run, rest }));
-  } else if (container && loadScene) {
-    view = startScene(container, () => cleared.then(loadScene), { files: `/files/${theme.slug}/`, onRate: (rate, step) => readout?.show(rate, step) });
-    view.rest(!open || held);
+  } else {
+    drawn = raise(entry, (rate, step) => readout?.show(rate, step))?.then(() => void (first.scene && (readout = meter(window.location.hostname))));
   }
-  const drawn = view?.ready.then((made: Scene | undefined) => {
-    scene = made;
-    if (!made) return;
-    readout = meter(window.location.hostname);
-  });
 
   // The words stand before the scene does: the page that holds the frame shows them then.
   const words = Promise.all([moving, fetched(tokens).then(() => document.fonts.ready)]).then(painted);
@@ -193,39 +292,22 @@ function live(theme: Theme) {
   void Promise.all([words, drawn])
     .then(() => (shell && !held ? quiet() : undefined))
     .then(painted)
-    .then(() => (held ? arrived() : undefined))
+    .then(() => (held ? arrivedAll() : undefined))
     .then(() => {
       if (signal.aborted) return;
-      if (held) window.rupaClock = heldClock(() => [motion, scene]);
+      if (held) window.rupaClock = heldClock(() => [first.motion, first.scene]);
       root.dataset.ready = "";
       say({ type: "rupa:ready" });
-      // Now that the page has started: the true heights, for the way to a room.
-      if (guide) keepLearnt(signal);
+      // Now that the page has started: the true heights, for the way to a room, and the code of
+      // the pages that are fetched apart.
+      if (has.includes("docs")) learnt = keepLearnt(signal);
+      for (const page of has) if (page !== "docs" && !part(page).element.childElementCount) void loaders?.[page]?.().catch(() => {});
     });
 
   document.addEventListener("visibilitychange", settle, { signal });
 
-  // --- The guide, where the theme has one: the dock goes to it, and marks its "Components"
-  // while the guide fills the upper half of the window.
-  const guide = document.getElementById("guide");
-  if (guide) {
-    // The last of what is told at once is how things stand, and a window of no height, as one is
-    // while a melt is made ready, tells nothing.
-    const watch = new IntersectionObserver(
-      (entries) => {
-        const last = entries.at(-1)!;
-        if (last.rootBounds?.height !== 0) say({ type: "rupa:guide", shown: last.isIntersecting });
-      },
-      { rootMargin: "0px 0px -50% 0px" },
-    );
-    watch.observe(guide);
-    signal.addEventListener("abort", () => watch.disconnect());
-  }
-  const toGuide = () => {
-    if (guide) go(guide);
-    // Where an anchor would leave the keyboard: at the guide, not at the top of the theme.
-    guide?.focus({ preventScroll: true });
-  };
+  // A link into the guide, from before it had a page of its own, leads there.
+  if (entry !== "docs" && intoGuide(window.location.hash) && has.includes("docs")) pager.ask("docs");
 
   // --- Only the page that holds this frame is heard, and what it says is parsed again.
   window.addEventListener(
@@ -236,7 +318,7 @@ function live(theme: Theme) {
       const data = sentBy(event, window.location.origin, shell);
       const message = data && readToFrame(theme, data);
       if (!message) return;
-      if (message.type === "rupa:guide") toGuide();
+      if (message.type === "rupa:page") pager.ask(message.page);
       else if (message.type === "rupa:go") {
         told = true;
         clear();
@@ -247,6 +329,20 @@ function live(theme: Theme) {
         root.toggleAttribute("data-paused", paused);
         settle();
       } else void take(message.look, message.spread === true);
+    },
+    { signal },
+  );
+  // Something in a page that leads to another page of the theme, as its last words may.
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-to-page]");
+      const page = link && readPage(link.dataset.toPage, has);
+      if (!page) return;
+      event.preventDefault();
+      if (shell) say({ type: "rupa:ask", page });
+      else pager.ask(page);
     },
     { signal },
   );
@@ -265,6 +361,15 @@ function live(theme: Theme) {
       },
       { signal },
     );
+  // The page was scrolled or pressed: the dock of a phone draws together then.
+  let used = -USED;
+  const use = () => {
+    const now = performance.now();
+    if (now - used < USED || now - arrived < ARRIVING) return;
+    used = now;
+    say({ type: "rupa:used" });
+  };
+  for (const type of ["pointerdown", "wheel", "scroll"] as const) window.addEventListener(type, use, { signal, passive: true, capture: true });
   // Keys the theme's page answers are passed on, unless the theme is using them.
   window.addEventListener(
     "keydown",
@@ -280,15 +385,20 @@ function live(theme: Theme) {
 
   return () => {
     gone.abort();
-    motion?.dispose();
-    view?.dispose();
+    for (const [page, { motion, root: made }] of parts) {
+      motion?.dispose();
+      lower(page);
+      // Not while React is at work on the frame's own tree.
+      if (made) queueMicrotask(() => made.unmount());
+    }
     readout?.remove();
     delete window.rupaClock;
     delete root.dataset.ready;
   };
 }
 
-export function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
-  useEffect(() => live(theme), [theme]);
+/** `pages`: the theme's pages, each in an element of its own with `data-page`; `entry`: the one in view at first. */
+export function Frame({ theme, entry, pages, children }: { theme: Theme; entry: Page; pages: string; children: ReactNode }) {
+  useEffect(() => live(theme, entry, pages.split(" ") as Page[]), [theme, entry, pages]);
   return children;
 }

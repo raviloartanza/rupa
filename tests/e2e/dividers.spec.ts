@@ -11,7 +11,7 @@ import { ready } from "./frame-page";
 
 async function open(page: Page, slug: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`/frame/${slug}`);
+  await page.goto(`/frame/${slug}/docs`);
   await ready(page);
 }
 

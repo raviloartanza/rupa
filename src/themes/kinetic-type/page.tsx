@@ -1,6 +1,6 @@
 // Kinetic Type's page: the programme of an invented festival for type and print. Every word of it
 // is here and in app.tsx, and nowhere else, so none of them reaches a prompt.
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { App } from "./app";
 
 type Talk = { id: string; hour: string; title: string; who: string; where: string; left: number };
@@ -105,8 +105,6 @@ function Badge() {
   );
 }
 
-const TALKS = DAYS.flatMap((day) => day.talks.map((talk) => ({ ...talk, day: day.short })));
-
 /** A few screens where the type shows what the festival is. The scroll drives each of them. */
 function Story() {
   return (
@@ -121,25 +119,8 @@ function Story() {
             <StandIn word={word} />
           </p>
         ))}
-        <p className="setting-note">Friday at five on the press floor, with Jun Baptiste. Bring an apron.</p>
-      </section>
-
-      <section className="tally" data-through="" aria-labelledby="story-free">
-        <h2 id="story-free">Free seats, talk by talk</h2>
-        <ol>
-          {TALKS.map((talk, at) => (
-            <li style={{ "--share": talk.left / 180, "--at": at } as CSSProperties} key={talk.id}>
-              <span className="tally-when">
-                {talk.day} {talk.hour}
-              </span>
-              <span>{talk.title}</span>
-              <b data-free={talk.id}>{talk.left}</b>
-            </li>
-          ))}
-        </ol>
-        <p className="tally-sum">
-          <b data-free-all="">{TALKS.reduce((all, talk) => all + talk.left, 0)}</b>
-          <span>seats still free over three days</span>
+        <p className="setting-note">
+          Friday at five on the press floor, with Jun Baptiste. Bring an apron. <b data-free-all="">{DAYS.reduce((all, day) => all + day.talks.reduce((sum, talk) => sum + talk.left, 0), 0)}</b> seats are still free over the three days.
         </p>
       </section>
     </div>
@@ -199,7 +180,7 @@ function Sheet({ day, at }: { day: Day; at: number }) {
   );
 }
 
-export function Page({ guide }: { guide?: ReactNode }) {
+export function Page() {
   return (
     <div className="page">
       <main id="top">
@@ -210,7 +191,6 @@ export function Page({ guide }: { guide?: ReactNode }) {
           ))}
         </div>
         <Story />
-        {guide}
       </main>
       <App />
     </div>

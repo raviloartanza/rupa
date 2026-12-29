@@ -1,6 +1,6 @@
 /* What Liquid Glass's guide is made of: a calm dark page. Words stand on the deep ground; each
    specimen of glass stands in a basin, an opening through which the one liquid is seen. */
-.guide-head h2 { font-size: var(--text-display); font-weight: var(--weight-display); line-height: var(--leading-display); }
+.guide-head h1 { font-size: var(--text-display); font-weight: var(--weight-display); line-height: var(--leading-display); }
 .guide-head p { color: var(--color-ink-soft); font-size: var(--text-lead); }
 
 .guide-contents p { color: var(--color-ink); font-family: var(--font-display); font-weight: var(--weight-heading); font-size: var(--text-body); }

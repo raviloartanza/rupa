@@ -1,6 +1,5 @@
 // The way through every theme's guide (docs/ARCHITECTURE.md, The way to a room), inside the theme's
-// page, frame by frame: by the dock's button and by every entry of the contents, each way moves the
-// page once, what is seen stands where it was or where it is going, the contents do not move and
+// docs, frame by frame: by every entry of the contents, each way moves the page once, what is seen stands where it was or where it is going, the contents do not move and
 // name the entry pressed, and the heading comes to rest 40 px below the window's upper edge, or
 // below the contents bar, with the entry's divider just past that edge, the last ones too. In
 // Chromium at every size; in the other engines at their laptop, tablet, and phone. Safari on iOS
@@ -30,20 +29,19 @@ type Seen = { at: number; under: number; bar: number; band: number; shown: numbe
 /** In the frame: keeps, frame by frame, where the place and the contents stand and how strongly the
     place is seen, from before a press until the way it starts has been over for half a second, or
     before several presses until the last one's has. A press is heard as a click on a link into the
-    guide, or as the dock's word from the page that holds the frame: an engine that draws without a
-    graphics card may take seconds to hand it over. Counts the scrolls the page makes. */
+    guide: an engine that draws without a graphics card may take seconds to hand it over. Counts
+    the scrolls the page makes. */
 function follow({ id, presses }: { id: string; presses: number }) {
   const room = document.getElementById(id)!;
   const bar = document.querySelector(".guide-contents")!;
   // From the entry's own padding, the band and then 40 px: a skipped entry's divider has no size.
-  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(room).paddingTop) - 40;
+  const band = parseFloat(getComputedStyle(room).paddingTop) - 40;
   const kept = window as unknown as { seen: Promise<{ frames: Seen[]; moves: string[] }>; moves: string[]; from: number; heard: number; presses: number; counted?: boolean };
   if (!kept.counted) {
     kept.counted = true;
     const hear = () => ((kept.heard = performance.now()), kept.presses++);
     // While a way melts in, a mouse's click lands on the page as a whole, and way.ts hands it on.
     addEventListener("click", (event) => (event.target as Element).closest?.('a[href^="#guide"]') && hear(), { capture: true });
-    addEventListener("message", (event) => event.data?.type === "rupa:guide" && hear());
     for (const name of ["scrollTo", "scrollBy"] as const) {
       const own = window[name].bind(window) as (...all: unknown[]) => void;
       Object.assign(window, {
@@ -103,12 +101,12 @@ function settle() {
 
 /** How far a place is from where it rests: the lower edge of its band, the divider and two clear
     rows, from the window's upper edge on a laptop, or from the lower edge of the contents bar on
-    a tablet and a phone; the guide itself, which has no band, rests at the window's top. */
-const rest = (id: string, seen: Seen, narrow: boolean) => (narrow && id !== "guide" ? seen.under : seen.at) + seen.band;
+    a tablet and a phone. */
+const rest = (seen: Seen, narrow: boolean) => (narrow ? seen.under : seen.at) + seen.band;
 
 /** Presses, and holds what is seen of the way to its words. One press is one way; `presses` quickly
     after one another are on their way through each other's places. */
-async function way(page: Page, frame: Frame, id: string, press: () => Promise<unknown>, { later = false, contents = true, presses = 1 } = {}) {
+async function way(page: Page, frame: Frame, id: string, press: () => Promise<unknown>, { later = false, presses = 1 } = {}) {
   const once = presses === 1;
   await frame.evaluate(follow, { id, presses });
   await press();
@@ -118,20 +116,20 @@ async function way(page: Page, frame: Frame, id: string, press: () => Promise<un
   const narrow = page.viewportSize()!.width < 1024;
   const [was] = frames, last = frames.at(-1)!;
   // For a failure: how far off, how strongly seen, the page's place and length, each as it changes.
-  const told = frames.map((one) => `${Math.round(rest(id, one, narrow))}/${one.shown.toFixed(1)}@${Math.round(one.y)}of${one.tall}`);
+  const told = frames.map((one) => `${Math.round(rest(one, narrow))}/${one.shown.toFixed(1)}@${Math.round(one.y)}of${one.tall}`);
   const words = `${id}: ${told.filter((one, turn) => one !== told[turn - 1]).join(" ")} moves ${moves.join("; ")}`;
-  expect(Math.abs(rest(id, last, narrow)), `rests elsewhere, ${words}`).toBeLessThanOrEqual(1);
+  expect(Math.abs(rest(last, narrow)), `rests elsewhere, ${words}`).toBeLessThanOrEqual(1);
   expect(last.shown, words).toBe(1);
-  if (id !== "guide") await arrived(frame, id, narrow);
+  await arrived(frame, id, narrow);
   if (once) {
     // What can be seen of it stands where it was, or where it goes: never between, nothing settles.
     expect(
-      frames.filter((one) => one.shown > 0.01 && Math.abs(one.at - was.at) > 1 && Math.abs(rest(id, one, narrow)) > 1),
+      frames.filter((one) => one.shown > 0.01 && Math.abs(one.at - was.at) > 1 && Math.abs(rest(one, narrow)) > 1),
       `seen on the way, ${words}`,
     ).toEqual([]);
     expect(moves.length, `the page moved more than once, ${words}`).toBeLessThanOrEqual(1);
   }
-  if (contents) expect(frames.filter((one) => Math.abs(one.bar) > 1), `the contents moved, ${id}`).toEqual([]);
+  expect(frames.filter((one) => Math.abs(one.bar) > 1), `the contents moved, ${id}`).toEqual([]);
   if (later) await stands(frame, id, narrow);
 }
 
@@ -161,10 +159,10 @@ async function stands(frame: Frame, id: string, narrow: boolean) {
   const seen = await frame.evaluate((id) => {
     const room = document.getElementById(id)!;
     const under = room.getBoundingClientRect().top - document.querySelector(".guide-contents")!.getBoundingClientRect().bottom;
-    return { at: room.getBoundingClientRect().top, under, band: id === "guide" ? 0 : parseFloat(getComputedStyle(room).paddingTop) - 40 };
+    return { at: room.getBoundingClientRect().top, under, band: parseFloat(getComputedStyle(room).paddingTop) - 40 };
   }, id);
-  expect(Math.abs(rest(id, { ...seen, bar: 0, shown: 1, y: 0, tall: 0 }, narrow)), `${id}, two seconds on`).toBeLessThanOrEqual(1);
-  if (id !== "guide") await arrived(frame, id, narrow);
+  expect(Math.abs(rest({ ...seen, bar: 0, shown: 1, y: 0, tall: 0 }, narrow)), `${id}, two seconds on`).toBeLessThanOrEqual(1);
+  await arrived(frame, id, narrow);
 }
 
 /** In the frame: slides the contents' row, or their list at the side, until the entry is in sight. */
@@ -179,11 +177,11 @@ function reach(css: string) {
   if ("going" in document.documentElement.dataset) return "";
   const at = link.getBoundingClientRect();
   const found = document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
-  return found === link ? "" : `${found?.tagName}.${found?.className} over it at ${Math.round(at.x)},${Math.round(at.y)}, contents away: ${link.closest(".guide-contents")!.hasAttribute("data-away")}`;
+  return found === link ? "" : `${found?.tagName}.${found?.className} over it at ${Math.round(at.x)},${Math.round(at.y)}`;
 }
 
 async function walk(page: Page, slug: string, hasTouch: boolean) {
-  await page.goto(`/themes/${slug}`);
+  await page.goto(`/themes/${slug}/docs`);
   await expect(page.frameLocator(".carrier iframe").locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   await up(page);
   const frame = page.frames().find((frame) => frame.url().includes("/frame/"))!;
@@ -195,7 +193,6 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   };
-  const dock = () => (hasTouch ? page.getByRole("button", { name: "Components" }).tap() : page.getByRole("button", { name: "Components" }).click());
   const entry = (id: string) => `.guide-lists a[href="#${id}"]`;
   const { width, height } = page.viewportSize()!;
   let turns = 0;
@@ -214,8 +211,6 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
       );
     return learnt(document.body);
   });
-  await way(page, frame, "guide", dock, { later: true, contents: false });
-
   const groups = await frame.evaluate(() =>
     [...document.querySelectorAll(".guide-contents-group")].map((group) => [...group.querySelectorAll("a")].map((link) => (link as HTMLAnchorElement).hash.slice(1))),
   );
@@ -238,10 +233,6 @@ async function walk(page: Page, slug: string, hasTouch: boolean) {
   await way(page, frame, quick[2], async () => {
     for (const id of quick) await press(entry(id))();
   }, { later: true, presses: quick.length });
-
-  // And from the middle of what stands before the guide.
-  await frame.evaluate(() => scrollTo({ top: (scrollY + document.getElementById("guide")!.getBoundingClientRect().top) / 2, behavior: "instant" }));
-  await way(page, frame, "guide", dock, { later: true, contents: false });
 }
 
 test.describe("at this engine's own size", () => {

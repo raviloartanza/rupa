@@ -1,5 +1,5 @@
-// The way through a theme's guide in Safari on iOS itself, on Apple's Simulator: every theme,
-// the dock's button from the first screen and from the middle of the page, every entry of the
+// The way through a theme's pages and its guide in Safari on iOS itself, on Apple's Simulator:
+// every theme, from page to page by the dock's words, then, on its docs, every entry of the
 // contents in turn, and some pressed quickly after one another, each coming to rest with its
 // divider behind the contents bar and its heading 40 px below it; then from the gallery into a
 // theme and back, and the gallery's own sheet, menus, and footer. After `npm run build`, on macOS:
@@ -14,21 +14,20 @@ import { boot, pause, record, safari, screenshot, warm } from "./simulator.mts";
 const OUT = "test-results/ios";
 const SITE = "http://127.0.0.1:3100";
 const FRAME = ".carrier iframe";
-const DOCK = `.dock button[aria-label="Components"]`;
 
 /** One frame of the page: how far the place stands from where it is meant to, where the contents
     are, and how strongly the place is drawn. */
 type Seen = { at: number; off: number; bar: string; strength: number };
 
 /** In the frame: writes down, frame by frame, where the place asked for stands, from before the
-    press until two seconds after the way it starts has ended. A press is heard as a click, or as
-    the dock's word from the page that holds the frame: a runner may be slow to hand it over. */
+    press until two seconds after the way it starts has ended. A press is heard as a click: a
+    runner may be slow to hand it over. */
 const FOLLOW = `
   const [id] = arguments;
   const target = document.getElementById(id), bar = document.querySelector(".guide-contents");
   // An entry rests with its band, the divider and two clear rows, behind the bar's lower edge. Its
   // heading follows 40 px on: what stands over it in the entry is the band and that much.
-  const band = id === "guide" ? 0 : parseFloat(getComputedStyle(target).paddingTop) - 40;
+  const band = parseFloat(getComputedStyle(target).paddingTop) - 40;
   const walk = window.__walk = { frames: [], moves: [], done: false };
   const from = performance.now();
   let heard = 0, going = 0;
@@ -43,11 +42,10 @@ const FOLLOW = `
         note(name + ": " + Math.round(before) + " to " + Math.round(scrollY) + " of " + tall);
       };
     }
-    for (const type of ["touchstart", "pointerdown", "pointerup", "click", "message"])
-      addEventListener(type, (event) => {
-        if (type === "message" && event.data?.type !== "rupa:guide") return;
+    for (const type of ["touchstart", "pointerdown", "pointerup", "click"])
+      addEventListener(type, () => {
         note(type);
-        if (type === "click" || type === "message") window.__walk.heard = performance.now();
+        if (type === "click") window.__walk.heard = performance.now();
       }, { capture: true, passive: true });
   }
   walk.from = from;
@@ -57,7 +55,7 @@ const FOLLOW = `
     for (let one = target; one; one = one.parentElement) strength *= Number(getComputedStyle(one).opacity);
     heard ||= walk.heard ? now : 0;
     if ("going" in document.documentElement.dataset) going = now;
-    const off = box.top - (id === "guide" ? 0 : nav.bottom - band);
+    const off = box.top - (nav.bottom - band);
     walk.frames.push({ at: Math.round(now - from), off: Math.round(off * 10) / 10, bar: Math.round(nav.top) + " " + Math.round(nav.bottom), strength: Math.round(strength * 100) / 100 });
     if (window.__walk !== walk) return;
     if (heard ? now - heard < 2500 || now - going < 2000 : now - from < 30000) requestAnimationFrame(look);
@@ -269,23 +267,42 @@ async function theme(slug: string) {
   // software, which leaves a small runner no time for anything else. A way moves all the same.
   await phone.run(`document.querySelector("${FRAME}").contentWindow.postMessage({ type: "rupa:pause", paused: true }, location.origin)`);
 
+  /** By the dock's word to another of the theme's pages, and a picture of it as it stands. */
+  async function turn(to: string) {
+    // Drawn together, the dock shows the page in view alone: its name opens it again.
+    if (await phone.run<boolean>(`return !!document.querySelector(".dock[data-slim]")`)) {
+      await phone.run(PRESS, ".dock .page-word[aria-current]");
+      await pause(1200);
+    }
+    const address = `/themes/${slug}${to === "landing" ? "" : `/${to}`}`;
+    const covered = await phone.run<string>(PRESS, `.dock .page-word[href="${address}"]`);
+    await until(`the ${to} page of ${slug}`, `const inside = document.querySelector("${FRAME}").contentDocument;
+      return location.pathname === "${address}" && !inside.querySelector('[data-page="${to}"]').hidden && !inside.documentElement.dataset.moving
+        && document.querySelector('.dock .page-word[aria-current]')?.getAttribute("href") === "${address}"`);
+    await pause(1500);
+    console.log(`${slug} page ${to}: ${covered ? `what was pressed was ${covered}` : "well"}`, since());
+    if (covered) faults.push(`${slug} page ${to}: what was pressed was ${covered}`);
+    await picture(`${folder}/page-${to}`);
+  }
+  const others = await phone.run<string[]>(`return [...document.querySelectorAll(".dock .page-word")].slice(1).map((word) => word.getAttribute("href").split("/").at(-1))`);
+  // Through them all and back to the first, then to the docs, which the walk is of.
+  for (const to of [...others, "landing", "docs"]) await turn(to);
+  await phone.enter(FRAME);
+  await pause(2000);
+
   /** Presses, follows the place until it has rested two seconds, and judges what was seen. */
-  async function press(label: string, id: string, from: "dock" | "frame", css: string, how = { contents: true, once: true }) {
+  async function press(label: string, id: string, css: string, how = { contents: true, once: true }) {
     await phone.run(FOLLOW, id);
-    if (from === "dock") await phone.leave();
     const covered = await phone.run<string>(PRESS, css);
-    if (from === "dock") await phone.enter(FRAME);
     await pause(2000);
     await until("the way's end", `return window.__walk.done`);
     const frames = await phone.run<Seen[]>(`return window.__walk.frames`);
     const moves = await phone.run<string[]>(`return window.__walk.moves`);
     const wrong = judge(frames, how);
-    if (id !== "guide") {
-      const at = await phone.run<{ divider: number; heading: number; named?: string }>(ARRIVED, id);
-      if (at.divider > -0.3) wrong.push(`its divider is seen ${at.divider}px below the bar`);
-      if (Math.abs(at.heading - 40) > 1) wrong.push(`its heading stands ${at.heading}px below the bar`);
-      if (at.named !== id) wrong.push(`the contents name ${at.named}`);
-    }
+    const at = await phone.run<{ divider: number; heading: number; named?: string }>(ARRIVED, id);
+    if (at.divider > -0.3) wrong.push(`its divider is seen ${at.divider}px below the bar`);
+    if (Math.abs(at.heading - 40) > 1) wrong.push(`its heading stands ${at.heading}px below the bar`);
+    if (at.named !== id) wrong.push(`the contents name ${at.named}`);
     const account = own(frames);
     if (label === "recorded") console.log(`${slug} recorded ${id}: the page had it unseen ${account.unseen} ms, ${account.turns} frames of its own, its thread standing for ${account.stood} ms of it`);
     if (!moves.some((one) => / (click|message)$/.test(one))) wrong.unshift("the press was never heard");
@@ -298,16 +315,13 @@ async function theme(slug: string) {
       console.log(JSON.stringify(frames.filter((one, turn) => one.off !== frames[turn - 1]?.off || one.strength !== frames[turn - 1]?.strength || one.bar !== frames[turn - 1]?.bar)));
       console.log(moves.join("; "));
     }
-    if ((wrong.length && ++pictured <= 4) || label.startsWith("dock")) {
+    if (wrong.length && ++pictured <= 4) {
       await phone.leave();
       await picture(`${folder}/${String(count).padStart(2, "0")}-${label.replaceAll(" ", "-")}-${id}`);
       await phone.enter(FRAME);
     }
     return account.stood;
   }
-
-  await phone.enter(FRAME);
-  await press("dock from the first screen", "guide", "dock", DOCK, { contents: false, once: true });
 
   const groups = await phone.run<{ name: string; entries: string[] }[]>(`
     return [...document.querySelectorAll(".guide-contents-group")].map((group, at) => ({
@@ -332,13 +346,13 @@ async function theme(slug: string) {
   };
 
   for (const group of groups) {
-    await press("group", group.name, "frame", await reach("names", group.name));
-    for (const id of group.entries) await press("entry", id, "frame", await reach("lists", id));
+    await press("group", group.name, await reach("names", group.name));
+    for (const id of group.entries) await press("entry", id, await reach("lists", id));
   }
   // Quickly after one another: the last one is where it must end.
   const quick = groups.at(-1)!.entries.slice(0, 3);
   for (const id of quick.slice(0, -1)) await phone.run(PRESS, await reach("lists", id));
-  await press("quickly", quick.at(-1)!, "frame", await reach("lists", quick.at(-1)!), { contents: true, once: false });
+  await press("quickly", quick.at(-1)!, await reach("lists", quick.at(-1)!), { contents: true, once: false });
 
   /** Records a few long ways and reads the film: how long the screen drew nothing under the
       contents at the longest, and how long the page's own thread stood on the worst of the ways.
@@ -357,7 +371,7 @@ async function theme(slug: string) {
     try {
       await phone.enter(FRAME);
       for (const at of [0, groups.length - 1, 0])
-        stood = Math.max(stood, await press("recorded", groups[at].name, "frame", await reach("names", groups[at].name)));
+        stood = Math.max(stood, await press("recorded", groups[at].name, await reach("names", groups[at].name)));
     } finally {
       // A recording left running would write for good, and the job's upload with it.
       await video.stop();
@@ -398,9 +412,6 @@ async function theme(slug: string) {
   if (film && film.under > limit && film.stood >= film.under - limit) film = await filmed("way-again");
   if (film && film.under > limit) faults.push(`${slug}: nothing under the contents for ${film.under} ms of drawn screen in the recording, the page's thread standing for ${film.stood} ms`);
 
-  await phone.run(`scrollTo({ top: (scrollY + document.getElementById("guide").getBoundingClientRect().top) / 2, behavior: "instant" })`);
-  await pause(2000);
-  await press("dock from the middle", "guide", "dock", DOCK, { contents: false, once: true });
   await phone.leave();
 }
 

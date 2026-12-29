@@ -143,5 +143,9 @@ for (const [width, height, name] of SIZES) {
         expect.soft(over, `view ${view}: the word stops ${(-over).toFixed(1)} px short of its ${side} edge`).toBeGreaterThanOrEqual(-short);
       }
     }
+    await page.goto("/frame/kinetic-type/docs");
+    await ready(page);
+    expect.soft(await faults(page), "the guide").toEqual([]);
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "the docs: sideways").toBeLessThanOrEqual(0);
   });
 }

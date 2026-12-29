@@ -1,8 +1,7 @@
 // The fixture's page: a hero that does one task, a few screens of the almanac, and its guide.
 // All its words are here and in specimens.tsx, so none of them reaches a prompt.
-import type { ReactNode } from "react";
 
-export function Page({ guide }: { guide?: ReactNode }) {
+export function Page() {
   return (
     <div className="page">
       <header className="nav" data-part="navigation">
@@ -169,7 +168,6 @@ export function Page({ guide }: { guide?: ReactNode }) {
             </button>
           </div>
         </section>
-        {guide}
       </main>
 
       <footer className="foot">

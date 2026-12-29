@@ -24,7 +24,6 @@ const STATIONS = [
 	WHOLE,
 	// [wiring]
 	// [code]
-	{ at: [-0.38, 0.22, 0.84], round: -0.12, rise: 0.22, frame: [[2.4, 1.5], [1.25, 2.4]], seen: [[0.66, 0.56], [0.5, 0.36]] },
 	{ at: [1.37, 2.7, 0.61], round: 0.08, rise: -0.4, frame: [[4, 2.9], [2.5, 4.6]], seen: [[0.64, 0.46], [0.5, 0.34]] },
 	{ at: [0.78, 2.55, 0.35], round: -0.39, rise: 0.07, frame: [[6.8, 6.6], [4.3, 9.4]], seen: [[0.6, 0.52], [0.5, 0.43]] },
 	WHOLE,
@@ -328,8 +327,8 @@ export async function mount(container, tokens, options = {}) {
 		const on = (from, to) => (sought || still ? 1 : fade(from, to, time / 1.4));
 		renderer.domElement.style.opacity = on(0, 0.2);
 
-		lamp.rotation.y = HOME + (now.turn + aim.drag) * (1 - fade(0, 0.75, at) * (1 - fade(3.25, 4, at)));
-		const apart = fade(2.3, 2.95, at) * (1 - fade(3.2, 3.85, at));
+		lamp.rotation.y = HOME + (now.turn + aim.drag) * (1 - fade(0, 0.75, at) * (1 - fade(2.25, 3, at)));
+		const apart = fade(1.3, 1.95, at) * (1 - fade(2.2, 2.85, at));
 		for (const [part, by] of Object.entries(PULLED)) parts[part].position.y = apart * by;
 		parts.dial.position.z = apart * 0.85;
 		head.position.y = JOINT[1] + apart * 0.3; set.dial.rotation.z = -now.level * 4.4;

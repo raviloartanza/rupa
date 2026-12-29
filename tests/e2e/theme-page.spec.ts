@@ -5,7 +5,8 @@ import { hexToOklch } from "../../src/engine/colour";
 import { prompt } from "../../src/engine/prompt";
 import { resolve } from "../../src/engine/resolve";
 import type { Look, Pattern } from "../../src/engine/types";
-import { themes } from "../../src/themes";
+import { themeAddress } from "../../src/engine/pages";
+import { pagesOfTheme, themes } from "../../src/themes";
 import { theme } from "../fixtures/theme/theme";
 import { up as uncovered } from "./gallery-page";
 
@@ -243,7 +244,7 @@ test("closes the dock to a capsule and opens it again, also with the key H from 
 
   await page.keyboard.press("h");
   await expect(show).toBeVisible();
-  await inside(page).locator("h1").click();
+  await inside(page).getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("h");
   await expect(dock(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
 });
@@ -268,8 +269,9 @@ test("stops the theme's movement with Pause, and starts it again", async ({ page
 
 // Over every theme: each one leaves room for the dock at the end of its page.
 for (const each of [theme, ...themes]) {
-  test(`leaves the end of ${each.name} clear of the dock`, async ({ page }) => {
-    await page.goto(`/themes/${each.slug}`);
+  for (const at of each.slug === theme.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(each.slug)) {
+  test(`leaves the end of the ${at} page of ${each.name} clear of the dock`, async ({ page }) => {
+    await page.goto(themeAddress(each.slug, at));
     await up(page);
     const bar = (await dock(page).boundingBox())!;
     const root = inside(page).locator("html");
@@ -287,6 +289,7 @@ for (const each of [theme, ...themes]) {
       });
     await expect.poll(lowest).toBeLessThanOrEqual(bar.y);
   });
+  }
 }
 
 test("has nothing serious for axe to find, at rest and with a menu open", async ({ page }) => {
@@ -410,49 +413,34 @@ test.describe("before the script has run", () => {
   });
 });
 
-// PRD, FR-14: "Components" goes to the guide, and says when the visitor is in it.
+// PRD, FR-14: the dock's "Docs" goes to the theme's guide, and says when the visitor is there.
+const docsWord = (page: Page) => dock(page).getByRole("navigation", { name: "Pages of the theme" }).getByRole("link", { name: "Docs", exact: true });
 /** How far the guide's head stands below the top of the frame's window. */
 const guideTop = (page: Page) => inside(page).locator("#guide").evaluate((guide) => Math.round(guide.getBoundingClientRect().top));
-const components = (page: Page) => page.getByRole("button", { name: "Components" });
 
 for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
-  test(`goes from the dock to the guide of ${slug}, by the keyboard too, and marks it`, async ({ page }) => {
+  test(`goes from the dock to the docs of ${slug}, by the keyboard too, and marks the word`, async ({ page }) => {
+    test.slow();
     await page.goto(`/themes/${slug}`);
     await up(page);
-    const press = await control(page, "button", "Components");
-    await expect(press).not.toHaveAttribute("aria-current");
-    await press.focus();
+    await expect(docsWord(page)).not.toHaveAttribute("aria-current");
+    await docsWord(page).focus();
     await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/themes/${slug}/docs$`));
+    await expect(docsWord(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect.poll(() => guideTop(page)).toBeLessThan(4);
     await expect.poll(() => guideTop(page)).toBeGreaterThan(-4);
-    await expect(components(page)).toHaveAttribute("aria-current", "true");
-    // The one that is current keeps its fill under the pointer, as a chosen view does.
+    // The one that is current keeps its mark under the pointer.
     if (!phone(page)) {
-      const filled = () => components(page).evaluate((button) => getComputedStyle(button).backgroundColor);
+      const filled = () => docsWord(page).evaluate((word) => getComputedStyle(word).color);
       await page.waitForTimeout(300);
-      const fill = await filled();
-      await components(page).hover();
+      const colour = await filled();
+      await docsWord(page).hover();
       await page.waitForTimeout(300);
-      expect(await filled()).toBe(fill);
+      expect(await filled()).toBe(colour);
     }
-    // The keyboard goes on from the guide, not from the top of the theme. Once the way is over:
-    // a scroll by a script in the middle of one is not a visitor's, and does not end it.
-    await expect(inside(page).locator("html")).not.toHaveAttribute("data-going");
-    await inside(page).locator("html").evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await expect(components(page)).not.toHaveAttribute("aria-current");
   });
 }
-
-test("goes to the guide at once for a visitor who asks for less motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await open(page);
-  await control(page, "button", "Components").click();
-  // At once: no time to travel.
-  await page.waitForTimeout(100);
-  expect(Math.abs(await guideTop(page))).toBeLessThan(4);
-  await page.keyboard.press("Tab");
-  expect(await inside(page).locator("html").evaluate(() => !!document.activeElement?.closest("#guide"))).toBe(true);
-});
 
 // DESIGN.md, Accessibility: forced colours take away the fill and the shadow a choice is drawn
 // with, so what is chosen keeps a border of the system's own.
@@ -469,9 +457,9 @@ test("keeps what is chosen in the dock visible when the system forces its colour
   expect(await page.locator(".disc:not(.disc-own) > span").first().evaluate((disc) => getComputedStyle(disc).backgroundImage)).toContain("conic-gradient");
   expect(await border(".disc:has(:checked)")).toBe("2px");
   expect(await border(".disc:not(.disc-own):not(:has(:checked))")).toBe("0px");
-  await control(page, "button", "Components").click();
-  await expect(components(page)).toHaveAttribute("aria-current", "true");
-  expect(await border("button[aria-current]")).toBe("2px");
+  await docsWord(page).click();
+  await expect(docsWord(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+  expect(await border(".page-word[aria-current]")).toBe("2px");
   await dock(page).getByRole("button", { name: /^Type/ }).click();
   expect(await border(".pair:has(:checked)")).toBe("2px");
   expect(await border(".pair:not(:has(:checked))")).toBe("0px");

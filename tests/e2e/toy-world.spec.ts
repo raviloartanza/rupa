@@ -85,7 +85,7 @@ test("puts a pressed sign down onto its side, as it does every key", async ({ pa
 });
 
 test("draws an ordinary switch beside the one of day and night", async ({ page }) => {
-  await page.goto("/frame/toy-world");
+  await page.goto("/frame/toy-world/docs");
   await ready(page);
   const plain = page.locator("#guide-switch .room-stage .switch.plain");
   await expect(plain).toHaveCount(1);

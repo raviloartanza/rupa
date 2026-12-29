@@ -63,30 +63,6 @@ function live(guide: HTMLElement) {
   const places = [...guide.querySelectorAll<HTMLElement>(".found, .room")];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  // --- The end. What a theme has under its guide would push the contents up at a laptop's side.
-  // They are cut from below as it comes instead (guide.css), and the entry in force is kept
-  // high enough to stay above the cut, so that nothing in them moves. A tablet's and a phone's
-  // bar is short and nothing pushes it, so nothing is measured for it: their rooms change the
-  // page's height all the way down a long scroll.
-  const wide = window.matchMedia("(min-width: 1024px)");
-  let top = 0, under = 0;
-  const cut = () => {
-    if (wide.matches) nav.style.setProperty("--guide-left", `${Math.floor(Math.min(innerHeight, guide.getBoundingClientRect().bottom - top))}px`);
-  };
-  const measure = () => {
-    if (!wide.matches) return;
-    top = parseFloat(getComputedStyle(nav).top) || 0;
-    under = Math.max(0, root.scrollHeight - (guide.getBoundingClientRect().bottom + scrollY));
-    // Room past the last entry, so that it can stand above the cut.
-    nav.style.setProperty("--guide-past", `${Math.round(Math.max(0, under - 80))}px`);
-    cut();
-  };
-  const stands = new ResizeObserver(measure);
-  stands.observe(document.body);
-  addEventListener("scroll", cut, { passive: true, signal });
-  addEventListener("resize", measure, { signal });
-  measure();
-
   /** Lays its row's mark behind a link; from where it stands, by the mark's own transition. */
   const lay = (link: HTMLAnchorElement, travel: boolean) => {
     // Each row's mark is a child of what the link is placed by, which is where the plan says.
@@ -107,10 +83,7 @@ function live(guide: HTMLElement) {
     const frame = box.getBoundingClientRect(), at = link.getBoundingClientRect();
     /** How far off the link stands on one side or the other, with a little room to spare. */
     const off = (from: number, to: number, low: number, high: number) => (from < low ? from - low - 16 : to > high ? to - high + 16 : 0);
-    // In sight, at a laptop's side, is what stays so to the page's end. Counted from the list's
-    // own head, as it stands once it holds: before the guide is reached it is far down the window.
-    const low = wide.matches ? Math.min(frame.height, innerHeight - under - top) : frame.height;
-    const left = off(at.left, at.right, frame.left, frame.right), down = off(at.top - frame.top, at.bottom - frame.top, 0, low);
+    const left = off(at.left, at.right, frame.left, frame.right), down = off(at.top - frame.top, at.bottom - frame.top, 0, frame.height);
     // To a place and not by a distance, which Safari on iOS may take twice (way.ts).
     if (left || down) box.scrollTo({ left: box.scrollLeft + left, top: box.scrollTop + down, behavior });
   };
@@ -154,7 +127,8 @@ function live(guide: HTMLElement) {
   const across = () => {
     watch?.disconnect();
     seen.clear();
-    const from = Math.round(Math.max(innerHeight * 0.2, wide.matches ? 0 : 96));
+    // At a laptop's side the contents take nothing from the window's height; a bar does.
+    const from = Math.round(Math.max(innerHeight * 0.2, matchMedia("(min-width: 1024px)").matches ? 0 : 96));
     watch = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) if (isIntersecting) seen.add(target);
@@ -169,23 +143,6 @@ function live(guide: HTMLElement) {
   addEventListener("resize", across, { signal });
   const sized = new ResizeObserver(() => arrange(false));
   sized.observe(nav);
-  // The contents are shown where they stay: with the guide at the top of the window, or above it.
-  // Seen as the guide crosses a band a few pixels deep there. What it finds as the page opens is
-  // there at once: a fade from shown would be seen, faint, over a theme still at its top.
-  let told = false;
-  const reached = new IntersectionObserver(
-    (entries) => {
-      // The last of them is how things stand: a jump can tell of the guide twice at once, gone and
-      // there. A window of no height, as one is while a melt is made ready, tells nothing.
-      const last = entries.at(-1)!;
-      if (last.rootBounds?.height === 0) return;
-      nav.style.transition = told ? "" : "none";
-      told = true;
-      nav.toggleAttribute("data-away", !last.isIntersecting);
-    },
-    { rootMargin: "0px 0px -99.5% 0px" },
-  );
-  reached.observe(guide);
 
   // --- The way there. A press on a link into the guide moves the page by the frame's own hand;
   // the address and the keyboard go with it, as they do with any link within a page. The history
@@ -267,9 +224,7 @@ function live(guide: HTMLElement) {
     looks.disconnect();
     rows.disconnect();
     watch?.disconnect();
-    reached.disconnect();
     sized.disconnect();
-    stands.disconnect();
     ruler.remove();
     cancelAnimationFrame(asked);
     for (const timers of playing.values()) timers.forEach(clearTimeout);

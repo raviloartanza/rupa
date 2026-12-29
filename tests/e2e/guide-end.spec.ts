@@ -1,7 +1,6 @@
 // On a laptop the contents at the side of a guide stand still to the end of the page, as the
-// bar at the top does on a tablet and a phone (DESIGN.md, Theme page): what a theme has under
-// its guide does not push them up. They are cut from below as it comes, and the entry in force
-// stays in sight above it, where it was.
+// bar at the top does on a tablet and a phone (DESIGN.md, Theme page), and the entry in force
+// stays in sight, where it was.
 import { expect, test, type Page } from "@playwright/test";
 import { themes } from "../../src/themes";
 
@@ -40,7 +39,7 @@ for (const { slug } of themes) {
     for (const [width, height] of [[1440, 900], [1280, 640], [1920, 1080]]) {
       const size = `${width}x${height}`;
       await page.setViewportSize({ width, height });
-      await page.goto(`/frame/${slug}`);
+      await page.goto(`/frame/${slug}/docs`);
       await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
       await page.evaluate(() => document.getElementById("guide")!.scrollIntoView({ behavior: "instant" }));
       // Short of the end they are as tall as the window lets them be.
@@ -75,7 +74,7 @@ for (const { slug } of themes) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const [width, height] of [[1536, 695], [1280, 640]]) {
       await page.setViewportSize({ width, height });
-      await page.goto(`/frame/${slug}`);
+      await page.goto(`/frame/${slug}/docs`);
       await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
       await page.evaluate(() => document.querySelector<HTMLElement>('.guide-lists a[href="#guide-colours"]')!.click());
       await expect.poll(async () => (await seen(page)).off).toBe(0);
@@ -87,12 +86,3 @@ for (const { slug } of themes) {
     }
   });
 }
-
-// On the narrow ones rooms change the page's height all the way down a long scroll.
-test("nothing is measured for the bar of a tablet or a phone", async ({ page }) => {
-  test.skip(page.viewportSize()!.width >= 1024, "a laptop's contents are cut at the end");
-  await page.goto(`/frame/${themes[0].slug}`);
-  await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-  await toTheEnd(page);
-  expect(await page.locator(".guide-contents").evaluate((element) => element.style.cssText)).not.toContain("--guide-");
-});

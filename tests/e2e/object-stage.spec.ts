@@ -16,6 +16,12 @@ test.beforeEach(async ({ page }) => {
   await ready(page);
 });
 
+/** The theme's docs, where its guide and the large examples of its components are. */
+const docs = async (page: Page, query = "") => {
+  await page.goto(`/frame/object-stage/docs${query}`);
+  await ready(page);
+};
+
 test("dims the page with the lamp, down to one line of text", async ({ page }) => {
   const root = page.locator("html");
   const level = () => root.evaluate((element) => element.style.getPropertyValue("--level"));
@@ -179,6 +185,7 @@ test("follows the choice of finish and shade, into the price, the still, and the
 });
 
 test("works its examples: tabs by the arrow keys, a ledger by its headings, a dialog and a menu by Escape", async ({ page }) => {
+  await docs(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
@@ -239,7 +246,6 @@ async function changed(one: Buffer, other: Buffer) {
 test("answers the pointer with the lamp off", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "a pointer that hovers");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator("[data-dimmer]").first().fill("0");
   const silent: string[] = [];
   for (const selector of [
     ".bar .button",
@@ -247,6 +253,9 @@ test("answers the pointer with the lamp off", async ({ page }, info) => {
     "#guide-table > .room-stage tbody tr:not([aria-current])",
     "#guide-tooltip > .room-stage .round",
   ]) {
+    if (selector === "#guide-list > .room-stage .entry:not([aria-current])") await docs(page);
+    // The lamp is dimmed by its dial, which the docs page has out of sight with the landing page.
+    await page.locator("[data-dimmer]").first().evaluate((dial: HTMLInputElement) => ((dial.value = "0"), dial.dispatchEvent(new Event("input", { bubbles: true }))));
     const control = page.locator(selector).first();
     await control.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
@@ -346,8 +355,7 @@ test("shows what is set and chosen when the system forces its colours", async ({
   /** How many pixels each state is worth: its picture against the same control without it. */
   async function worth(forcedColors: "none" | "active") {
     await page.emulateMedia({ forcedColors, reducedMotion: "reduce" });
-    await page.goto("/frame/object-stage");
-    await ready(page);
+    await docs(page);
     // Every room at its true height, so that nothing moves between a picture and the next.
     await page.addStyleTag({ content: ".room, .found { content-visibility: visible !important }" });
     await page.evaluate(() => document.fonts.ready.then(() => {}));
@@ -382,8 +390,7 @@ test("shows what is set and chosen when the system forces its colours", async ({
 test("reads the figures on a number plate in every palette", async ({ page }, info) => {
   test.skip(info.project.name !== "laptop", "the colours are the same at every size");
   for (const { id } of theme.palettes) {
-    await page.goto(`/frame/object-stage?palette=${id}`);
-    await ready(page);
+    await docs(page, `?palette=${id}`);
     const plate = example(page, "list").locator(".number").first();
     await plate.scrollIntoViewIfNeeded();
     const ink = await plate.evaluate((element) => {
@@ -440,6 +447,7 @@ test("answers the pointer on every control, and shows one that is not to be had"
   ];
   const alike: string[] = [];
   for (const selector of controls) {
+    if (selector === controls.find((one) => one.startsWith("#guide"))) await docs(page);
     const control = page.locator(selector).first();
     // A press elsewhere, or Escape, closes the tray: it is opened again to be looked at.
     const shown = async () => {
@@ -549,6 +557,7 @@ const room = (part: string) => `#guide-${part} > .room-stage`;
 // slides into its order, and a value runs to the new one.
 test.describe("nothing blinks", () => {
   test("carries the mark of a choice through the places between", async ({ page }) => {
+    await docs(page);
     const moves: [string, string][] = [
       [`${room("segmented")} .segment:nth-child(3)`, `${room("segmented")} .mark`],
       [`${room("tabs")} [role=tab]:nth-child(3)`, `${room("tabs")} .mark`],
@@ -563,6 +572,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("leaves nothing lit where the mark was, and opens a dialog over the page without moving it", async ({ page }) => {
+    await docs(page);
     // The slit of a tab and the cap of a place left behind: how much of each shows, frame by frame.
     for (const [from, to, pseudo] of [
       [`${room("tabs")} [role=tab]:nth-child(1)`, `${room("tabs")} [role=tab]:nth-child(3)`, "::after"],
@@ -619,6 +629,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("closes all of a message's room, leaving no step for the last frame", async ({ page }) => {
+    await docs(page);
     const second = page.locator(`${room("message")} .message:nth-child(2)`);
     await second.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1000);
@@ -640,6 +651,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("opens again from where it was when pressed on its way out", async ({ page }) => {
+    await docs(page);
     const summary = page.locator(`${room("menu")} summary`);
     await summary.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1000);
@@ -695,6 +707,7 @@ test.describe("nothing blinks", () => {
 
   // A late frame puts two clocks apart, and the words must not go by one of their own.
   test("keeps the words of a fold in sight until it has shut, however long that takes", async ({ page }) => {
+    await docs(page);
     const second = `${room("accordion")} details:nth-child(2)`;
     await page.locator(`${second} summary`).click();
     await expect(page.locator(second)).toHaveAttribute("open", "");
@@ -718,6 +731,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("runs a height where the browser cannot size to auto", async ({ page }) => {
+    await docs(page);
     // Firefox and Safari have no `interpolate-size`: this takes it from this one too.
     await page.addStyleTag({ content: ".accordion { interpolate-size: numeric-only !important; }" });
     const second = `${room("accordion")} details:nth-child(2)`;
@@ -728,12 +742,14 @@ test.describe("nothing blinks", () => {
   });
 
   test("shuts the room's own dialog softly when it plays again", async ({ page }) => {
+    await docs(page);
     // It keeps its box while it fades: taken from the page at once, it would read no height.
     const seen = await through(page, "#guide-dialog [data-replay]", { of: `${room("dialog")} .dialog`, what: "height" });
     expect(Math.min(...seen)).toBeGreaterThan(0);
   });
 
   test("closes what opened, and slides what is sorted or put away", async ({ page }) => {
+    await docs(page);
     const menu = await through(page, `${room("menu")} summary`, { of: `${room("menu")} .menu-list`, what: "opacity" });
     expect(passed(menu, 1, 0), "the menu").toBe(true);
 
@@ -780,6 +796,7 @@ test.describe("nothing blinks", () => {
 
   // Each comes and goes in its own time: told by the transition that starts, on whatever machine.
   test("brings in what a pointer brings, none of it in one frame", async ({ page }, info) => {
+    await docs(page);
     test.skip(info.project.name !== "laptop", "a pointer that hovers");
     await page.evaluate(() => {
       const ran: string[] = [];
@@ -815,6 +832,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("lights the new place without a flash at the old", async ({ page }) => {
+    await docs(page);
     const places = page.locator(`${room("navigation")} .places`);
     await places.scrollIntoViewIfNeeded();
     await expect(places).toHaveAttribute("data-marked", /.*/);
@@ -829,6 +847,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("shows a busy search and a busy button without moving them, or cutting", async ({ page }) => {
+    await docs(page);
     const search = page.locator(`${room("search")} .search`).first();
     await search.scrollIntoViewIfNeeded();
     const seen = await search.evaluate((box) => {
@@ -852,6 +871,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("fades a mark where nothing is chosen, and brings it back where the choice is", async ({ page }) => {
+    await docs(page);
     const group = page.locator(`${room("segmented")} .segments`), mark = group.locator(".mark");
     await group.scrollIntoViewIfNeeded();
     await group.locator(".segment").evaluateAll((segments) => segments.forEach((segment) => segment.setAttribute("aria-pressed", "false")));
@@ -864,6 +884,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("lets the panels of two tabs cross, one of them always in sight", async ({ page }) => {
+    await docs(page);
     const tabs = `${room("tabs")} .tabs`;
     await page.locator(tabs).scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
@@ -882,6 +903,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("gives rows on their way a ground, and takes it back", async ({ page }) => {
+    await docs(page);
     const body = page.locator(`${room("table")} table tbody`);
     await body.scrollIntoViewIfNeeded();
     const ground = await page.evaluate(() => {
@@ -904,6 +926,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("leaves a table's empty words alone under the pointer", async ({ page }, info) => {
+    await docs(page);
     test.skip(info.project.name !== "laptop", "a pointer that hovers");
     const none = page.locator("#guide-table tr.none td").first();
     await none.scrollIntoViewIfNeeded();
@@ -917,6 +940,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("keeps a tooltip and a menu inside the window, wherever their control stands", async ({ page }) => {
+    await docs(page);
     // A room not drawn holds what is fixed within it, and nothing in it moves.
     await page.addStyleTag({ content: ".room, .found { content-visibility: visible !important; contain: none !important }" });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -944,6 +968,7 @@ test.describe("nothing blinks", () => {
   });
 
   test("opens a dialog with the focus on the button that keeps", async ({ page }) => {
+    await docs(page);
     const open = page.locator(`${room("dialog")} [data-open]`);
     await open.scrollIntoViewIfNeeded();
     await open.click();
@@ -961,11 +986,14 @@ test.describe("nothing blinks", () => {
   });
 
   test("changes at once where less movement is asked for", async ({ page }, info) => {
+    await docs(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const seen = await through(page, `${room("segmented")} .segment:nth-child(3)`, { of: `${room("segmented")} .mark`, what: "left" });
     expect(passed(seen)).toBe(false);
     expect(seen.at(-1)).toBeGreaterThan(seen[0]);
     if (info.project.name === "phone") return; // no presets there
+    await page.goto("/frame/object-stage");
+    await ready(page);
     const slider = await through(page, ".step-first [data-level-set='100']", { of: ".step-first [data-dimmer]", what: "value" });
     expect(passed(slider, 70, 100)).toBe(false);
   });

@@ -3,8 +3,11 @@
 import { CURVE, DURATION } from "./names";
 import { isReduced } from "./reduced";
 
+/** How long a mark is on its way, and how it goes: a choice's, unless it goes with something. */
+export type Travel = { duration?: number; curve?: string };
+
 /** Lays a group's mark, its child of the class `choice-mark`, under what `chosen` names. */
-export function layMark(group: HTMLElement, chosen: string) {
+export function layMark(group: HTMLElement, chosen: string, { duration = DURATION.small, curve = CURVE.settle }: Travel = {}) {
   const mark = group.querySelector<HTMLElement>(":scope > .choice-mark");
   if (!mark) return;
   const item = group.querySelector<HTMLElement>(chosen);
@@ -25,6 +28,6 @@ export function layMark(group: HTMLElement, chosen: string) {
       { translate: `${item.offsetLeft + x}px ${item.offsetTop + y}px`, scale: `${wide} ${high}` },
       { translate, scale: "1 1" },
     ],
-    { duration: DURATION.small * 1000, easing: `cubic-bezier(${CURVE.settle})` },
+    { duration: duration * 1000, easing: `cubic-bezier(${curve})` },
   );
 }

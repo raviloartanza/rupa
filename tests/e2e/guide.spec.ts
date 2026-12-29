@@ -12,7 +12,7 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
   test.describe(`${name}, its guide`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto(`/frame/${slug}`);
+      await page.goto(`/frame/${slug}/docs`);
       await ready(page);
     });
 
@@ -39,7 +39,7 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
     // On one line the name of a face and what it is for read as one word.
     test("gives a face's name and its use a line each, with every pair", async ({ page }) => {
       for (const { id } of pairs) {
-        await page.goto(`/frame/${slug}?pair=${id}`);
+        await page.goto(`/frame/${slug}/docs?pair=${id}`);
         await ready(page);
         const between = await page.locator(".face p").evaluateAll((faces) =>
           faces.map((face) => {
@@ -78,7 +78,7 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
       expect(both.ends).toBe(1);
     });
 
-    test("fades nothing away as the page opens", async ({ page }) => {
+    test("shows its contents from the first frame, with nothing fading in", async ({ page }) => {
       // Watched from the first frame: how much of the contents shows, while the page is read.
       await page.addInitScript(() => {
         const seen: number[] = ((window as unknown as { shown: number[] }).shown = []);
@@ -91,19 +91,9 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
       });
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.reload();
-      await expect(contents(page)).toHaveCSS("opacity", "0");
-      expect(await page.evaluate(() => (window as unknown as { shown: number[] }).shown.filter((one) => one > 0 && one < 1))).toEqual([]);
-    });
-
-    test("shows its contents once the guide is reached, and not over what stands above it", async ({ page }) => {
-      await expect(contents(page)).toHaveCSS("opacity", "0");
-      await reach(page);
-      await page.evaluate(() => window.scrollBy({ top: -innerHeight / 2, behavior: "instant" }));
-      await expect.poll(() => page.locator("#guide").evaluate((guide) => guide.getBoundingClientRect().top)).toBeGreaterThan(100);
-      await expect(contents(page)).toHaveCSS("opacity", "0");
-      // The keyboard that comes to them brings them up wherever they stand.
-      await contents(page).getByRole("link").first().focus();
+      await ready(page);
       await expect(contents(page)).toHaveCSS("opacity", "1");
+      expect(await page.evaluate(() => (window as unknown as { shown: number[] }).shown.filter((one) => one < 1))).toEqual([]);
     });
 
     test("keeps its contents exactly where they are when one is pressed, in every frame", async ({ page }) => {
@@ -480,7 +470,7 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
     test("opens at the room its address names", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto("about:blank");
-      await page.goto(`/frame/${slug}#guide-tooltip`);
+      await page.goto(`/frame/${slug}/docs#guide-tooltip`);
       await ready(page);
       await page.waitForTimeout(3000); // any scroll the load set off has ended
       const off = await page.locator("#guide-tooltip").evaluate((room) => room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop));

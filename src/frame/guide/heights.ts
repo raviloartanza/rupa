@@ -56,6 +56,8 @@ export function learn(target: Element, most = Infinity) {
   const at = setting();
   let room = innerHeight;
   const unknown = all().filter((one) => {
+    // What is in a page out of view has no height to be learnt.
+    if (!one.getClientRects().length) return false;
     if (!(one.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) {
       if (room <= 0) return false;
       room -= one.offsetHeight;
@@ -67,7 +69,8 @@ export function learn(target: Element, most = Infinity) {
 
 /** Learns while the page rests, from now until the signal, and anew when the window or the type
     changes. Nothing while the visitor scrolls, and nothing that stands above the window: where a
-    browser does not hold the place, a true height there would move what is read. */
+    browser does not hold the place, a true height there would move what is read. Returns what
+    asks for another round, for when something new has come into the page. */
 export function keepLearnt(signal: AbortSignal) {
   let timer = 0, moved = -RESTS;
   const later = (wait: number) => void (timer ||= window.setTimeout(some, wait));
@@ -94,4 +97,5 @@ export function keepLearnt(signal: AbortSignal) {
     clearTimeout(timer);
   });
   later(RESTS);
+  return () => later(RESTS);
 }

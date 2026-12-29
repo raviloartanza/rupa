@@ -4,7 +4,8 @@
 
 import { useEffect, useRef, useState, type PointerEvent as Held } from "react";
 import { App } from "./app";
-import { add, AGES, AT_HAND, change, freeSpots, HOMES, LESSONS, MAKERS, matches, missing, neighbour, publish, put, revert, SPOTS, stands, stateOf, takeOff, weekTotal, type Age, type Lesson, type Maker } from "./lessons";
+import { add, AGES, AT_HAND, change, finished, freeSpots, HOMES, justNow, LESSONS, MAKERS, matches, missing, neighbour, opened, publish, put, revert, SPOTS, stands, stateOf, takeOff, weekTotal, type Age, type Lesson, type Maker } from "./lessons";
+import { planted, published } from "./visit";
 
 type Stage = HTMLElement & { spotAt?: (x: number, y: number) => string };
 type View = "world" | "lessons";
@@ -293,7 +294,11 @@ export function Dashboard() {
   useEffect(() => {
     latest.current = lessons;
     stage().dataset.stands = JSON.stringify(stands(lessons));
+    published.write(() => opened(lessons));
   }, [lessons]);
+
+  // A flag planted on the landing page is a lesson finished here, just now.
+  useEffect(() => planted.watch((places) => setLessons((was) => finished(was, places))), []);
 
   useEffect(() => {
     const here = stage();
@@ -444,6 +449,7 @@ export function Dashboard() {
                 <Mark built={lesson.published} />
                 {lesson.tag}
                 <span className="sr">: {lesson.name}</span>
+                {justNow(lesson) && <span className="badge" data-part="badge" data-status="positive">just now</span>}
                 <span className="tip-tag" role="tooltip" data-part="tooltip">
                   {lesson.published ? `${lesson.week} finished this week` : "Being built"}
                 </span>

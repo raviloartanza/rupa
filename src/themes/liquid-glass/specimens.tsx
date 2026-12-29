@@ -2,6 +2,7 @@
 // which the same one liquid is seen. Nothing here reaches a prompt but the markup of each example.
 import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
 import type { Specimens } from "../../frame/guide/types";
+import { Sea } from "./page";
 
 const at = (value: number) => ({ "--value": value }) as CSSProperties;
 
@@ -63,6 +64,7 @@ function Check({ words, ...input }: { words: string } & InputHTMLAttributes<HTML
 export const specimens: Specimens = {
   title: "Every part of Rill",
   lead: "What floats and is pressed is glass, with the same liquid behind it. What is only read stands on the calm dark.",
+  ground: <Sea />,
   sample: "Low Water",
   icons: {
     Play: PLAY,

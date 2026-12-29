@@ -2,7 +2,7 @@
 // file in Firefox and in WebKit, laptop and phone, beside the three Chromium sizes, which
 // run it with the rest.
 import { expect, test, type Locator } from "@playwright/test";
-import { themes } from "../../src/themes";
+import { pagesOfTheme, themes } from "../../src/themes";
 import { theme as fixture } from "../fixtures/theme/theme";
 import { ready, withGraphics } from "./frame-page";
 import { openBar, SLOW, up } from "./gallery-page";
@@ -64,15 +64,17 @@ test("opens a theme, changes its palette, and gives its prompt", async ({ page, 
 });
 
 for (const { slug, name } of [fixture, ...themes]) {
-  test(`draws the page of ${name} without an error`, async ({ page }) => {
-    test.slow();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`/frame/${slug}`);
-    await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(errors).toEqual([]);
-  });
+  for (const at of slug === fixture.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(slug)) {
+    test(`draws the ${at} page of ${name} without an error`, async ({ page }) => {
+      test.slow();
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(at === "landing" ? `/frame/${slug}` : `/frame/${slug}/${at}`);
+      await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
 }
 
 // Object Stage's controls move by features the engines have in different measure: whatever of it
@@ -81,7 +83,7 @@ test("works the controls of Object Stage", async ({ page }) => {
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/frame/object-stage");
+  await page.goto("/frame/object-stage/docs");
   await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   const room = (part: string) => page.locator(`#guide-${part} > .room-stage`);
 
@@ -154,7 +156,7 @@ test("works the controls of Object Stage", async ({ page }) => {
 // and must then stay (on a phone it trembled). The places go to the log, for each engine.
 test("goes from room to room of Object Stage without the page trembling", async ({ page }) => {
   test.slow();
-  await page.goto("/frame/object-stage");
+  await page.goto("/frame/object-stage/docs");
   await expect(page.locator("html[data-ready]")).toBeAttached({ timeout: 60_000 });
   const seen = await page.evaluate(async () => {
     /** Frame by frame, where the room asked for stands, until the page has been still for half a second. */
@@ -192,8 +194,8 @@ test("goes from room to room of Object Stage without the page trembling", async 
   }
 });
 
-// The guide is moved through inside the theme's page, by the dock's button and by its contents, by
-// a finger where the engine has one: on an iPhone, for one, it was not (26 December).
+// The guide is come to by the dock's word and moved through by its contents inside the theme's
+// page, by a finger where the engine has one: on an iPhone, for one, it was not (26 December).
 test("goes through the guide inside the theme's page", async ({ page, hasTouch }) => {
   test.slow();
   if (hasTouch) await page.setViewportSize({ width: 428, height: 926 });
@@ -205,8 +207,9 @@ test("goes through the guide inside the theme's page", async ({ page, hasTouch }
   const off = (id: string) =>
     inside.locator(`#${id}`).evaluate((room) => Math.abs(room.getBoundingClientRect().top - parseFloat(getComputedStyle(room).scrollMarginTop)));
 
-  await press(page.getByRole("button", { name: "Components" }));
-  await expect.poll(() => off("guide")).toBeLessThan(4);
+  await press(page.getByRole("navigation", { name: "Pages of the theme" }).getByRole("link", { name: "Docs" }));
+  await expect(page).toHaveURL(/\/themes\/kinetic-type\/docs$/);
+  await expect.poll(() => off("guide"), { timeout: 30_000 }).toBeLessThan(4);
   const entry = inside.locator(".guide-contents-group[data-current] a").nth(2);
   const id = (await entry.getAttribute("href"))!.slice(1);
   await press(entry);
@@ -345,10 +348,10 @@ test("draws a Liquid Glass pane that a jump brings near while nothing moves", as
   test.slow();
   await withGraphics(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/frame/liquid-glass?settled");
+  await page.goto("/frame/liquid-glass/docs?settled");
   test.skip(!(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))), "no WebGL 2 here, so nothing is drawn");
   await ready(page);
-  await expect(page.locator(".drop-body[data-lens]")).toBeAttached({ timeout: 60_000 });
+  await expect(page.locator('[data-page="docs"] [data-scene] canvas')).toBeAttached({ timeout: 60_000 });
   // The page comes to rest first: what still arrives after ready, the typefaces among it, redraws by itself.
   await page.waitForTimeout(4000);
   // And each jump is read at rest, once a mark left by the draw of the scroll itself has gone.
@@ -400,13 +403,14 @@ test("cuts no choice of Liquid Glass on a tablet, and lays no long title over it
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 820, height: 1180 });
-  await page.goto("/frame/liquid-glass?settled");
+  await page.goto("/frame/liquid-glass/docs?settled");
   await ready(page);
   const choices = page.locator("#guide-segmented .room-stage");
   await choices.scrollIntoViewIfNeeded();
   await expect(choices.locator(".segments")).toBeVisible();
   expect(await choices.evaluate((stage) => [...stage.querySelectorAll("*")].filter((one) => getComputedStyle(one).textOverflow === "ellipsis" && one.scrollWidth > one.clientWidth + 1).length)).toBe(0);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.goto("/frame/liquid-glass?settled");
+  await ready(page);
   for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
     await page.setViewportSize(size);
     await page.evaluate(() => {

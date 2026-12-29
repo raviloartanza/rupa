@@ -185,13 +185,13 @@
 /* What is chosen: a fill and a border of ink, seen without colour. */
 .disc:has(:checked),
 .disc-own[data-on],
-.quiet[aria-current]:not(:disabled) {
+.page-word[aria-current] {
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
 }
 /* In a group their fill is the mark's once that is laid, which travels (shell.css). */
 @media (forced-colors: none) {
-  [data-marked] > :is(.disc:has(:checked), .disc-own[data-on]) {
+  [data-marked] > :is(.disc:has(:checked), .disc-own[data-on], .page-word[aria-current]) {
     background: transparent;
     box-shadow: none;
   }
@@ -202,7 +202,7 @@
   .disc:has(:checked),
   .disc-own[data-on],
   .pair:has(:checked),
-  .quiet[aria-current] {
+  .page-word[aria-current] {
     border: 2px solid Highlight;
   }
   /* The ground's edge is a shadow, which forced colours take away. */
@@ -273,6 +273,57 @@
 .dock [data-tip]:has(+ :popover-open)::after,
 .dock .show[inert]::after {
   display: none;
+}
+
+/* --- The theme's pages, as words --- */
+.part-pages {
+  gap: 2px;
+}
+.page-word {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--color-ink-soft);
+  font: 500 0.9375rem/1.3 var(--face-instrument);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--transition-duration-press),
+    background-color var(--transition-duration-press);
+}
+.page-word:hover {
+  color: var(--color-ink);
+}
+.page-word:not([aria-current]):hover {
+  background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.page-word[aria-current] {
+  color: var(--color-ink);
+}
+/* A page still being built: its word fills a line, after a wait that a page ready at once
+   never shows. It stops short of the end, which the page's coming completes. */
+.page-word::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 7px;
+  left: 14px;
+  height: 2px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: left;
+  pointer-events: none;
+}
+.page-word[data-waiting]::after {
+  animation: word-waits 4s cubic-bezier(0.15, 0.6, 0.3, 1) 300ms forwards;
+}
+@keyframes word-waits {
+  to {
+    scale: 0.92 1;
+  }
 }
 
 /* --- The one main action --- */
@@ -685,6 +736,29 @@
   .row-break + .divide-wide {
     display: none;
   }
+  /* With the pages as words: the way back, the pages, and what is done to the page above; the
+     look and the main action below. */
+  .dock-row:has(.part-pages) {
+    > .part-tools {
+      order: 1;
+    }
+    > .part-last {
+      order: 1;
+    }
+    > .row-break {
+      order: 2;
+    }
+    > .part-palette,
+    > .part-palette + .divide,
+    > .part-palette + .divide + .part,
+    > .part-actions {
+      order: 3;
+    }
+    > .part-last + .divide,
+    > .part-actions + .divide {
+      display: none;
+    }
+  }
 }
 
 /* --- A phone's controls, upright or on its side: palettes and pairs as sheets --- */
@@ -718,8 +792,8 @@
   }
 }
 
-/* Upright: the controls above, the main action below, as wide as the dock. So up to 679 px, below
-   which the tablet's two rows break into four. */
+/* Upright: the pages above, as wide as the dock; the controls and the main action below. So up
+   to 679 px, below which the tablet's two rows break into four. */
 @media (max-width: 599px), (max-width: 679px) and (min-height: 501px) {
   .theme-page {
     --dock-space: 140px;
@@ -745,6 +819,61 @@
     flex-basis: 100%;
     margin: 0;
   }
+  .dock-row:has(.part-pages) {
+    > * {
+      order: 0;
+    }
+    /* Above, the pages, and the button that closes the dock at their end. */
+    > .part-pages {
+      order: -3;
+      flex: 1;
+      > .page-word {
+        flex: 1;
+      }
+    }
+    > .part-last {
+      order: -2;
+    }
+    > .row-break {
+      order: -1;
+      display: block;
+      flex-basis: 100%;
+      height: 0;
+    }
+    /* Below, the controls and the main action beside them. */
+    > .part-actions {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: 8px;
+    }
+    .action {
+      width: 100%;
+    }
+  }
+  /* Drawn together while the page is used: the page in view and the main action. */
+  .dock[data-slim] {
+    width: auto;
+    .dock-row > :not(.part-pages, .part-actions) {
+      display: none;
+    }
+    .dock-row > .part-pages {
+      flex-basis: auto;
+      > .page-word {
+        flex: none;
+        padding: 0 16px;
+      }
+      > .page-word:not([aria-current]) {
+        display: none;
+      }
+    }
+    .dock-row > .part-actions {
+      flex: none;
+      margin-left: 8px;
+    }
+    .action {
+      width: auto;
+    }
+  }
   .note[data-paste] {
     width: calc(100vw - 2 * var(--gap));
     max-width: none;
@@ -759,16 +888,50 @@
     white-space: normal;
   }
 }
+/* A narrow phone: the edges give their room to the words of the main action. */
+@media (min-width: 360px) and (max-width: 389px) {
+  .theme-page {
+    --gap: 4px;
+  }
+  .dock-row:has(.part-pages) {
+    padding-inline: 4px;
+    > .part-actions {
+      margin-left: 2px;
+    }
+    .action {
+      padding: 0 6px;
+      gap: 6px;
+      font-size: 0.875rem;
+    }
+  }
+}
 @media (max-width: 359px) {
   .theme-page {
     --gap: 4px;
   }
-  /* The buttons of the upper row need every pixel; the one below them stands in from the edge. */
+  /* The controls need every pixel. */
   .dock-row {
     padding-inline: 2px;
   }
   .part-actions {
     margin-inline: 6px;
+  }
+  /* The main action keeps its sign alone, and its name for those who hear it. */
+  .dock-row:has(.part-pages) > .part-actions {
+    flex: none;
+    margin-inline: 4px 2px;
+    .action {
+      width: 44px;
+      min-width: 0;
+      padding: 0;
+    }
+    .swap {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 }
 
@@ -786,6 +949,9 @@
   .action {
     min-width: 0;
     padding: 0 16px;
+  }
+  .page-word {
+    padding: 0 8px;
   }
 }
 

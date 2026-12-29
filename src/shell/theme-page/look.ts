@@ -24,4 +24,4 @@ export const stored = (theme: Theme, look: Look): string | null => lookToParams(
 
 /** Run before the first paint of the shell's pages (shell/document.tsx): a theme's address
     begins on the ground it was last seen in. A constant of our own. */
-export const GROUND_SCRIPT = `try{var t=location.pathname.match(/^\\/themes\\/([a-z0-9-]+)\\/?$/),g=t&&localStorage.getItem("${groundKey("")}"+t[1]);if(g&&/${COLOUR.source}/.test(g))document.documentElement.style.setProperty("--kept-ground",g)}catch(e){}`;
+export const GROUND_SCRIPT = `try{var t=location.pathname.match(/^\\/themes\\/([a-z0-9-]+)(?:\\/(?:dashboard|docs))?\\/?$/),g=t&&localStorage.getItem("${groundKey("")}"+t[1]);if(g&&/${COLOUR.source}/.test(g))document.documentElement.style.setProperty("--kept-ground",g)}catch(e){}`;

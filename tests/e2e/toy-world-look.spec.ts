@@ -4,10 +4,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { ready, withGraphics } from "./frame-page";
 import { cardUnderBar, leavings, menuInRow, placeAsArticle, sideways, signsOverWords, states, turningKeys } from "./toy-world-checks";
 
-async function open(page: Page) {
-  await page.goto("/frame/toy-world");
+async function open(page: Page, at = "") {
+  await page.goto(`/frame/toy-world${at}`);
   await ready(page);
 }
+/** The theme's docs, where the guide's examples of its components are. */
+const docs = (page: Page) => open(page, "/docs");
 
 test.describe("on an upright phone", () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== "phone", "the phone's own layout"));
@@ -44,17 +46,17 @@ test.describe("by any pointer", () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== "laptop", "the same on every width"));
 
   test("lets every toy that leaves be seen leaving", async ({ page }) => {
-    await open(page);
+    await docs(page);
     expect(await leavings(page)).toEqual({ backdrop: true, picker: true, menuStays: true, panelStays: true, faces: [true, true], entrances: [] });
   });
 
   test("gives a key switched off its look, and no reach to a key that is hidden", async ({ page }) => {
-    await open(page);
+    await docs(page);
     expect(await states(page)).toEqual({ sort: true, sign: true, hiddenClearReached: false });
   });
 
   test("gives every row on its way a ground of its own, so that none is read through another", async ({ page }) => {
-    await open(page);
+    await docs(page);
     const seen = await page.locator("#guide-table .room-stage table").evaluate(async (table) => {
       table.scrollIntoView({ block: "center", behavior: "instant" });
       await new Promise(requestAnimationFrame);
@@ -83,6 +85,8 @@ test.describe("by any pointer", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await docs(page);
+    expect(await sideways(page), "the docs").toBeLessThanOrEqual(0);
   });
 
   test("keeps an open place clear of the bar at twice the zoom", async ({ page }) => {

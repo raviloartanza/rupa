@@ -3,7 +3,8 @@
 // What the application shown on this page does with its own content: it hands the scene its
 // world, and plays the four activities. Each tells the scene where it stands through the stage's
 // data-<place> attribute, and the world answers. The look's script (motion.js) does the rest.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { planted, published } from "./visit";
 
 const stage = () => document.querySelector<HTMLElement & { world?: unknown }>("[data-scene][data-world]");
 
@@ -172,9 +173,11 @@ export function Activity({ place }: { place: keyof typeof ACTIVITIES }) {
   return <Play />;
 }
 
+/** Hands the world to the stage of the page it stands in: a frame holds each page beside the others. */
 export function App() {
+  const mark = useRef<HTMLElement>(null);
   useEffect(() => {
-    const here = stage();
+    const here = mark.current!.closest("[data-page]")?.querySelector<HTMLElement & { world?: unknown }>("[data-scene][data-world]") ?? stage();
     if (!here) return;
     let gone = false;
     // Fetched apart: the page shows before the world is wanted.
@@ -183,7 +186,15 @@ export function App() {
       here.world = world;
       here.dispatchEvent(new Event("world"));
     });
-    return () => void (gone = true);
+    // The flags planted here are the studio's news, and what it publishes stands on this planet.
+    const flags = new MutationObserver(() => planted.write(() => (here.dataset.flags ?? "").split(",").filter(Boolean)));
+    flags.observe(here, { attributeFilter: ["data-flags"] });
+    const news = published.watch((stands) => void (here.dataset.stands = JSON.stringify(stands)));
+    return () => {
+      gone = true;
+      flags.disconnect();
+      news();
+    };
   }, []);
-  return null;
+  return <i ref={mark} hidden />;
 }
