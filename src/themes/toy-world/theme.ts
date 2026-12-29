@@ -199,6 +199,4 @@ export const theme: Theme = {
       { selector: "[data-scene]", attribute: "data-hour", to: 0.56 },
     ],
   },
-  // What a measuring run presses on the dashboard: a turn to a place, the list beside it, and back.
-  dashboardRun: { point: ".desk .view", press: ['.desk .sign[data-pin="observatory"]', "#tab-lessons", "#tab-world", '.desk .sign[data-pin="meadow"]'] },
 };

@@ -144,19 +144,13 @@ async function sheet(browser: Browser, address: string) {
 }
 
 type Take = (browser: Browser, address: string) => Promise<Buffer>;
-/** A picture: its name, the address after `/frame/<slug>` it is taken at, what takes it, and what a
-    prompt says it holds. */
-type Picture = [name: string, page: string, take: Take, use: string];
-const at = (name: string, page: string, size: typeof LAPTOP, use: string): Picture => [name, page, (browser, address) => screen(browser, address, size), use];
-/** The pictures of a palette. A theme with a dashboard shows it on both devices; one without, its
-    application screen. */
-const PICTURES: Picture[] = [
-  at("picture-laptop.jpg", "", LAPTOP, "the first screen, 1440 by 900"),
-  at("picture-phone.jpg", "", PHONE, "the first screen, 390 by 844"),
+/** The pictures of a palette, one a line: its name, the address after `/frame/<slug>` it is
+    taken at, what takes it, and what a prompt says it holds. */
+const PICTURES: [name: string, page: string, take: Take, use: string][] = [
+  ["picture-laptop.jpg", "", (browser, address) => screen(browser, address, LAPTOP), "the first screen, 1440 by 900"],
+  ["picture-phone.jpg", "", (browser, address) => screen(browser, address, PHONE), "the first screen, 390 by 844"],
   ["picture-components.jpg", "/docs", sheet, "every component on one sheet"],
-  ...(existsSync(`${homeOf(slug).code}/dashboard.tsx`)
-    ? [at("picture-dashboard.jpg", "/dashboard", LAPTOP, "the dashboard, 1440 by 900"), at("picture-dashboard-phone.jpg", "/dashboard", PHONE, "the dashboard, 390 by 844")]
-    : [at("picture-screen.jpg", "/screen", LAPTOP, "an application screen, 1440 by 900")]),
+  ["picture-screen.jpg", "/screen", (browser, address) => screen(browser, address, LAPTOP), "an application screen, 1440 by 900"],
 ];
 
 const server = await serve();

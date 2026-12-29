@@ -31,11 +31,10 @@ describe("what a frame takes from the shell", () => {
 });
 
 describe("what the shell takes from a frame", () => {
-  it("is that its words stand, that it is ready, the way to a page, an asking for one, that it was used, or one of two keys", () => {
+  it("is that its words stand, that it is ready, the way to a page, that it was used, or one of two keys", () => {
     expect(readFromFrame({ type: "rupa:words" })).toEqual({ type: "rupa:words" });
-    expect(readFromFrame({ type: "rupa:moving", page: "dashboard" })).toEqual({ type: "rupa:moving", page: "dashboard" });
-    expect(readFromFrame({ type: "rupa:ask", page: "docs", url: "https://evil.example" })).toEqual({ type: "rupa:ask", page: "docs" });
-    for (const type of ["rupa:moving", "rupa:ask"]) for (const page of ["/themes/x", "constructor", "", 1, undefined]) expect(readFromFrame({ type, page })).toBeUndefined();
+    expect(readFromFrame({ type: "rupa:moving", page: "docs", url: "https://evil.example" })).toEqual({ type: "rupa:moving", page: "docs" });
+    for (const page of ["/themes/x", "constructor", "", 1, undefined]) expect(readFromFrame({ type: "rupa:moving", page })).toBeUndefined();
     expect(readFromFrame({ type: "rupa:used", at: 3 })).toEqual({ type: "rupa:used" });
     expect(readFromFrame({ type: "rupa:ready" })).toEqual({ type: "rupa:ready" });
     expect(readFromFrame({ type: "rupa:key", key: "h" })).toEqual({ type: "rupa:key", key: "h" });

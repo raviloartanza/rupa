@@ -83,8 +83,6 @@ export type Theme = {
       pointer moves over, and what is pressed, in turn. A look with a scene that gives it has a
       row for the pressing and one down its guide. */
   run?: { point: string; press: string[] };
-  /** The same for its dashboard, which is measured at its own address: a row presses these. */
-  dashboardRun?: { point: string; press: string[] };
 };
 
 export type Look = { palette: string | { own: Oklch }; pair: string };
@@ -180,8 +178,6 @@ export type Pattern = {
   /** The first screen, an application screen, and each core component, as outlines of their markup. */
   outlines: { page: string; screen: string; parts: Record<string, string> };
   scene: boolean;
-  /** Its application screen is its dashboard. */
-  dashboard?: boolean;
   /** What the agent downloads whatever the look: the theme's code, then its textures and models. */
   files: PromptFile[];
   /** What it downloads for the look: the pictures of each palette. */

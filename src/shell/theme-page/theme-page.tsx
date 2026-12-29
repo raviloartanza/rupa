@@ -61,10 +61,10 @@ const kept = (slug: string) => {
 /** `paste`: the sentence after a copy, which stands a little longer and waits while it is pointed at. */
 type Note = { text: string; error?: boolean; paste?: boolean; times: number; shown: boolean };
 
-export function ThemePage({ theme, previews, guide, dashboard }: { theme: Theme; previews: Previews; guide?: boolean; dashboard?: boolean }) {
+export function ThemePage({ theme, previews, guide }: { theme: Theme; previews: Previews; guide?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const pages = pagesOf({ dashboard, docs: guide });
+  const pages = pagesOf({ docs: guide });
   const page = pageOfAddress(pathname, theme.slug, pages);
   const room = useRoom();
   const read = useClient<string>(() => `=${kept(theme.slug) ?? ""}`, SERVER);
@@ -252,9 +252,9 @@ export function ThemePage({ theme, previews, guide, dashboard }: { theme: Theme;
   };
 
   // --- What the frame says, and the two keys, wherever they are pressed.
-  const latest = useRef({ look, paused, page, open, phone });
+  const latest = useRef({ look, paused, page, phone });
   useEffect(() => {
-    latest.current = { look, paused, page, open, phone };
+    latest.current = { look, paused, page, phone };
   });
   // From the moment the page is in the document: a key may be pressed right then.
   useLayoutEffect(() => {
@@ -272,7 +272,6 @@ export function ThemePage({ theme, previews, guide, dashboard }: { theme: Theme;
         return press(message.key);
       }
       if (message.type === "rupa:moving") return setFramed(message.page);
-      if (message.type === "rupa:ask") return latest.current.open(message.page);
       if (message.type === "rupa:used") return void (latest.current.phone && setSlim(true));
       // The frame may have come after the last change.
       const { look, paused, page } = latest.current;

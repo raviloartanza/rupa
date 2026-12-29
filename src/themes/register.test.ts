@@ -90,28 +90,6 @@ describe("the lists of themes", () => {
     expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/screen"))).toBe(false);
   });
 
-  it("give a theme with a dashboard a second page, in the shell and in the frame, and fetch each apart", () => {
-    write("src/themes/toy-world/dashboard.tsx");
-    write("src/themes/toy-world/specimens.tsx");
-    run(false);
-    const frame = read("src/app/frame/(themes)/toy-world/dashboard/page.tsx");
-    expect(frame).toContain('import "../../../../../themes/toy-world/fonts";');
-    expect(frame).toContain('import { Dashboard } from "../../../../../themes/toy-world/dashboard";');
-    expect(frame).toContain('<FramePage slug="toy-world" entry="dashboard" Page={Dashboard} specimens={specimens} dashboard />');
-    expect(read("src/app/frame/(themes)/toy-world/page.tsx")).toContain('<FramePage slug="toy-world" Page={Page} specimens={specimens} dashboard />');
-    expect(read("src/app/(shell)/themes/(each)/toy-world/layout.tsx")).toContain('<ThemeRoute slug="toy-world" guide dashboard>');
-    expect(read("src/app/(shell)/themes/(each)/toy-world/dashboard/page.tsx")).toContain('themeMetadata("toy-world", "dashboard")');
-    const modules = read("src/themes/modules.gen.ts");
-    expect(modules).toContain('pages: { landing: () => import("./toy-world/page").then((m) => m.Page), dashboard: () => import("./toy-world/dashboard").then((m) => m.Dashboard) }');
-    expect(modules).not.toContain('import("./object-stage/page")');
-    expect(existsSync(join(root, "src/app/frame/(themes)/object-stage/dashboard"))).toBe(false);
-    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/object-stage/dashboard"))).toBe(false);
-    rmSync(join(root, "src/themes/toy-world/dashboard.tsx"));
-    run(false);
-    expect(existsSync(join(root, "src/app/frame/(themes)/toy-world/dashboard"))).toBe(false);
-    expect(existsSync(join(root, "src/app/(shell)/themes/(each)/toy-world/dashboard"))).toBe(false);
-  });
-
   it("take a theme's routes away with its folder", () => {
     run(false);
     rmSync(join(root, "src/themes/toy-world"), { recursive: true });

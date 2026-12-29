@@ -16,11 +16,11 @@ export function themeMetadata(slug: string, page: Page = "landing"): Metadata {
   return { title, description, alternates: { canonical: url }, openGraph: { type: "website", siteName: "Rupa", title: `${title} | Rupa`, description, url } };
 }
 
-/** `guide` and `dashboard`: the theme has these pages beside its landing page. */
-export function ThemeRoute({ slug, guide, dashboard, children }: { slug: string; guide?: boolean; dashboard?: boolean; children?: ReactNode }) {
+/** `guide`: the theme has a guide, its docs page, beside its landing page. */
+export function ThemeRoute({ slug, guide, children }: { slug: string; guide?: boolean; children?: ReactNode }) {
   return (
     <>
-      <ThemePage theme={themeBySlug(slug)!} previews={previewsOf(slug)} guide={guide} dashboard={dashboard} />
+      <ThemePage theme={themeBySlug(slug)!} previews={previewsOf(slug)} guide={guide} />
       {children}
     </>
   );

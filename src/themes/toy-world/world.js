@@ -8,8 +8,6 @@ const HILLS = [[37, 17, 13, 0.25, 8], [-33, 14, 13, 0.55, 3], [20, -5, 10, 0.3, 
 const PEAKS = [[63, 58, 1.5], [55, 78, 1], [57, -86, 1.25], [68, -40, 0.85]]; // latitude, longitude, size
 const ROUTES = [["harbour", "workshop"], ["workshop", "observatory"], ["observatory", "garden"], ["garden", [-6, 74]], ["harbour", [-13, -3]], [[-13, -3], "garden"]];
 const RAIL = [60, 14]; // the axis of the railway's circle
-/** Free ground for the lessons of the studio, each by the name the studio gives it. */
-const SPOTS = { meadow: [14, 6], orchard: [-6, -8], shore: [14, -42], ridge: [38, -2], hollow: [20, 30], point: [0, 44], ferry: [-20, 16], down: [38, -46], lookout: [42, 42], field: [18, -18] };
 const WOODS = [[52, -55, 17], [66, 5, 16], [44, 62, 14], [-22, -8, 10], [-38, 48, 17], [-28, 100, 15], [16, -82, 17], [-12, -108, 15], [58, 140, 16], [-40, -60, 14], [-45, 150, 18], [24, 58, 9], [-50, -5, 16], [8, -135, 16], [70, -150, 16], [46, -10, 7], [-40, 98, 14]];
 
 export function world(kit) {
@@ -397,7 +395,6 @@ export function world(kit) {
 	const taken = [
 		...PEAKS.map(([lat, lon, s]) => [towards(lat, lon), 9 * s]),
 		...Object.values(AT).map((at) => [towards(...at), 13]),
-		...Object.values(SPOTS).map((at) => [towards(...at), 8]),
 		...[[-5, 74, 12], [36, 178, 9], [14, 118, 8], [9, -5, 6], [-9, 8, 10], [-34, -4, 7]].map(([lat, lon, r]) => [towards(lat, lon), r]),
 	];
 	const free = (dir, here, spare = 0) => !here.path && Math.abs(90 - degrees(dir, axis)) > 4.2 && taken.every(([at, r]) => degrees(dir, at) > r + spare);
@@ -556,114 +553,6 @@ export function world(kit) {
 		},
 	];
 
-	// --- The studio's lessons, each a small building of its own that can stand on any spot.
-	/** A tent of stripes under a pennant. */
-	function tent(o) {
-		for (let i = 0; i < 8; i++) o(once(`tent ${i}`, () => new THREE.ConeGeometry(0.78, 0.72, 2, 1, true, (i * TAU) / 8, TAU / 8)), i % 2 ? SNOW : ACCENT, 0, 0.82, 0, { ink: 0.7 });
-		o(drum(0.66, 0.46, 0.7, 8), WALL, 0, 0, 0);
-		o(flat(0.3, 0.4, 0.06), INK, 0, 0.2, 0.66, { ink: 0 });
-		o(drum(0.025, 0.45, 0.02, 5), WOOD, 0, 1.15, 0);
-		o(flat(0.3, 0.17, 0.04), GOLD, 0.16, 1.5, 0);
-	}
-	function bridge(o) {
-		o(drum(0.82, 0.06, 0.82, 20), SEA, 0, -0.01, 0, { ink: 0.6 });
-		for (const x of [-0.72, 0.72]) {
-			o(box(0.36, 0.7, 0.62, 0.2), ROCK, x, 0.32, 0);
-			o(box(0.44, 0.12, 0.7, 0.3), SNOW, x, 0.7, 0);
-			o(drum(0.03, 0.62, 0.02, 5), WOOD, x, 0.74, 0);
-			o(flat(0.3, 0.18, 0.04), ACCENT, x + 0.16, 1.24, 0);
-		}
-		for (let i = 0; i < 7; i++) {
-			const a = (i / 6) * Math.PI;
-			o(box(0.27, 0.11, 0.54, 0.3), ROOF, -Math.cos(a) * 0.54, 0.66 + Math.sin(a) * 0.42, 0, { r: [0, 0, Math.cos(a) * 0.85], ink: 0.9 });
-			for (const z of [-0.26, 0.26]) o(flat(0.045, 0.24, 0.045), WOOD, -Math.cos(a) * 0.54, 0.82 + Math.sin(a) * 0.42, z, { ink: 0.5 });
-		}
-	}
-	function fold(o) {
-		for (let i = 0; i < 16; i++) {
-			const a = (i / 16) * TAU;
-			if (i === 0) continue; // the gate is open
-			o(box(0.07, 0.28, 0.06, 0.45), WALL, Math.sin(a) * 0.82, 0.12, Math.cos(a) * 0.82, { r: [0, a, 0], ink: 0.6 });
-			o(flat(0.32, 0.04, 0.03), WALL, Math.sin(a + 0.19) * 0.81, 0.16, Math.cos(a + 0.19) * 0.81, { r: [0, a + 0.19, 0], ink: 0 });
-		}
-		for (const [x, z] of [[-0.3, 0.2], [0.34, -0.1], [-0.02, -0.38]]) {
-			o(ball(0.19), SNOW, x, 0.22, z, { s: [1, 0.86, 1.2] });
-			o(ball(0.09), INK, x, 0.3, z + 0.23, { ink: 0 });
-			for (const s of [-1, 1]) o(flat(0.05, 0.12, 0.05), INK, x + s * 0.08, 0.06, z, { ink: 0 });
-		}
-	}
-	function bakery(o) {
-		house(o, ROOF, 0.98, 0.56, 0.78);
-		o(box(0.18, 0.42, 0.18, 0.2), ROCK, 0.26, 1.02, -0.14);
-		o(ball(0.09), SNOW, 0.28, 1.34, -0.14);
-		for (let i = 0; i < 5; i++) o(flat(0.15, 0.04, 0.3), i % 2 ? SNOW : ACCENT, -0.32 + i * 0.16, 0.46, 0.5, { r: [0.5, 0, 0], ink: 0.6 });
-		o(pill(0.09, 0.16), GOLD, -0.62, 0.3, 0.52, { r: [0, 0, Math.PI / 2] });
-		o(box(0.3, 0.16, 0.24, 0.2), WOOD, -0.62, 0.1, 0.52);
-	}
-	function mast(o) {
-		o(box(0.7, 0.4, 0.6, 0.14), WALL, -0.3, 0.18, 0);
-		o(dome(0.38), SLATE, -0.3, 0.38, 0, { s: [1, 0.7, 0.9] });
-		o(drum(0.045, 1.5, 0.03, 6), WOOD, 0.42, 0, 0);
-		for (let i = 0; i < 3; i++) {
-			const a = (i * TAU) / 3;
-			o(flat(0.34, 0.025, 0.025), INK, 0.42 + Math.cos(a) * 0.17, 1.5, Math.sin(a) * 0.17, { r: [0, -a, 0], ink: 0.4 });
-			o(ball(0.085), ACCENT, 0.42 + Math.cos(a) * 0.34, 1.5, Math.sin(a) * 0.34, { s: [1, 0.8, 1] });
-		}
-		o(flat(0.42, 0.14, 0.14), GOLD, 0.62, 1.0, 0);
-		o(ball(0.09), SNOW, -0.3, 0.24, 0.32, { s: [1, 1, 0.4], kind: WINDOW });
-	}
-	function post(o) {
-		house(o, SLATE, 0.86, 0.6, 0.66);
-		o(flat(0.34, 0.2, 0.04), SNOW, 0.12, 0.44, 0.35);
-		o(drum(0.16, 0.4, 0.16, 12), PETAL, 0.66, 0, 0.42);
-		o(dome(0.17), PETAL, 0.66, 0.4, 0.42);
-		o(flat(0.18, 0.04, 0.03), INK, 0.66, 0.29, 0.58, { ink: 0 });
-		o(box(0.3, 0.2, 0.22, 0.2), SAND, -0.64, 0.1, 0.44);
-		o(box(0.2, 0.16, 0.18, 0.2), GOLD, -0.62, 0.28, 0.44);
-	}
-	function hide(o) {
-		o(drum(0.78, 0.07, 0.74, 20), SEA, 0.08, -0.01, 0.12, { ink: 1 });
-		for (let i = 0; i < 9; i++) {
-			const a = (i / 9) * TAU;
-			o(ball(0.13), ROCK, 0.08 + Math.sin(a) * 0.8, 0.02, 0.12 + Math.cos(a) * 0.8, { s: [1, 0.6, 1], ink: 0.7 });
-		}
-		for (const [x, z] of [[-0.55, -0.45], [-0.42, -0.56], [0.66, -0.36], [-0.68, -0.3]]) {
-			o(drum(0.02, 0.45, 0.012, 4), PINE, x, 0, z, { kind: SWAY, ink: 0.4 });
-			o(pill(0.04, 0.09), WOOD, x, 0.48, z, { kind: SWAY, ink: 0.5 });
-		}
-		o(ball(0.14), SNOW, -0.1, 0.12, 0.2, { s: [1, 0.72, 1.3] });
-		o(ball(0.09), SNOW, -0.1, 0.25, 0.34);
-		o(drum(0.03, 0.08, 0.01, 6), GOLD, -0.1, 0.24, 0.42, { r: [Math.PI / 2, 0, 0], ink: 0.4 });
-		o(drum(0.3, 0.06, 0.3, 9), LEAF, 0.4, 0.03, 0.3, { ink: 0.6 });
-		o(ball(0.07), PETAL, 0.4, 0.13, 0.3);
-	}
-	function owl(o) {
-		o(drum(0.17, 0.95, 0.11, 8), WOOD, -0.3, -0.03, -0.1);
-		o(ball(0.5), PINE, -0.34, 1.15, -0.18);
-		o(ball(0.34), PINE, -0.78, 0.82, -0.1);
-		o(pill(0.06, 0.62), WOOD, 0.14, 0.62, -0.02, { r: [0, 0, Math.PI / 2], ink: 0.8 });
-		o(ball(0.27), WOOD, 0.26, 0.94, 0.02, { s: [1, 1.18, 0.95] });
-		o(ball(0.17), SAND, 0.26, 0.86, 0.2, { s: [1, 1.1, 0.6], ink: 0.6 });
-		for (const s of [-1, 1]) {
-			o(ball(0.1), SNOW, 0.26 + s * 0.11, 1.08, 0.22, { kind: WINDOW });
-			o(ball(0.042), INK, 0.26 + s * 0.11, 1.08, 0.31, { ink: 0 });
-			o(drum(0.07, 0.17, 0.005, 5), WOOD, 0.26 + s * 0.15, 1.18, 0, { r: [0, 0, -s * 0.45], ink: 0.8 });
-		}
-		o(drum(0.035, 0.09, 0.004, 4), GOLD, 0.26, 1.0, 0.29, { r: [Math.PI, 0, 0], ink: 0.4 });
-	}
-	function dial(o) {
-		o(drum(0.82, 0.14, 0.76, 20), ROCK, 0, -0.04, 0);
-		o(drum(0.62, 0.07, 0.6, 20), SNOW, 0, 0.1, 0, { ink: 0.6 });
-		for (let i = 0; i < 12; i++) o(flat(0.04, 0.02, 0.14), INK, Math.sin((i / 12) * TAU) * 0.46, 0.18, Math.cos((i / 12) * TAU) * 0.46, { r: [0, (i / 12) * TAU, 0], ink: 0 });
-		o(flat(0.06, 0.74, 0.06), SLATE, 0, 0.44, -0.04, { r: [-0.55, 0, 0] });
-		o(ball(0.09), GOLD, 0, 0.76, -0.24);
-		o(flat(0.06, 0.02, 0.52), WOOD, 0.14, 0.19, 0.2, { r: [0, 0.55, 0], ink: 0 });
-	}
-	function cabin(o) {
-		house(o, GOLD, 0.92, 0.54, 0.72);
-		tree(o, MEADOW);
-	}
-
 	// --- What moves besides the trains and clouds; `sky` things keep off the words.
 	const duck = (o) => {
 		o(ball(0.11), TINT.SNOW, 0, 0.07, 0, { s: [1, 0.72, 1.3] });
@@ -740,7 +629,5 @@ export function world(kit) {
 		rail: RAIL,
 		around,
 		movers,
-		spots: SPOTS,
-		kinds: { bridge, fold, bakery, mast, post, hide, owl, dial, tent, cabin },
 	};
 }

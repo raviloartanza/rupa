@@ -3,8 +3,7 @@
 // What the application shown on this page does with its own content: it hands the scene its
 // world, and plays the four activities. Each tells the scene where it stands through the stage's
 // data-<place> attribute, and the world answers. The look's script (motion.js) does the rest.
-import { useEffect, useRef, useState } from "react";
-import { planted, published } from "./visit";
+import { useEffect, useState } from "react";
 
 const stage = () => document.querySelector<HTMLElement & { world?: unknown }>("[data-scene][data-world]");
 
@@ -173,16 +172,9 @@ export function Activity({ place }: { place: keyof typeof ACTIVITIES }) {
   return <Play />;
 }
 
-type Stage = HTMLElement & { world?: unknown };
-
-/** The stage of the page this stands in: a frame holds each page beside the others. */
-const stageOf = (mark: HTMLElement) => mark.closest("[data-page]")?.querySelector<Stage>("[data-scene][data-world]") ?? stage();
-
-/** Hands the world to the stage of the page it stands in. */
 export function App() {
-  const mark = useRef<HTMLElement>(null);
   useEffect(() => {
-    const here: Stage | null = stageOf(mark.current!);
+    const here = stage();
     if (!here) return;
     let gone = false;
     // Fetched apart: the page shows before the world is wanted.
@@ -193,23 +185,43 @@ export function App() {
     });
     return () => void (gone = true);
   }, []);
-  return <i ref={mark} hidden />;
+  return null;
 }
 
-/** The landing page's side of the visit: the flags planted on it are the studio's news, and what
-    the studio publishes stands on its planet. */
-export function Visit() {
-  const mark = useRef<HTMLElement>(null);
+/** The way on from the last screen, where the story ends as it began: back up to the planet, to
+    the next place that has no flag yet; once every place has one, the planet is given a spin. */
+export function Onward() {
+  const [all, setAll] = useState(false);
   useEffect(() => {
-    const here = stageOf(mark.current!);
+    const here = stage();
     if (!here) return;
-    const flags = new MutationObserver(() => planted.write(() => (here.dataset.flags ?? "").split(",").filter(Boolean)));
-    flags.observe(here, { attributeFilter: ["data-flags"] });
-    const news = published.watch((stands) => void (here.dataset.stands = JSON.stringify(stands)));
-    return () => {
-      flags.disconnect();
-      news();
-    };
+    const read = () => setAll((here.dataset.flags ?? "").split(",").filter(Boolean).length === document.querySelectorAll("[data-pin]").length);
+    const watch = new MutationObserver(read);
+    watch.observe(here, { attributeFilter: ["data-flags"] });
+    read();
+    return () => watch.disconnect();
   }, []);
-  return <i ref={mark} hidden />;
+  const go = () => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" });
+    // What opens does so once the page is there: a place closes again on a long scroll (motion.js).
+    let [last, still] = [-1, 0];
+    const arrive = () => {
+      const at = window.scrollY;
+      still = at === last ? still + 1 : 0;
+      last = at;
+      // A hand that stops the way, or takes it elsewhere, keeps the page where it is.
+      if (at > 1) return void (still < 30 && requestAnimationFrame(arrive));
+      const here = stage();
+      // The hero's own button opens the next place without a flag.
+      if (!all) document.querySelector<HTMLButtonElement>("[data-next]")?.click();
+      else if (here) here.dataset.turn = String(Number(here.dataset.turn || 0) + Math.PI * 2);
+    };
+    requestAnimationFrame(arrive);
+  };
+  return (
+    <button type="button" className="button button-main" data-part="button" onClick={go}>
+      {all ? "Give it a spin" : "Plant the next flag"}
+    </button>
+  );
 }

@@ -1,11 +1,11 @@
-// Which page of a theme is in view in its frame, and how another comes (DESIGN.md, Theme page):
-// the new one is built unseen, then one way leads to it, which can be turned back, and is ended
-// at once where a third page is asked for. What builds and moves is given to it.
+// Which page of a theme is in view in its frame, and how the other comes (DESIGN.md, Theme
+// page): it is built unseen, then one way leads to it, which can be turned back. What builds and
+// moves is given to it.
 
 import type { Page } from "../engine/pages";
 
 /** One way from a page to another, under way. `done` resolves once it has ended, wherever. */
-export type Movement = { done: Promise<void>; turn(): void; finish(): void };
+export type Movement = { done: Promise<void>; turn(): void };
 
 export type Parts = {
   /** Builds a page unseen. */
@@ -43,13 +43,13 @@ export function createPager(entry: Page, has: readonly Page[], parts: Parts) {
   function step() {
     if (way) {
       if (wanted === way.to) return;
-      if (wanted !== way.from) return way.movement.finish();
       way.movement.turn();
       [way.from, way.to] = [way.to, way.from];
       return parts.say(way.to);
     }
     if (building) {
       if (building.page === wanted) return;
+      // Only the page in view can be wanted beside the one being built.
       const { page } = building;
       building = undefined;
       parts.release(page);

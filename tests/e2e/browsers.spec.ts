@@ -66,7 +66,7 @@ test("opens a theme, changes its palette, and gives its prompt", async ({ page, 
 });
 
 for (const { slug, name } of [fixture, ...themes]) {
-  for (const at of slug === fixture.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(slug)) {
+  for (const at of slug === fixture.slug ? (["landing", "docs"] as const) : pagesOfTheme(slug)) {
     test(`draws the ${at} page of ${name} without an error`, async ({ page }) => {
       test.slow();
       const errors: string[] = [];
@@ -489,7 +489,7 @@ for (const { slug, name } of themes.filter((one) => modules[one.slug].scene)) {
       await ended("landing");
       await expect.poll(() => owed("docs"), { message: `left behind on the docs, way ${way}; before it: ${counted}`, timeout: 60_000 }).toBe(0);
       counted.push(await live());
-      await toPage(page, "Landing");
+      await toPage(page, "Demo");
       await ended("docs");
       await expect(drawn).toBeAttached({ timeout: 180_000 });
       await expect.poll(() => owed("landing"), { message: `left behind on the landing page, way ${way}`, timeout: 60_000 }).toBe(0);

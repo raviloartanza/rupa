@@ -20,7 +20,7 @@ export function movePages(from: Page, to: Page, swap: (page: Page) => void): Mov
   let heading = to;
   if (!document.startViewTransition || document.hidden) {
     swap(to);
-    return { done: Promise.resolve(), turn: () => swap((heading = heading === to ? from : to)), finish() {} };
+    return { done: Promise.resolve(), turn: () => swap((heading = heading === to ? from : to)) };
   }
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   root.dataset.moving = calm ? "calm" : PAGES.indexOf(to) > PAGES.indexOf(from) ? "on" : "back";
@@ -57,7 +57,6 @@ export function movePages(from: Page, to: Page, swap: (page: Page) => void): Mov
       heading = heading === to ? from : to;
       if (animations.length) run();
     },
-    finish: () => transition.skipTransition(),
     done: transition.finished.finally(() => {
       cancelAnimationFrame(watching);
       // However it ended, the page it was headed for is the one that stands.

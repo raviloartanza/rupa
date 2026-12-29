@@ -25,5 +25,5 @@ export const themeBySlug = (slug: string) => allThemes.find((theme) => theme.slu
 
 export const previewsOf = (slug: string): Previews => recorded[slug] ?? {};
 
-/** The theme's pages, in the dock's order: a landing page each, a dashboard and docs where it has them. */
+/** The theme's pages, in the dock's order: a landing page each, and docs where it has a guide. */
 export const pagesOfTheme = (slug: string): Page[] => paged[slug] ?? ["landing"];

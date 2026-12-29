@@ -28,7 +28,7 @@ async function open(page: Page, slug: string, at: PageName = "landing") {
 
 for (const theme of [fixture, ...themes]) {
   const { slug, name, loop } = theme;
-  const pages = slug === fixture.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(slug);
+  const pages = slug === fixture.slug ? (["landing", "docs"] as const) : pagesOfTheme(slug);
   test.describe(name, () => {
     for (const at of pages) {
       test(`has nothing serious for axe to find on its ${at} page, asks no other party, and logs no error`, async ({ page, baseURL }) => {

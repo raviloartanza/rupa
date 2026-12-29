@@ -27,7 +27,7 @@ export type Found = {
   timer: boolean;
   /** Whether the theme names what is pressed on its page (Theme.run), which also scrolls its guide. */
   pressed?: boolean;
-  /** False where the guide is not on the page in view, as beside a dashboard. */
+  /** False where the guide is not on the page in view: it stands on the docs. */
   guided?: boolean;
 };
 

@@ -1,15 +1,15 @@
-// The pages of a theme (PRD, FR-12): the landing page its own address opens on, its dashboard
-// where it has one, and its docs, which are its guide. Listed in the dock's order, which is
-// also the order they lie in for the movement from one to another.
+// The pages of a theme (PRD, FR-12): the landing page its own address opens on, and its docs,
+// which are its guide. Listed in the dock's order, which is also the order they lie in for the
+// movement from one to the other.
 
-export const PAGES = ["landing", "dashboard", "docs"] as const;
+export const PAGES = ["landing", "docs"] as const;
 export type Page = (typeof PAGES)[number];
 
-export const PAGE_WORDS: Record<Page, string> = { landing: "Landing", dashboard: "Dashboard", docs: "Docs" };
+/** What the interface calls them: a visitor tries the landing page, so it is the demo there. */
+export const PAGE_WORDS: Record<Page, string> = { landing: "Demo", docs: "Docs" };
 
 /** The pages a theme has, in order. */
-export const pagesOf = ({ dashboard, docs }: { dashboard?: boolean; docs?: boolean }): Page[] =>
-  PAGES.filter((page) => page === "landing" || (page === "dashboard" ? dashboard : docs));
+export const pagesOf = ({ docs }: { docs?: boolean }): Page[] => PAGES.filter((page) => page === "landing" || docs);
 
 /** A page the theme has: what comes from a message or an address is never passed on as it is. */
 export const readPage = (value: unknown, has: readonly Page[]): Page | undefined => has.find((page) => page === value);

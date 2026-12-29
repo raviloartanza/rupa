@@ -41,6 +41,32 @@ test("opens each place, finishes its activity, and plants a flag that stays", as
   await expect(flags(page)).toHaveAttribute("aria-valuenow", "4");
 });
 
+// PRD, The theme: the story ends where it began, on the planet.
+test("goes from the last screen back up to the planet, to the next place without a flag, and spins it once all have one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const onward = page.getByRole("button", { name: /^(Plant the next flag|Give it a spin)$/ });
+  const top = () => page.evaluate(() => window.scrollY);
+  await expect(onward).toHaveText("Plant the next flag");
+  await onward.click();
+  await expect(card(page, "Harbour").getByRole("heading", { name: "Harbour" })).toBeFocused();
+  expect(await top()).toBeLessThan(2);
+  await page.keyboard.press("Escape");
+  for (const [name, presses] of WAYS) {
+    await sign(page, name).click();
+    const place = card(page, name);
+    for (const press of presses) await place.getByRole("button", { name: press }).click();
+    await place.getByRole("button", { name: "Plant your flag" }).click();
+    await expect(place).toBeHidden();
+  }
+  await expect(onward).toHaveText("Give it a spin");
+  const turned = () => page.locator("[data-scene]").evaluate((stage: HTMLElement) => Number(stage.dataset.turn ?? 0));
+  const before = await turned();
+  await onward.click();
+  await expect.poll(turned).toBeCloseTo(before + Math.PI * 2);
+  expect(await top()).toBeLessThan(2);
+});
+
 test("reaches the places by keyboard in their order, and puts one down with Escape", async ({ page }) => {
   await open(page);
   // No scene comes here, so there is nothing to turn: the signs follow the hero's main button.

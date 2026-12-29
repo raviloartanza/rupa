@@ -14,7 +14,7 @@ One clear sans, or a display face with a plain one. A large title set in the dis
 
 **The first screen** holds one thing, a drop of glass with the project's first task in it: closed, one body with its title and state; touched, it parts into a round main action, a wide pane of controls, and a pane of what follows, side by side on a wide screen, stacked upright and on a phone, closer and smaller on a low one. One body, at most three parts, never a card grid. The bar stays at the top, name and places a pane each; scrolled, it draws together, its mark on the part in view.
 
-**An application screen** has no drop: its outline is below, what is searched and filtered by over what it holds. A dashboard: the one figure that matters in a pane, then `.cards` of `.card.sheet` with `.figure` and `.progress`. Glass is for what floats and is pressed; rows, figures, and words lie on `.sheet`.
+**An application screen** has no drop: its outline is below, what is searched and filtered by over what it holds. A screen of figures: the one that matters in a pane, then `.cards` of `.card.sheet` with `.figure` and `.progress`. Glass is for what floats and is pressed; rows, figures, and words lie on `.sheet`.
 
 ## Elevation & Depth
 

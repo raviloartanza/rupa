@@ -1,6 +1,6 @@
 // Toy World's page: a small planet to learn by going around. Every word of it is here and in
 // app.tsx, and nowhere else, so none of them reaches a prompt.
-import { Activity, App, Visit } from "./app";
+import { Activity, App, Onward } from "./app";
 
 /** The places, in the order the keyboard reaches them. */
 const PLACES = [
@@ -13,7 +13,7 @@ const PLACES = [
 const STORY = [
   ["harbour", "Down at the harbour", "Boats come in and crates go out. Get the weight even and the little one sits level."],
   ["hill", "Night comes to the hill", "Windows light up, and the dome opens when the light goes. Join the stars and name what you drew."],
-  ["all", "Your world, your flags", "Every place you finish flies a flag you can see from across the planet. Grown-ups build them in a studio, with the same planet on the desk."],
+  ["all", "Your world, your flags", "Every place you finish flies a flag you can see from across the planet."],
 ] as const;
 
 /** The four activities' own pieces. Here, not in the recipes: they are this application's. */
@@ -175,9 +175,7 @@ export function Page() {
                 <p className="lead">{text}</p>
                 {id === "all" && (
                   <div className="actions">
-                    <a className="button button-main" data-part="button" data-to-page="dashboard" href="/themes/toy-world/dashboard" target="_top">
-                      Step into the studio
-                    </a>
+                    <Onward />
                   </div>
                 )}
               </div>
@@ -192,7 +190,6 @@ export function Page() {
         <p>Whirligig. A planet that fits in your pocket.</p>
       </footer>
       <App />
-      <Visit />
     </div>
   );
 }

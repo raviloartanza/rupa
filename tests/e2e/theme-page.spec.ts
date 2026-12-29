@@ -269,7 +269,7 @@ test("stops the theme's movement with Pause, and starts it again", async ({ page
 
 // Over every theme: each one leaves room for the dock at the end of its page.
 for (const each of [theme, ...themes]) {
-  for (const at of each.slug === theme.slug ? (["landing", "dashboard", "docs"] as const) : pagesOfTheme(each.slug)) {
+  for (const at of each.slug === theme.slug ? (["landing", "docs"] as const) : pagesOfTheme(each.slug)) {
   test(`leaves the end of the ${at} page of ${each.name} clear of the dock`, async ({ page }) => {
     await page.goto(themeAddress(each.slug, at));
     await up(page);
@@ -415,28 +415,28 @@ test.describe("before the script has run", () => {
 });
 
 // PRD, FR-14: the dock's "Docs" goes to the theme's guide, and says when the visitor is there.
-const docsWord = (page: Page) => dock(page).getByRole("navigation", { name: "Pages of the theme" }).getByRole("link", { name: "Docs", exact: true });
+const docsLink = (page: Page) => dock(page).getByRole("navigation", { name: "Pages of the theme" }).getByRole("link", { name: "Docs", exact: true });
 /** How far the guide's head stands below the top of the frame's window. */
 const guideTop = (page: Page) => inside(page).locator("#guide").evaluate((guide) => Math.round(guide.getBoundingClientRect().top));
 
 for (const slug of ["fixture", ...themes.map((each) => each.slug)]) {
-  test(`goes from the dock to the docs of ${slug}, by the keyboard too, and marks the word`, async ({ page }) => {
+  test(`goes from the dock to the docs of ${slug}, by the keyboard too, and marks the icon`, async ({ page }) => {
     test.slow();
     await page.goto(`/themes/${slug}`);
     await up(page);
-    await expect(docsWord(page)).not.toHaveAttribute("aria-current");
-    await docsWord(page).focus();
+    await expect(docsLink(page)).not.toHaveAttribute("aria-current");
+    await docsLink(page).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`/themes/${slug}/docs$`));
-    await expect(docsWord(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    await expect(docsLink(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect.poll(() => guideTop(page)).toBeLessThan(4);
     await expect.poll(() => guideTop(page)).toBeGreaterThan(-4);
     // The one that is current keeps its mark under the pointer.
     if (!phone(page)) {
-      const filled = () => docsWord(page).evaluate((word) => getComputedStyle(word).color);
+      const filled = () => docsLink(page).evaluate((icon) => getComputedStyle(icon).color);
       await page.waitForTimeout(300);
       const colour = await filled();
-      await docsWord(page).hover();
+      await docsLink(page).hover();
       await page.waitForTimeout(300);
       expect(await filled()).toBe(colour);
     }
@@ -458,8 +458,8 @@ test("keeps what is chosen in the dock visible when the system forces its colour
   expect(await page.locator(".disc:not(.disc-own) > span").first().evaluate((disc) => getComputedStyle(disc).backgroundImage)).toContain("conic-gradient");
   expect(await border(".disc:has(:checked)")).toBe("2px");
   expect(await border(".disc:not(.disc-own):not(:has(:checked))")).toBe("0px");
-  await docsWord(page).click();
-  await expect(docsWord(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+  await docsLink(page).click();
+  await expect(docsLink(page)).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
   expect(await border(".page-word[aria-current]")).toBe("2px");
   await dock(page).getByRole("button", { name: /^Type/ }).click();
   expect(await border(".pair:has(:checked)")).toBe("2px");

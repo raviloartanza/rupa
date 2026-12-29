@@ -77,15 +77,11 @@ export async function markupOf(slug: string): Promise<string> {
   return renderToStaticMarkup(createElement(Page)).replace(/<link [^>]*>/g, "");
 }
 
-const hasDashboard = (slug: string) => existsSync(at(`${homeOf(slug).code}/dashboard.tsx`));
-
-/** The markup of a theme's application screen: its dashboard where it has one, else a screen of a
-    table and a form; none where it has neither. */
+/** The markup of a theme's application screen, of a table and a form; none where it has none. */
 export async function screenOf(slug: string): Promise<string> {
-  const [file, name] = hasDashboard(slug) ? ["dashboard", "Dashboard"] : ["screen", "Screen"];
-  if (!existsSync(at(`${homeOf(slug).code}/${file}.tsx`))) return "";
-  const written = (await import(/* @vite-ignore */ at(`${homeOf(slug).code}/${file}.tsx`).href)) as Record<string, ComponentType>;
-  return renderToStaticMarkup(createElement(written[name])).replace(/<link [^>]*>/g, "");
+  if (!existsSync(at(`${homeOf(slug).code}/screen.tsx`))) return "";
+  const { Screen } = (await import(/* @vite-ignore */ at(`${homeOf(slug).code}/screen.tsx`).href)) as { Screen: ComponentType };
+  return renderToStaticMarkup(createElement(Screen)).replace(/<link [^>]*>/g, "");
 }
 
 /** Each component's outline, taken from its example alone. */
@@ -170,7 +166,6 @@ export async function buildPattern(theme: Theme): Promise<Pattern> {
     // The page is the hero and the story: the guide's arrangement is not the look.
     outlines: { page: outline(await markupOf(theme.slug), readers).page, screen: screen && outline(screen, readers).page, parts: await partsOf(theme.slug, readers) },
     scene,
-    dashboard: hasDashboard(theme.slug),
     files,
     pictures,
     faces: facesOf(theme),

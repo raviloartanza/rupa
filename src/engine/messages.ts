@@ -14,9 +14,8 @@ export type ToFrame = { type: "rupa:look"; look: Look; spread?: boolean } | { ty
 export type FrameKey = "h" | "Escape";
 /** `rupa:words`: the page stands with its words, its scene perhaps to come. `rupa:ready`: all
     of it is drawn. `rupa:moving`: the way to a page has begun, or been turned back to it.
-    `rupa:ask`: something in a page asks for another. `rupa:used`: the page was scrolled or
-    pressed. */
-export type FromFrame = { type: "rupa:words" } | { type: "rupa:ready" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:moving"; page: Page } | { type: "rupa:ask"; page: Page } | { type: "rupa:used" };
+    `rupa:used`: the page was scrolled or pressed. */
+export type FromFrame = { type: "rupa:words" } | { type: "rupa:ready" } | { type: "rupa:key"; key: FrameKey } | { type: "rupa:moving"; page: Page } | { type: "rupa:used" };
 
 type Message = { origin: string; source: unknown; data: unknown };
 
@@ -40,9 +39,9 @@ export function readToFrame(theme: Theme, data: Record<string, unknown>): ToFram
 export function readFromFrame(data: Record<string, unknown>): FromFrame | undefined {
   if (data.type === "rupa:words") return { type: "rupa:words" };
   if (data.type === "rupa:ready") return { type: "rupa:ready" };
-  if (data.type === "rupa:moving" || data.type === "rupa:ask") {
+  if (data.type === "rupa:moving") {
     const page = readPage(data.page, PAGES);
-    return page && { type: data.type, page };
+    return page && { type: "rupa:moving", page };
   }
   if (data.type === "rupa:used") return { type: "rupa:used" };
   if (data.type === "rupa:key" && (data.key === "h" || data.key === "Escape")) return { type: "rupa:key", key: data.key };

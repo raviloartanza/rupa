@@ -1,8 +1,8 @@
 // Writes the lists of themes from the folders beside this file, and each theme's routes: its
-// page in the shell and in a frame, the same for its dashboard and its docs where it has them,
-// and the frame of its application screen. So a theme is added by its folder alone (with
-// content/themes/<slug>.md) and two themes are never added to the same file. npm runs it after an install and before everything that
-// reads what it writes. What it writes is not committed.
+// page in the shell and in a frame, the same for its docs where it has them, and the frame of
+// its application screen. So a theme is added by its folder alone (with
+// content/themes/<slug>.md) and two themes are never added to the same file. npm runs it after
+// an install and before everything that reads what it writes. What it writes is not committed.
 //
 // With RUPA_FIXTURE=1 the fixture theme (tests/fixtures/theme) is listed too, with fifteen
 // samples of it under other names (tests/fixtures/samples), and their files and previews are
@@ -59,7 +59,7 @@ function previews(folder: URL) {
 }
 
 /** `sample` where the theme's data is one of the samples', and its parts are the fixture's. */
-type Listed = { slug: string; from: string; scene: boolean; guide: boolean; screen: boolean; dashboard: boolean; sample?: boolean };
+type Listed = { slug: string; from: string; scene: boolean; guide: boolean; screen: boolean; sample?: boolean };
 
 const lines = (themes: Listed[], line: (theme: Listed, at: number) => string) => themes.map(line).join("\n");
 
@@ -79,13 +79,13 @@ const lists = (themes: Listed[], recorded: ReturnType<typeof previews>): Record<
   "pages.gen.ts": `import { pagesOf, type Page } from "../engine/pages";
 
 export const found: Record<string, Page[]> = {
-${lines(themes, ({ slug, dashboard, guide }) => `  "${slug}": pagesOf(${JSON.stringify({ dashboard: Boolean(dashboard), docs: Boolean(guide) })}),`)}
+${lines(themes, ({ slug, guide }) => `  "${slug}": pagesOf(${JSON.stringify({ docs: Boolean(guide) })}),`)}
 };
 `,
   "modules.gen.ts": `import type { ThemeModules } from "./modules";
 
 export const found: Record<string, ThemeModules> = {
-${lines(themes, ({ slug, from, scene, dashboard }) => `  "${slug}": { motion: () => import("${from}/motion.js")${scene ? `, scene: () => import("${from}/scene.js")` : ""}${dashboard ? `, pages: { landing: () => import("${from}/page").then((m) => m.Page), dashboard: () => import("${from}/dashboard").then((m) => m.Dashboard) }` : ""} },`)}
+${lines(themes, ({ slug, from, scene }) => `  "${slug}": { motion: () => import("${from}/motion.js")${scene ? `, scene: () => import("${from}/scene.js")` : ""} },`)}
 };
 `,
   "previews.gen.ts": `import type { Previews } from "./index";
@@ -100,31 +100,21 @@ ${Object.entries(recorded)
 
 const ROUTE = "// Written by src/themes/register.mts: a route of this theme's own, so that the page loads its typefaces alone.";
 
-/** A theme's pages beyond its landing page, each with the module it is made of, where it has one. */
-const PAGES = [
-  { page: "dashboard", has: (theme: Listed) => theme.dashboard },
-  { page: "docs", has: (theme: Listed) => theme.guide },
-] as const;
-
 /**
- * The frame of a page of a theme: its page drawn at build, its guide beside it, and the names of
- * what it holds beside. `entry` is the page in view at first; a dashboard is drawn for its own
- * entry alone, and else the landing page is.
+ * The frame of a page of a theme: its landing page drawn at build, its guide beside it where it
+ * has one. `entry` is the page in view at first.
  */
-const frameRoute = (slug: string, to: string, theme: Listed, entry: "landing" | "dashboard" | "docs") => {
-  const [file, part] = entry === "dashboard" ? ["dashboard", "Dashboard"] : ["page", "Page"];
-  return `${ROUTE}
+const frameRoute = (slug: string, to: string, theme: Listed, entry: "landing" | "docs") => `${ROUTE}
 import "${to}/fonts";
-import { ${part} } from "${to}/${file}";
+import { Page } from "${to}/page";
 ${theme.guide ? `import { specimens } from "${to}/specimens";\n` : ""}import { FramePage, frameMetadata } from "@/frame/frame-page";
 
 export const metadata = frameMetadata("${slug}");
 
 export default function Route() {
-  return <FramePage slug="${slug}"${entry === "landing" ? "" : ` entry="${entry}"`} Page={${part}}${theme.guide ? " specimens={specimens}" : ""}${theme.dashboard ? " dashboard" : ""} />;
+  return <FramePage slug="${slug}"${entry === "landing" ? "" : ` entry="${entry}"`} Page={Page}${theme.guide ? " specimens={specimens}" : ""} />;
 }
 `;
-};
 
 /** The shell's side: a layout that holds the theme's page and its dock, which stays as its
     pages change beneath it, and a route of each page, which only names it. */
@@ -135,7 +125,7 @@ import { ThemeRoute } from "@/shell/theme-page/route";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <ThemeRoute slug="${slug}"${theme.guide ? " guide" : ""}${theme.dashboard ? " dashboard" : ""}>
+    <ThemeRoute slug="${slug}"${theme.guide ? " guide" : ""}>
       {children}
     </ThemeRoute>
   );
@@ -175,14 +165,14 @@ function put(file: URL, text: string) {
 export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE === "1", asked = process.env.RUPA_SAMPLES ? Number(process.env.RUPA_SAMPLES) : undefined) {
   const home = new URL("src/themes/", root);
   const has = (folder: URL, file: string) => existsSync(new URL(file, folder));
-  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: has(home, `${slug}/scene.js`), guide: has(home, `${slug}/specimens.tsx`), screen: has(home, `${slug}/screen.tsx`), dashboard: has(home, `${slug}/dashboard.tsx`) }));
+  const listed: Listed[] = folders(home).map((slug) => ({ slug, from: `./${slug}`, scene: has(home, `${slug}/scene.js`), guide: has(home, `${slug}/specimens.tsx`), screen: has(home, `${slug}/screen.tsx`) }));
   const own = new URL(`${FIXTURE.folder}/`, root);
   const sampled = fixture ? samplesOf(root, asked) : [];
   const samples = sampled.map(({ slug }) => slug);
   if (fixture) {
-    const [scene, guide, screen, dashboard] = ["scene.js", "specimens.tsx", "screen.tsx", "dashboard.tsx"].map((file) => has(own, file));
-    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene, guide, screen, dashboard });
-    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, guide, screen, dashboard, sample: true })));
+    const [scene, guide, screen] = ["scene.js", "specimens.tsx", "screen.tsx"].map((file) => has(own, file));
+    listed.push({ slug: FIXTURE.slug, from: FIXTURE.from, scene, guide, screen });
+    listed.push(...samples.map((slug) => ({ slug, from: FIXTURE.from, scene, guide, screen, sample: true })));
   }
 
   // The fixture's files and previews, and the samples', put where they are served from, or
@@ -227,10 +217,8 @@ export function register(root: URL = project, fixture = process.env.RUPA_FIXTURE
     route(FRAMES, theme, "screen", theme.screen ? (to) => SCREEN(slug, to) : undefined);
     route(SHELL, theme, "", (to) => shellLayout(slug, to, theme));
     put(new URL(`${SHELL}/${slug}/page.tsx`, root), shellPage(slug));
-    for (const { page, has } of PAGES) {
-      route(FRAMES, theme, page, has(theme) ? (to) => frameRoute(slug, to, theme, page) : undefined);
-      route(SHELL, theme, page, has(theme) ? () => shellPage(slug, page) : undefined);
-    }
+    route(FRAMES, theme, "docs", theme.guide ? (to) => frameRoute(slug, to, theme, "docs") : undefined);
+    route(SHELL, theme, "docs", theme.guide ? () => shellPage(slug, "docs") : undefined);
   }
 }
 

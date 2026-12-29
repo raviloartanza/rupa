@@ -1,5 +1,4 @@
 // The code a theme runs in the browser, each module fetched only by its own frame.
-import type { ComponentType } from "react";
 import type { Tokens } from "../engine/types";
 import { found } from "./modules.gen";
 
@@ -19,7 +18,6 @@ export type SceneModule = {
   mount: (container: HTMLElement, tokens: Tokens, options: { files?: string }) => Promise<Scene>;
 };
 
-/** `pages`: a theme with a dashboard gives each of its two pages apart, to be drawn when it is asked for. */
-export type ThemeModules = { motion: () => Promise<MotionModule>; scene?: () => Promise<SceneModule>; pages?: Partial<Record<"landing" | "dashboard", () => Promise<ComponentType>>> };
+export type ThemeModules = { motion: () => Promise<MotionModule>; scene?: () => Promise<SceneModule> };
 
 export const modules: Record<string, ThemeModules> = found;

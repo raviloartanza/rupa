@@ -3,7 +3,7 @@ import type { Page } from "../engine/pages";
 import { createPager, type Movement } from "./pager";
 
 /** A frame's parts, with every build and every movement ended by hand. */
-function frame(entry: Page = "landing", has: Page[] = ["landing", "dashboard", "docs"]) {
+function frame(entry: Page = "landing", has: Page[] = ["landing", "docs"]) {
   const log: string[] = [];
   const builds: { page: Page; done: () => void; fail: () => void }[] = [];
   let end: () => void = () => {};
@@ -19,7 +19,7 @@ function frame(entry: Page = "landing", has: Page[] = ["landing", "dashboard", "
       let over!: () => void;
       const done = new Promise<void>((resolve) => (over = resolve));
       end = over;
-      const movement: Movement = { done, turn: () => void log.push("turn"), finish: () => (log.push("finish"), over()) };
+      const movement: Movement = { done, turn: () => void log.push("turn") };
       return movement;
     },
     left: (page) => void log.push(`left ${page}`),
@@ -33,27 +33,27 @@ function frame(entry: Page = "landing", has: Page[] = ["landing", "dashboard", "
 describe("the way from one page of a theme to another", () => {
   it("begins once the new page is built, and ends with the page left behind given up", async () => {
     const { pager, builds, take, settle, end } = frame();
-    pager.ask("dashboard");
-    expect(take()).toEqual(["prepare dashboard"]);
+    pager.ask("docs");
+    expect(take()).toEqual(["prepare docs"]);
     builds[0].done();
     await settle();
-    expect(take()).toEqual(["move landing dashboard", "say dashboard"]);
+    expect(take()).toEqual(["move landing docs", "say docs"]);
     await end();
     expect(take()).toEqual(["left landing"]);
   });
 
   it("builds nothing for the page in view, which it says it is on, or for a page the theme has not", () => {
-    const { pager, take } = frame("landing", ["landing", "docs"]);
+    const { pager, take } = frame("landing", ["landing"]);
     pager.ask("landing");
-    pager.ask("dashboard");
+    pager.ask("docs");
     expect(take()).toEqual(["say landing"]);
   });
 
   it("leaves a build that is no longer wanted, and never moves to it", async () => {
     const { pager, builds, take, settle } = frame();
-    pager.ask("dashboard");
+    pager.ask("docs");
     pager.ask("landing");
-    expect(take()).toEqual(["prepare dashboard", "release dashboard", "say landing"]);
+    expect(take()).toEqual(["prepare docs", "release docs", "say landing"]);
     builds[0].done();
     await settle();
     expect(take()).toEqual([]);
@@ -61,51 +61,37 @@ describe("the way from one page of a theme to another", () => {
 
   it("waits for the build of the latest asking, not of an earlier one of the same page", async () => {
     const { pager, builds, take, settle } = frame();
-    pager.ask("dashboard");
     pager.ask("docs");
-    pager.ask("dashboard");
+    pager.ask("landing");
+    pager.ask("docs");
     take();
     builds[0].done();
     await settle();
     expect(take()).toEqual([]);
-    builds[2].done();
+    builds[1].done();
     await settle();
-    expect(take()).toEqual(["move landing dashboard", "say dashboard"]);
+    expect(take()).toEqual(["move landing docs", "say docs"]);
   });
 
   it("can be turned back and forth while under way, and ends where it was last headed", async () => {
     const { pager, builds, take, settle, end } = frame();
-    pager.ask("dashboard");
+    pager.ask("docs");
     builds[0].done();
     await settle();
     take();
     pager.ask("landing");
     expect(take()).toEqual(["turn", "say landing"]);
-    pager.ask("dashboard");
-    expect(take()).toEqual(["turn", "say dashboard"]);
+    pager.ask("docs");
+    expect(take()).toEqual(["turn", "say docs"]);
     pager.ask("landing");
     take();
     await end();
-    expect(take()).toEqual(["left dashboard"]);
+    expect(take()).toEqual(["left docs"]);
     pager.ask("docs");
     expect(take()).toEqual(["prepare docs"]);
   });
 
-  it("is ended at once for a third page, which is then built and moved to", async () => {
-    const { pager, builds, take, settle } = frame();
-    pager.ask("dashboard");
-    builds[0].done();
-    await settle();
-    take();
-    pager.ask("docs");
-    await settle();
-    expect(take()).toEqual(["finish", "left landing", "prepare docs"]);
-    builds[1].done();
-    await settle();
-    expect(take()).toEqual(["move dashboard docs", "say docs"]);
-  });
-
-  it("goes to what was asked last once a way ends that was asked past", async () => {
+  it("does nothing more for a way asked again while it is under way", async () => {
     const { pager, builds, take, settle, end } = frame();
     pager.ask("docs");
     builds[0].done();
@@ -119,9 +105,9 @@ describe("the way from one page of a theme to another", () => {
 
   it("says when a page could not be built", async () => {
     const { pager, builds, take, settle } = frame();
-    pager.ask("dashboard");
+    pager.ask("docs");
     builds[0].fail();
     await settle();
-    expect(take()).toEqual(["prepare dashboard", "failed dashboard"]);
+    expect(take()).toEqual(["prepare docs", "failed docs"]);
   });
 });
