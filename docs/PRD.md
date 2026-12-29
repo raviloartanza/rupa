@@ -151,7 +151,7 @@ The document has this order. The parts from Overview to Do's and Don'ts are the 
 
 ## Release Scope
 
-`v1.0.0` holds every requirement above, FR-01 to FR-29, with ten themes. It is built in this order: the gallery and the theme page; the three pilot themes, Object Stage, Toy World, and Kinetic Type, whose standard the PO approved at staging; then, to that standard, Liquid Glass, Motorsport, Terminal, Quiet Luxury, Flowing Light, Living Painting, and Desktop OS. The dashboard and the three pages were decided on 29 December 2026, when the first four themes stood: Toy World gets its dashboard first, the PO judges it at staging, and then the other three get theirs and Motorsport is built with all three pages from the start. Each theme goes to staging as soon as it is done, where the PO looks at it while the next is built.
+`v1.0.0` holds every requirement above, FR-01 to FR-29, with ten themes. It is built in this order: the gallery and the theme page; the three pilot themes, Object Stage, Toy World, and Kinetic Type, whose standard the PO approved at staging; then, to that standard, Liquid Glass, Motorsport, Terminal, Quiet Luxury, Flowing Light, Living Painting, and Desktop OS. The dashboard and the three pages were decided on 29 December 2026, when the first four themes stood: Toy World gets its dashboard first, then the other three get theirs, and the PO reviews all four at staging before Motorsport is begun, which is built with all three pages from the start. Each theme goes to staging as soon as it is done, where the PO looks at it while the next is built.
 
 After it, one at a time and each a release of its own: Precision Dark, Ink Comic, Color Playground, Hardware, Nature from Code.
 

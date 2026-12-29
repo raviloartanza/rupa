@@ -166,3 +166,26 @@ A theme without a scene, so the page itself is timed. On the laptop, 1536x695 at
 
 - **It starts more than twice as fast on both devices,** and better than estimated (0.9 and 0.65 s for the building). On the laptop compiling the shaders is now the dearest stage, 239 ms; on the phone the ground's picture, 128 ms.
 - **The whole planet on the phone is at 59,** a frame's worst 21.0 ms, and no frame of the scroll is late.
+
+## The sixth measurement, 29 December 2026: Liquid Glass, before its liquid was calmed
+
+The same devices (staging as c519bd4), the laptop charging at 72%. The scene is one full-window shader, WebGL 2 without a library.
+
+| | Laptop, 1536x695, canvas 1920x1304 | Phone, 428x781, "lite", canvas 856x2344 |
+| --- | --- | --- |
+| Building the scene | 0.1 s | 0.8 s |
+| First frame after the page began to arrive | 0.9 s | 1.9 s |
+| Hero at rest | 160, 4.5 ms by 4 drawings | 43, frame 23.0 ms, worst 35.0 |
+| Stations 1, 2 | 165, 165 | 43, 46 |
+| Stations 3, 4 | 165, 165, under 1.5 ms | 60, 60, 6.3 and 6.1 ms |
+| Hero again, after the run | 165 | 48, 8.3 ms by 4 drawings |
+| Pressed | 103, frame 12.0 ms | 39, frame 25.0 ms |
+| The guide scrolled | 164 | 58, worst 24.0 ms |
+| After all the judge's steps | 165 | 53, canvas 535x1465 |
+| Late frames in the slow scroll | 314 of 2312, longest 18 ms | 186 of 703, longest 50 ms |
+| Steps the judge took | none | the first, 6.0 s after the first frame, at 42 a second |
+
+- **NFR-03 holds on the laptop,** pressed too, with room to spare.
+- **The phone misses 60 wherever the liquid stands behind glass:** the hero, the stations 1 and 2, and most of all while pressed. Where it is dark behind the page it holds 60. The liquid has to cost about half there.
+- **The run is not right on the phone:** the page stood up to 7029 px from where it was asked to be, so its slow scroll is not to be relied on.
+- The PO found the look of the liquid, not its speed, at fault: "terlalu banyak motion", too many colours, and a tremble in every scroll.
