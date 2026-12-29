@@ -815,7 +815,10 @@
   .dock-row .quiet {
     width: min(100%, 44px);
   }
+  /* Last wherever it stands: the served dock, built for a wide window, holds it before the
+     button that closes. */
   .dock-row > .part-actions {
+    order: 1;
     grid-column: 1 / -1;
     justify-content: stretch;
     margin: 0;

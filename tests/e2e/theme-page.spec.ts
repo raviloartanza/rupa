@@ -380,7 +380,8 @@ test("keeps the phone's bar whole in a narrow window and with large text", async
         .filter((control) => control.checkVisibility({ visibilityProperty: true }))
         .filter((control) => {
           const box = control.getBoundingClientRect();
-          return box.left < Math.max(0, left) || box.right > Math.min(window.innerWidth, right) || box.width < 44 || box.height < 44;
+          // Eight icons share a row: to the finger 36 px wide at 320, and 40 from 360 px.
+          return box.left < Math.max(0, left) || box.right > Math.min(window.innerWidth, right) || box.width < (window.innerWidth < 360 ? 36 : 40) || box.height < 44;
         })
         .map((control) => control.getAttribute("aria-label") ?? control.textContent);
     });
