@@ -48,6 +48,72 @@ for (const [slug, selector] of Object.entries(BARS)) {
   });
 }
 
+/** Each bar's pieces, and the heading its theme's first screen opens with. */
+const PIECES = {
+  "object-stage": ["[data-stays] > *", "h1"],
+  "toy-world": ["[data-stays] :is(.brand, .bar-end > *)", "h1"],
+  "kinetic-type": ["[data-stays]:not([inert]) :is(.brand, .segment, .count > *)", ".sheet:not([data-off]) .word"],
+  "liquid-glass": ["[data-stays] > :is(.brand, nav)", "h1"],
+};
+
+/** Twice the text, set before the page starts, as a visitor's own setting is. */
+const twiceTheText = (page: Page) =>
+  page.addInitScript(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("html { font-size: 200% }");
+    document.adoptedStyleSheets = [sheet];
+  });
+
+// Large text makes a bar's pieces and the words under them larger (PRD, Accessibility).
+for (const [slug, [pieces, heading]] of Object.entries(PIECES)) {
+  test(`begins ${slug}'s first screen below its bar at twice the text, its pieces apart and in the window`, async ({ page }) => {
+    test.skip(page.viewportSize()!.width >= 768, "the windows are set here");
+    await twiceTheText(page);
+    for (const [width, height] of [[320, 640], [390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await open(page, slug);
+      const faults = () =>
+        page.locator("[data-page='landing']").evaluate((land, [pieces, heading]) => {
+          const seen = [...land.querySelectorAll(pieces)].filter((one) => one.checkVisibility());
+          // Each as far as its words reach, which one that does not fit runs past its box.
+          const boxes = seen.map((one) => {
+            const range = document.createRange();
+            range.selectNodeContents(one);
+            const [box, words] = [one.getBoundingClientRect(), range.getBoundingClientRect()];
+            return words.width ? { left: words.left, right: words.right, top: box.top, bottom: box.bottom } : box;
+          });
+          const meet = (a: (typeof boxes)[number], b: (typeof boxes)[number]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          const head = land.querySelector(heading)!.getBoundingClientRect();
+          return {
+            covered: boxes.filter((box) => meet(box, head)).length,
+            over: boxes.flatMap((box, at) => boxes.slice(at + 1).filter((other) => meet(box, other))).length,
+            outside: boxes.filter((box) => box.left < -0.5 || box.right > window.screen.width + 0.5).length,
+            // Nothing widens the page, which would take the bar's end out of sight.
+            wider: Math.max(0, window.innerWidth - window.screen.width),
+          };
+        }, [pieces, heading]);
+      await expect.poll(faults, `${width} by ${height}`).toEqual({ covered: 0, over: 0, outside: 0, wider: 0 });
+    }
+  });
+}
+
+test("keeps Kinetic Type's days and figure whole in the mast drawn up on a lying phone, at twice the text", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 768, "the window is set here");
+  await twiceTheText(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "kinetic-type");
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: "instant" }));
+  // Where the capitals start: about .15 of their size under the top of an em, which a line centres.
+  const highest = () =>
+    page.locator("[data-page='landing'] [data-stays]:not([inert]) :is(.segment, .count b)").evaluateAll((all) =>
+      Math.min(...all.map((one) => {
+        const style = getComputedStyle(one), size = parseFloat(style.fontSize);
+        return one.getBoundingClientRect().top + (parseFloat(style.lineHeight) - size) / 2 + size * 0.15;
+      })),
+    );
+  await expect.poll(highest).toBeGreaterThan(0);
+});
+
 test("marks Object Stage's place in view, and brings a link's part to rest below the bar", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, "a phone's bar has no places");
   await open(page, "object-stage");
