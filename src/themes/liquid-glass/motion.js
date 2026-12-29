@@ -269,6 +269,16 @@ export function wire(root) {
     left.observe(top);
     watching.push(left, { disconnect: () => top.remove() });
 
+    // Large text sets a bar's panes in more rows than the page leaves room for, so it is told how
+    // tall they are (--bar-tall): a frame later, since a resize within the one that measured it is an
+    // error in WebKit, and by a bar that is shown, as it stands at the page's top.
+    const roomed = new ResizeObserver((entries) => requestAnimationFrame(() => entries.forEach(({ target }) => {
+      if (!target.offsetHeight || target.hasAttribute("data-scrolled")) return;
+      document.documentElement.style.setProperty("--bar-tall", `${target.offsetHeight - parseFloat(getComputedStyle(target).paddingTop)}px`);
+    })));
+    bars.forEach((bar) => roomed.observe(bar));
+    watching.push(roomed);
+
     // Once the top is left, what is written on the page melts before it reaches the bar: each
     // part near the window's head is told how far down it the bar's lower edge stands (--under).
     const parts = [...root.querySelectorAll("[data-story] > section")];
