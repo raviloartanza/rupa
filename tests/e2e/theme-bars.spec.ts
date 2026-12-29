@@ -96,19 +96,55 @@ test("keeps the pieces of Kinetic Type's mast apart and inside the window on eve
         page.evaluate(() => {
           const mast = document.querySelector("[data-page='landing'] [data-stays]:not([inert])")!;
           // Each piece as far as its words reach: one that does not fit its columns runs past its box.
-          const boxes = [...mast.children].filter((one) => one.checkVisibility()).map((one) => {
+          const reach = (one: Element) => {
             const range = document.createRange();
             range.selectNodeContents(one);
             return range.getBoundingClientRect();
-          });
+          };
+          const boxes = [...mast.querySelectorAll(".brand, .segments, .count > *")].filter((one) => one.checkVisibility()).map(reach);
           const outside = boxes.filter((box) => box.left < -0.5 || box.right > document.documentElement.clientWidth + 0.5).length;
           const over = boxes.flatMap((box, i) => boxes.slice(i + 1).filter((other) => Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1)).length;
-          // The name and the count stay on one line, so the mast is never a line taller.
-          const stacked = mast.querySelector(".count")!.getBoundingClientRect().top >= mast.querySelector(".brand")!.getBoundingClientRect().bottom;
+          // The name and the count share the mast's first lines, so it is never a line taller: on a
+          // phone the count's words stand beside the name and its figure beside the days.
+          const [first] = [...mast.querySelectorAll(".count > *")].filter((one) => one.checkVisibility());
+          const stacked = reach(first).top >= reach(mast.querySelector(".brand")!).bottom;
           return { outside, over, stacked };
         });
       await expect.poll(faults, `${part} at ${size.width} by ${size.height}`).toEqual({ outside: 0, over: 0, stacked: false });
     }
+  }
+});
+
+// What a visitor has booked comes along with the mast (PRD, The theme).
+test("ends Kinetic Type's days with the number of seats on a phone, drawn up too", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 768, "a wider mast holds the count on its one line");
+  for (const size of [page.viewportSize()!, { width: 320, height: 568 }]) {
+    await page.setViewportSize(size);
+    await open(page, "kinetic-type");
+    await page.locator("[data-page='landing'] [data-seat]").first().click();
+    await scrollTo(page, 600);
+    const mast = page.locator("[data-page='landing'] [data-stays]:not([inert])");
+    await expect(mast.locator(".count b")).toHaveText("1");
+    // The words are still the count's, for a screen reader.
+    await expect(mast.locator(".count")).toHaveText(/Your seats\s*1/);
+    const where = () =>
+      mast.evaluate((mast) => {
+        const reach = (one: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(one);
+          return range.getBoundingClientRect();
+        };
+        // The figure's own box says it is in the window; the words' reach, what stands beside what.
+        const box = mast.querySelector(".count b")!.getBoundingClientRect();
+        const figure = reach(mast.querySelector(".count b")!);
+        const days = [...mast.querySelectorAll(".segment")].map(reach);
+        return {
+          seen: box.top >= 0 && box.right <= document.documentElement.clientWidth,
+          // One row: the figure stands beside each of the days, after the last of them.
+          beside: days.every((day) => figure.top < day.bottom && figure.bottom > day.top && day.right <= figure.left),
+        };
+      });
+    await expect.poll(where, `${size.width} by ${size.height}`).toEqual({ seen: true, beside: true });
   }
 });
 
