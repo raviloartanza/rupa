@@ -10,6 +10,8 @@ export const SENTENCE = "Pick a look. Your agent builds it.";
 export const COUNT = themes.length + samples.length;
 /** The one before the first: the last theme, or where there is none yet the last sample. */
 export const LAST = themes.at(-1)?.slug ?? samples.at(-1)!.slug;
+/** What a filter on Finance leaves, in the order the gallery gathers it. */
+export const FINANCE = [...samples, ...themes].filter((one) => (one.kinds as readonly string[]).includes("finance")).map((one) => one.slug);
 export const SLOW = { timeout: 30_000 };
 
 /** What went wrong on the page, from here on. */

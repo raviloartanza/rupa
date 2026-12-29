@@ -3,7 +3,7 @@
 // navbar, the keyboard, and the flight into a theme and back.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { collect, COUNT, front, frontBox, openBar, openCanvas, panels, report, SENTENCE, SLOW, still } from "./gallery-page";
+import { collect, COUNT, FINANCE, front, frontBox, openBar, openCanvas, panels, report, SENTENCE, SLOW, still } from "./gallery-page";
 
 // Some of these draw a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -99,7 +99,7 @@ test("takes nothing from the address that it does not know", async ({ page }) =>
   await expect(page.getByRole("searchbox", { name: "Search themes" })).toHaveValue(words.slice(0, 60));
   await expect(page.locator("img[src='x']")).toHaveCount(0);
   await page.goto("/?kind=finance&kind=nonsense&tone=%3Cscript%3E");
-  await expect(panels(page)).toHaveCount(2);
+  await expect(panels(page)).toHaveCount(FINANCE.length);
   expect(asked).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -108,8 +108,8 @@ test("filters by labels that count their themes, and clears them in one press", 
   await page.goto("/");
   await openBar(page);
   await page.getByRole("button", { name: "Kind" }).click();
-  await page.getByRole("button", { name: /^Finance\s*2$/ }).click();
-  await expect(panels(page)).toHaveCount(2);
+  await page.getByRole("button", { name: new RegExp(`^Finance\\s*${FINANCE.length}$`) }).click();
+  await expect(panels(page)).toHaveCount(FINANCE.length);
   await expect(page).toHaveURL(/\?kind=finance$/);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Mood" }).click();
@@ -384,5 +384,5 @@ test("goes from the grid into a theme and back to the same search", async ({ pag
   await expect(page).toHaveURL(/\/themes\/sample-toy$/);
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await expect(page).toHaveURL(/\/\?kind=finance$/);
-  await expect(panels(page)).toHaveCount(2);
+  await expect(panels(page)).toHaveCount(FINANCE.length);
 });

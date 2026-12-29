@@ -341,8 +341,10 @@ for (const { slug, name, pairs } of [fixture, ...themes]) {
     // by strength alone and with the contents left as they are.
     test("fades the old place out and the new one in, moving only while nothing is seen", async ({ page }) => {
       test.skip(!narrow(page), "a laptop melts");
-      await reach(page);
+      // Motion is allowed before the guide is gone to: a page whose story stands lower for a
+      // visitor who asks for less motion would move the guide away under its contents.
       await page.emulateMedia({ reducedMotion: "no-preference" });
+      await reach(page);
       const seen = await page.evaluate(
         () =>
           new Promise<{ strength: number; top: number; bar: number; at: number }[]>((done) => {

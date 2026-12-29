@@ -5,7 +5,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { front, frontBox, LAST, openBar, openCanvas, report, SENTENCE, SLOW, still } from "./gallery-page";
+import { FINANCE, front, frontBox, LAST, openBar, openCanvas, report, SENTENCE, SLOW, still } from "./gallery-page";
 
 // Every test draws a room in software.
 test.describe.configure({ timeout: 150_000 });
@@ -176,21 +176,21 @@ test("gathers what matches, sends the rest into the dark, and comes back to the 
   const left = (await report(page)).place;
   await openBar(page);
   await page.getByRole("button", { name: "Kind" }).click();
-  await page.getByRole("button", { name: /^Finance\s*2$/ }).click();
+  await page.getByRole("button", { name: new RegExp(`^Finance\\s*${FINANCE.length}$`) }).click();
   // The menu goes back into its button, and what stood under it is pressed.
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await report(page)).matches, SLOW).toEqual(["sample-aurora", "sample-toy"]);
+  await expect.poll(async () => (await report(page)).matches, SLOW).toEqual(FINANCE);
   await still(page);
   await expect
     .poll(async () => {
       const { slabs } = await report(page);
       return slabs.filter((slab) => !slab.ghost).map((slab) => slab.slug).sort();
     }, SLOW)
-    .toEqual(["sample-aurora", "sample-toy"]);
+    .toEqual([...FINANCE].sort());
   // The rest have gone dark.
   await expect.poll(async () => (await report(page)).slabs.every((slab) => !slab.ghost || slab.light < 0.2), SLOW).toBe(true);
   // "Pick for me" stays among the matches.
-  expect(["sample-aurora", "sample-toy"]).toContain(await page.evaluate(() => window.__rupaCanvas!.pick()));
+  expect(FINANCE).toContain(await page.evaluate(() => window.__rupaCanvas!.pick()));
   await openBar(page);
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect.poll(async () => (await report(page)).matches, SLOW).toBeNull();
