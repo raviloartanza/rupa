@@ -369,7 +369,7 @@ article.card[aria-current="true"] { background: var(--color-accent-soft); &::aft
 	& > .bar-end { transform-origin: 100% 0; pointer-events: none; & > * { pointer-events: auto; } }
 	&[data-scrolled] { padding-block: var(--space-sm); & > * { scale: 0.85; } }
 }
-html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--control-height) + var(--space-xl)); }
+html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: max(var(--control-height) + var(--space-xl), var(--text-body) * 5.75); }
 @media (min-width: 481px) and (max-width: 820px) { .bar:has(.menu) { gap: var(--space-sm); & .bar-end { gap: var(--space-sm); } & .track { width: 8rem; --run: 2.6rem; } } }
 .night { display: inline-flex; }
 .brand {
@@ -403,10 +403,14 @@ html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--cont
 .step > * { pointer-events: auto; }
 .story > .step:first-of-type { margin-top: -100svh; }
 /* The foot lies over the lower edge of the last screen, which keeps its words above it. */
-:root { --foot-height: calc(var(--room-below) + 5.5rem); }
+:root {
+	--foot-height: calc(var(--room-below) + 5.5rem);
+	/* The room a screen leaves the bar: with large text its pieces take two rows. */
+	--under-bar: max(var(--control-height) * 2, var(--text-body) * 6);
+}
 .story > .step:last-child { padding-bottom: calc(var(--foot-height) + var(--space-md)); }
 .foot { position: relative; z-index: 1; box-sizing: border-box; min-height: var(--foot-height); margin-top: calc(-1 * var(--foot-height)); }
-.step-first { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: calc(var(--control-height) * 2) var(--layout-side) max(var(--space-xl), var(--room-below)); }
+.step-first { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: var(--under-bar) var(--layout-side) max(var(--space-xl), var(--room-below)); }
 .say {
 	display: flex; flex-direction: column; gap: var(--space-md); max-width: 23rem;
 	transition: opacity var(--quick) var(--duration-quick), translate var(--spring) var(--duration-quick);
@@ -468,13 +472,13 @@ html:has(.bar[data-stays]:not([hidden] *)) { scroll-padding-top: calc(var(--cont
 .foot > * { display: inline-block; margin: 0; padding: var(--space-xs) var(--space-md); border: var(--line); border-radius: var(--radius-pill); background: var(--color-surface); pointer-events: auto; }
 
 @media (max-aspect-ratio: 9/10) {
-	.step-first { justify-content: flex-start; padding-block: calc(var(--control-height) * 2) calc(var(--control-height) + max(var(--space-xl), var(--room-below))); }
+	.step-first { justify-content: flex-start; padding-block: var(--under-bar) calc(var(--control-height) + max(var(--space-xl), var(--room-below))); }
 	.say { gap: var(--space-md); }
 	/* turning keys in the two lower corners */
 	.turns { position: absolute; inset: auto var(--space-md) max(var(--space-md), var(--room-below)); justify-content: space-between; pointer-events: none; & > * { pointer-events: auto; } }
 	.step-first:has(.place:not([hidden])) .say { translate: none; } /* or the keys would move with the words */
 	/* [wiring] */
-	.step:not(.step-first) { align-items: flex-start; padding-top: calc(var(--control-height) * 2); }
+	.step:not(.step-first) { align-items: flex-start; padding-top: var(--under-bar); }
 	/* [/wiring] */
 	.place { top: auto; bottom: max(var(--space-md), var(--room-below)); left: var(--space-md); width: calc(100vw - var(--space-md) * 2); max-height: 52svh; translate: none; }
 	.place[hidden] { translate: 0 var(--space-xl); }
