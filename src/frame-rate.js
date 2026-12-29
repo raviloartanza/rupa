@@ -9,8 +9,8 @@ const FAILS = 2; // failed twice, a step stays
 /**
  * `onStep` hears how many of the `steps` are now taken, one more or one fewer each time; `onGiveUp`
  * hears once that the last did not help. `refresh` is what the screen can show, `grace` goes
- * unjudged at the start, after a step, and after a rest, and a `gap` longer than that is not a slow
- * frame: the page was away, or nothing moved.
+ * unjudged at the start, after a step, and after a rest. One frame longer than `gap` is not a slow
+ * one: the page was away, or nothing moved. Such frames one after another are a slow device.
  * @param {{ steps: number, onStep(taken: number): void, onGiveUp?(): void, onRate?(rate: number): void, refresh?: number, grace?: number, gap?: number }} options
  */
 export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, grace = 0, gap = 250 }) {
@@ -25,13 +25,17 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
   let slow = 0;
   let steady = 0;
   let done = false;
+  let long = false; // whether the frame before was longer than the gap
 
   const move = (to) => ((taken = to), (slow = steady = 0), (waiting = grace), onStep(taken));
 
   return {
     /** Call once a frame with the time since the last. @param {number} milliseconds */
     frame(milliseconds) {
-      if (done || milliseconds <= 0 || milliseconds > gap) return;
+      if (done || milliseconds <= 0) return;
+      const before = long;
+      long = milliseconds > gap;
+      if (long && !before) return;
       if (waiting > 0) {
         waiting -= milliseconds;
         return;
@@ -56,6 +60,7 @@ export function createJudge({ steps, onStep, onGiveUp, onRate, refresh = 60, gra
     },
     /** Call when the drawing rests, to forget what was counted. */
     rest() {
+      long = false;
       spent = frames = slow = steady = 0;
       waiting = grace;
     },

@@ -127,6 +127,34 @@ describe("the judge of frame rate", () => {
     expect(gaveUp()).toBe(1);
   });
 
+  // A device under four frames a second: every frame it draws is longer than the gap.
+  it("counts long frames that come one after another, or the slowest devices are left alone", () => {
+    const { judge, taken, gaveUp } = watch();
+    run(judge, 400, 30_000);
+    expect(taken).toEqual([1, 2, 3]);
+    expect(gaveUp()).toBe(1);
+  });
+
+  it("holds one long frame alone for a page that was away, however often it comes back", () => {
+    const { judge, taken } = watch({ grace: 2_000 });
+    for (let i = 0; i < 20; i++) {
+      run(judge, 16, 500);
+      judge.frame(900);
+      run(judge, 16, 500);
+      judge.frame(60_000);
+    }
+    expect(taken).toEqual([]);
+  });
+
+  it("does not take the long frame after a rest for the second of a row", () => {
+    const { judge, taken } = watch();
+    for (let i = 0; i < 20; i++) {
+      judge.frame(1_200);
+      judge.rest();
+    }
+    expect(taken).toEqual([]);
+  });
+
   it("forgets the part of a second it had counted when it is rested", () => {
     const { judge, taken } = watch();
     for (let i = 0; i < 10; i++) {
