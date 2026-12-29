@@ -43,12 +43,6 @@ const DRAWN = {
   ],
   back: [{ d: "M3.5 12l7-7v14z", solid: true }, { d: "M10 12h10.5" }],
   arrow: [{ d: "M6 9l5 5h2l5-5" }],
-  components: [
-    { d: "M14 3h4l3 3v4h-7z", solid: true },
-    { d: "M5 4h3l1 1v3L8 9H5L4 8V5z" },
-    { d: "M5 15h3l1 1v3l-1 1H5l-1-1v-3z" },
-    { d: "M16 15h3l1 1v3l-1 1h-3l-1-1v-3z" },
-  ],
   reset: [{ d: "M3.5 5L9 1v8z", solid: true }, { d: "M8 5h8l4 4v6l-4 4H8l-4-4v-2" }],
   copy: [
     { d: "M4 8h9l3 3v10H4z", solid: true, part: "front" },
