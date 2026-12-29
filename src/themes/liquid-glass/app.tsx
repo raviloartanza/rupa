@@ -39,7 +39,8 @@ function wire() {
   /** Starts the song's time at `from` seconds. */
   const cue = (from: number) => {
     run?.cancel();
-    run = vein.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration: SONGS[current].seconds * 1000, delay: -from * 1000, iterations: Infinity });
+    // Round and round; for a visitor who asks for less motion, to the song's end and no further.
+    run = vein.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration: SONGS[current].seconds * 1000, delay: -from * 1000, iterations: calm() ? 1 : Infinity, fill: "forwards" });
     turns = 0;
     shownAt = -1;
     if (held()) run.pause();
@@ -56,8 +57,13 @@ function wire() {
   };
 
   const tick = () => {
-    const passed = Math.floor(position() / SONGS[current].seconds);
-    if (passed > turns && !held()) take(order[0]);
+    // At its end the next one; a line that stops there, with none left, begins again.
+    const done = run.playState === "finished";
+    const passed = done ? 1 : Math.floor(position() / SONGS[current].seconds);
+    if (passed > turns && !held()) {
+      if (order.length) take(order[0]);
+      else if (done) cue(0);
+    }
     turns = passed;
     shown();
     frame = requestAnimationFrame(tick);

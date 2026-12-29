@@ -29,7 +29,8 @@ export function story(signal: AbortSignal) {
   const thrown: HTMLElement[] = [];
   /** The drops of the songs to come: not one that is flying off, nor the copy move() fades where one stood. */
   const beads = () => ([...string.children] as HTMLElement[]).filter((bead) => !bead.hidden && bead.dataset.out === undefined && bead.dataset.gone === undefined);
-  const places = [...document.querySelectorAll<HTMLAnchorElement>(".place")];
+  // The bar's own places: a sample of a bar further down keeps what it says.
+  const places = [...document.querySelectorAll<HTMLAnchorElement>(".bar .place")];
   /** Whether the string runs across the window rather than down it. */
   const across = () => getComputedStyle(string).gridAutoFlow === "column";
   const middle = (element: Element) => {
