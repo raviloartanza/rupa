@@ -152,7 +152,8 @@ test.describe("what it holds", () => {
       await openBar(page);
       for (const name of ["Pick for me", "How it works", "Pause previews", "Mode"]) {
         const button = page.locator(".nav-full").getByRole("button", { name, exact: true });
-        expect((await button.locator("svg").boundingBox())!.width, `${name} at ${width}`).toBeGreaterThanOrEqual(18);
+        // Where one icon takes another's place, the one in force.
+        expect((await button.locator(":scope > svg, .melt > [data-now]").boundingBox())!.width, `${name} at ${width}`).toBeGreaterThanOrEqual(18);
         expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
       }
     }
