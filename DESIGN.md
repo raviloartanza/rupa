@@ -131,6 +131,8 @@ Every feature is on all three devices.
 
 ## Interface Components
 
+The PO's choice of 2 January 2027 for Rupa's own components: they take their look from Rupa's theme, the Room of light, and they are **expressive**, so motion is part of the application's character, soft and never hurried (Motion). The components of a theme follow that theme.
+
 Every one has hover, focus, active, and disabled states. Focus is a solid 2 px `ink` outline with a 2 px `ground` line around it, so it is seen on any theme; on a control filled with `ink` the `ground` line stands between the fill and the outline. Touch targets are at least 44 px.
 
 | Component | Variants and notes |
@@ -154,7 +156,11 @@ Every one has hover, focus, active, and disabled states. Focus is a solid 2 px `
 
 ### Icons
 
-Rupa's icons are its own, drawn for it from the geometry of its logo: a grid of 24 with the logo's four by four in it, one stroke of 2 px, butt ends, and corners cut at 45 degrees where another set would round them; what is round in the world (the sun, the lens of the search) is an octagon. Solid blocks carry the part that acts, as in the logo, and no icon has more than one of them. The family: search, clear and close, "Pick for me", "How it works", "Demo" (a page's window with a pointer in it) and "Docs" (an open book), play and pause, sun, moon, and screen, back, the arrow of a menu, "Default look", copy, copied, plus, and the pencil of a changed theme. Each is recognised at once without its name, at 20 px and, for the pencil, at 14 px. An icon answers its button in its own geometry, within `press` or `quick`: pause closes up into play, the arrow of a menu folds over, the die turns by one face, the copy's sheet slides and is ticked, the sun's blocks draw in to the moon. Under reduced motion it changes at once.
+Every icon of Rupa's own interface, in the gallery, in the dock, and in the skeleton of a guide, is Lucide's, as the set draws it; only its size, its stroke, and its colour are set (the workspace's `STACK.md`, Quality bar, Icons). It is drawn at 20 px with a stroke that reads as 2 px, 14 px for the pencil, in `currentColor`. The family: search, clear and close, "Pick for me" (dice), "How it works" (a question mark in a circle), "Demo" (a window with a pointer in it) and "Docs" (an open book), play and pause, sun, moon, and monitor, back (an arrow to the left), the arrow of a menu, "Default look" (an arrow that turns back), copy, copied (a tick), plus, and the pencil of a changed theme. Each is recognised at once without its name.
+
+An icon moves as a whole and never in parts, within `press` or `quick`: the arrow of a menu turns over, the dice turn, and where one icon takes another's place (pause and play, copy and copied, the three modes) the two melt into each other in the same place, with no empty moment between. Under reduced motion it changes at once.
+
+The icons inside a theme, and in its prompt, are not Lucide's: each theme has its own, drawn in its manner. The PO decided so on 2 January 2027, because every theme has a personality of its own.
 
 The GitHub mark, wherever it is shown, keeps its own shape and stands in Rupa's black or white; it takes no motion of its own.
 
