@@ -77,7 +77,7 @@ function rgbOf(colour: string): Rgb {
  * Builds the canvas inside `container`, which has a size and a position of its own.
  * Null where it cannot run (see `canvasRefusal`): the owner's grid stays.
  */
-export function createCanvas(container: HTMLElement, options: CanvasOptions): CanvasHandle | null {
+export function createCanvas(container: HTMLElement, options: CanvasOptions, pencil: Element): CanvasHandle | null {
   if (!options.panels.length || canvasRefusal()) return null;
   registerEases();
 
@@ -95,8 +95,8 @@ export function createCanvas(container: HTMLElement, options: CanvasOptions): Ca
   stage.className = styles.stage;
   root.append(holder, stage);
   container.append(root);
-  const frontLabel = createLabel(root);
-  const pointedLabel = createLabel(root);
+  const frontLabel = createLabel(root, pencil);
+  const pointedLabel = createLabel(root, pencil);
   const ring = document.createElement("div");
   ring.className = styles.ring;
   ring.dataset.ring = "";

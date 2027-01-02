@@ -162,10 +162,10 @@ test.describe("what changes gives way", () => {
     await expect(button).toHaveAttribute("data-state", "copied");
     // Its width holds, so that nothing else in the dock is moved by its words.
     expect(await wide()).toBe(was);
-    // The old words are still there, going, and kept from what is read; the icon's own sheet
-    // slides and is ticked (shell/icon.tsx).
+    // The old words are still there, going, and kept from what is read; the sheet melts into a
+    // tick (shell/icon.tsx).
     await expect(button.locator(".swap-was").filter({ hasText: /Copy|Copying/ })).toHaveAttribute("aria-hidden", "true");
-    await expect(button.locator("svg[data-icon='copy-sign']")).toHaveAttribute("data-state", "copied");
+    await expect(button.locator("svg.lucide-check")).toHaveAttribute("data-now");
     await expect(button).toHaveAccessibleName("Copied");
   });
 

@@ -312,8 +312,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /* As wide as the longest words either has, so that nothing moves as they change. */
-  min-width: 10rem;
+  /* As wide as the longest words either has beside its 20 px sign, so that nothing moves as
+     they change. */
+  min-width: 10.25rem;
   height: 44px;
   padding: 0 20px;
   border-radius: 999px;
@@ -408,6 +409,11 @@
 }
 .show:active {
   background: color-mix(in oklab, var(--color-ink) 16%, transparent);
+}
+/* The arrow of the dock turns over once the body has come to rest closed, where it is seen to,
+   and back as the dock opens. */
+.dock[data-hidden]:not([data-moving]) .show > .lucide {
+  rotate: 180deg;
 }
 
 /* --- Menus above the dock, sheets from the lower edge (shell/popover.tsx) --- */

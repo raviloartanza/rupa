@@ -1,81 +1,24 @@
-// The shell's icons as components (DESIGN.md, Icons). Each answers its button in its own
-// geometry: the parts that move are moved by the styles in shell.css.
-import type { CSSProperties } from "react";
-import { FRAME, ICONS, pathsOf, type IconName } from "../icons";
+// The signs in which one icon takes another's place (DESIGN.md, Icons). Every icon of Rupa's
+// own interface is Lucide's, as drawn: its size and stroke are given once, in the shell's
+// layout, and it moves only as a whole (shell.css).
+import { Check, Copy, Monitor, Moon, Pause, Play, Sun, type LucideIcon } from "lucide-react";
+import type { Mode } from "./mode";
 
-type Drawing = { size?: number; className?: string; style?: CSSProperties };
-
-const paths = (name: IconName) =>
-  pathsOf(name).map((path, i) => (
-    <path key={i} d={path.d} fill={path.fill} stroke={path.stroke} fillRule={path["fill-rule"] as "evenodd" | undefined} data-part={path["data-part"]} />
-  ));
-
-function Svg({ name, size = 20, className = "", children, ...rest }: Drawing & { name: string; children: React.ReactNode } & Record<`data-${string}`, string | undefined>) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={FRAME.viewBox}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="butt"
-      strokeLinejoin="miter"
-      aria-hidden="true"
-      className={`icon ${className}`}
-      data-icon={name}
-      {...rest}
-    >
-      {children}
-    </svg>
-  );
-}
-
-export const Icon = ({ name, ...drawing }: Drawing & { name: IconName }) => (
-  <Svg name={name} {...drawing}>
-    {paths(name)}
-  </Svg>
+/** All stand in one place and the one in force is seen: on a change, one melts into the other. */
+const Melt = ({ signs, now }: { signs: Record<string, LucideIcon>; now: string }) => (
+  <span className="melt">
+    {Object.entries(signs).map(([name, Sign]) => (
+      <Sign key={name} data-now={name === now || undefined} />
+    ))}
+  </span>
 );
 
-/** The arrow of a menu folds over, to point the way the menu opens or closes. */
-export const Arrow = ({ up, ...drawing }: Drawing & { up?: boolean }) => (
-  <Svg name="arrow" data-up={up ? "" : undefined} {...drawing}>
-    {paths("arrow")}
-  </Svg>
-);
+/** What a press would do. */
+export const PlayPause = ({ paused }: { paused: boolean }) => <Melt signs={{ pause: Pause, play: Play }} now={paused ? "play" : "pause"} />;
 
-/** The two strokes of a pause close up into play, which is what a press would do. */
-export function PlayPause({ paused, ...drawing }: Drawing & { paused: boolean }) {
-  return (
-    <Svg name="play-pause" data-state={paused ? "play" : "pause"} {...drawing}>
-      <path d="M8.5 3v18" data-part="left" />
-      <path d="M15.5 3v18" data-part="right" />
-      <path d={ICONS.play[0].d} fill="currentColor" stroke="none" data-part="play" />
-    </Svg>
-  );
-}
+export const CopySign = ({ copied }: { copied: boolean }) => <Melt signs={{ ready: Copy, copied: Check }} now={copied ? "copied" : "ready"} />;
 
-/** The sheet of the copy slides, and comes back ticked. */
-export function CopySign({ copied, ...drawing }: Drawing & { copied: boolean }) {
-  return (
-    <Svg name="copy-sign" data-state={copied ? "copied" : "ready"} {...drawing}>
-      <g data-part="sheets">{paths("copy")}</g>
-      <g data-part="ticked">{paths("copied")}</g>
-    </Svg>
-  );
-}
+export const MODE_SIGNS: Record<Mode, LucideIcon> = { light: Sun, dark: Moon, system: Monitor };
 
-const MODE = { light: "sun", dark: "moon", system: "screen" } as const;
-
-/** The mode in force. The sun's blocks draw in to the moon. */
-export function ModeSign({ mode, ...drawing }: Drawing & { mode: keyof typeof MODE }) {
-  return (
-    <Svg name="mode" data-state={mode} {...drawing}>
-      {(Object.keys(MODE) as (keyof typeof MODE)[]).map((one) => (
-        <g key={one} data-of={one}>
-          {paths(MODE[one])}
-        </g>
-      ))}
-    </Svg>
-  );
-}
+/** The mode in force. */
+export const ModeSign = ({ mode }: { mode: Mode }) => <Melt signs={MODE_SIGNS} now={mode} />;

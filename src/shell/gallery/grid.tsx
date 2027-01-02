@@ -3,11 +3,11 @@
 // The themes as a list of links with their stills, dressed as the grid (PRD, FR-03). It is
 // what the server sends, what search engines and screen readers read, and what stays where
 // the canvas does not run. While the canvas is on the screen it is kept, out of sight.
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type MouseEvent, type RefObject } from "react";
 import { toHold } from "../../canvas/hold";
 import type { Entry } from "./entries";
-import { Icon } from "../icon";
 import { LABELS } from "./find";
 
 type Props = {
@@ -77,7 +77,7 @@ export function Grid({ list, entries, found, picked, seen, hidden, mine, playing
               {entry.name}
               {mine.has(entry.slug) && (
                 <>
-                  <Icon name="pencil" size={14} />
+                  <Pencil size={14} />
                   <span className="sr-only">Changed by you</span>
                 </>
               )}

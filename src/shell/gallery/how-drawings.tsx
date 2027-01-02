@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import type { Move } from "../../motion/how";
 
-/** A block with its corners cut, as the logo's and the icons' are. */
+/** A block with its corners cut, as the logo's are. */
 const block = (x: number, y: number, width: number, height: number, cut = 3) =>
   `M${x + cut} ${y}H${x + width - cut}L${x + width} ${y + cut}V${y + height - cut}L${x + width - cut} ${y + height}H${x + cut}L${x} ${y + height - cut}V${y + cut}Z`;
 

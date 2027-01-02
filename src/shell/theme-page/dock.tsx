@@ -7,6 +7,7 @@
 // icon for its name, is told it after the press. On an upright phone the dock draws together
 // while the page is used, to the icon of that page and the main action. Closed, the body draws
 // together where it stands into a capsule.
+import { ArrowLeft, BookOpen, ChevronDown, RotateCcw, SquareMousePointer } from "lucide-react";
 import Link from "next/link";
 import { useRef, type MouseEvent, type ReactNode } from "react";
 import { PAGE_WORDS, themeAddress, type Page } from "../../engine/pages";
@@ -14,7 +15,7 @@ import { paletteById } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
 import { CURVE, DURATION } from "../../motion/names";
 import { Swap } from "../give";
-import { Arrow, CopySign, Icon, PlayPause } from "../icon";
+import { CopySign, PlayPause } from "../icon";
 import { Pairs } from "./pairs";
 import { discOf, Palettes } from "./palettes";
 import { Popover } from "../popover";
@@ -102,7 +103,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
             on.onPage(slim ? page : name);
           }}
         >
-          <Icon name={name === "landing" ? "demo" : "docs"} />
+          {name === "landing" ? <SquareMousePointer /> : <BookOpen />}
           <i className="page-waits" aria-hidden="true" />
         </a>
       ))}
@@ -113,13 +114,13 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
   // Keyed: upright they change places, and each must stay itself as it moves.
   const close = (
     <div key="close" className="part part-last">
-      {control("Close the dock", <Arrow />, () => on.onHide(true))}
+      {control("Close the dock", <ChevronDown />, () => on.onHide(true))}
     </div>
   );
   const actions = (
     <div key="actions" className="part part-actions">
       <button type="button" className="action copy" data-item="" data-state={copying.state} onClick={on.onCopy}>
-        <CopySign copied={copying.state === "copied"} size={16} />
+        <CopySign copied={copying.state === "copied"} />
         <Swap value={copying.state}>{(state) => COPYING[state]}</Swap>
         {/* The light of the theme runs once around the button; a new copy runs it again. */}
         {copying.state === "copied" && <i key={copying.times} className="ring" aria-hidden="true" />}
@@ -134,7 +135,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
         <div className="dock-row" inert={hidden}>
           <div className="part">
             <Link href="/" className="quiet" aria-label="Back to the gallery" data-tip="Back to the gallery" data-item="" onClick={on.onBack}>
-              <Icon name="back" />
+              <ArrowLeft />
             </Link>
             <span className="dock-name" data-item="">
               {theme.name}
@@ -157,7 +158,7 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
           <i className="row-break" aria-hidden="true" />
           <i className="divide divide-wide" data-item="" aria-hidden="true" />
           <div className="part part-tools">
-            {control("Default look", <Icon name="reset" />, on.onDefault, isDefault)}
+            {control("Default look", <RotateCcw />, on.onDefault, isDefault)}
             {control(
               paused ? "Play" : "Pause",
               <PlayPause paused={paused} />,
@@ -170,7 +171,8 @@ export function Dock({ theme, served, ready, look, isDefault, shape, paused, pag
         </div>
         <button type="button" className="show" inert={!hidden} aria-label="Open the dock" data-tip="Open the dock (H)" onClick={() => on.onHide(false)}>
           <span className="disc-mark" style={discOf(theme, look.palette)} />
-          <Arrow up />
+          {/* It turns over, to point the way the dock opens (theme-page.css). */}
+          <ChevronDown />
         </button>
       </div>
       {compact && (

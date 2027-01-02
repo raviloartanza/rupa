@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { Icon } from "./icon";
+import { MODE_SIGNS } from "./icon";
 import { MODES } from "./mode";
 import { useMark } from "./use-mark";
 import { setMode, useMode } from "./use-mode";
 
-const LOOKS = { light: ["Light", "sun"], dark: ["Dark", "moon"], system: ["System", "screen"] } as const;
+const NAMES = { light: "Light", dark: "Dark", system: "System" } as const;
 
 /**
  * The three modes under one another, one of them on. Radios, so that the arrow keys move
@@ -24,7 +24,7 @@ export function ModeSwitch({ onChosen }: { onChosen(): void }) {
       <legend className="sr-only">Mode</legend>
       <i className="choice-mark mode-mark" aria-hidden="true" />
       {MODES.map((value) => {
-        const [name, icon] = LOOKS[value];
+        const Sign = MODE_SIGNS[value];
         return (
           <label
             key={value}
@@ -48,8 +48,8 @@ export function ModeSwitch({ onChosen }: { onChosen(): void }) {
               }}
               className="absolute inset-0 cursor-pointer appearance-none rounded-panel"
             />
-            <Icon name={icon} />
-            <span>{name}</span>
+            <Sign />
+            <span>{NAMES[value]}</span>
           </label>
         );
       })}

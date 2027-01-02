@@ -12,11 +12,11 @@ const changed = { "rupa.seen": "1", "rupa.look.sample-aurora": "palette=chalk" }
 test("stands beside the name in the flat page, 14 px, without a box, and is heard", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("rupa.look.sample-aurora", "palette=chalk"));
   await page.goto("/");
-  const pencil = link(page).locator("svg[data-icon='pencil']");
+  const pencil = link(page).locator("svg.lucide-pencil");
   await expect(pencil).toBeVisible();
   expect(await pencil.evaluate((icon) => [icon.getAttribute("width"), getComputedStyle(icon).color === getComputedStyle(icon.closest(".panel-name")!).color, getComputedStyle(icon.parentElement!).borderTopWidth])).toEqual(["14", true, "0px"]);
   await expect(link(page)).toHaveAccessibleName(/Changed by you/);
-  await expect(page.locator(".themes svg[data-icon='pencil']")).toHaveCount(1);
+  await expect(page.locator(".themes svg.lucide-pencil")).toHaveCount(1);
   await expect(page.getByText("Yours", { exact: true })).toHaveCount(0);
 });
 
@@ -24,7 +24,7 @@ test("stands under the canvas's panel, and goes at once on coming back with the 
   test.setTimeout(180_000);
   await openCanvas(page, { storage: changed });
   await still(page);
-  const pencil = caption(page).locator("svg[data-icon='pencil']");
+  const pencil = caption(page).locator("svg.lucide-pencil");
   await expect(pencil).toBeVisible();
   const [name, sign] = [await caption(page).getByText("Northlight", { exact: true }).boundingBox(), (await pencil.boundingBox())!];
   expect(Math.round(sign.width)).toBe(14);
@@ -38,6 +38,6 @@ test("stands under the canvas's panel, and goes at once on coming back with the 
   await page.getByRole("link", { name: "Back to the gallery" }).click();
   await expect(page.locator(".gallery")).toHaveAttribute("data-view", "canvas", SLOW);
   await expect(caption(page)).toBeVisible(SLOW);
-  await expect(caption(page).locator("svg[data-icon='pencil']")).toBeHidden();
+  await expect(caption(page).locator("svg.lucide-pencil")).toBeHidden();
   await expect(link(page)).not.toHaveAccessibleName(/Changed by you/);
 });

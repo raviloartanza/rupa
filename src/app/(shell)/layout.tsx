@@ -1,3 +1,4 @@
+import { LucideProvider } from "lucide-react";
 import type { Metadata } from "next";
 import { ShellDocument } from "@/shell/document";
 import { RoomProvider } from "@/shell/room";
@@ -19,9 +20,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // The room stands behind every page of the shell, so that the canvas outlives the trip
   // into a theme's page.
+  // Every icon of the shell has one size and a stroke that stays 2 px at any size (DESIGN.md,
+  // Icons); the pencil alone asks for less.
   return (
     <ShellDocument>
-      <RoomProvider>{children}</RoomProvider>
+      <LucideProvider size={20} nonScalingStroke>
+        <RoomProvider>{children}</RoomProvider>
+      </LucideProvider>
     </ShellDocument>
   );
 }

@@ -125,88 +125,31 @@ textarea {
     scale: 0.8;
   }
 }
-/* The icons (shell/icon.tsx) answer their buttons in their own geometry, each in `press`:
-   the pause closes up into play, the arrow folds over, the die turns by one face (the
-   navbar), the copy's sheet slides and is ticked, the sun's blocks draw in to the moon. */
-.icon {
+/* The icons are Lucide's, and each moves only as a whole, in `press` (DESIGN.md, Icons): the
+   die turns by one face (the navbar), the arrow turns over (theme-page.css), and where one
+   icon takes another's place (shell/icon.tsx) the two melt into each other where they stand,
+   the one as much in as the other is out. */
+.lucide {
   flex: none;
-  overflow: visible;
+  transition: rotate var(--transition-duration-press) var(--ease-settle);
+}
+.melt {
+  display: grid;
+  flex: none;
+}
+.melt > .lucide {
+  grid-area: 1 / 1;
   transition:
-    rotate var(--transition-duration-small) var(--ease-settle),
-    scale var(--transition-duration-small) var(--ease-settle);
+    opacity var(--transition-duration-press) var(--ease-settle),
+    scale var(--transition-duration-press) var(--ease-settle);
 }
-.icon :is(g, path) {
-  transform-box: view-box;
-  transform-origin: 12px 12px;
-  transition:
-    translate var(--transition-duration-press) var(--ease-settle),
-    scale var(--transition-duration-press) var(--ease-settle),
-    rotate var(--transition-duration-press) var(--ease-settle),
-    opacity var(--transition-duration-press);
-}
-.icon[data-icon="arrow"][data-up] {
-  scale: 1 -1;
-}
-[data-icon="play-pause"] [data-part="play"],
-[data-icon="play-pause"][data-state="play"] :is([data-part="left"], [data-part="right"]) {
+.melt > .lucide:not([data-now]) {
   opacity: 0;
-}
-[data-icon="play-pause"][data-state="play"] [data-part="play"] {
-  opacity: 1;
-}
-[data-icon="play-pause"] [data-part="play"] {
-  scale: 0.5 1;
-}
-[data-icon="play-pause"][data-state="play"] [data-part="play"] {
-  scale: 1;
-}
-[data-icon="play-pause"][data-state="play"] [data-part="left"] {
-  translate: 3.5px 0;
-}
-[data-icon="play-pause"][data-state="play"] [data-part="right"] {
-  translate: -3.5px 0;
-}
-[data-icon="copy-sign"] [data-part="ticked"],
-[data-icon="copy-sign"][data-state="copied"] [data-part="sheets"] {
-  opacity: 0;
-}
-[data-icon="copy-sign"][data-state="copied"] [data-part="ticked"] {
-  opacity: 1;
-}
-/* The front sheet slides onto the one behind it, where the ticked one then stands. */
-[data-icon="copy-sign"] [data-part="ticked"] {
-  translate: -2px 2px;
-}
-[data-icon="copy-sign"][data-state="copied"] [data-part="ticked"] {
-  translate: 0 0;
-}
-[data-icon="copy-sign"][data-state="copied"] [data-part="front"] {
-  translate: 3px -4px;
-}
-[data-icon="mode"] > g {
-  opacity: 0;
-}
-[data-icon="mode"][data-state="light"] > [data-of="light"],
-[data-icon="mode"][data-state="dark"] > [data-of="dark"],
-[data-icon="mode"][data-state="system"] > [data-of="system"] {
-  opacity: 1;
-}
-[data-icon="mode"]:not([data-state="light"]) [data-part="rays"] {
-  scale: 0.4;
-}
-[data-icon="mode"]:not([data-state="light"]) [data-part="disc"] {
-  scale: 1.6;
-}
-[data-icon="mode"]:not([data-state="dark"]) > [data-of="dark"] {
-  rotate: -45deg;
-  scale: 0.6;
-}
-[data-icon="mode"]:not([data-state="system"]) > [data-of="system"] {
-  scale: 0.8;
+  scale: 0.7;
 }
 @media (prefers-reduced-motion: reduce) {
-  .icon,
-  .icon :is(g, path) {
+  .lucide,
+  .melt > .lucide {
     transition: none;
   }
 }

@@ -5,11 +5,12 @@
 // holds it. On a laptop it is one row; on a tablet and a phone, open, it is a small sheet
 // that grows out of the capsule. Kind, Mood, Tone, the mode, and "How it works" open menus
 // out of their buttons, which the navbar itself does not grow for.
+import { CircleQuestionMark, Dice5, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { Mark } from "../brand";
 import { ModeSwitch } from "../mode-switch";
 import { Presence, Swap } from "../give";
-import { Icon, ModeSign, PlayPause } from "../icon";
+import { ModeSign, PlayPause } from "../icon";
 import { Popover } from "../popover";
 import { dropTip } from "../tip";
 import { useMode } from "../use-mode";
@@ -130,7 +131,7 @@ export function Navbar({
       {/* The small form shows what is held: the keyboard goes to the controls themselves. */}
       <button ref={small} type="button" className="nav-small" tabIndex={-1} aria-hidden="true" onClick={() => breath.current?.open()}>
         <Mark />
-        {!empty && <Icon name="search" />}
+        {!empty && <Search />}
         <Presence value={filtering ? found : undefined}>
           {(found, gone) => (
             <span className="type-label presence" {...gone}>
@@ -150,7 +151,7 @@ export function Navbar({
           <>
             <i className="nav-rule" data-item aria-hidden="true" />
             <div className="nav-search" role="search" data-item>
-              <Icon name="search" />
+              <Search />
               <input
                 ref={search}
                 type="search"
@@ -184,7 +185,7 @@ export function Navbar({
                     }}
                     {...gone}
                   >
-                    <Icon name="close" size={18} />
+                    <X />
                   </button>
                 )}
               </Presence>
@@ -230,14 +231,14 @@ export function Navbar({
                 onPick();
               }}
             >
-              <Icon name="pick" style={{ rotate: `${turns * 90}deg` }} />
+              <Dice5 style={{ rotate: `${turns * 90}deg` }} />
               <span className="sheet-name" aria-hidden="true">
                 Pick for me
               </span>
             </button>
           )}
           <button type="button" className="nav-icon nav-how" data-item aria-label="How it works" data-tip="How it works" {...opens("how-menu")}>
-            <Icon name="how" />
+            <CircleQuestionMark />
             <span className="sheet-name" aria-hidden="true">
               How it works
             </span>

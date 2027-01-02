@@ -2,11 +2,11 @@
 
 // Five palettes of the theme and one from the visitor's own colour, each a disc of three
 // parts: ground, ink, accent.
+import { Plus } from "lucide-react";
 import { useRef, type CSSProperties } from "react";
 import { formatOklch, type Oklch } from "../../engine/colour";
 import { coloursOf } from "../../engine/palette";
 import type { Look, Theme } from "../../engine/types";
-import { Icon } from "../icon";
 import { useMark } from "../use-mark";
 import { OwnColour } from "./own-colour";
 import { Popover } from "../popover";
@@ -37,7 +37,7 @@ export function Palettes({ theme, look, onChoose }: Props) {
       ))}
       <button type="button" className="disc disc-own" data-tip="Your own colour" aria-label="Your own colour" data-on={own ? "" : undefined} popoverTarget="own-colour">
         <span style={own ? discOf(theme, { own }) : undefined}>
-          <Icon name="plus" size={14} />
+          <Plus />
         </span>
       </button>
       <Popover id="own-colour" label="Your own colour" width={280}>
